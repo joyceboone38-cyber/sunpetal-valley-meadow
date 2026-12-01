@@ -16,6 +16,18 @@ const tools={
   fence:['Fence','Drag along a grid line. Leave a gap for an entrance.'],
   erase:['Erase','Tap a tile or edge to remove a piece.']
 };
+const catalog={
+  Structure:['wall','door','window','roof'],
+  Surfaces:['floor','planks','path'],
+  Outdoors:['fence','stone','planter'],
+  Furniture:['table','shelf']
+};
+const swatches={
+  wall:'#ead4a9',door:'#a47759',window:'#92c7c7',roof:'#986177',
+  floor:'#dab585',planks:'#ad7954',path:'#a2825e',
+  fence:'#b28660',stone:'#768b5e',planter:'#79a35c',
+  table:'#b37a58',shelf:'#9b687d'
+};
 const sizePx=512;
 const spacing=sizePx/size;
 
@@ -28,9 +40,11 @@ export function createBuildMode({onSave,onClose}){
     <div class="build-content">
       <div class="build-board"><canvas width="512" height="512" aria-label="Building grid"></canvas></div>
       <div class="build-sidebar">
-        <div class="build-tools" role="group" aria-label="Build tools"></div>
+        <h3 class="build-catalog-title">Build Catalog</h3>
+        <div class="build-categories" role="group" aria-label="Catalog categories"></div>
+        <div class="build-tools" role="group" aria-label="Catalog pieces"></div>
         <p class="build-instructions"></p>
-        <div class="build-history"><button type="button" data-undo>Undo</button><button type="button" data-redo>Redo</button><button type="button" data-rotate>Rotate</button></div>
+        <div class="build-history"><button type="button" data-undo>Undo</button><button type="button" data-redo>Redo</button><button type="button" data-rotate>Rotate</button><button type="button" data-erase>Erase</button></div>
         <button type="button" data-template>Quick cottage</button>
         <p class="build-status" role="status"></p>
         <button type="button" data-save>Save &amp; play</button>
@@ -42,7 +56,9 @@ export function createBuildMode({onSave,onClose}){
   const selectors=dialog.querySelector('.build-tools');
   const undo=dialog.querySelector('[data-undo]'),redo=dialog.querySelector('[data-redo]');
   const rotate=dialog.querySelector('[data-rotate]');
-  const buttons=new Map();
+  const categories=dialog.querySelector('.build-categories');
+  const erase=dialog.querySelector('[data-erase]');
+  const buttons=new Map([['erase',erase]]);
   let layout=emptyLot(),history=[],future=[],tool='wall',rotation=0,stroke,dirty=false;
 
   function draw(){
@@ -92,21 +108,54 @@ export function createBuildMode({onSave,onClose}){
     draw();
   }
 
-  for(const [kind,[name,hint]] of Object.entries(tools)){
-    const button=document.createElement('button');
-    button.type='button';button.textContent=name;
-    button.addEventListener('click',()=>{
-      if(kind==='roof'){
-        const before=structuredClone(layout);
-        layout.roof=!layout.roof;
-        commit(before);
-      }else tool=kind;
-      dialog.querySelector('.build-instructions').textContent=hint;
-      draw();
-    });
-    buttons.set(kind,button);
-    selectors.append(button);
+  function selectTool(kind){
+    if(kind==='roof'){
+      const before=structuredClone(layout);
+      layout.roof=!layout.roof;
+      commit(before);
+    }else tool=kind;
+    dialog.querySelector('.build-instructions').textContent=tools[kind][1];
+    draw();
   }
+
+  const sections=new Map();
+  for(const [name,kinds] of Object.entries(catalog)){
+    const tab=document.createElement('button');
+    tab.type='button';
+    tab.textContent=name;
+    const cards=document.createElement('div');
+    cards.className='build-cards';
+    for(const kind of kinds){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='build-card';
+      const swatch=document.createElement('span');
+      swatch.className='build-swatch build-swatch-'+kind;
+      swatch.style.setProperty('--swatch',swatches[kind]);
+      swatch.setAttribute('aria-hidden','true');
+      button.append(swatch,tools[kind][0]);
+      button.addEventListener('click',()=>selectTool(kind));
+      buttons.set(kind,button);
+      cards.append(button);
+    }
+    sections.set(name,{tab,cards});
+    tab.addEventListener('click',()=>{
+      showCategory(name);
+      if(!kinds.includes(tool))selectTool(kinds[0]);
+    });
+    categories.append(tab);
+    selectors.append(cards);
+  }
+
+  function showCategory(name){
+    for(const [key,{tab,cards}] of sections){
+      tab.setAttribute('aria-pressed',String(key===name));
+      cards.hidden=key!==name;
+    }
+  }
+
+  showCategory('Structure');
+  erase.addEventListener('click',()=>selectTool('erase'));
 
   function gridPoint(event){
     const rect=canvas.getBoundingClientRect();

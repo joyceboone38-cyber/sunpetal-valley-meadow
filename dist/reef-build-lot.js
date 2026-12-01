@@ -2,7 +2,11 @@ import * as T from './vendor/three.module.min.js';
 
 import {createStaticReefAssets} from './reef-model-loader.js';
 
-const buildModels={planks:'wood-planks',stone:'mossy-border',shelf:'potion-shelf'};
+const buildModels={
+  planks:{file:'wood-planks',tint:'#f5dfcd',roughness:.90},
+  stone:{file:'mossy-border',tint:'#c5d6bf',roughness:.96},
+  shelf:{file:'potion-shelf',tint:'#f3d5c9',roughness:.86}
+};
 
 export const buildLot={x:-97,z:5,size:8,cell:.75,original:'forest-home-2'};
 const storageKey='sunpetal-build-lot-v1';
@@ -36,6 +40,7 @@ export function makeBuildLot(scene){
   const structures=new T.Group();
   group.add(structures,roofs);
   const assets=createStaticReefAssets();
+  const prototypes=new Map();
   let blockers=[];
   let layout=null;
 
@@ -52,19 +57,49 @@ export function makeBuildLot(scene){
     blockers.push([x,z,w/2+.13,d/2+.13]);
   }
 
+  function loadBuildModel(kind){
+    if(!prototypes.has(kind)){
+      const {file,tint,roughness}=buildModels[kind];
+      const color=new T.Color(tint);
+      const load=assets.load('./environment/build/'+file+'.glb').then(({scene:model})=>{
+        const styled=new Set();
+        model.traverse(object=>{
+          if(!object.isMesh)return;
+          object.receiveShadow=true;
+          for(const material of Array.isArray(object.material)?object.material:[object.material]){
+            if(styled.has(material))continue;
+            styled.add(material);
+            material.color?.multiply(color);
+            if(material.isMeshStandardMaterial){
+              material.roughness=roughness;
+              material.roughnessMap=null;
+              material.metalness=0;
+              material.metalnessMap=null;
+              if(material.normalMap)material.normalScale.multiplyScalar(.55);
+            }
+          }
+        });
+        const dimensions=new T.Box3().setFromObject(model).getSize(new T.Vector3());
+        return {model,dimensions};
+      }).catch(error=>{
+        prototypes.delete(kind);
+        throw error;
+      });
+      prototypes.set(kind,load);
+    }
+    return prototypes.get(kind);
+  }
+
   function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0){
     const position=new T.Group();
     position.position.set(x,y,z);
     position.rotation.y=rotation;
     position.add(fallback);
     structures.add(position);
-    assets.load('./environment/build/'+buildModels[kind]+'.glb').then(({scene:model})=>{
+    loadBuildModel(kind).then(({model,dimensions})=>{
       if(!position.parent)return;
-      const bounds=new T.Box3().setFromObject(model);
-      const dimensions=bounds.getSize(new T.Vector3());
       const instance=model.clone();
       instance.scale.set(width/dimensions.x,height/dimensions.y,depth/dimensions.z);
-      instance.traverse(object=>{if(object.isMesh)object.receiveShadow=true;});
       position.remove(fallback);
       position.add(instance);
     }).catch(()=>{ /* Keep the placement preview if the model is unavailable. */ });
@@ -173,6 +208,7 @@ export function makeBuildLot(scene){
     dispose(){
       structures.clear();
       assets.dispose();
+      prototypes.clear();
       group.removeFromParent();
       cube.dispose();
       Object.values(materials).forEach(material=>material.dispose());
