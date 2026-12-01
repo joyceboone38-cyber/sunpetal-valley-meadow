@@ -1,3 +1,4 @@
+import {cottagePalette} from './reef-build-palette.js';
 import {buildLot,emptyLot,loadBuildLot,saveBuildLot} from './reef-build-lot.js';
 
 const {size}=buildLot;
@@ -22,12 +23,7 @@ const catalog={
   Outdoors:['fence','stone','planter'],
   Furniture:['table','shelf']
 };
-const swatches={
-  wall:'#ead4a9',door:'#a47759',window:'#92c7c7',roof:'#986177',
-  floor:'#dab585',planks:'#ad7954',path:'#a2825e',
-  fence:'#b28660',stone:'#768b5e',planter:'#79a35c',
-  table:'#b37a58',shelf:'#9b687d'
-};
+const swatches={...cottagePalette,door:cottagePalette.trim};
 const sizePx=512;
 const spacing=sizePx/size;
 
@@ -40,7 +36,7 @@ export function createBuildMode({onSave,onClose}){
     <div class="build-content">
       <div class="build-board"><canvas width="512" height="512" aria-label="Building grid"></canvas></div>
       <div class="build-sidebar">
-        <h3 class="build-catalog-title">Build Catalog</h3>
+        <h3 class="build-catalog-title">Build Catalog <small>Forest Cottage</small></h3>
         <div class="build-categories" role="group" aria-label="Catalog categories"></div>
         <div class="build-tools" role="group" aria-label="Catalog pieces"></div>
         <p class="build-instructions"></p>
@@ -65,7 +61,7 @@ export function createBuildMode({onSave,onClose}){
     ctx.fillStyle='#a9b68a';ctx.fillRect(0,0,sizePx,sizePx);
     for(const key of Object.keys(layout.tiles)){
       const [x,z]=key.split(',').map(Number);
-      ctx.fillStyle=layout.tiles[key]==='path'?'#a2825e':layout.tiles[key]==='planks'?'#ad7954':(x+z)%2?'#d3aa78':'#dab585';
+      ctx.fillStyle=swatches[layout.tiles[key]]??swatches.floor;
       ctx.fillRect(x*spacing,z*spacing,spacing,spacing);
     }
     ctx.beginPath();
@@ -75,14 +71,14 @@ export function createBuildMode({onSave,onClose}){
     }
     ctx.lineWidth=1.5;ctx.strokeStyle='#46583c70';ctx.stroke();
     if(layout.roof){
-      ctx.strokeStyle='#784868';ctx.setLineDash([6,4]);
+      ctx.strokeStyle=swatches.roof;ctx.setLineDash([6,4]);
       ctx.strokeRect(3,3,sizePx-6,sizePx-6);ctx.setLineDash([]);
     }
     for(const [key,kind] of Object.entries(layout.edges)){
       const [axis,x,z]=key.split(',');
       const px=+x*spacing,pz=+z*spacing;
       ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px+(axis==='h'?spacing:0),pz+(axis==='v'?spacing:0));
-      ctx.strokeStyle={wall:'#80533d',door:'#f2dfaa',window:'#a6e3df',fence:'#ae824d',stone:'#60794b'}[kind];
+      ctx.strokeStyle=kind==='wall'?swatches.trim:kind==='door'?swatches.wall:swatches[kind];
       ctx.lineWidth=['fence','stone'].includes(kind)?5:9;
       ctx.setLineDash(kind==='door'?[6,5]:[]);
       ctx.stroke();ctx.setLineDash([]);
@@ -90,7 +86,7 @@ export function createBuildMode({onSave,onClose}){
     for(const [key,item] of Object.entries(layout.items)){
       const [x,z]=key.split(',').map(Number);
       const px=(x+.5)*spacing,pz=(z+.5)*spacing;
-      ctx.fillStyle=item.kind==='table'?'#754e38':item.kind==='shelf'?'#804c79':'#567247';
+      ctx.fillStyle=swatches[item.kind];
       const w=item.rotation%2===0?38:26,h=item.rotation%2===0?26:38;
       ctx.fillRect(px-w/2,pz-h/2,w,h);
     }

@@ -1,11 +1,12 @@
 import * as T from './vendor/three.module.min.js';
 
+import {cottagePalette} from './reef-build-palette.js';
 import {createStaticReefAssets} from './reef-model-loader.js';
 
 const buildModels={
-  planks:{file:'wood-planks',tint:'#f5dfcd',roughness:.90},
-  stone:{file:'mossy-border',tint:'#c5d6bf',roughness:.96},
-  shelf:{file:'potion-shelf',tint:'#f3d5c9',roughness:.86}
+  planks:{file:'wood-planks',tint:'#efe1cc',roughness:.90},
+  stone:{file:'mossy-border',tint:'#d4ddc5',roughness:.96},
+  shelf:{file:'potion-shelf',tint:'#efe0ce',roughness:.86}
 };
 
 export const buildLot={x:-97,z:5,size:8,cell:.75,original:'forest-home-2'};
@@ -31,11 +32,15 @@ export function makeBuildLot(scene){
   group.name='Player-built home';
   group.position.set(buildLot.x,.025,buildLot.z);
   scene.add(group);
-  const materials=Object.fromEntries(Object.entries({
-    floor:'#bb976b',path:'#9d7a51',wall:'#ead4a9',trim:'#a47759',window:'#92c7c7',
-    roof:'#986177',fence:'#b28660',table:'#b37a58',planter:'#89593c',green:'#79a35c'
-  }).map(([key,color])=>[key,new T.MeshStandardMaterial({color,roughness:.88})]));
+  const materials=Object.fromEntries(Object.entries(cottagePalette)
+    .map(([key,color])=>[key,new T.MeshStandardMaterial({color,roughness:.91})]));
   const cube=new T.BoxGeometry();
+  const gableProfile=new T.Shape();
+  gableProfile.moveTo(-.5,0);
+  gableProfile.lineTo(0,1);
+  gableProfile.lineTo(.5,0);
+  gableProfile.closePath();
+  const gableGeometry=new T.ExtrudeGeometry(gableProfile,{depth:1,bevelEnabled:false});
   const roofs=new T.Group();
   const structures=new T.Group();
   group.add(structures,roofs);
@@ -75,7 +80,7 @@ export function makeBuildLot(scene){
               material.roughnessMap=null;
               material.metalness=0;
               material.metalnessMap=null;
-              if(material.normalMap)material.normalScale.multiplyScalar(.55);
+              if(material.normalMap)material.normalScale.multiplyScalar(.38);
             }
           }
         });
@@ -129,21 +134,27 @@ export function makeBuildLot(scene){
       const horizontal=axis==='h';
       const x=(+gridX+(horizontal?.5:0))*cell-half;
       const z=(+gridZ+(horizontal?0:.5))*cell-half;
-      const segment=(along,y,len,height,material)=>{
+      const segment=(along,y,len,height,material,depth=.11)=>{
         const alongX=horizontal?along:0,alongZ=horizontal?0:along;
-        box(x+alongX,y,z+alongZ,horizontal?len:.11,height,horizontal?.11:len,material);
+        box(x+alongX,y,z+alongZ,horizontal?len:depth,height,horizontal?depth:len,material);
       };
+      if(kind!=='fence'&&kind!=='stone')segment(0,2.05,cell+.045,.10,'trim',.14);
       if(kind==='door'){
         for(const side of [-1,1]){
-          segment(side*cell*.46,1.05,cell*.085,2.1,'trim');
+          segment(side*cell*.46,1.05,cell*.085,2.1,'trim',.15);
           solid(x+(horizontal?side*cell*.46:0),z+(horizontal?0:side*cell*.46),horizontal?cell*.085:.11,horizontal?.11:cell*.085);
         }
         segment(0,1.99,cell,.23,'wall');
+        segment(0,1.90,cell,.075,'trim',.15);
       }else if(kind==='window'){
         segment(0,.39,cell,.78,'wall');
         segment(0,1.80,cell,.58,'wall');
         segment(0,1.15,cell*.88,.74,'window');
-        segment(0,1.15,.065,.79,'trim');
+        segment(0,1.15,.055,.79,'trim',.14);
+        segment(0,1.15,cell*.91,.045,'trim',.14);
+        segment(0,.76,cell,.075,'trim',.20);
+        segment(0,1.55,cell,.070,'trim',.15);
+        for(const side of [-1,1])segment(side*cell*.45,1.15,.060,.81,'trim',.15);
         solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
       }else if(kind==='stone'){
         const fallback=box(0,.14,0,cell,.28,.15,'green');
@@ -156,7 +167,8 @@ export function makeBuildLot(scene){
         solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
       }else{
         segment(0,1.05,cell+.045,2.1,'wall');
-        segment(0,.09,cell+.045,.18,'trim');
+        segment(0,.09,cell+.045,.18,'trim',.14);
+        segment(-cell/2,1.08,.05,1.9,'trim',.13);
         solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
       }
     }
@@ -185,10 +197,31 @@ export function makeBuildLot(scene){
       const front=Math.min(...zs),back=Math.max(...zs)+1;
       const x=(left+right)*cell/2-half,z=(front+back)*cell/2-half;
       const width=(right-left)*cell+.34,depth=(back-front)*cell+.34;
+      const eave=2.08;
+      const pitch=.43;
+      const ridge=eave+width/2*Math.tan(pitch);
+      const slope=width/2/Math.cos(pitch);
       for(const side of [-1,1]){
-        const panel=box(x+side*width/4,2.21,z,width*.57,.10,depth,'roof',roofs);
-        panel.rotation.z=-side*.38;
+        const panel=box(x+side*width/4,(eave+ridge)/2,z,slope,.10,depth,'roof',roofs);
+        panel.rotation.z=-side*pitch;
+        const courses=Math.max(3,Math.round(slope/.38));
+        for(let row=0;row<courses;row++){
+          const fraction=(row+.5)/courses;
+          const course=box(x+side*width/2*fraction,ridge-(ridge-eave)*fraction+.052,z,
+            slope/courses+.018,.033,depth-.075,row%2===0?'roofLight':'roof',roofs);
+          course.rotation.z=panel.rotation.z;
+        }
+        for(const edge of [-1,1]){
+          const fascia=box(panel.position.x,panel.position.y,z+edge*depth/2,slope,.12,.065,'roofShade',roofs);
+          fascia.rotation.z=panel.rotation.z;
+        }
+        const gable=new T.Mesh(gableGeometry,materials.wall);
+        gable.position.set(x,eave,z+side*(depth-.34)/2-.05);
+        gable.scale.set(width-.34,ridge-eave,.10);
+        gable.receiveShadow=true;
+        roofs.add(gable);
       }
+      box(x,ridge+.024,z,.15,.10,depth+.045,'roofShade',roofs);
     }
   }
 
@@ -211,6 +244,7 @@ export function makeBuildLot(scene){
       prototypes.clear();
       group.removeFromParent();
       cube.dispose();
+      gableGeometry.dispose();
       Object.values(materials).forEach(material=>material.dispose());
     }
   };
