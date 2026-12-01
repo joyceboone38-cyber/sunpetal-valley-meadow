@@ -1,3 +1,4 @@
+import {createBuildPreview} from './reef-build-preview.js';
 import {cottagePalette} from './reef-build-palette.js';
 import {buildLot,emptyLot,loadBuildLot,saveBuildLot} from './reef-build-lot.js';
 
@@ -34,7 +35,17 @@ export function createBuildMode({onSave,onClose}){
   dialog.innerHTML=`
     <div class="build-heading"><h2 id="build-title">Build Mode</h2><button type="button" data-close>Close</button></div>
     <div class="build-content">
-      <div class="build-board"><canvas width="512" height="512" aria-label="Building grid"></canvas></div>
+      <div class="build-board">
+        <div class="build-views" role="group" aria-label="Build view">
+          <button type="button" data-grid aria-pressed="true">Grid</button>
+          <button type="button" data-three aria-pressed="false">3D lot</button>
+          <button type="button" data-turn hidden>Turn view</button>
+          <button type="button" data-overhead aria-pressed="false" hidden>Overhead</button>
+          <button type="button" data-cutaway aria-pressed="false" hidden>Hide roof</button>
+        </div>
+        <canvas width="512" height="512" aria-label="Building grid"></canvas>
+        <canvas class="build-preview" aria-label="Editable 3D building lot" hidden></canvas>
+      </div>
       <div class="build-sidebar">
         <h3 class="build-catalog-title">Build Catalog <small>Forest Cottage</small></h3>
         <div class="build-categories" role="group" aria-label="Catalog categories"></div>
@@ -57,7 +68,42 @@ export function createBuildMode({onSave,onClose}){
   const buttons=new Map([['erase',erase]]);
   let layout=emptyLot(),history=[],future=[],tool='wall',rotation=0,stroke,dirty=false;
 
+  const previewCanvas=dialog.querySelector('.build-preview');
+  const gridButton=dialog.querySelector('[data-grid]');
+  const threeButton=dialog.querySelector('[data-three]');
+  const turn=dialog.querySelector('[data-turn]');
+  const overhead=dialog.querySelector('[data-overhead]');
+  const cutaway=dialog.querySelector('[data-cutaway]');
+  let preview;
+
+  function switchView(in3D){
+    if(in3D&&!preview){
+      try{preview=createBuildPreview(previewCanvas);}
+      catch{status.textContent='3D view is unavailable on this device.';return;}
+      overhead.setAttribute('aria-pressed','false');
+      cutaway.setAttribute('aria-pressed','false');
+    }
+    canvas.hidden=in3D;
+    previewCanvas.hidden=!in3D;
+    gridButton.setAttribute('aria-pressed',String(!in3D));
+    threeButton.setAttribute('aria-pressed',String(in3D));
+    for(const control of [turn,overhead,cutaway])control.hidden=!in3D;
+    draw();
+  }
+
+  gridButton.addEventListener('click',()=>switchView(false));
+  threeButton.addEventListener('click',()=>switchView(true));
+  turn.addEventListener('click',()=>preview.turn());
+  for(const [button,method] of [[overhead,'setOverhead'],[cutaway,'setCutaway']]){
+    button.addEventListener('click',()=>{
+      const value=button.getAttribute('aria-pressed')!=='true';
+      button.setAttribute('aria-pressed',String(value));
+      preview[method](value);
+    });
+  }
+
   function draw(){
+    if(!previewCanvas.hidden)preview?.update(layout);
     ctx.fillStyle='#a9b68a';ctx.fillRect(0,0,sizePx,sizePx);
     for(const key of Object.keys(layout.tiles)){
       const [x,z]=key.split(',').map(Number);
@@ -193,23 +239,30 @@ export function createBuildMode({onSave,onClose}){
     draw();
   }
 
-  canvas.addEventListener('pointerdown',event=>{
-    if(stroke||event.button!==0)return;
-    canvas.setPointerCapture(event.pointerId);
-    stroke={start:gridPoint(event),before:structuredClone(layout),id:event.pointerId};
-    paint(stroke.start);
-  });
-  canvas.addEventListener('pointermove',event=>{
-    if(stroke?.id===event.pointerId&&['wall','fence','stone','floor','path','planks'].includes(tool))paint(gridPoint(event));
-  });
-  canvas.addEventListener('pointerup',event=>{
-    if(stroke?.id!==event.pointerId)return;
-    const {before}=stroke;stroke=null;commit(before);
-  });
-  canvas.addEventListener('pointercancel',()=>{
-    if(!stroke)return;
-    layout=stroke.before;stroke=null;draw();
-  });
+  for(const surface of [canvas,previewCanvas]){
+    const pointFor=(event,clamp)=>surface===canvas?gridPoint(event):preview.point(event,clamp);
+    surface.addEventListener('pointerdown',event=>{
+      if(stroke||event.button!==0)return;
+      const point=pointFor(event,false);
+      if(!point)return;
+      surface.setPointerCapture(event.pointerId);
+      stroke={start:point,before:structuredClone(layout),id:event.pointerId};
+      paint(point);
+    });
+    surface.addEventListener('pointermove',event=>{
+      if(stroke?.id!==event.pointerId||!['wall','fence','stone','floor','path','planks'].includes(tool))return;
+      const point=pointFor(event,true);
+      if(point)paint(point);
+    });
+    surface.addEventListener('pointerup',event=>{
+      if(stroke?.id!==event.pointerId)return;
+      const {before}=stroke;stroke=null;commit(before);
+    });
+    surface.addEventListener('pointercancel',()=>{
+      if(!stroke)return;
+      layout=stroke.before;stroke=null;draw();
+    });
+  }
   undo.addEventListener('click',()=>{
     if(!history.length)return;
     future.push(layout);layout=history.pop();dirty=true;draw();
@@ -253,7 +306,12 @@ export function createBuildMode({onSave,onClose}){
   }
   dialog.querySelector('[data-close]').addEventListener('click',close);
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
-  dialog.addEventListener('close',onClose);
+  dialog.addEventListener('close',()=>{
+    switchView(false);
+    preview?.dispose();
+    preview=undefined;
+    onClose();
+  });
 
   return {open(){
     layout=loadBuildLot()??emptyLot();

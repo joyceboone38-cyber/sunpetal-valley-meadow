@@ -27,7 +27,7 @@ export function saveBuildLot(layout){
   localStorage.setItem(storageKey,JSON.stringify({version:1,layout}));
 }
 
-export function makeBuildLot(scene){
+export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={}){
   const group=new T.Group();
   group.name='Player-built home';
   group.position.set(buildLot.x,.025,buildLot.z);
@@ -107,6 +107,7 @@ export function makeBuildLot(scene){
       instance.scale.set(width/dimensions.x,height/dimensions.y,depth/dimensions.z);
       position.remove(fallback);
       position.add(instance);
+      onModelReady?.();
     }).catch(()=>{ /* Keep the placement preview if the model is unavailable. */ });
   }
 
@@ -230,7 +231,7 @@ export function makeBuildLot(scene){
     return blockers.some(([bx,bz,w,d])=>Math.abs(x-buildLot.x-bx)<w&&Math.abs(z-buildLot.z-bz)<d);
   }
 
-  set(loadBuildLot());
+  set(initialLayout);
   return {
     set,blocked,
     get active(){return !!layout;},
