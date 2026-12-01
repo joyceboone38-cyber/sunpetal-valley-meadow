@@ -138,6 +138,43 @@ html.glam .controls{color:#f7d5f3}
 html.glam #farm-access{border-color:#ffe9a8;background:linear-gradient(180deg,#9b7bff 0%,#6a45e0 46%,#4a2aa8 54%,#6a45e0 100%);color:#fff}
 html.glam #life-feedback{background:#4a1578ed;border-color:#ffb4ec99}
 html.glam #illustrated-view{background:#2a0f4d}
+/* [heartopia] bright cream and pastel, rounded, soft: the Heartopia look */
+:is(html,html.glam){--ice:#ff8fa3;--pearl:#5a4540;--gold:#e8895f;--glass:#fffaf0f2;--ink:#5a4540;--cream:#fffaf0;--rose:#ffb7c5;--mint:#bfe8d0;--sky:#bfe3ff;--butter:#ffe9a8}
+:is(html,html.glam) body{background:#d4ebf8;color:var(--ink);font-family:"Nunito","Quicksand","Avenir Next",system-ui,-apple-system,"Segoe UI",sans-serif}
+:is(html,html.glam) button{color:var(--ink);font-weight:800;text-shadow:none;border:2px solid #fff;border-radius:999px;
+  background:linear-gradient(180deg,#fffdf6 0%,#ffeef0 100%);box-shadow:0 4px 0 #f1c6cf,0 8px 18px #b98a9a40;transition:transform .12s,filter .12s}
+:is(html,html.glam) button:hover:not(:disabled),:is(html,html.glam) button:focus-visible{background:linear-gradient(180deg,#fffdf6 0%,#ffe0e6 100%);outline:3px solid #ffd0da;outline-offset:1px;transform:translateY(-1px)}
+:is(html,html.glam) button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #f1c6cf}
+:is(html,html.glam) button[aria-pressed=true]{border-color:#fff;background:linear-gradient(180deg,#fff2b8 0%,#ffd96b 100%);color:#6b4a1c;box-shadow:0 4px 0 #e6b94a,0 8px 18px #d9a53a40}
+:is(html,html.glam) .glass,:is(html,html.glam) dialog{background:linear-gradient(180deg,#fffdf7f5,#fff3ecf2);border:3px solid #fff;border-radius:26px;box-shadow:0 8px 0 #f3d3d6,0 16px 34px #b98a9a38;backdrop-filter:blur(6px);color:var(--ink)}
+:is(html,html.glam) h1,:is(html,html.glam) dialog h2,:is(html,html.glam) .quest h2{font-family:"Baloo 2","Nunito","Quicksand",system-ui,sans-serif;font-style:normal;font-weight:800;color:#e8789a;text-shadow:0 2px 0 #fff;letter-spacing:-.01em}
+:is(html,html.glam) header span,:is(html,html.glam) .eyebrow{color:#e49a7a}
+:is(html,html.glam) .quest p,:is(html,html.glam) #startup p,:is(html,html.glam) .progress-label,:is(html,html.glam) .controls,:is(html,html.glam) .touch-help,:is(html,html.glam) dialog p{color:#6b5650}
+:is(html,html.glam) .progress-track{background:#f4dfe2}
+:is(html,html.glam) #progressFill{background:linear-gradient(90deg,#ffb7c5,#ffd98a,#bfe8d0)}
+:is(html,html.glam) .life-summary,:is(html,html.glam) #life-note{color:#8a706a}
+:is(html,html.glam) #life-note{color:#e0793f}
+:is(html,html.glam) .life-row{background:#fff;border:2px solid #fbe3e6;border-radius:20px;box-shadow:0 3px 0 #f6dde0}
+:is(html,html.glam) .life-row small{color:#9b827b}
+:is(html,html.glam) .location{background:#fffaf0f2;border:3px solid #fff;color:#c4687f;font-weight:800;text-shadow:none;box-shadow:0 4px 0 #f3d3d6,0 8px 18px #b98a9a30}
+:is(html,html.glam) .farm-crop-title{color:#e8789a;font-family:"Baloo 2","Nunito",system-ui,sans-serif}
+:is(html,html.glam) .actions #interact,:is(html,html.glam) .life-open{background:linear-gradient(180deg,#ffc9d6 0%,#ff9fb6 100%);color:#fff;text-shadow:0 1px 0 #d9647f;box-shadow:0 4px 0 #e0728f,0 8px 18px #e0728f40}
+:is(html,html.glam) #farm-access,:is(html,html.glam) #village-go{background:linear-gradient(180deg,#d4f3e1 0%,#a8e2c4 100%);color:#2f6a4d;border-color:#fff;box-shadow:0 4px 0 #86c8a4,0 8px 18px #5aa07c33}
+:is(html,html.glam) #life-feedback{background:#fffaf0f5;border:3px solid #fff;color:#c4687f;box-shadow:0 4px 0 #f3d3d6}
+:is(html,html.glam) dialog::backdrop{background:#8a6a7a66}
+:is(html,html.glam) #illustrated-view,:is(html,html.glam) #startup{background:#fff6f0}
+:is(html,html.glam) .quality-option input{accent-color:#ff8fa3}
+:is(html,html.glam) .world-build .build-heading,:is(html,html.glam) .world-build .build-views,:is(html,html.glam) .world-build .build-footer,:is(html,html.glam) .world-build .build-sidebar{background:#fffaf0f2;border:3px solid #fff;border-radius:22px;box-shadow:0 4px 0 #f3d3d6,0 10px 22px #b98a9a33;color:var(--ink)}
+:is(html,html.glam) .world-build .build-heading h2{color:#e8789a}
+:is(html,html.glam) .build-mode.world-build{color:var(--ink)}
+:is(html,html.glam) .build-card{background:#fff;border:2px solid #fbe3e6;color:var(--ink)}
+:is(html,html.glam) .actions .shells{background:#fff6d6;border:2px solid #fff;color:#b07a1c;box-shadow:0 3px 0 #efd48a,0 6px 14px #d9a53a30}
+:is(html,html.glam) .actions .seedchip{background:linear-gradient(180deg,#d4f3e1,#a8e2c4);color:#2f6a4d;border:2px solid #fff;box-shadow:0 3px 0 #86c8a4}
+:is(html,html.glam) .build-mode{background:linear-gradient(180deg,#fffdf7,#fff1eb);color:var(--ink);border:3px solid #fff;border-radius:28px;box-shadow:0 8px 0 #f3d3d6,0 18px 40px #b98a9a40}
+:is(html,html.glam) .build-mode::backdrop{background:#8a6a7a55}
+:is(html,html.glam) .build-catalog-title small{color:#a98b80}
+:is(html,html.glam) .build-mode button[aria-pressed=true],:is(html,html.glam) .build-views button[aria-pressed=true]{outline:3px solid #ffd96b;outline-offset:-2px}
+
 html.glam .farm-crop-title{color:#ffe27a}
 html.glam a{color:#ffb8ec}
 .actions .shells{align-self:center;padding:.42rem .8rem;border-radius:999px;background:#3b1166e8;border:1px solid #ffb4ec99;color:#ffe27a;font-weight:700;font-size:.8rem;white-space:nowrap;box-shadow:0 4px 14px #2a0a4a66}

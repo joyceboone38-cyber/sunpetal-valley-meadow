@@ -76,7 +76,7 @@ export async function buildForestSettlement(group,stream){
   const ground=terrain.attributes.position;
   const grassColors=terrain.attributes.color;
   const bankColor=new T.Color('#a4946d');
-  const forestColor=new T.Color('#608555');
+  const forestColor=new T.Color('#7db65a');
   const groundColor=new T.Color();
   for(let i=0;i<ground.count;i++){
     const x=ground.getX(i),z=ground.getZ(i);
@@ -86,7 +86,7 @@ export async function buildForestSettlement(group,stream){
     const y=distance<2.4?T.MathUtils.lerp(-2.4,-.02,slope):ground.getY(i);
     ground.setY(i,T.MathUtils.lerp(-.02,y, distance<.15?1:bridgeApproach));
     groundColor.fromBufferAttribute(grassColors,i);
-    if(x<-53)groundColor.lerp(forestColor,.37);
+    if(x<-53)groundColor.lerp(forestColor,.5);
     groundColor.lerp(bankColor,(1-T.MathUtils.smoothstep(distance,.35,2.8))*.9);
     grassColors.setXYZ(i,groundColor.r,groundColor.g,groundColor.b);
   }
