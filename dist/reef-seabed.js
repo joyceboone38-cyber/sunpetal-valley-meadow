@@ -26,6 +26,7 @@ export function buildSeabed(scene) {
   scene.add(group);
   const settlementAssets=createStaticReefAssets();
   const stream=createSettlementStream(group,settlementAssets);
+  const buildLotVisibility=new WeakMap();
   const state={loaded:false,time:0,water:null,kelp:null,glow:null,sparkle:null,props:[],drifters:[]};
   const woodTones=['#e0aa70','#cf9660','#ecbc82','#c48c5c','#d9a26a'].map(hex);
   const woodDark=hex('#6a4426');
@@ -742,13 +743,21 @@ export function buildSeabed(scene) {
         kelp.instanceMatrix.needsUpdate=true;
       }
     },
-    hideBuildLotCottage(propertyId,x,z,half){
-      const cottage=group.children.find(object=>object.userData.propertyId===propertyId);
-      if(cottage)cottage.visible=false;
+    hideBuildLotCottage(propertyId,x,z,half,hidden=true){
       for(const prop of group.children){
-        if(['pine_tree','round_tree','apple_bush','bush','small_rocks'].includes(prop.name)&&
+        if(!hidden){
+          if(buildLotVisibility.has(prop)){
+            prop.visible=buildLotVisibility.get(prop);
+            buildLotVisibility.delete(prop);
+          }
+          continue;
+        }
+        const vegetation=['pine_tree','round_tree','apple_bush','bush','small_rocks'].includes(prop.name)&&
           Math.abs(group.position.x+prop.position.x-x)<half+.2&&
-          Math.abs(group.position.z+prop.position.z-z)<half+.2)prop.visible=false;
+          Math.abs(group.position.z+prop.position.z-z)<half+.2;
+        if(prop.userData.propertyId!==propertyId&&!vegetation)continue;
+        if(!buildLotVisibility.has(prop))buildLotVisibility.set(prop,prop.visible);
+        prop.visible=false;
       }
     },
     setViewHeight(){},

@@ -1133,7 +1133,18 @@ export function createReef(canvas, places) {
   const plaza=buildPlaza(scene);
   plaza.ensureGround();
   const homeBuild=makeBuildLot(scene);
-  const clearBuildLot=()=>plaza.hideBuildLotCottage(buildLot.original,buildLot.x,buildLot.z,buildLot.size*buildLot.cell/2);
+  const lotHalf=buildLot.size*buildLot.cell/2;
+  const clearBuildLot=hidden=>plaza.hideBuildLotCottage(buildLot.original,buildLot.x,buildLot.z,lotHalf,hidden);
+  const buildGrid=new T.GridHelper(lotHalf*2,buildLot.size,'#fbdf96','#dfce9c');
+  buildGrid.position.set(buildLot.x,.105,buildLot.z);
+  const buildCursor=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
+    color:'#ffe2a1',transparent:true,opacity:.62,depthWrite:false,side:T.DoubleSide
+  }));
+  buildCursor.rotation.x=-Math.PI/2;
+  buildCursor.visible=false;
+  buildGrid.visible=false;
+  scene.add(buildGrid,buildCursor);
+  let editingLot=false,lastDraftLayout=null,buildAngle=0,buildOverhead=true,buildCutaway=true;
   let clearedBuild=false;
   // The world around the town: painted 360 degree backdrop, sunbeams, bubbles and sparkles.
   const seaCenter=new T.Vector3(-20,0,2); // the middle of the seabed town
@@ -1422,13 +1433,16 @@ export function createReef(canvas, places) {
     }
     retireFrame++;
     if(retireFrame===20||retireFrame===240||retireFrame===900||(space!=='farm'&&!oldPlazaRetired)){oldPlazaRetired=true;retireOldPlaza();}
-    homeBuild.show(space==='outdoor',player.x,player.z);
+    const editing=editingLot;
+    buildGrid.visible=editing;
+    homeBuild.show(editing||space==='outdoor',editing&&!buildCutaway?buildLot.x+lotHalf*2:player.x,player.z);
+    if(editing&&buildCutaway)homeBuild.show(true,buildLot.x,buildLot.z);
     if(space!=='farm'){
       const villageReady=plaza.ensureLoaded();
       if(homeBuild.active&&!clearedBuild){
         clearedBuild=true;
-        clearBuildLot();
-        villageReady.then(clearBuildLot);
+        clearBuildLot(true);
+        villageReady.then(()=>clearBuildLot(homeBuild.active));
       }
       startSeaLife();
     } // the town and its sea life load once she leaves her Homebase
@@ -1518,10 +1532,20 @@ export function createReef(canvas, places) {
       camera.position.lerp(cookingCamera,cookingBlend);
       aim.lerp(cookingAim,cookingBlend);
     }
+    if(editing){
+      const range=Math.max(1,Math.min(1.9,1/Math.max(.45,camera.aspect)));
+      const distance=buildOverhead?.01:9.4*range;
+      const heading=buildAngle+(buildOverhead?0:Math.PI/5);
+      aim.set(buildLot.x,buildOverhead?0:1,buildLot.z);
+      camera.position.set(aim.x+Math.sin(heading)*distance,(buildOverhead?13.4:5.8)*range,aim.z+Math.cos(heading)*distance);
+    }
     camera.lookAt(aim);
     camera.updateMatrixWorld();
     renderer.draw(scene,camera);
   }
+
+  const buildPlane=new T.Plane(new T.Vector3(0,1,0),-.12);
+  const buildHit=new T.Vector3();
 
   function screenRay(x,y){
     const rect=canvas.getBoundingClientRect();
@@ -1602,12 +1626,51 @@ export function createReef(canvas, places) {
     prepareArea:area=>regionalArt?.ensure(area),
     isBuildLotActive:()=>homeBuild.active,
     buildLotBlocked:(x,z)=>homeBuild.blocked(x,z),
-    setBuildLot(layout){
-      homeBuild.set(layout);
+    beginBuild(){
+      editingLot=true;
+      lastDraftLayout=null;
+      buildAngle=0;
+      buildOverhead=true;
+      buildCutaway=true;
+    },
+    draftBuild(layout){
+      if(lastDraftLayout!==layout){
+        lastDraftLayout=layout;
+        homeBuild.set(layout);
+        clearedBuild=false;
+      }
+    },
+    endBuild(saved){
+      editingLot=false;
+      lastDraftLayout=null;
+      buildCursor.visible=false;
+      buildGrid.visible=false;
+      homeBuild.set(saved);
+      clearBuildLot(!!saved);
       clearedBuild=false;
+      resetCamera();
+    },
+    turnBuild(){buildAngle+=Math.PI/2;},
+    overheadBuild(value){buildOverhead=value;},
+    cutawayBuild(value){buildCutaway=value;},
+    buildPoint(event,clamp){
+      const ray=screenRay(event.clientX,event.clientY).ray;
+      const hit=ray.intersectPlane(buildPlane,buildHit);
+      if(!hit)return null;
+      const point=[(hit.x-buildLot.x+lotHalf)/buildLot.cell,(hit.z-buildLot.z+lotHalf)/buildLot.cell];
+      if(!clamp&&point.some(value=>value<0||value>=buildLot.size))return null;
+      return point.map(value=>Math.max(0,Math.min(buildLot.size-.0001,value)));
+    },
+    highlightBuild(point,axis){
+      buildCursor.visible=!!point;
+      if(!point)return;
+      const [x,z]=point;
+      buildCursor.position.set(buildLot.x-lotHalf+x*buildLot.cell,.12,buildLot.z-lotHalf+z*buildLot.cell);
+      buildCursor.scale.set(buildLot.cell*(axis==='v'?.18:.92),buildLot.cell*(axis==='h'?.18:.92),1);
     },
     dispose(){
       homeBuild.dispose();
+      for(const object of [buildGrid,buildCursor]){object.geometry.dispose();object.material.dispose();}
       juice.dispose();
       regionalArt?.dispose();
       environment?.dispose();

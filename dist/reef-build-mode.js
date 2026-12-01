@@ -1,4 +1,3 @@
-import {createBuildPreview} from './reef-build-preview.js';
 import {cottagePalette} from './reef-build-palette.js';
 import {buildLot,emptyLot,loadBuildLot,saveBuildLot} from './reef-build-lot.js';
 
@@ -16,6 +15,7 @@ const tools={
   shelf:['Potion shelf','Tap a tile to place a shelf. Use Rotate to turn it.'],
   stone:['Mossy border','Drag along a grid line to lay a low stone border.'],
   fence:['Fence','Drag along a grid line. Leave a gap for an entrance.'],
+  move:['Move','Drag an existing furnishing to an empty tile.'],
   erase:['Erase','Tap a tile or edge to remove a piece.']
 };
 const catalog={
@@ -28,7 +28,7 @@ const swatches={...cottagePalette,door:cottagePalette.trim};
 const sizePx=512;
 const spacing=sizePx/size;
 
-export function createBuildMode({onSave,onClose}){
+export function createBuildMode({world,onSave,onClose}){
   const dialog=document.createElement('dialog');
   dialog.className='build-mode glass';
   dialog.setAttribute('aria-labelledby','build-title');
@@ -38,13 +38,13 @@ export function createBuildMode({onSave,onClose}){
       <div class="build-board">
         <div class="build-views" role="group" aria-label="Build view">
           <button type="button" data-grid aria-pressed="true">Grid</button>
-          <button type="button" data-three aria-pressed="false">3D lot</button>
+          <button type="button" data-three aria-pressed="false">Village lot</button>
           <button type="button" data-turn hidden>Turn view</button>
-          <button type="button" data-overhead aria-pressed="false" hidden>Overhead</button>
-          <button type="button" data-cutaway aria-pressed="false" hidden>Hide roof</button>
+          <button type="button" data-overhead aria-pressed="true" hidden>Overhead</button>
+          <button type="button" data-cutaway aria-pressed="true" hidden>Hide roof</button>
         </div>
         <canvas width="512" height="512" aria-label="Building grid"></canvas>
-        <canvas class="build-preview" aria-label="Editable 3D building lot" hidden></canvas>
+        <div class="build-preview" aria-label="Editable 3D building lot" hidden></div>
       </div>
       <div class="build-sidebar" id="build-sidebar">
         <h3 class="build-catalog-title">Build Catalog <small>Forest Cottage</small></h3>
@@ -55,7 +55,7 @@ export function createBuildMode({onSave,onClose}){
       </div>
     </div>
     <div class="build-footer">
-      <div class="build-history"><button type="button" data-undo>Undo</button><button type="button" data-redo>Redo</button><button type="button" data-rotate>Rotate</button><button type="button" data-erase>Erase</button></div>
+      <div class="build-history"><button type="button" data-undo>Undo</button><button type="button" data-redo>Redo</button><button type="button" data-rotate>Rotate</button><button type="button" data-move>Move</button><button type="button" data-erase>Erase</button></div>
       <p class="build-status" role="status"></p>
       <button type="button" data-save>Save &amp; play</button>
     </div>`;
@@ -67,7 +67,7 @@ export function createBuildMode({onSave,onClose}){
   const rotate=dialog.querySelector('[data-rotate]');
   const categories=dialog.querySelector('.build-categories');
   const erase=dialog.querySelector('[data-erase]');
-  const buttons=new Map([['erase',erase]]);
+  const buttons=new Map([['erase',erase],['move',dialog.querySelector('[data-move]')]]);
   let layout=emptyLot(),history=[],future=[],tool='wall',rotation=0,stroke,dirty=false;
 
   const previewCanvas=dialog.querySelector('.build-preview');
@@ -78,7 +78,7 @@ export function createBuildMode({onSave,onClose}){
   const cutaway=dialog.querySelector('[data-cutaway]');
   const sidebar=dialog.querySelector('.build-sidebar');
   const catalogButton=dialog.querySelector('[data-catalog]');
-  let preview;
+
 
   function setCatalog(open){
     if(!open&&sidebar.contains(document.activeElement))catalogButton.focus();
@@ -91,12 +91,8 @@ export function createBuildMode({onSave,onClose}){
   catalogButton.addEventListener('click',()=>setCatalog(sidebar.hidden));
 
   function switchView(in3D){
-    if(in3D&&!preview){
-      try{preview=createBuildPreview(previewCanvas);}
-      catch{status.textContent='3D view is unavailable on this device.';return;}
-      overhead.setAttribute('aria-pressed','false');
-      cutaway.setAttribute('aria-pressed','false');
-    }
+    dialog.classList.toggle('world-build',in3D);
+    world()?.highlightBuild(null);
     canvas.hidden=in3D;
     previewCanvas.hidden=!in3D;
     gridButton.setAttribute('aria-pressed',String(!in3D));
@@ -110,17 +106,18 @@ export function createBuildMode({onSave,onClose}){
     switchView(true);
     if(!previewCanvas.hidden)setCatalog(false);
   });
-  turn.addEventListener('click',()=>preview.turn());
-  for(const [button,method] of [[overhead,'setOverhead'],[cutaway,'setCutaway']]){
+  turn.addEventListener('click',()=>world()?.turnBuild());
+  for(const [button,method] of [[overhead,'overheadBuild'],[cutaway,'cutawayBuild']]){
     button.addEventListener('click',()=>{
       const value=button.getAttribute('aria-pressed')!=='true';
       button.setAttribute('aria-pressed',String(value));
-      preview[method](value);
+      world()?.highlightBuild(null);
+      world()?.[method](value);
     });
   }
 
   function draw(){
-    if(!previewCanvas.hidden)preview?.update(layout);
+    if(dialog.open||dialog.classList.contains('world-build'))world()?.draftBuild(layout);
     ctx.fillStyle='#a9b68a';ctx.fillRect(0,0,sizePx,sizePx);
     for(const key of Object.keys(layout.tiles)){
       const [x,z]=key.split(',').map(Number);
@@ -173,6 +170,7 @@ export function createBuildMode({onSave,onClose}){
       layout.roof=!layout.roof;
       commit(before);
     }else tool=kind;
+    if(kind==='move')status.textContent=tools.move[1];
     dialog.querySelector('.build-instructions').textContent=tools[kind][1];
     draw();
   }
@@ -215,6 +213,7 @@ export function createBuildMode({onSave,onClose}){
 
   showCategory('Structure');
   erase.addEventListener('click',()=>selectTool('erase'));
+  buttons.get('move').addEventListener('click',()=>selectTool('move'));
 
   function gridPoint(event){
     const rect=canvas.getBoundingClientRect();
@@ -247,6 +246,13 @@ export function createBuildMode({onSave,onClose}){
       const key=nearestEdge(x,z);
       if(['wall','door','window'].includes(layout.edges[key]))layout.edges[key]=tool;
       else status.textContent='Draw a wall here first.';
+    }else if(tool==='move'){
+      const source=Math.floor(ax)+','+Math.floor(az);
+      const item=layout.items[source];
+      if(item&&cellKey!==source&&!layout.items[cellKey]){
+        delete layout.items[source];
+        layout.items[cellKey]=item;
+      }
     }else if(tool==='erase'){
       const edge=nearestEdge(x,z);
       if(Math.min(Math.abs(x-Math.round(x)),Math.abs(z-Math.round(z)))<.22&&layout.edges[edge])delete layout.edges[edge];
@@ -256,21 +262,33 @@ export function createBuildMode({onSave,onClose}){
     draw();
   }
 
+  function highlight(point){
+    if(!point){world()?.highlightBuild(null);return;}
+    const [x,z]=point;
+    if(['wall','fence','stone','door','window'].includes(tool)){
+      const [axis,gridX,gridZ]=nearestEdge(x,z).split(',');
+      world()?.highlightBuild([+gridX+(axis==='h'?.5:0),+gridZ+(axis==='v'?.5:0)],axis);
+    }else world()?.highlightBuild([Math.floor(x)+.5,Math.floor(z)+.5]);
+  }
+
   for(const surface of [canvas,previewCanvas]){
-    const pointFor=(event,clamp)=>surface===canvas?gridPoint(event):preview.point(event,clamp);
+    const pointFor=(event,clamp)=>surface===canvas?gridPoint(event):world()?.buildPoint(event,clamp);
     surface.addEventListener('pointerdown',event=>{
       if(stroke||event.button!==0)return;
       const point=pointFor(event,false);
       if(!point)return;
       surface.setPointerCapture(event.pointerId);
       stroke={start:point,before:structuredClone(layout),id:event.pointerId};
+      if(surface===previewCanvas)highlight(point);
       paint(point);
     });
     surface.addEventListener('pointermove',event=>{
-      if(stroke?.id!==event.pointerId||!['wall','fence','stone','floor','path','planks'].includes(tool))return;
-      const point=pointFor(event,true);
-      if(point)paint(point);
+      const dragging=stroke?.id===event.pointerId;
+      const point=pointFor(event,dragging);
+      if(surface===previewCanvas)highlight(point);
+      if(dragging&&point&&['wall','fence','stone','floor','path','planks','move'].includes(tool))paint(point);
     });
+    surface.addEventListener('pointerleave',()=>{if(surface===previewCanvas)highlight(null);});
     surface.addEventListener('pointerup',event=>{
       if(stroke?.id!==event.pointerId)return;
       const {before}=stroke;stroke=null;commit(before);
@@ -312,31 +330,31 @@ export function createBuildMode({onSave,onClose}){
       saveBuildLot(layout);
       dirty=false;
       onSave(layout);
-      dialog.close();
+      finish();
     }catch{
       status.textContent='Could not save on this device.';
     }
   });
+  function finish(){
+    dialog.close();
+    onClose();
+  }
   function close(){
     if(dirty&&!window.confirm('Discard unsaved build changes?'))return;
-    dialog.close();
+    finish();
   }
   dialog.querySelector('[data-close]').addEventListener('click',close);
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
-  dialog.addEventListener('close',()=>{
-    switchView(false);
-    preview?.dispose();
-    preview=undefined;
-    onClose();
-  });
 
   return {open(){
     layout=loadBuildLot()??emptyLot();
     history=[];future=[];dirty=false;stroke=null;
     status.textContent='';
-    setCatalog(true);
+    setCatalog(false);
+    overhead.setAttribute('aria-pressed','true');
+    cutaway.setAttribute('aria-pressed','true');
     dialog.querySelector('.build-instructions').textContent=tools[tool][1];
-    draw();
+    switchView(true);
     dialog.showModal();
   },get active(){return dialog.open;}};
 }

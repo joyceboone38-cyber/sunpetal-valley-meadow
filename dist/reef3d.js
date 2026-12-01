@@ -1,5 +1,5 @@
 import {createBuildMode} from './reef-build-mode.js';
-import {buildLot} from './reef-build-lot.js';
+import {buildLot,loadBuildLot} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver } from './reef-seabed-layout.js';
@@ -16,20 +16,30 @@ const farmAccess = document.querySelector('#farm-access');
 let villageGo = document.querySelector('#village-go');
 if(!villageGo){villageGo=document.createElement('button');villageGo.type='button';villageGo.id='village-go';villageGo.textContent='Homes Village';const cs=getComputedStyle(farmAccess);['display','width','minHeight','marginTop','padding','border','borderRadius','background','color','fontSize','fontWeight','fontFamily','cursor','boxShadow'].forEach(k=>{villageGo.style[k]=cs[k];});villageGo.style.display='block';farmAccess.after(villageGo);}
 const buildButton=document.querySelector('#build-open');
+let beforeBuilding,appliedBuild;
+const buildArrival={x:buildLot.x-.375,z:buildLot.z+3.55};
 const buildMode=createBuildMode({
-  onSave(layout){
-    view.setBuildLot(layout);
-    player.forestVisit=true;
-    changeSpace('outdoor',{x:buildLot.x-.375,z:buildLot.z+3.55},Math.PI);
-    view.resetCamera();
-  },
-  onClose(){last=0;}
+  world:()=>view,
+  onSave(layout){appliedBuild=layout;},
+  onClose(){
+    view?.endBuild(appliedBuild??loadBuildLot());
+    if(appliedBuild)changeSpace('outdoor',buildArrival,Math.PI);
+    else if(beforeBuilding){
+      const {space,heading,room,x,z,forestVisit}=beforeBuilding;
+      player.forestVisit=forestVisit;
+      changeSpace(space,{x,z},heading,room);
+    }
+    appliedBuild=beforeBuilding=undefined;
+    view?.resetCamera();
+    last=0;
+  }
 });
 buildButton.addEventListener('click',()=>{
-  if(!view||current||cooking||player.space==='cottage'||menuOpen())return;
-  keys.clear();
-  player.vx=player.vz=0;
-  target=pendingAction=pendingVisit=undefined;
+  if(!view||current||cooking||doorBusy||player.space==='cottage'||menuOpen())return;
+  beforeBuilding={...player};
+  player.forestVisit=true;
+  changeSpace('outdoor',buildArrival,Math.PI);
+  view.beginBuild();
   buildMode.open();
 });
 const guide = document.querySelector('#guide');
@@ -449,7 +459,7 @@ function frame(now) {
     const doors=[{p:cottageDoor,spaces:['outdoor','farm'],r:1.15,run:openCottage},{p:boutiqueDoor,spaces:['outdoor'],r:1.3,run:openBoutique}];
     const near=doors.find(d=>d.spaces.includes(player.space)&&distance(player,d.p)<d.r);
     if(!near&&!doorBusy&&!doors.some(d=>d.spaces.includes(player.space)&&distance(player,d.p)<d.r+.9))doorArmed=true;
-    if(near&&doorArmed&&!doorBusy&&!current&&!cooking){
+    if(near&&doorArmed&&!doorBusy&&!current&&!cooking&&!buildMode.active){
       doorBusy=true;keys.clear();target=pendingAction=pendingVisit=undefined;
       view.swingDoor?.(near.p.x,near.p.z,true);
       setTimeout(()=>{near.run();view.swingDoor?.(near.p.x,near.p.z,false);doorBusy=false;},520);
