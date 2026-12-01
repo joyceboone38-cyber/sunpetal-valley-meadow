@@ -4,12 +4,15 @@ const {size}=buildLot;
 const tools={
   wall:['Wall','Drag along a grid line to draw walls.'],
   floor:['Floor','Drag to lay floor tiles.'],
+  planks:['Wood planks','Drag to lay rustic wooden flooring.'],
   path:['Dirt path','Drag to paint a dirt path.'],
   door:['Door','Choose a wall segment to make a doorway.'],
   window:['Window','Choose a wall segment to add a window.'],
   roof:['Roof','Toggle the roof over the floor area.'],
   table:['Table','Tap a tile to place a table.'],
   planter:['Planter','Tap a tile to place a planter.'],
+  shelf:['Potion shelf','Tap a tile to place a shelf. Use Rotate to turn it.'],
+  stone:['Mossy border','Drag along a grid line to lay a low stone border.'],
   fence:['Fence','Drag along a grid line. Leave a gap for an entrance.'],
   erase:['Erase','Tap a tile or edge to remove a piece.']
 };
@@ -46,7 +49,7 @@ export function createBuildMode({onSave,onClose}){
     ctx.fillStyle='#a9b68a';ctx.fillRect(0,0,sizePx,sizePx);
     for(const key of Object.keys(layout.tiles)){
       const [x,z]=key.split(',').map(Number);
-      ctx.fillStyle=layout.tiles[key]==='path'?'#a2825e':(x+z)%2?'#d3aa78':'#dab585';
+      ctx.fillStyle=layout.tiles[key]==='path'?'#a2825e':layout.tiles[key]==='planks'?'#ad7954':(x+z)%2?'#d3aa78':'#dab585';
       ctx.fillRect(x*spacing,z*spacing,spacing,spacing);
     }
     ctx.beginPath();
@@ -63,20 +66,20 @@ export function createBuildMode({onSave,onClose}){
       const [axis,x,z]=key.split(',');
       const px=+x*spacing,pz=+z*spacing;
       ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px+(axis==='h'?spacing:0),pz+(axis==='v'?spacing:0));
-      ctx.strokeStyle={wall:'#80533d',door:'#f2dfaa',window:'#a6e3df',fence:'#ae824d'}[kind];
-      ctx.lineWidth=kind==='fence'?5:9;
+      ctx.strokeStyle={wall:'#80533d',door:'#f2dfaa',window:'#a6e3df',fence:'#ae824d',stone:'#60794b'}[kind];
+      ctx.lineWidth=['fence','stone'].includes(kind)?5:9;
       ctx.setLineDash(kind==='door'?[6,5]:[]);
       ctx.stroke();ctx.setLineDash([]);
     }
     for(const [key,item] of Object.entries(layout.items)){
       const [x,z]=key.split(',').map(Number);
       const px=(x+.5)*spacing,pz=(z+.5)*spacing;
-      ctx.fillStyle=item.kind==='table'?'#754e38':'#567247';
+      ctx.fillStyle=item.kind==='table'?'#754e38':item.kind==='shelf'?'#804c79':'#567247';
       const w=item.rotation%2===0?38:26,h=item.rotation%2===0?26:38;
       ctx.fillRect(px-w/2,pz-h/2,w,h);
     }
     undo.disabled=!history.length;redo.disabled=!future.length;
-    rotate.disabled=tool!=='table'&&tool!=='planter';
+    rotate.disabled=!['table','planter','shelf'].includes(tool);
     for(const [kind,button] of buttons)button.setAttribute('aria-pressed',String(kind==='roof'?layout.roof:kind===tool));
   }
 
@@ -119,7 +122,7 @@ export function createBuildMode({onSave,onClose}){
     const [x,z]=point,[ax,az]=stroke.start;
     const cellKey=Math.floor(x)+','+Math.floor(z);
     layout=structuredClone(stroke.before);
-    if(tool==='wall'||tool==='fence'){
+    if(['wall','fence','stone'].includes(tool)){
       const dx=Math.abs(x-ax),dz=Math.abs(z-az);
       const horizontal=dx+dz<.22?nearestEdge(ax,az).startsWith('h'):dx>=dz;
       const from=Math.floor(horizontal?Math.min(x,ax):Math.min(z,az));
@@ -128,13 +131,13 @@ export function createBuildMode({onSave,onClose}){
         const key=horizontal?'h,'+i+','+Math.round(az):'v,'+Math.round(ax)+','+i;
         layout.edges[key]=tool;
       }
-    }else if(tool==='floor'||tool==='path'){
+    }else if(['floor','path','planks'].includes(tool)){
       for(let j=Math.floor(Math.min(z,az));j<=Math.floor(Math.max(z,az));j++){
         for(let i=Math.floor(Math.min(x,ax));i<=Math.floor(Math.max(x,ax));i++)layout.tiles[i+','+j]=tool;
       }
     }else if(tool==='door'||tool==='window'){
       const key=nearestEdge(x,z);
-      if(layout.edges[key]&&layout.edges[key]!=='fence')layout.edges[key]=tool;
+      if(['wall','door','window'].includes(layout.edges[key]))layout.edges[key]=tool;
       else status.textContent='Draw a wall here first.';
     }else if(tool==='erase'){
       const edge=nearestEdge(x,z);
@@ -152,7 +155,7 @@ export function createBuildMode({onSave,onClose}){
     paint(stroke.start);
   });
   canvas.addEventListener('pointermove',event=>{
-    if(stroke?.id===event.pointerId&&['wall','fence','floor','path'].includes(tool))paint(gridPoint(event));
+    if(stroke?.id===event.pointerId&&['wall','fence','stone','floor','path','planks'].includes(tool))paint(gridPoint(event));
   });
   canvas.addEventListener('pointerup',event=>{
     if(stroke?.id!==event.pointerId)return;
