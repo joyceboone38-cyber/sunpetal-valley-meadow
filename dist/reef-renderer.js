@@ -11,7 +11,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
   let width=1,height=1;
   renderer.setPixelRatio(pixelRatio);
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .92+.08*glam;
+  renderer.toneMappingExposure = 1.0+.05*glam;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -103,17 +103,17 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
           soft+=texture2D(sceneColor,vUv+vec2(cos(a),sin(a))*texel*(1.0+far*3.0)).rgb;
         }
         soft/=9.;
-        color=mix(color,soft,.12+far*.34);
+        color=mix(color,soft,.06+far*.2);
         float l2=dot(color,vec3(.2126,.7152,.0722));
-        color*=mix(vec3(1.0,.93,.86),vec3(1.07,1.0,.90),smoothstep(.1,.9,l2));
-        color=mix(color,color*vec3(1.06,.97,.92)+vec3(.012,.004,.0),.5);
-        color=mix(vec3(l2),color,.92);
-        color=color*.94+vec3(.035,.026,.032)*(1.-l2);
-        color=mix(color,smoothstep(0.,1.,color),.1);
-        color+=bloom*.24*vec3(1.,.84,.66);
-        color+=vec3(1.,.82,.6)*pow(max(l2-.5,0.),2.)*.3;
+        // Heartopia look: bright high-key daylight, candy-clean colour, airy lifted shadows with a soft lilac tint and a light creamy glow.
+        color*=mix(vec3(.97,.97,1.0),vec3(1.04,1.02,.98),smoothstep(.1,.9,l2));
+        color=mix(vec3(l2),color,1.24);
+        color=color*.93+vec3(.045,.04,.06)*(1.-l2);
+        color=mix(color,smoothstep(0.,1.,color),.06);
+        color+=bloom*.2*vec3(1.,.93,.82);
+        color+=vec3(1.,.95,.85)*pow(max(l2-.55,0.),2.)*.22;
         vec2 edge=(vUv-.5)*2.;
-        color*=1.-.14*smoothstep(.42,1.85,dot(edge,edge));
+        color*=1.-.05*smoothstep(.5,1.9,dot(edge,edge));
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
