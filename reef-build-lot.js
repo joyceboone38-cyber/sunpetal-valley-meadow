@@ -1,5 +1,9 @@
 import * as T from './vendor/three.module.min.js';
 
+import {createStaticReefAssets} from './reef-model-loader.js';
+
+const buildModels={planks:'wood-planks',stone:'mossy-border',shelf:'potion-shelf'};
+
 export const buildLot={x:-97,z:5,size:8,cell:.75,original:'forest-home-2'};
 const storageKey='sunpetal-build-lot-v1';
 const {size,cell}=buildLot;
@@ -31,6 +35,7 @@ export function makeBuildLot(scene){
   const roofs=new T.Group();
   const structures=new T.Group();
   group.add(structures,roofs);
+  const assets=createStaticReefAssets();
   let blockers=[];
   let layout=null;
 
@@ -47,6 +52,24 @@ export function makeBuildLot(scene){
     blockers.push([x,z,w/2+.13,d/2+.13]);
   }
 
+  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0){
+    const position=new T.Group();
+    position.position.set(x,y,z);
+    position.rotation.y=rotation;
+    position.add(fallback);
+    structures.add(position);
+    assets.load('./environment/build/'+buildModels[kind]+'.glb').then(({scene:model})=>{
+      if(!position.parent)return;
+      const bounds=new T.Box3().setFromObject(model);
+      const dimensions=bounds.getSize(new T.Vector3());
+      const instance=model.clone();
+      instance.scale.set(width/dimensions.x,height/dimensions.y,depth/dimensions.z);
+      instance.traverse(object=>{if(object.isMesh)object.receiveShadow=true;});
+      position.remove(fallback);
+      position.add(instance);
+    }).catch(()=>{ /* Keep the placement preview if the model is unavailable. */ });
+  }
+
   function set(next){
     layout=next;
     structures.clear();
@@ -58,6 +81,11 @@ export function makeBuildLot(scene){
     for(const [key,kind] of Object.entries(next.tiles)){
       const [x,z]=key.split(',').map(Number);
       if(kind!=='path')occupied.push([x,z]);
+      if(kind==='planks'){
+        const fallback=box(0,.025,0,cell,.05,cell,'floor');
+        placeModel(kind,fallback,(x+.5)*cell-half,0,(z+.5)*cell-half,cell,.053,cell);
+        continue;
+      }
       box(x*cell-half+cell/2,kind==='path'?.004:.02,z*cell-half+cell/2,cell,
         kind==='path'?.025:.065,cell,kind==='path'?'path':'floor');
     }
@@ -82,6 +110,10 @@ export function makeBuildLot(scene){
         segment(0,1.15,cell*.88,.74,'window');
         segment(0,1.15,.065,.79,'trim');
         solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
+      }else if(kind==='stone'){
+        const fallback=box(0,.14,0,cell,.28,.15,'green');
+        placeModel(kind,fallback,x,0,z,cell,.28,.15,horizontal?0:Math.PI/2);
+        solid(x,z,horizontal?cell:.15,horizontal?.15:cell);
       }else if(kind==='fence'){
         for(const offset of [-cell*.39,0,cell*.39])segment(offset,.34,.082,.68,'fence');
         segment(0,.23,cell,.07,'trim');
@@ -97,6 +129,12 @@ export function makeBuildLot(scene){
       const [i,j]=key.split(',').map(Number);
       const x=(i+.5)*cell-half,z=(j+.5)*cell-half;
       const rotated=item.rotation%2===1;
+      if(item.kind==='shelf'){
+        const fallback=box(0,.38,0,.66,.76,.25,'table');
+        placeModel(item.kind,fallback,x,.054,z,.66,.78,.25,item.rotation*Math.PI/2);
+        solid(x,z,rotated?.25:.66,rotated?.66:.25);
+        continue;
+      }
       if(item.kind==='planter'){
         box(x,.12,z,.61,.25,.52,'planter');
         box(x,.29,z,.48,.11,.40,'green');
@@ -133,6 +171,8 @@ export function makeBuildLot(scene){
       roofs.visible=Math.abs(x-buildLot.x)>half||Math.abs(z-buildLot.z)>half;
     },
     dispose(){
+      structures.clear();
+      assets.dispose();
       group.removeFromParent();
       cube.dispose();
       Object.values(materials).forEach(material=>material.dispose());
