@@ -103,7 +103,7 @@ const clamp = (value, low, high) => Math.max(low,Math.min(high,value));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let target, pendingAction, pendingVisit, current, cooking, boostUntil = 0, last = 0, selectedDisplay = -1;
 let frameRequest,firstFrame,hasStarted=false;
-// The game opens at Joyce's Homebase and farm. The town loads once she leaves it.
+// The game opens in the Homes Village (see the start block below).
 let openFarmOnStart=!window.location||!['plaza','cottage','boutique'].includes(new URLSearchParams(window.location.search).get('area'));
 const life=connectLife({
   state:lifeState,getView:()=>view,layout:reefLayout,player,
@@ -667,7 +667,9 @@ export function startReef({safeMode=false}={}) {
   document.querySelector('#low-graphics').checked=quality==='low';
   if(openFarmOnStart){
     openFarmOnStart=false;
-    changeSpace('farm',farmIsland.arrival,-Math.PI/2);
+    // The game opens in the Homes Village; ?area=farm still opens the farm island.
+    if(new URLSearchParams(window.location.search).get('area')==='farm')changeSpace('farm',farmIsland.arrival,-Math.PI/2);
+    else{player.forestVisit=true;changeSpace('outdoor',{x:-78,z:8.4},Math.PI);}
   }
   if(new URLSearchParams(window.location.search).get('area')==='plaza')changeSpace('outdoor',reefLayout.travelLandings.home,.9);
   if(new URLSearchParams(window.location.search).get('area')==='cottage')changeSpace('cottage',cottageRoom.arrival,Math.PI);

@@ -690,7 +690,7 @@ export function buildSeabed(scene) {
         const holder=new T.Group();
         model.scale.setScalar(k);
         model.position.set(-(box.min.x+box.max.x)/2*k,-box.min.y*k,-(box.min.z+box.max.z)/2*k);
-        holder.name='Pastel cloud';holder.add(model);holder.position.set(x,y,z);holder.rotation.y=rng()*6.28;
+        holder.name='Pastel cloud';holder.visible=false;holder.add(model);holder.position.set(x,y,z);holder.rotation.y=rng()*6.28;
         state.drifters.push({holder,r:5+rng()*9,speed:.008+rng()*.014,phase:rng()*6.28,bob:.5+rng()*.8,x,z,y});
         group.add(holder);
       }

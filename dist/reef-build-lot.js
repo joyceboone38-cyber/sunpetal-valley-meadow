@@ -13,7 +13,7 @@ const buildModels={
   shelf:{file:'potion-shelf',tint:'#efe0ce',roughness:.86}
 };
 
-export const buildLot={x:-97,z:5,size:8,cell:.75,original:'forest-home-2'};
+export const buildLot={x:-95,z:-1,size:8,cell:.75,original:'forest-home-2'};
 const storageKey='sunpetal-build-lot-v1';
 const {size,cell}=buildLot;
 const half=size*cell/2;
