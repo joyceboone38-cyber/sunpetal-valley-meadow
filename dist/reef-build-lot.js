@@ -4,6 +4,10 @@ import {cottagePalette} from './reef-build-palette.js';
 import {createStaticReefAssets} from './reef-model-loader.js';
 
 const buildModels={
+  wall:{file:'kenney/timber-wall',roughness:.91},
+  door:{file:'kenney/timber-doorway',roughness:.91},
+  window:{file:'kenney/timber-window',roughness:.91},
+  roof:{file:'kenney/clay-gable',roughness:.93},
   planks:{file:'wood-planks',tint:'#efe1cc',roughness:.90},
   stone:{file:'mossy-border',tint:'#d4ddc5',roughness:.96},
   shelf:{file:'potion-shelf',tint:'#efe0ce',roughness:.86}
@@ -65,7 +69,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   function loadBuildModel(kind){
     if(!prototypes.has(kind)){
       const {file,tint,roughness}=buildModels[kind];
-      const color=new T.Color(tint);
+      const color=tint?new T.Color(tint):null;
       const load=assets.load('./environment/build/'+file+'.glb').then(({scene:model})=>{
         const styled=new Set();
         model.traverse(object=>{
@@ -74,7 +78,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           for(const material of Array.isArray(object.material)?object.material:[object.material]){
             if(styled.has(material))continue;
             styled.add(material);
-            material.color?.multiply(color);
+            if(color)material.color?.multiply(color);
             if(material.isMeshStandardMaterial){
               material.roughness=roughness;
               material.roughnessMap=null;
@@ -95,15 +99,16 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     return prototypes.get(kind);
   }
 
-  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0){
+  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0,parent=structures){
     const position=new T.Group();
     position.position.set(x,y,z);
     position.rotation.y=rotation;
     position.add(fallback);
-    structures.add(position);
+    parent.add(position);
     loadBuildModel(kind).then(({model,dimensions})=>{
       if(!position.parent)return;
       const instance=model.clone();
+      instance.name=buildModels[kind].file;
       instance.scale.set(width/dimensions.x,height/dimensions.y,depth/dimensions.z);
       position.remove(fallback);
       position.add(instance);
@@ -135,42 +140,45 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       const horizontal=axis==='h';
       const x=(+gridX+(horizontal?.5:0))*cell-half;
       const z=(+gridZ+(horizontal?0:.5))*cell-half;
-      const segment=(along,y,len,height,material,depth=.11)=>{
-        const alongX=horizontal?along:0,alongZ=horizontal?0:along;
-        box(x+alongX,y,z+alongZ,horizontal?len:depth,height,horizontal?depth:len,material);
-      };
-      if(kind!=='fence'&&kind!=='stone')segment(0,2.05,cell+.045,.10,'trim',.14);
-      if(kind==='door'){
-        for(const side of [-1,1]){
-          segment(side*cell*.46,1.05,cell*.085,2.1,'trim',.15);
-          solid(x+(horizontal?side*cell*.46:0),z+(horizontal?0:side*cell*.46),horizontal?cell*.085:.11,horizontal?.11:cell*.085);
-        }
-        segment(0,1.99,cell,.23,'wall');
-        segment(0,1.90,cell,.075,'trim',.15);
-      }else if(kind==='window'){
-        segment(0,.39,cell,.78,'wall');
-        segment(0,1.80,cell,.58,'wall');
-        segment(0,1.15,cell*.88,.74,'window');
-        segment(0,1.15,.055,.79,'trim',.14);
-        segment(0,1.15,cell*.91,.045,'trim',.14);
-        segment(0,.76,cell,.075,'trim',.20);
-        segment(0,1.55,cell,.070,'trim',.15);
-        for(const side of [-1,1])segment(side*cell*.45,1.15,.060,.81,'trim',.15);
-        solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
-      }else if(kind==='stone'){
-        const fallback=box(0,.14,0,cell,.28,.15,'green');
-        placeModel(kind,fallback,x,0,z,cell,.28,.15,horizontal?0:Math.PI/2);
+      const rotation=horizontal?0:Math.PI/2;
+      const section=new T.Group();
+      const segment=(along,y,len,height,material,depth=.11)=>box(along,y,0,len,height,depth,material,section);
+      if(kind==='stone'){
+        const fallback=box(0,.14,0,cell,.28,.15,'green',section);
+        placeModel(kind,fallback,x,0,z,cell,.28,.15,rotation);
         solid(x,z,horizontal?cell:.15,horizontal?.15:cell);
       }else if(kind==='fence'){
         for(const offset of [-cell*.39,0,cell*.39])segment(offset,.34,.082,.68,'fence');
         segment(0,.23,cell,.07,'trim');
         segment(0,.46,cell,.07,'trim');
+        section.position.set(x,0,z);
+        section.rotation.y=rotation;
+        structures.add(section);
         solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
       }else{
-        segment(0,1.05,cell+.045,2.1,'wall');
-        segment(0,.09,cell+.045,.18,'trim',.14);
-        segment(-cell/2,1.08,.05,1.9,'trim',.13);
-        solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
+        const width=kind==='door'?cell:cell+.015;
+        const frameDepth=.15;
+        if(kind==='door'){
+          const jambWidth=cell*.125;
+          for(const side of [-1,1]){
+            const offset=side*(cell-jambWidth)/2;
+            segment(offset,1.05,jambWidth,2.1,'trim',frameDepth);
+            solid(x+(horizontal?offset:0),z+(horizontal?0:offset),horizontal?jambWidth:frameDepth,horizontal?frameDepth:jambWidth);
+          }
+          segment(0,1.99,cell,.23,'wall');
+          segment(0,1.90,cell,.075,'trim',frameDepth);
+        }else if(kind==='window'){
+          segment(0,.39,width,.78,'wall');
+          segment(0,1.80,width,.58,'wall');
+          segment(0,1.15,cell*.88,.74,'window');
+          segment(0,1.15,.055,.79,'trim',.14);
+          box(x,1.05,z,horizontal?cell*.42:.018,1.12,horizontal?.018:cell*.42,'window');
+        }else{
+          segment(0,1.05,width,2.1,'wall');
+          segment(0,.09,width,.18,'trim',.14);
+        }
+        if(kind!=='door')solid(x,z,horizontal?cell:frameDepth,horizontal?frameDepth:cell);
+        placeModel(kind,section,x,0,z,width,2.1,frameDepth,rotation);
       }
     }
     for(const [key,item] of Object.entries(next.items)){
@@ -200,29 +208,20 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       const width=(right-left)*cell+.34,depth=(back-front)*cell+.34;
       const eave=2.08;
       const pitch=.43;
-      const ridge=eave+width/2*Math.tan(pitch);
+      const rise=width/2*Math.tan(pitch);
       const slope=width/2/Math.cos(pitch);
+      const fallback=new T.Group();
       for(const side of [-1,1]){
-        const panel=box(x+side*width/4,(eave+ridge)/2,z,slope,.10,depth,'roof',roofs);
+        const panel=box(side*width/4,rise/2,0,slope,.10,depth,'roof',fallback);
         panel.rotation.z=-side*pitch;
-        const courses=Math.max(3,Math.round(slope/.38));
-        for(let row=0;row<courses;row++){
-          const fraction=(row+.5)/courses;
-          const course=box(x+side*width/2*fraction,ridge-(ridge-eave)*fraction+.052,z,
-            slope/courses+.018,.033,depth-.075,row%2===0?'roofLight':'roof',roofs);
-          course.rotation.z=panel.rotation.z;
-        }
-        for(const edge of [-1,1]){
-          const fascia=box(panel.position.x,panel.position.y,z+edge*depth/2,slope,.12,.065,'roofShade',roofs);
-          fascia.rotation.z=panel.rotation.z;
-        }
         const gable=new T.Mesh(gableGeometry,materials.wall);
-        gable.position.set(x,eave,z+side*(depth-.34)/2-.05);
-        gable.scale.set(width-.34,ridge-eave,.10);
+        gable.position.set(0,0,side*(depth-.34)/2-.05);
+        gable.scale.set(width-.34,rise,.10);
         gable.receiveShadow=true;
-        roofs.add(gable);
+        fallback.add(gable);
       }
-      box(x,ridge+.024,z,.15,.10,depth+.045,'roofShade',roofs);
+      box(0,rise+.024,0,.15,.10,depth+.045,'roofShade',fallback);
+      placeModel('roof',fallback,x,eave,z,width,rise+.09,depth,0,roofs);
     }
   }
 
