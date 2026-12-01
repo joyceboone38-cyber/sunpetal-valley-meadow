@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { townBuildings, villageBuildings, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
+import { editableVillageHome, townBuildings, villageBuildings, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
 import { loadReefModel, createStaticReefAssets } from './reef-model-loader.js';
 import { animateProps } from './prop-motion.js';
 import { createBerryBush } from './reef-berry-bush.js';
@@ -516,7 +516,7 @@ export function buildSeabed(scene) {
         ...building,y:groundHeight(x,z),
         yaw:building.yaw??Math.atan2(-x,-z)
       });
-      holder.userData.propertyId=building===villageBuildings[2]?'forest-home-2':building.id;
+      holder.userData.propertyId=building===editableVillageHome.building?editableVillageHome.collisionId:building.id;
     }
     const gardens=new T.Group();
     gardens.name='Cottage kitchen gardens and plaza planters';
@@ -526,7 +526,7 @@ export function buildSeabed(scene) {
     const blossom=new T.MeshStandardMaterial({color:'#f6b3bd',roughness:.88});
     const box=new T.BoxGeometry(1,1,1);
     const pebble=new T.IcosahedronGeometry(1,0);
-    for(const {x,z} of [...villageBuildings.map(b=>({x:b.x,z:b.z+3.6})),{x:-8,z:5},{x:8,z:5}]){
+    for(const {x,z} of [...villageBuildings.map(b=>({x:b.x-2.2,z:b.z+Math.sign(Math.cos(b.yaw))*3.8})),{x:-8,z:5},{x:8,z:5}]){
       const y=groundHeight(x,z);
       const bed=new T.Mesh(box,wood);
       bed.scale.set(2.5,.24,1.25);bed.position.set(x,y+.12,z);gardens.add(bed);
@@ -563,7 +563,7 @@ export function buildSeabed(scene) {
       decor.add(mesh);
     }
 
-    const pots=villageBuildings.map(({x,z})=>[x,z+2.65]);
+    const pots=villageBuildings.map(({x,z,yaw})=>[x+1.5,z+Math.sign(Math.cos(yaw))*3.65]);
     pots.push([-6,5.8],[6,5.8],[-10,-6.4],[9,-7.4]);
     for(const [x,z] of pots){
       const y=groundHeight(x,z);

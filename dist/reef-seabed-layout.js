@@ -98,6 +98,8 @@ export const villageBuildings=homeLots.map((lot,i)=>({
   x:lot.x,z:lot.z,yaw:lot.yaw,height:4.1,r:2.5
 }));
 
+export const editableVillageHome={building:villageBuildings[2],collisionId:'forest-home-2'};
+
 export const townBuildings=[
   {id:'boutique',file:'Rosewood_Boutique.glb',x:-26,z:8,height:5.2,r:3.1},
   {id:'kitchen',file:'Cozy_Countryside_Inn.glb',x:21,z:-14,height:5.6,r:3.6},
