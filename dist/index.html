@@ -162,6 +162,33 @@ html.glam a{color:#ffb8ec}
  #life-feedback{top:58px;bottom:auto}
 }
 .quest,#interact{display:none!important}
+#build-open{display:block;width:100%;margin-top:6px}
+#build-open[hidden]{display:none}
+.build-mode{position:fixed;inset:0;margin:auto;width:min(850px,calc(100vw - 28px));max-height:calc(100dvh - 24px);padding:16px;color:#fff4ed;background:#222136}
+.build-mode::backdrop{background:#161022aa}
+.build-heading,.build-history{display:flex;align-items:center;gap:8px}
+.build-heading{justify-content:space-between;margin-bottom:12px}
+.build-heading h2{margin:0;font-size:1.3rem}
+.build-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.48fr);gap:16px}
+.build-board canvas{display:block;width:100%;height:auto;border-radius:9px;touch-action:none;cursor:crosshair}
+.build-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.build-sidebar button{min-height:36px;padding:5px 8px}
+.build-sidebar button[aria-pressed=true]{outline:2px solid #ffc68d;outline-offset:-2px}
+.build-instructions,.build-status{min-height:2.5em;font-size:.86rem}
+.build-sidebar [data-save]{width:100%;margin-top:8px}
+.build-sidebar [data-template]{margin-top:9px}
+@media(max-width:560px){
+ .build-mode{padding:10px}
+ .build-content{grid-template-columns:1fr;gap:8px}
+ .build-board{width:min(100%,43dvh);margin:auto}
+ .build-tools{grid-template-columns:repeat(5,1fr)}
+ .build-instructions,.build-status{min-height:0;margin:5px 0}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #build-open{display:inline-block;width:auto;margin:0;font-size:.72rem;min-height:30px;padding:.2rem .65rem;white-space:nowrap}
+ .build-board{width:min(100%,70dvh);margin:auto}
+ .location{display:none}
+}
 </style>
 </head>
 <body>
@@ -182,6 +209,7 @@ html.glam a{color:#ffb8ec}
   <div class="progress-label" id="progressText" aria-live="polite">Story 1 / 13</div>
   <div class="progress-track" role="progressbar" aria-label="Story progress" aria-valuemin="0" aria-valuemax="13"><span id="progressFill"></span></div>
   <button type="button" id="farm-access">Farm Island</button>
+  <button type="button" id="build-open">Build Mode</button>
 </header>
 <section class="quest glass" aria-label="Current quest">
   <div class="eyebrow">Your next adventure</div>

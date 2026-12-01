@@ -1,3 +1,4 @@
+import {buildLot,makeBuildLot} from './reef-build-lot.js';
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
 import { createReefRenderer } from './reef-renderer.js';
@@ -1131,13 +1132,16 @@ export function createReef(canvas, places) {
   const farmArea=buildFarmIsland(scene,places,materials,bed);
   const plaza=buildPlaza(scene);
   plaza.ensureGround();
+  const homeBuild=makeBuildLot(scene);
+  const clearBuildLot=()=>plaza.hideBuildLotCottage(buildLot.original,buildLot.x,buildLot.z,buildLot.size*buildLot.cell/2);
+  let clearedBuild=false;
   // The world around the town: painted 360 degree backdrop, sunbeams, bubbles and sparkles.
   const seaCenter=new T.Vector3(-20,0,2); // the middle of the seabed town
   const underwater=createUnderwaterEnvironment(scene,{center:seaCenter,radius:34,floorY:-3,lights:false,ownFog:false,quality});
   // Sea creatures (needs assets/sea-life/*.glb; the game runs fine without them).
   // The old plaza (coral beds, Moonlace path, plots, courtyard bits) overlaps the new seabed town, so it is parked far below once.
   let oldPlazaRetired=false;
-  const keepNames=new Set(['Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects']);
+  const keepNames=new Set(['Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects','Player-built home']);
   let retireFrame=0;
   const retireOldPlaza=()=>{
     const townBox=new T.Box3(new T.Vector3(-74,-20,-46),new T.Vector3(34,60,64));
@@ -1418,7 +1422,16 @@ export function createReef(canvas, places) {
     }
     retireFrame++;
     if(retireFrame===20||retireFrame===240||retireFrame===900||(space!=='farm'&&!oldPlazaRetired)){oldPlazaRetired=true;retireOldPlaza();}
-    if(space!=='farm'){plaza.ensureLoaded();startSeaLife();} // the town and its sea life load once she leaves her Homebase
+    homeBuild.show(space==='outdoor',player.x,player.z);
+    if(space!=='farm'){
+      const villageReady=plaza.ensureLoaded();
+      if(homeBuild.active&&!clearedBuild){
+        clearedBuild=true;
+        clearBuildLot();
+        villageReady.then(clearBuildLot);
+      }
+      startSeaLife();
+    } // the town and its sea life load once she leaves her Homebase
     const overPlaza=player.x>=plazaLeft-1&&player.x<24;
     // The town is a walkable meadow: she only swims over the lagoon, the pond, the open sea beyond it, or on Luma's current.
     const inWater=space==='outdoor'&&!places.onPlazaFloor(player.x,player.z)||Boolean(current);
@@ -1587,7 +1600,14 @@ export function createReef(canvas, places) {
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:value=>{fitting=value;},
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,
     prepareArea:area=>regionalArt?.ensure(area),
+    isBuildLotActive:()=>homeBuild.active,
+    buildLotBlocked:(x,z)=>homeBuild.blocked(x,z),
+    setBuildLot(layout){
+      homeBuild.set(layout);
+      clearedBuild=false;
+    },
     dispose(){
+      homeBuild.dispose();
       juice.dispose();
       regionalArt?.dispose();
       environment?.dispose();

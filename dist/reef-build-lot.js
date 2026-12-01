@@ -1,0 +1,141 @@
+import * as T from './vendor/three.module.min.js';
+
+export const buildLot={x:-97,z:5,size:8,cell:.75,original:'forest-home-2'};
+const storageKey='sunpetal-build-lot-v1';
+const {size,cell}=buildLot;
+const half=size*cell/2;
+export const emptyLot=()=>({tiles:{},edges:{},items:{},roof:false});
+
+export function loadBuildLot(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(storageKey));
+    if(saved?.version===1&&saved.layout?.tiles&&saved.layout?.edges&&saved.layout?.items)return saved.layout;
+  }catch{}
+  return null;
+}
+
+export function saveBuildLot(layout){
+  localStorage.setItem(storageKey,JSON.stringify({version:1,layout}));
+}
+
+export function makeBuildLot(scene){
+  const group=new T.Group();
+  group.name='Player-built home';
+  group.position.set(buildLot.x,.025,buildLot.z);
+  scene.add(group);
+  const materials=Object.fromEntries(Object.entries({
+    floor:'#bb976b',path:'#9d7a51',wall:'#ead4a9',trim:'#a47759',window:'#92c7c7',
+    roof:'#986177',fence:'#b28660',table:'#b37a58',planter:'#89593c',green:'#79a35c'
+  }).map(([key,color])=>[key,new T.MeshStandardMaterial({color,roughness:.88})]));
+  const cube=new T.BoxGeometry();
+  const roofs=new T.Group();
+  const structures=new T.Group();
+  group.add(structures,roofs);
+  let blockers=[];
+  let layout=null;
+
+  function box(x,y,z,w,h,d,material,parent=structures){
+    const mesh=new T.Mesh(cube,materials[material]);
+    mesh.position.set(x,y,z);
+    mesh.scale.set(w,h,d);
+    mesh.receiveShadow=true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  function solid(x,z,w,d){
+    blockers.push([x,z,w/2+.13,d/2+.13]);
+  }
+
+  function set(next){
+    layout=next;
+    structures.clear();
+    roofs.clear();
+    blockers=[];
+    group.visible=!!next;
+    if(!next)return;
+    const occupied=[];
+    for(const [key,kind] of Object.entries(next.tiles)){
+      const [x,z]=key.split(',').map(Number);
+      if(kind!=='path')occupied.push([x,z]);
+      box(x*cell-half+cell/2,kind==='path'?.004:.02,z*cell-half+cell/2,cell,
+        kind==='path'?.025:.065,cell,kind==='path'?'path':'floor');
+    }
+    for(const [key,kind] of Object.entries(next.edges)){
+      const [axis,gridX,gridZ]=key.split(',');
+      const horizontal=axis==='h';
+      const x=(+gridX+(horizontal?.5:0))*cell-half;
+      const z=(+gridZ+(horizontal?0:.5))*cell-half;
+      const segment=(along,y,len,height,material)=>{
+        const alongX=horizontal?along:0,alongZ=horizontal?0:along;
+        box(x+alongX,y,z+alongZ,horizontal?len:.11,height,horizontal?.11:len,material);
+      };
+      if(kind==='door'){
+        for(const side of [-1,1]){
+          segment(side*cell*.46,1.05,cell*.085,2.1,'trim');
+          solid(x+(horizontal?side*cell*.46:0),z+(horizontal?0:side*cell*.46),horizontal?cell*.085:.11,horizontal?.11:cell*.085);
+        }
+        segment(0,1.99,cell,.23,'wall');
+      }else if(kind==='window'){
+        segment(0,.39,cell,.78,'wall');
+        segment(0,1.80,cell,.58,'wall');
+        segment(0,1.15,cell*.88,.74,'window');
+        segment(0,1.15,.065,.79,'trim');
+        solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
+      }else if(kind==='fence'){
+        for(const offset of [-cell*.39,0,cell*.39])segment(offset,.34,.082,.68,'fence');
+        segment(0,.23,cell,.07,'trim');
+        segment(0,.46,cell,.07,'trim');
+        solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
+      }else{
+        segment(0,1.05,cell+.045,2.1,'wall');
+        segment(0,.09,cell+.045,.18,'trim');
+        solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
+      }
+    }
+    for(const [key,item] of Object.entries(next.items)){
+      const [i,j]=key.split(',').map(Number);
+      const x=(i+.5)*cell-half,z=(j+.5)*cell-half;
+      const rotated=item.rotation%2===1;
+      if(item.kind==='planter'){
+        box(x,.12,z,.61,.25,.52,'planter');
+        box(x,.29,z,.48,.11,.40,'green');
+      }else{
+        box(x,.58,z,rotated?.48:.63,.10,rotated?.63:.48,'table');
+        for(const dx of [-.18,.18])for(const dz of [-.16,.16])box(x+dx,.28,z+dz,.075,.56,.075,'trim');
+      }
+      solid(x,z,.60,.53);
+    }
+    if(next.roof&&occupied.length){
+      const xs=occupied.map(([x])=>x),zs=occupied.map(([,z])=>z);
+      const left=Math.min(...xs),right=Math.max(...xs)+1;
+      const front=Math.min(...zs),back=Math.max(...zs)+1;
+      const x=(left+right)*cell/2-half,z=(front+back)*cell/2-half;
+      const width=(right-left)*cell+.34,depth=(back-front)*cell+.34;
+      for(const side of [-1,1]){
+        const panel=box(x+side*width/4,2.21,z,width*.57,.10,depth,'roof',roofs);
+        panel.rotation.z=-side*.38;
+      }
+    }
+  }
+
+  function blocked(x,z){
+    if(!layout)return false;
+    return blockers.some(([bx,bz,w,d])=>Math.abs(x-buildLot.x-bx)<w&&Math.abs(z-buildLot.z-bz)<d);
+  }
+
+  set(loadBuildLot());
+  return {
+    set,blocked,
+    get active(){return !!layout;},
+    show(inWorld,x,z){
+      group.visible=inWorld&&!!layout;
+      roofs.visible=Math.abs(x-buildLot.x)>half||Math.abs(z-buildLot.z)>half;
+    },
+    dispose(){
+      group.removeFromParent();
+      cube.dispose();
+      Object.values(materials).forEach(material=>material.dispose());
+    }
+  };
+}

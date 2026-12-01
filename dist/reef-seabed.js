@@ -511,10 +511,11 @@ export function buildSeabed(scene) {
   function buildSettlement(){
     for(const building of [...villageBuildings,...townBuildings]){
       const {x,z}=building;
-      stream.add(building.file,{
+      const holder=stream.add(building.file,{
         ...building,y:groundHeight(x,z),
         yaw:building.yaw??Math.atan2(-x,-z)
       });
+      holder.userData.propertyId=building===villageBuildings[2]?'forest-home-2':building.id;
     }
     const gardens=new T.Group();
     gardens.name='Cottage kitchen gardens and plaza planters';
@@ -739,6 +740,15 @@ export function buildSeabed(scene) {
           tmpM.compose(tmpP,tmpQ,tmpS);kelp.setMatrixAt(i,tmpM);
         }
         kelp.instanceMatrix.needsUpdate=true;
+      }
+    },
+    hideBuildLotCottage(propertyId,x,z,half){
+      const cottage=group.children.find(object=>object.userData.propertyId===propertyId);
+      if(cottage)cottage.visible=false;
+      for(const prop of group.children){
+        if(['pine_tree','round_tree','apple_bush','bush','small_rocks'].includes(prop.name)&&
+          Math.abs(group.position.x+prop.position.x-x)<half+.2&&
+          Math.abs(group.position.z+prop.position.z-z)<half+.2)prop.visible=false;
       }
     },
     setViewHeight(){},
