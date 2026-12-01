@@ -1,0 +1,218 @@
+import {buildLot,emptyLot,loadBuildLot,saveBuildLot} from './reef-build-lot.js';
+
+const {size}=buildLot;
+const tools={
+  wall:['Wall','Drag along a grid line to draw walls.'],
+  floor:['Floor','Drag to lay floor tiles.'],
+  path:['Dirt path','Drag to paint a dirt path.'],
+  door:['Door','Choose a wall segment to make a doorway.'],
+  window:['Window','Choose a wall segment to add a window.'],
+  roof:['Roof','Toggle the roof over the floor area.'],
+  table:['Table','Tap a tile to place a table.'],
+  planter:['Planter','Tap a tile to place a planter.'],
+  fence:['Fence','Drag along a grid line. Leave a gap for an entrance.'],
+  erase:['Erase','Tap a tile or edge to remove a piece.']
+};
+const sizePx=512;
+const spacing=sizePx/size;
+
+export function createBuildMode({onSave,onClose}){
+  const dialog=document.createElement('dialog');
+  dialog.className='build-mode glass';
+  dialog.setAttribute('aria-labelledby','build-title');
+  dialog.innerHTML=`
+    <div class="build-heading"><h2 id="build-title">Build Mode</h2><button type="button" data-close>Close</button></div>
+    <div class="build-content">
+      <div class="build-board"><canvas width="512" height="512" aria-label="Building grid"></canvas></div>
+      <div class="build-sidebar">
+        <div class="build-tools" role="group" aria-label="Build tools"></div>
+        <p class="build-instructions"></p>
+        <div class="build-history"><button type="button" data-undo>Undo</button><button type="button" data-redo>Redo</button><button type="button" data-rotate>Rotate</button></div>
+        <button type="button" data-template>Quick cottage</button>
+        <p class="build-status" role="status"></p>
+        <button type="button" data-save>Save &amp; play</button>
+      </div>
+    </div>`;
+  document.body.append(dialog);
+  const canvas=dialog.querySelector('canvas'),ctx=canvas.getContext('2d');
+  const status=dialog.querySelector('.build-status');
+  const selectors=dialog.querySelector('.build-tools');
+  const undo=dialog.querySelector('[data-undo]'),redo=dialog.querySelector('[data-redo]');
+  const rotate=dialog.querySelector('[data-rotate]');
+  const buttons=new Map();
+  let layout=emptyLot(),history=[],future=[],tool='wall',rotation=0,stroke,dirty=false;
+
+  function draw(){
+    ctx.fillStyle='#a9b68a';ctx.fillRect(0,0,sizePx,sizePx);
+    for(const key of Object.keys(layout.tiles)){
+      const [x,z]=key.split(',').map(Number);
+      ctx.fillStyle=layout.tiles[key]==='path'?'#a2825e':(x+z)%2?'#d3aa78':'#dab585';
+      ctx.fillRect(x*spacing,z*spacing,spacing,spacing);
+    }
+    ctx.beginPath();
+    for(let i=0;i<=size;i++){
+      const j=i*spacing;
+      ctx.moveTo(j,0);ctx.lineTo(j,sizePx);ctx.moveTo(0,j);ctx.lineTo(sizePx,j);
+    }
+    ctx.lineWidth=1.5;ctx.strokeStyle='#46583c70';ctx.stroke();
+    if(layout.roof){
+      ctx.strokeStyle='#784868';ctx.setLineDash([6,4]);
+      ctx.strokeRect(3,3,sizePx-6,sizePx-6);ctx.setLineDash([]);
+    }
+    for(const [key,kind] of Object.entries(layout.edges)){
+      const [axis,x,z]=key.split(',');
+      const px=+x*spacing,pz=+z*spacing;
+      ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px+(axis==='h'?spacing:0),pz+(axis==='v'?spacing:0));
+      ctx.strokeStyle={wall:'#80533d',door:'#f2dfaa',window:'#a6e3df',fence:'#ae824d'}[kind];
+      ctx.lineWidth=kind==='fence'?5:9;
+      ctx.setLineDash(kind==='door'?[6,5]:[]);
+      ctx.stroke();ctx.setLineDash([]);
+    }
+    for(const [key,item] of Object.entries(layout.items)){
+      const [x,z]=key.split(',').map(Number);
+      const px=(x+.5)*spacing,pz=(z+.5)*spacing;
+      ctx.fillStyle=item.kind==='table'?'#754e38':'#567247';
+      const w=item.rotation%2===0?38:26,h=item.rotation%2===0?26:38;
+      ctx.fillRect(px-w/2,pz-h/2,w,h);
+    }
+    undo.disabled=!history.length;redo.disabled=!future.length;
+    rotate.disabled=tool!=='table'&&tool!=='planter';
+    for(const [kind,button] of buttons)button.setAttribute('aria-pressed',String(kind==='roof'?layout.roof:kind===tool));
+  }
+
+  function commit(before){
+    if(JSON.stringify(before)===JSON.stringify(layout))return;
+    history.push(before);
+    future=[];
+    dirty=true;
+    status.textContent='Unsaved changes';
+    draw();
+  }
+
+  for(const [kind,[name,hint]] of Object.entries(tools)){
+    const button=document.createElement('button');
+    button.type='button';button.textContent=name;
+    button.addEventListener('click',()=>{
+      if(kind==='roof'){
+        const before=structuredClone(layout);
+        layout.roof=!layout.roof;
+        commit(before);
+      }else tool=kind;
+      dialog.querySelector('.build-instructions').textContent=hint;
+      draw();
+    });
+    buttons.set(kind,button);
+    selectors.append(button);
+  }
+
+  function gridPoint(event){
+    const rect=canvas.getBoundingClientRect();
+    const clamp=value=>Math.max(0,Math.min(size-.0001,value));
+    return [clamp((event.clientX-rect.left)/rect.width*size),clamp((event.clientY-rect.top)/rect.height*size)];
+  }
+  function nearestEdge(x,z){
+    return Math.abs(z-Math.round(z))<=Math.abs(x-Math.round(x))
+      ?'h,'+Math.floor(x)+','+Math.round(z)
+      :'v,'+Math.round(x)+','+Math.floor(z);
+  }
+  function paint(point){
+    const [x,z]=point,[ax,az]=stroke.start;
+    const cellKey=Math.floor(x)+','+Math.floor(z);
+    layout=structuredClone(stroke.before);
+    if(tool==='wall'||tool==='fence'){
+      const dx=Math.abs(x-ax),dz=Math.abs(z-az);
+      const horizontal=dx+dz<.22?nearestEdge(ax,az).startsWith('h'):dx>=dz;
+      const from=Math.floor(horizontal?Math.min(x,ax):Math.min(z,az));
+      const to=Math.floor(horizontal?Math.max(x,ax):Math.max(z,az));
+      for(let i=from;i<=to;i++){
+        const key=horizontal?'h,'+i+','+Math.round(az):'v,'+Math.round(ax)+','+i;
+        layout.edges[key]=tool;
+      }
+    }else if(tool==='floor'||tool==='path'){
+      for(let j=Math.floor(Math.min(z,az));j<=Math.floor(Math.max(z,az));j++){
+        for(let i=Math.floor(Math.min(x,ax));i<=Math.floor(Math.max(x,ax));i++)layout.tiles[i+','+j]=tool;
+      }
+    }else if(tool==='door'||tool==='window'){
+      const key=nearestEdge(x,z);
+      if(layout.edges[key]&&layout.edges[key]!=='fence')layout.edges[key]=tool;
+      else status.textContent='Draw a wall here first.';
+    }else if(tool==='erase'){
+      const edge=nearestEdge(x,z);
+      if(Math.min(Math.abs(x-Math.round(x)),Math.abs(z-Math.round(z)))<.22&&layout.edges[edge])delete layout.edges[edge];
+      else if(layout.items[cellKey])delete layout.items[cellKey];
+      else delete layout.tiles[cellKey];
+    }else layout.items[cellKey]={kind:tool,rotation};
+    draw();
+  }
+
+  canvas.addEventListener('pointerdown',event=>{
+    if(stroke||event.button!==0)return;
+    canvas.setPointerCapture(event.pointerId);
+    stroke={start:gridPoint(event),before:structuredClone(layout),id:event.pointerId};
+    paint(stroke.start);
+  });
+  canvas.addEventListener('pointermove',event=>{
+    if(stroke?.id===event.pointerId&&['wall','fence','floor','path'].includes(tool))paint(gridPoint(event));
+  });
+  canvas.addEventListener('pointerup',event=>{
+    if(stroke?.id!==event.pointerId)return;
+    const {before}=stroke;stroke=null;commit(before);
+  });
+  canvas.addEventListener('pointercancel',()=>{
+    if(!stroke)return;
+    layout=stroke.before;stroke=null;draw();
+  });
+  undo.addEventListener('click',()=>{
+    if(!history.length)return;
+    future.push(layout);layout=history.pop();dirty=true;draw();
+  });
+  redo.addEventListener('click',()=>{
+    if(!future.length)return;
+    history.push(layout);layout=future.pop();dirty=true;draw();
+  });
+  rotate.addEventListener('click',()=>{
+    rotation=(rotation+1)%4;status.textContent=rotation*90+'° for the next object';
+  });
+  dialog.querySelector('[data-template]').addEventListener('click',()=>{
+    const before=structuredClone(layout);
+    layout=emptyLot();
+    for(let i=1;i<7;i++)for(let j=1;j<6;j++)layout.tiles[i+','+j]=true;
+    for(let i=1;i<7;i++){
+      layout.edges['h,'+i+',1']='wall';
+      layout.edges['h,'+i+',6']=i===3?'door':i===5?'window':'wall';
+    }
+    for(let j=1;j<6;j++){
+      layout.edges['v,1,'+j]='wall';layout.edges['v,7,'+j]='wall';
+    }
+    layout.items['2,3']={kind:'table',rotation:0};
+    layout.items['5,5']={kind:'planter',rotation:0};
+    layout.roof=true;
+    commit(before);
+  });
+  dialog.querySelector('[data-save]').addEventListener('click',()=>{
+    try{
+      saveBuildLot(layout);
+      dirty=false;
+      onSave(layout);
+      dialog.close();
+    }catch{
+      status.textContent='Could not save on this device.';
+    }
+  });
+  function close(){
+    if(dirty&&!window.confirm('Discard unsaved build changes?'))return;
+    dialog.close();
+  }
+  dialog.querySelector('[data-close]').addEventListener('click',close);
+  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
+  dialog.addEventListener('close',onClose);
+
+  return {open(){
+    layout=loadBuildLot()??emptyLot();
+    history=[];future=[];dirty=false;stroke=null;
+    status.textContent='';
+    dialog.querySelector('.build-instructions').textContent=tools[tool][1];
+    draw();
+    dialog.showModal();
+  },get active(){return dialog.open;}};
+}

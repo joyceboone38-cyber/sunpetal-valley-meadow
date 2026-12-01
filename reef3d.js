@@ -1,3 +1,5 @@
+import {createBuildMode} from './reef-build-mode.js';
+import {buildLot} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver } from './reef-seabed-layout.js';
@@ -13,6 +15,23 @@ const areaAction = document.querySelector('#area-action');
 const farmAccess = document.querySelector('#farm-access');
 let villageGo = document.querySelector('#village-go');
 if(!villageGo){villageGo=document.createElement('button');villageGo.type='button';villageGo.id='village-go';villageGo.textContent='Homes Village';const cs=getComputedStyle(farmAccess);['display','width','minHeight','marginTop','padding','border','borderRadius','background','color','fontSize','fontWeight','fontFamily','cursor','boxShadow'].forEach(k=>{villageGo.style[k]=cs[k];});villageGo.style.display='block';farmAccess.after(villageGo);}
+const buildButton=document.querySelector('#build-open');
+const buildMode=createBuildMode({
+  onSave(layout){
+    view.setBuildLot(layout);
+    player.forestVisit=true;
+    changeSpace('outdoor',{x:buildLot.x-.375,z:buildLot.z+3.55},Math.PI);
+    view.resetCamera();
+  },
+  onClose(){last=0;}
+});
+buildButton.addEventListener('click',()=>{
+  if(!view||current||cooking||player.space==='cottage'||menuOpen())return;
+  keys.clear();
+  player.vx=player.vz=0;
+  target=pendingAction=pendingVisit=undefined;
+  buildMode.open();
+});
 const guide = document.querySelector('#guide');
 const questName = document.querySelector('#questName');
 const questText = document.querySelector('#questText');
@@ -366,8 +385,14 @@ function move(now, dt) {
   player.x = clamp(player.x+player.vx*dt,bounds.left,bounds.right);
   player.z = clamp(player.z+player.vz*dt,bounds.back,bounds.front);
   if(player.space==='outdoor')for(const solid of seabedSolidsWorld){
+    if(solid.id===buildLot.original&&view.isBuildLotActive())continue;
     const dx=player.x-solid.x,dz=player.z-solid.z,d=Math.hypot(dx,dz);
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
+  }
+  if(player.space==='outdoor'&&view.buildLotBlocked(player.x,player.z)&&!view.buildLotBlocked(startX,startZ)){
+    if(!view.buildLotBlocked(startX,player.z)){player.x=startX;player.vx=0;}
+    else if(!view.buildLotBlocked(player.x,startZ)){player.z=startZ;player.vz=0;}
+    else{player.x=startX;player.z=startZ;player.vx=player.vz=0;}
   }
   if(player.space==='outdoor'&&inForestRiver(player.x,player.z)&&!inForestRiver(startX,startZ)){
     if(!inForestRiver(startX,player.z)){player.x=startX;player.vx=0;}
@@ -391,7 +416,7 @@ function frame(now) {
   const dt = Math.min(.05,(now-(last||now))/1000);
   last = now;
   if(cooking)updateCooking(now);
-  else if(!menuOpen())move(now,dt);
+  else if(!menuOpen()&&!buildMode.active)move(now,dt);
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
@@ -413,6 +438,8 @@ function frame(now) {
   farmAccess.hidden=player.space==='farm';
   farmAccess.disabled=Boolean(current);
   villageGo.hidden=player.space==='cottage';villageGo.disabled=Boolean(current);
+  buildButton.hidden=player.space==='cottage';
+  buildButton.disabled=Boolean(current||cooking);
   document.querySelector('#life-open').disabled=Boolean(current);
   const travelLabel = inBoutique()?'Leave Boutique':player.space==='cottage'?'Leave cottage':player.space==='farm'?'Return to the Plaza'
     :current?'Traveling…':player.x<4.5?'Travel to Moonlace':'Return to Sunpetal';
@@ -501,7 +528,7 @@ const cameraKeys={
 const pointers=new Map();
 let cameraGesture=false;
 window.addEventListener('keydown', event => {
-  if (!view || cooking || menuOpen() || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!view || cooking || menuOpen() || buildMode.active || event.ctrlKey || event.metaKey || event.altKey) return;
   const key = event.key.toLowerCase();
   if (directions.has(key)) {
     event.preventDefault();
