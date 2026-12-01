@@ -1,24 +1,17 @@
 import * as T from './vendor/three.module.min.js';
-import { riverCenter, riverHalfWidth, villageBuildings } from './reef-seabed-layout.js';
+import { riverCenter, riverHalfWidth, villageBuildings, villageLane } from './reef-seabed-layout.js';
 
 export async function buildForestSettlement(group,stream){
   const town={group};
-  const yards=[[-70,16],[-55,20],[-77,3],[-57,-7],[-67,-12],[-80,-10]];
+  const yards=villageBuildings.map(b=>[b.x,b.z]);
   const planters=town.group.getObjectByName('Cottage kitchen gardens and plaza planters');
   planters.children.slice(0,yards.length*10).forEach(obj=>obj.removeFromParent());
   const decor=town.group.getObjectByName('Small settlement decorations');
   villageBuildings.forEach((b,i)=>{
-    const [x,z]=yards[i];
-    const house=town.group.children.find(o=>o.name===b.file&&o.position.x===b.x&&o.position.z===b.z);
-    if(house){house.position.set(x,0,z);
-    house.rotation.y=Math.atan2(-65-x,5-z);}
-    for(const prop of decor.children.slice(i*4,i*4+4)){
-      prop.position.x+=x-b.x;
-      prop.position.z+=z-b.z;
-    }
+    // Flowerpots sit beside the door: the south row faces north, so its pots move to the other side.
+    if(Math.abs(b.yaw)>1)for(const prop of decor.children.slice(i*4,i*4+4))prop.position.z-=5.3;
   });
-  const farm=town.group.getObjectByName('Farmhouse.glb');
-  if(farm){farm.position.set(-79,0,22);farm.rotation.y=1;}
+  for(const name of ['Farmhouse.glb','teal-roof-cottage','violet-tower'])town.group.getObjectByName(name)?.removeFromParent();
   const modelAt=(name,x,z,yaw=0)=>{
     const source=town.group.getObjectByName(name);
     if(!source)return new T.Group();
@@ -34,15 +27,15 @@ export async function buildForestSettlement(group,stream){
   for(const [name,oldX,x,z,yaw] of [
     ['Rosewood_Boutique.glb',-26,-25,-1,.45],
     ['Cozy_Countryside_Inn.glb',21,-5,-1,-.7],
-    ['wooden-market-stall.glb',-7,-57,9,3.1],
+    ['wooden-market-stall.glb',-7,-52,9,3.1],
     ['wooden-market-stall.glb',6,-14,14,3.4]
   ]){
     const item=town.group.children.find(o=>o.name===name&&o.position.x===oldX);
     if(item){item.position.set(x,0,z);item.rotation.y=yaw;}
   }
   // Keep the shared green open and concentrate the tree canopy toward the outer edges.
-  modelAt('round_tree',-68,3);
-  modelAt('bench',-68,5,Math.PI);
+  modelAt('bench',-70,8,0);
+  modelAt('bench',-60,8,0);
   modelAt('bench',-9,11,Math.PI);
   for(const [x,z] of [[-81,24],[-78,26],[-74,27],[-71,24],[-67,25],[-84,17],[-83,13],[-85,8],[-85,2],[-84,-5],[-82,-13],[-76,-16],[-72,-17],[-62,-16],[-56,-12],[-52,-6],[-35,-7],[-30,-10],[-26,-14],[-21,-16],[-13,-17],[-5,-14],[-3,-8],[-2,0],[-4,10],[-7,16],[-12,18],[-19,18],[-26,15],[-32,12]]){
     const tree=modelAt(x<-74?'round_tree':'pine_tree',x,z,x*.5);
@@ -67,7 +60,8 @@ export async function buildForestSettlement(group,stream){
       put(sprout,[ivory,rose,gold][i%3],x+Math.cos(a)*r,.18,z+Math.sin(a)*r,.13,.18,.13);
     }
   }
-  const route=[[-72,8],[-69,7.3],[-66,6.7],[-62,6.2],[-58,5.9],[-54,5.4],[-51,5.1],[-49.8,4.9],[-38.4,6],[-35.8,6.5],[-32.7,7.2],[-29,7.5],[-26,7],[-23,6.5],[-20.5,6.2],[-16,-1],[-16,-4],[-14,-6]];
+  const route=[...villageLane,...villageBuildings.flatMap(b=>[[b.x,b.z+Math.sign(Math.cos(b.yaw))*3],[b.x,b.z+Math.sign(Math.cos(b.yaw))*5.5]])];
+  const inVillage=(x,z,pad=0)=>x>-107-pad&&x<-49+pad&&z>-10-pad&&z<23+pad;
   const water=town.group.getObjectByName('Bridge lagoon water');
   const center=riverCenter;
   const half=riverHalfWidth;
@@ -137,13 +131,13 @@ export async function buildForestSettlement(group,stream){
   water.visible=false;
 
   // Understory and canopy surround the village, with small clearings around cottages and crops.
-  const clearings=[[-57,9,4.2],...yards.map(([x,z])=>[x,z,4.7]),[-76,17,6],[-79,22,5],[-68,4,5]];
+  const clearings=[[-52,9,3],...yards.map(([x,z])=>[x,z,4.7])];
   let seed=119;
   const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
   const existingTrees=town.group.children.filter(o=>['pine_tree','round_tree'].includes(o.name)).map(o=>[o.position.x,o.position.z]);
   for(let i=0;i<540;i++){
     const x=-110+random()*61,z=-38+random()*80;
-    if(offset(x,z)<half(z)+2.8||clearings.some(([cx,cz,r])=>Math.hypot(cx-x,cz-z)<r)||
+    if(offset(x,z)<half(z)+2.8||inVillage(x,z,1.5)||clearings.some(([cx,cz,r])=>Math.hypot(cx-x,cz-z)<r)||
        route.some(([cx,cz])=>Math.hypot(cx-x,cz-z)<2.7)||existingTrees.some(([cx,cz])=>Math.hypot(cx-x,cz-z)<3.25))continue;
     const tree=modelAt(random()<.68?'pine_tree':'round_tree',x,z,random()*6.28);
     tree.scale.setScalar(.64+random()*.35);
@@ -174,6 +168,9 @@ export async function buildForestSettlement(group,stream){
       prop.position.x>-55&&prop.position.x<-47&&prop.position.z>8&&prop.position.z<15){
       prop.visible=false;
     }
+  }
+  for(const prop of town.group.children){
+    if(['pine_tree','round_tree','apple_bush','bush','small_rocks'].includes(prop.name)&&inVillage(prop.position.x,prop.position.z))prop.visible=false;
   }
   const vegetation=town.group.children.filter(o=>o.visible&&['round_tree','pine_tree','apple_bush','bush'].includes(o.name));
   const earthPatches=vegetation.map((obj,i)=>{
@@ -229,9 +226,7 @@ export async function buildForestSettlement(group,stream){
   leafLitter.name='Forest floor leaf litter';
   town.group.add(leafLitter);
   const staged=[
-    ['violet-tower',-64,-5,5.4,.45],
-    ['creek-bakery',-17,-6,4.1,.15],
-    ['teal-roof-cottage',-70,-6,3.5,0]
+    ['creek-bakery',-17,-6,4.1,.15]
   ];
   for(const [id,x,z,height,yaw] of staged){
     for(const prop of town.group.children) if(['pine_tree','round_tree','apple_bush','bush'].includes(prop.name)&&Math.hypot(prop.position.x-x,prop.position.z-z)<2.6)prop.visible=false;
@@ -268,10 +263,10 @@ export async function buildForestSettlement(group,stream){
     town.group.add(abutment);
   }
   for(const [id,x,z,height,yaw] of [
-    ['forest-grove',-73,5.2,3.8,.6],
-    ['low-poly-grove',-54.7,-1.7,4.1,-.65],
-    ['apple-tree',-77,19.1,3.4,.4],
-    ['apple-tree',-70.3,20.1,3.2,-.5]
+    ['apple-tree',-69,2.4,3.3,.4],
+    ['apple-tree',-63,10.4,3.2,-.5],
+    ['apple-tree',-81,2.2,3.4,1.1],
+    ['apple-tree',-87,10.2,3.2,.2]
   ]){
     stream.add(id+'.glb',{x,z,height,yaw,name:id,onReady(){
       for(const prop of town.group.children){
@@ -279,16 +274,7 @@ export async function buildForestSettlement(group,stream){
       }
     }});
   }
-  const farms=[
-    {home:[-70,16],garden:[-66,16]},
-    {home:[-55,20],garden:[-59,20]},
-    {home:[-77,3],garden:[-81,3]},
-    {home:[-57,-7],garden:[-57,-12]},
-    {home:[-67,-12],garden:[-67,-17]},
-    {home:[-80,-10],garden:[-84,-10]},
-    {home:[-70,-6],garden:[-75,-6]},
-    {home:[-79,22],garden:[-75,17]}
-  ];
+  const farms=villageBuildings.map(b=>({home:[b.x,b.z],garden:[b.x+5.2,b.z]}));
   const plotSoil=mat('#76543b'),ridgeSoil=mat('#a37a50');
   const stakes=mat('#bf9a70');
   const cropMaterials=[mat('#74a558'),mat('#9aba65'),mat('#c78f51')];
@@ -298,7 +284,7 @@ export async function buildForestSettlement(group,stream){
   town.group.updateMatrixWorld(true);
   const houseBoxes=farms.map(({home:[x,z]})=>{
     const home=town.group.children.find(o=>o.position.x===x&&o.position.z===z&&
-      (/Cottage\.glb$/.test(o.name)||['Farmhouse.glb','teal-roof-cottage'].includes(o.name)));
+      /Cottage\.glb$/.test(o.name));
     return home?new T.Box3().setFromObject(home):new T.Box3();
   });
   const claimed=[];
@@ -364,21 +350,20 @@ export async function buildForestSettlement(group,stream){
       }
     }
   }
+  const laneAt=x=>{const i=Math.max(0,villageLane.findIndex(p=>p[0]<x)-1);const [a,b]=[villageLane[i],villageLane[Math.min(i+1,villageLane.length-1)]];return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,(x-a[0])/(b[0]-a[0]||1)));};
+  const lane=villageLane.map(([x,z])=>[x,z]);
   const trailRoutes=[
-    {width:1.8,points:[[-79,7],[-72,7.5],[-67,6.8],[-62,6.2],[-57,5.8],[-53,5.4],[-49.2,5.5]]},
+    {width:2.7,points:lane},
     {width:1.8,points:[[-39,5.5],[-34,6.6],[-29,7.4],[-24,6.8],[-21,5.9]]},
     {width:1.18,points:[[-21,5.9],[-22,2],[-20,-2],[-17,-3.4]]},
     {width:1.15,points:[[-21,5.9],[-21,9],[-18,11],[-14,11],[-10,8],[-8,4]]},
-    {width:1.05,points:[[-59,6],[-57.5,7.4],[-57,8.1]]},
-    {width:1.15,points:[[-72,7.5],[-74,10.5],[-76,13.3],[-78,18.8]]},
-    {width:1.05,points:[[-62,6.2],[-60,1],[-61,-2],[-64,-5]]},
+    {width:1.05,points:[[-56,6],[-54,7.6],[-52.4,8.2]]},
   ];
-  for(let i=0;i<claimed.length;i++){
-    const [x,z]=claimed[i];
-    const [hx,hz]=farms[i].home;
-    const trunk=trailRoutes[0].points.reduce((best,p)=>Math.abs(p[0]-hx)<Math.abs(best[0]-hx)?p:best);
-    const approachZ=z+Math.sign(trunk[1]-z)*1.85;
-    trailRoutes.push({width:.90,points:[trunk,[(x+trunk[0])/2+1.1,(approachZ+trunk[1])/2],[x,approachZ],[x,z+Math.sign(trunk[1]-z)*1.36]]});
+  // Every cottage gets its own dirt path from the lane to the front door.
+  for(const b of villageBuildings){
+    const toward=Math.sign(Math.cos(b.yaw));
+    const laneZ=laneAt(b.x);
+    trailRoutes.push({width:1.35,points:[[b.x,laneZ-toward*.4],[b.x,(laneZ+b.z+toward*2.6)/2],[b.x,b.z+toward*2.5]]});
   }
   const maskCanvas=document.createElement('canvas');
   maskCanvas.width=2048;maskCanvas.height=1536;
@@ -396,7 +381,7 @@ export async function buildForestSettlement(group,stream){
     for(let i=0;i<samples.length-1;i++){
       const a=samples[i],b=samples[i+1];
       const wear=(.78+.12*Math.sin(a.x*.32+a.z*.7)+.08*Math.sin(a.z*1.5))*width;
-      for(const [spread,light] of [[2.36,20],[1.78,40],[1.26,88],[.87,167]]){
+      for(const [spread,light] of [[2.1,28],[1.6,76],[1.2,150],[.85,240]]){
         mask.beginPath();
         mask.lineCap='round';mask.lineWidth=wear*spread*metersToPx*(1.+.065*Math.sin(a.x*3.1+a.z*2.8));
         mask.strokeStyle='rgb('+light+','+light+','+light+')';
@@ -430,8 +415,8 @@ export async function buildForestSettlement(group,stream){
       'float wear=texture2D(wornTrail,(vGroundXZ-vec2(-115.,-45.))/vec2(125.,95.)).r;\n'+
       'vec2 grit=floor(vGroundXZ*13.);\n'+
       'float grain=fract(sin(dot(grit,vec2(127.1,311.7)))*43758.5453);\n'+
-      'vec3 earth=mix(vec3(.245,.156,.083),vec3(.40,.285,.157),grain);\n'+
-      'earth=mix(earth,sampleSoil,.19);\ndiffuseColor.rgb=mix(diffuseColor.rgb,earth,wear*(.70+.30*grain));'
+      'vec3 earth=mix(vec3(.56,.43,.27),vec3(.69,.56,.38),grain);\n'+
+      'earth=mix(earth,sampleSoil,.10);\ndiffuseColor.rgb=mix(diffuseColor.rgb,earth,wear*(.70+.30*grain));'
     );
   };
   for(const prop of town.group.children){

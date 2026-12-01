@@ -16,8 +16,14 @@ export const seabedPads=[
   {id:'entrance',name:'Town Entrance',zone:0,x:0,z:50,r:4.6,kind:'gate'}
 ];
 
-// Empty lots of the Homebase village: cleared dirt where each home will stand (a 3.7 m lot plus yard).
-export const homeLots=[-20,-34,-48].flatMap((z,i)=>[{id:'lotW'+(i+1),x:-77.2,z,r:5,yaw:Math.PI/2,kind:'lot'},{id:'lotE'+(i+1),x:-54.8,z,r:5,yaw:-Math.PI/2,kind:'lot'}]);
+// The Homes Village: two rows of cottage lots facing a dirt lane that runs west from the bridge.
+// North row faces south (yaw 0), south row faces north (yaw PI). Index 2 is the player's buildable lot.
+const northZ=-3,southZ=15;
+export const homeLots=[
+  [-63,northZ,0],[-57,southZ,Math.PI],[-75,northZ,0],[-69,southZ,Math.PI],
+  [-87,northZ,0],[-81,southZ,Math.PI],[-99,northZ,0],[-93,southZ,Math.PI]
+].map(([x,z,yaw],i)=>({id:'lot'+(i+1),x,z,r:4.6,yaw,kind:'lot'}));
+export const villageLane=[[-49.2,5.5],[-56,5.9],[-66,6.2],[-76,6.2],[-88,6.4],[-100,6.5],[-108,6.5]];
 
 // Boardwalks as control points. Width is the full width in metres.
 export const seabedPaths=[
@@ -27,13 +33,8 @@ export const seabedPaths=[
   {id:'kitchen',w:3.4,pts:[[8,-7],[14,-9],[18,-12],[21,-14]]},
   {id:'potion',w:3.4,pts:[[10,2],[20,4],[26,6],[31,7]]},
   {id:'townhall',w:3.6,pts:[[6,9],[10,16],[13,23],[15,29]]},
-  // The long path and bridge west to the Homebase.
-  {id:'homebase',w:3.4,pts:[[-26,8],[-34,7],[-44,5.5],[-52,4.4],[-62,2.6],[-70,1.6]]},
-  // The Homebase village: a dirt lane north from the Shell Home with side paths that end at empty lots where homes will go.
-  {id:'village',w:3.4,pts:[[-70,1.6],[-66,1],[-66,-10],[-66,-22],[-66,-34],[-66,-46],[-66,-52]]},
-  {id:'shellhome',w:2.4,pts:[[-72.5,-2.2],[-69,-2.7],[-67.3,-3]]},
-  {id:'lotW1',w:2.2,pts:[[-67.3,-20],[-70,-20],[-72.4,-20]]},{id:'lotW2',w:2.2,pts:[[-67.3,-34],[-70,-34],[-72.4,-34]]},{id:'lotW3',w:2.2,pts:[[-67.3,-48],[-70,-48],[-72.4,-48]]},
-  {id:'lotE1',w:2.2,pts:[[-64.7,-20],[-62,-20],[-59.6,-20]]},{id:'lotE2',w:2.2,pts:[[-64.7,-34],[-62,-34],[-59.6,-34]]},{id:'lotE3',w:2.2,pts:[[-64.7,-48],[-62,-48],[-59.6,-48]]},
+  // The bridge boardwalk ends at the west bank, where the dirt village lane begins.
+  {id:'homebase',w:3.4,pts:[[-26,8],[-34,7],[-44,5.5],[-50,5.5]]},
   // The outskirt homes: long winding boardwalks, one from the Boutique side and one from the Kitchen side.
   {id:'homeL',w:2.6,pts:[[-26,8],[-37,3],[-43,-8],[-40,-18],[-36,-26],[-33,-33]]},
   {id:'homeR',w:2.6,pts:[[21,-14],[30,-17],[38,-20],[40,-27],[37,-31],[33,-33]]}
@@ -91,23 +92,20 @@ export const seabedWorld=id=>{
   return pad?{x:+(seabedFrame.x+pad.x).toFixed(2),z:+(seabedFrame.z+pad.z).toFixed(2)}:undefined;
 };
 
-const cottageFiles=['Green_Leaf_Cottage','Pink_Mushroom_Cottage','Purple_Flower_Cottage'];
+const cottageFiles=['Green_Leaf_Cottage','Pink_Mushroom_Cottage','Purple_Flower_Cottage','Pink_Mushroom_Cottage','Purple_Flower_Cottage','Green_Leaf_Cottage','Pink_Mushroom_Cottage','Green_Leaf_Cottage'];
 export const villageBuildings=homeLots.map((lot,i)=>({
-  id:'house-'+lot.id,file:cottageFiles[(Math.floor(i/2)+i%2)%3]+'.glb',
+  id:'house-'+lot.id,file:cottageFiles[i]+'.glb',
   x:lot.x,z:lot.z,yaw:lot.yaw,height:4.1,r:2.5
 }));
 
 export const townBuildings=[
   {id:'boutique',file:'Rosewood_Boutique.glb',x:-26,z:8,height:5.2,r:3.1},
   {id:'kitchen',file:'Cozy_Countryside_Inn.glb',x:21,z:-14,height:5.6,r:3.6},
-  {id:'farmhouse',file:'Farmhouse.glb',x:-66,z:-52,height:5.2,r:3.3},
   {id:'market-west',file:'wooden-market-stall.glb',x:-7,z:-6,height:2.9,r:1.6},
   {id:'market-east',file:'wooden-market-stall.glb',x:6,z:-7,height:2.9,r:1.6}
 ];
 
-export const forestHomes=[
-  [-70,16],[-55,20],[-77,3],[-57,-7],[-67,-12],[-80,-10],[-70,-6],[-79,22]
-];
+export const forestHomes=homeLots.map(l=>[l.x,l.z]);
 export const riverCenter=z=>-44+3.4*Math.sin((z-5.5)*.095)+2.3*Math.sin((z-5.5)*.041);
 export const riverHalfWidth=z=>4.85+.72*Math.sin((z-5.5)*.13)**2;
 export function inForestRiver(worldX,worldZ){
@@ -117,13 +115,12 @@ export function inForestRiver(worldX,worldZ){
 }
 
 export const seabedSolids=[
-  ...forestHomes.map(([x,z],i)=>({id:'forest-home-'+i,x,z,r:i===7?3.3:2.5})),
+  ...forestHomes.map(([x,z],i)=>({id:'forest-home-'+i,x,z,r:2.5})),
   {id:'fountain',x:-16,z:5,r:4.5},
   {id:'boutique',x:-25,z:-1,r:3.1},
   {id:'inn',x:-5,z:-1,r:3.6},
   {id:'bakery',x:-17,z:-6,r:2.1},
-  {id:'tower',x:-64,z:-5,r:1.8},
-  {id:'village-stall',x:-57,z:9,r:1.5},
+  {id:'village-stall',x:-52,z:9,r:1.5},
   {id:'market-stall',x:-14,z:14,r:1.5}
 ];
 export const seabedSolidsWorld=seabedSolids.map(o=>({...o,x:seabedFrame.x+o.x,z:seabedFrame.z+o.z}));
