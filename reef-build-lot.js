@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 
+import {editableVillageHome,seabedFrame} from './reef-seabed-layout.js';
 import {cottagePalette} from './reef-build-palette.js';
 import {createStaticReefAssets} from './reef-model-loader.js';
 
@@ -13,7 +14,11 @@ const buildModels={
   shelf:{file:'potion-shelf',tint:'#efe0ce',roughness:.86}
 };
 
-export const buildLot={x:-95,z:-1,size:8,cell:.75,original:'forest-home-2'};
+export const buildLot={
+  x:seabedFrame.x+editableVillageHome.building.x,
+  z:seabedFrame.z+editableVillageHome.building.z,
+  size:8,cell:.75,original:editableVillageHome.collisionId
+};
 const storageKey='sunpetal-build-lot-v1';
 const {size,cell}=buildLot;
 const half=size*cell/2;
