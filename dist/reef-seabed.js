@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import { townBuildings, villageBuildings, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
 import { loadReefModel, createStaticReefAssets } from './reef-model-loader.js';
 import { animateProps } from './prop-motion.js';
+import { createBerryBush } from './reef-berry-bush.js';
 import { buildForestSettlement } from './reef-forest-settlement.js';
 import { createSettlementStream } from './reef-settlement-stream.js';
 
@@ -590,14 +591,15 @@ export function buildSeabed(scene) {
     try{
       const {scene:kit}=await loadReefModel('./environment/props/forest-kit.glb');
       const byName={};kit.traverse(o=>{if(o.name&&!byName[o.name])byName[o.name]=o;});
+      const berryBush=createBerryBush();
       const put=(name,x,z,height,yaw=0)=>{
-        const src=byName[name];if(!src)return;
+        const src=name==='apple_bush'?berryBush:byName[name];if(!src)return;
         const m=src.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.updateMatrixWorld(true);
         const box=new T.Box3().setFromObject(m),size=box.getSize(new T.Vector3());
         const k=height/Math.max(size.y,1e-6);
         m.scale.setScalar(k);
         m.position.set(-(box.min.x+box.max.x)/2*k,-box.min.y*k,-(box.min.z+box.max.z)/2*k);
-        m.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color?.multiplyScalar(.85);}});
+        if(name!=='apple_bush')m.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color?.multiplyScalar(.85);}});
         const holder=new T.Group();holder.name=name;holder.add(m);holder.position.set(x,groundHeight(x,z),z);holder.rotation.y=yaw;group.add(holder);
       };
       const props=[
