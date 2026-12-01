@@ -30,8 +30,11 @@ export function createBuildPreview(canvas){
       if(!width||!height)return;
       const pixelRatio=renderer.getPixelRatio();
       if(canvas.width!==Math.floor(width*pixelRatio)||canvas.height!==Math.floor(height*pixelRatio))renderer.setSize(width,height,false);
-      camera.left=-4.6*width/height;
-      camera.right=-camera.left;
+      const aspect=width/height;
+      camera.right=4.6*Math.max(1,aspect);
+      camera.left=-camera.right;
+      camera.top=4.6*Math.max(1,1/aspect);
+      camera.bottom=-camera.top;
       camera.updateProjectionMatrix();
       const heading=overhead?angle:angle+Math.PI/4;
       const radius=overhead?.001:8;

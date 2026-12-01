@@ -33,7 +33,7 @@ export function createBuildMode({onSave,onClose}){
   dialog.className='build-mode glass';
   dialog.setAttribute('aria-labelledby','build-title');
   dialog.innerHTML=`
-    <div class="build-heading"><h2 id="build-title">Build Mode</h2><button type="button" data-close>Close</button></div>
+    <div class="build-heading"><h2 id="build-title">Build Mode</h2><div class="build-heading-actions"><button type="button" data-catalog aria-controls="build-sidebar" aria-expanded="true">Hide catalog</button><button type="button" data-close>Close</button></div></div>
     <div class="build-content">
       <div class="build-board">
         <div class="build-views" role="group" aria-label="Build view">
@@ -46,16 +46,18 @@ export function createBuildMode({onSave,onClose}){
         <canvas width="512" height="512" aria-label="Building grid"></canvas>
         <canvas class="build-preview" aria-label="Editable 3D building lot" hidden></canvas>
       </div>
-      <div class="build-sidebar">
+      <div class="build-sidebar" id="build-sidebar">
         <h3 class="build-catalog-title">Build Catalog <small>Forest Cottage</small></h3>
         <div class="build-categories" role="group" aria-label="Catalog categories"></div>
         <div class="build-tools" role="group" aria-label="Catalog pieces"></div>
         <p class="build-instructions"></p>
-        <div class="build-history"><button type="button" data-undo>Undo</button><button type="button" data-redo>Redo</button><button type="button" data-rotate>Rotate</button><button type="button" data-erase>Erase</button></div>
         <button type="button" data-template>Quick cottage</button>
-        <p class="build-status" role="status"></p>
-        <button type="button" data-save>Save &amp; play</button>
       </div>
+    </div>
+    <div class="build-footer">
+      <div class="build-history"><button type="button" data-undo>Undo</button><button type="button" data-redo>Redo</button><button type="button" data-rotate>Rotate</button><button type="button" data-erase>Erase</button></div>
+      <p class="build-status" role="status"></p>
+      <button type="button" data-save>Save &amp; play</button>
     </div>`;
   document.body.append(dialog);
   const canvas=dialog.querySelector('canvas'),ctx=canvas.getContext('2d');
@@ -74,7 +76,19 @@ export function createBuildMode({onSave,onClose}){
   const turn=dialog.querySelector('[data-turn]');
   const overhead=dialog.querySelector('[data-overhead]');
   const cutaway=dialog.querySelector('[data-cutaway]');
+  const sidebar=dialog.querySelector('.build-sidebar');
+  const catalogButton=dialog.querySelector('[data-catalog]');
   let preview;
+
+  function setCatalog(open){
+    if(!open&&sidebar.contains(document.activeElement))catalogButton.focus();
+    sidebar.hidden=!open;
+    dialog.classList.toggle('catalog-collapsed',!open);
+    catalogButton.setAttribute('aria-expanded',String(open));
+    catalogButton.textContent=open?'Hide catalog':'Catalog';
+  }
+
+  catalogButton.addEventListener('click',()=>setCatalog(sidebar.hidden));
 
   function switchView(in3D){
     if(in3D&&!preview){
@@ -92,7 +106,10 @@ export function createBuildMode({onSave,onClose}){
   }
 
   gridButton.addEventListener('click',()=>switchView(false));
-  threeButton.addEventListener('click',()=>switchView(true));
+  threeButton.addEventListener('click',()=>{
+    switchView(true);
+    if(!previewCanvas.hidden)setCatalog(false);
+  });
   turn.addEventListener('click',()=>preview.turn());
   for(const [button,method] of [[overhead,'setOverhead'],[cutaway,'setCutaway']]){
     button.addEventListener('click',()=>{
@@ -317,6 +334,7 @@ export function createBuildMode({onSave,onClose}){
     layout=loadBuildLot()??emptyLot();
     history=[];future=[];dirty=false;stroke=null;
     status.textContent='';
+    setCatalog(true);
     dialog.querySelector('.build-instructions').textContent=tools[tool][1];
     draw();
     dialog.showModal();
