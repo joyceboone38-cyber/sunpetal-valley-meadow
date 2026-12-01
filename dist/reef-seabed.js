@@ -1,0 +1,745 @@
+import * as T from './vendor/three.module.min.js';
+import { townBuildings, villageBuildings, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
+import { loadReefModel, createStaticReefAssets } from './reef-model-loader.js';
+import { animateProps } from './prop-motion.js';
+import { buildForestSettlement } from './reef-forest-settlement.js';
+import { createSettlementStream } from './reef-settlement-stream.js';
+
+// The Sunpetal seabed town. No floating islands: the town sits on the sea floor, joined by warm
+// wooden boardwalks and round wooden decks (one per building), with a shell fountain at the
+// centre and a shell arch at the town entrance. Everything is plain instanced geometry with flat
+// colours, so it stays crisp and light. It builds the first time Joyce leaves her Homebase.
+const rngFrom=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
+const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const noise=(x,z)=>{
+  const n=Math.sin(x*.131+1.7)*Math.cos(z*.117-.4)+.6*Math.sin(x*.29-z*.23+2.1)+.35*Math.sin(x*.61+z*.57);
+  return n/1.95; // about -1..1
+};
+const hex=c=>new T.Color(c);
+
+export function buildSeabed(scene) {
+  const group=new T.Group();
+  group.name='Sunpetal Seabed Town';
+  group.position.set(seabedFrame.x,0,seabedFrame.z);
+  group.visible=true;
+  scene.add(group);
+  const settlementAssets=createStaticReefAssets();
+  const stream=createSettlementStream(group,settlementAssets);
+  const state={loaded:false,time:0,water:null,kelp:null,glow:null,sparkle:null,props:[],drifters:[]};
+  const woodTones=['#e0aa70','#cf9660','#ecbc82','#c48c5c','#d9a26a'].map(hex);
+  const woodDark=hex('#6a4426');
+
+  // Distance from a local point to the nearest wooden floor, used to flatten the sand and to keep props off the boards.
+  const walkPoints=[];
+  for(const path of seabedSamples)for(let i=0;i<path.samples.length;i+=2)walkPoints.push([path.samples[i].x,path.samples[i].z,path.w/2]);
+  const walkDistance=(x,z)=>{
+    let best=1e9;
+    for(const pad of [...seabedPads,...homeLots])best=Math.min(best,Math.hypot(x-pad.x,z-pad.z)-pad.r);
+    for(const [px,pz,half] of walkPoints){const d=Math.hypot(x-px,z-pz)-half;if(d<best)best=d;}
+    return best;
+  };
+
+  function groundHeight(x,z){
+    const near=walkDistance(x,z);
+    const dune=(noise(x*.7,z*.7)*.34+noise(x*.23+9,z*.23)*.55);
+    const hold=smooth(1.2,6,near);
+    const shore=lagoonRadius(x,z);
+    const meadow=(dune-.1)*hold*smooth(2,28,Math.hypot(x,z-6)*.7+near*.3)
+      *smooth(13,19,Math.hypot(x+75,z-2.2))*smooth(.95,1.4,shore)-.02;
+    return meadow-lagoon.depth*(1-smooth(.72,1.45,shore));
+  }
+
+  function buildGround(){
+    const size=250,seg=300;
+    const geo=new T.PlaneGeometry(size,size,seg,seg);
+    geo.rotateX(-Math.PI/2);
+    geo.translate(0,0,6);
+    const pos=geo.attributes.position;
+    const colors=new Float32Array(pos.count*3);
+    const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77');
+    const bank=hex('#ad9d76');
+    const c=new T.Color();
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),z=pos.getZ(i);
+      pos.setY(i,groundHeight(x,z));
+      const shade=noise(x*.55+3,z*.55-5);
+      c.copy(grass).lerp(grassLight,smooth(0,.8,shade)*.75).lerp(grassDeep,smooth(0,.8,-shade)*.8);
+      const shore=lagoonRadius(x,z);
+      c.lerp(bank,.85*(1-smooth(1.13,1.42,shore)));
+      c.toArray(colors,i*3);
+    }
+    geo.setAttribute('color',new T.BufferAttribute(colors,3));
+    geo.computeVertexNormals();
+    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.95}));
+    mesh.receiveShadow=true;mesh.name='Seabed';
+    group.add(mesh);
+  }
+
+  function buildSteppingStones(){
+    const rng=rngFrom(31);
+    const colors=['#b6b2a5','#c7bca7','#b5a9a5'];
+    const entries=[
+      [-49.7,4.8,-1,0],[-38.3,6.2,1,.12],
+      [-63,2.8,-1,-.6],[-66,-12,.06,1],[-66,-27,-.12,1],
+      [-19,7,1,-.28],[-9,4,1,-.10]
+    ];
+    for(const pad of seabedPads.filter(p=>p.kind==='plaza'||p.kind==='gate')){
+      entries.push([pad.x,pad.z+pad.r*.52,.12,1]);
+    }
+    const stones=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),
+      new T.MeshStandardMaterial({roughness:.95,flatShading:true}),entries.length*5);
+    const stone=new T.Object3D();
+    let index=0;
+    for(const [x,z,dx,dz] of entries){
+      for(let i=0;i<5;i++){
+        const offset=(rng()-.5)*1.3;
+        const step=i*1.02+rng()*.21;
+        const px=x+dx*step-dz*offset,pz=z+dz*step+dx*offset;
+        stone.position.set(px,groundHeight(px,pz)+.032,pz);
+        stone.rotation.y=rng()*Math.PI;
+        stone.scale.set(.45+rng()*.28,.07+rng()*.04,.32+rng()*.18);
+        stone.updateMatrix();
+        stones.setMatrixAt(index,stone.matrix);
+        stones.setColorAt(index++,hex(colors[Math.floor(rng()*colors.length)]));
+      }
+    }
+    stones.name='Meadow stepping stones';
+    stones.receiveShadow=true;
+    group.add(stones);
+  }
+
+  function buildDecks(){
+    const plankGeo=new T.BoxGeometry(1,1,1);
+    const mat=new T.MeshStandardMaterial({roughness:.78,metalness:0});
+    const items=[];
+    const rng=rngFrom(7);
+    // Round decks: parallel boards clipped to the circle.
+    for(const pad of seabedPads){
+      const top=pad.kind==='plaza'?deckHeight-.02:deckHeight-.012;
+      for(let z=-pad.r+.25;z<=pad.r-.2;z+=.5){
+        const half=Math.sqrt(Math.max(0,pad.r*pad.r-z*z))-.12;
+        if(half<.6)continue;
+        // Break long boards into two pieces with a seam, the way a real deck is laid.
+        const pieces=half>3.2?2:1;
+        for(let k=0;k<pieces;k++){
+          const len=pieces===1?half*2:(half*2-.06)/2;
+          const cx=pieces===1?0:(k===0?-half+len/2:half-len/2);
+          items.push({x:pad.x+cx,y:top-.05,z:pad.z+z,sx:len,sy:.1,sz:.44,ry:0,tone:rng()});
+        }
+      }
+    }
+    // Boardwalks: one board across the path every half metre, following the curve.
+    seabedSamples.forEach((path,index)=>{
+      for(const s of path.samples){
+        if(seabedPads.some(pad=>Math.hypot(s.x-pad.x,s.z-pad.z)<pad.r+.2))continue; // no boards laid over a deck
+        items.push({x:s.x,y:deckHeight-.04,z:s.z,sx:path.w,sy:.1,sz:.44,ry:s.heading,tone:rng()});
+      }
+    });
+    const planks=new T.InstancedMesh(plankGeo,mat,items.length);
+    const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),col=new T.Color();
+    items.forEach((it,i)=>{
+      e.set(0,it.ry,0);q.setFromEuler(e);p.set(it.x,it.y,it.z);s.set(it.sx,it.sy,it.sz);
+      m.compose(p,q,s);planks.setMatrixAt(i,m);
+      col.copy(woodTones[Math.floor(it.tone*woodTones.length)%woodTones.length]);
+      col.multiplyScalar((.94+((it.tone*17)%1)*.1)*.3);
+      planks.setColorAt(i,col);
+    });
+    planks.instanceMatrix.needsUpdate=true;planks.instanceColor.needsUpdate=true;
+    planks.receiveShadow=true;planks.name='Boardwalk planks';
+    group.add(planks);
+
+    // Dark understructure so the boards read as a raised deck, not a painted floor.
+    const base=new T.MeshStandardMaterial({color:woodDark,roughness:.9});
+    for(const pad of seabedPads){
+      const skirt=new T.Mesh(new T.CylinderGeometry(pad.r-.05,pad.r+.12,.1,56),base);
+      skirt.position.set(pad.x,-.02,pad.z);group.add(skirt);
+      const rim=new T.Mesh(new T.TorusGeometry(pad.r-.02,.13,8,72),new T.MeshStandardMaterial({color:hex('#8c5c34'),roughness:.7}));
+      rim.rotation.x=Math.PI/2;rim.position.set(pad.x,deckHeight-.015,pad.z);group.add(rim);
+    }
+    const beamGeo=new T.BoxGeometry(1,1,1);
+    const beams=[];
+    seabedSamples.forEach(path=>{for(let i=0;i<path.samples.length;i+=3){const q=path.samples[i];if(seabedPads.some(pad=>Math.hypot(q.x-pad.x,q.z-pad.z)<pad.r+.6))continue;beams.push({s:q,w:path.w});}});
+    const beam=new T.InstancedMesh(beamGeo,base,beams.length);
+    beams.forEach((b,i)=>{
+      e.set(0,b.s.heading,0);q.setFromEuler(e);p.set(b.s.x,.045,b.s.z);s.set(b.w-.1,.09,.9);
+      m.compose(p,q,s);beam.setMatrixAt(i,m);
+    });
+    beam.instanceMatrix.needsUpdate=true;group.add(beam);
+
+    // Pearl and lilac inlay ring on the plaza deck.
+    const inlay=new T.Mesh(new T.TorusGeometry(7.2,.12,6,96),new T.MeshStandardMaterial({color:hex('#fbe7f2'),roughness:.4,emissive:hex('#f6b6d4'),emissiveIntensity:.18}));
+    inlay.rotation.x=Math.PI/2;inlay.position.set(0,deckHeight-.0,0);group.add(inlay);
+    const inlay2=new T.Mesh(new T.TorusGeometry(9.6,.09,6,96),new T.MeshStandardMaterial({color:hex('#bda2ee'),roughness:.4}));
+    inlay2.rotation.x=Math.PI/2;inlay2.position.set(0,deckHeight-.0,0);group.add(inlay2);
+  }
+
+  // A tide pool with a ring of stones, like the pond in the middle of Seaside Haven.
+  const pond={x:-17,z:-17,r:5};
+  // Joyce's Origami Water Kit: the tide pool is one of its pieces (water_50, a pond with rocks and grass).
+  async function placeKitPiece(name,{x,z,size,y=.02,yaw=0}){
+    try{
+      const {scene:kit}=await loadReefModel('./environment/props/water-kit.glb');
+      let piece=null;kit.traverse(o=>{if(o.name===name&&!piece)piece=o;});
+      if(!piece)return false;
+      const part=piece.clone(true);part.position.set(0,0,0);part.rotation.set(0,0,0);part.scale.set(1,1,1);part.updateMatrixWorld(true);
+      const box=new T.Box3().setFromObject(part),sz=box.getSize(new T.Vector3());
+      const k=size/Math.max(sz.x,sz.z,1e-6);
+      const holder=new T.Group(),inner=new T.Group();
+      part.position.set(-(box.min.x+box.max.x)/2,-box.min.y,-(box.min.z+box.max.z)/2);
+      inner.add(part);inner.scale.setScalar(k);holder.add(inner);holder.position.set(x,y,z);holder.rotation.y=yaw;
+      part.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color?.multiplyScalar(.4);o.material.envMapIntensity=.25;if(o.material.emissive)o.material.emissiveIntensity=0;}});
+      state.props.push(animateProps(part,{glow:.4}));
+      group.add(holder);return true;
+    }catch(e){return false;}
+  }
+  // Joyce's Pond Tile: a stream-and-stones grass tile with moving water, set flush with the 3D grass tiles.
+  async function placePondTile(){
+    try{
+      const {scene:tile}=await loadReefModel('./environment/props/pond-tile.glb');
+      const box=new T.Box3().setFromObject(tile),size=box.getSize(new T.Vector3()),k=7/size.x;
+      const part=tile.clone(true);
+      part.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color?.multiplyScalar(.62);}});
+      state.props.push(animateProps(part,{glow:.4}));
+      part.position.set(-(box.min.x+box.max.x)/2,0,-(box.min.z+box.max.z)/2);
+      const holder=new T.Group(),inner=new T.Group();inner.add(part);inner.scale.setScalar(k);holder.add(inner);
+      holder.position.set(pond.x,-.12-.3*k,pond.z);group.add(holder);return true;
+    }catch(e){return false;}
+  }
+  function buildPond(){
+    placePondTile().then(ok=>{if(ok)fallbackPond.visible=false;});
+    const fallbackPond=new T.Group();group.add(fallbackPond);
+    buildPondFallback(fallbackPond);
+  }
+  function buildPondFallback(parent){
+    const water=new T.Mesh(new T.CircleGeometry(pond.r,48),new T.MeshStandardMaterial({color:hex('#2a8fc4'),emissive:hex('#3fc4e8'),emissiveIntensity:.5,roughness:.2}));
+    water.rotation.x=-Math.PI/2;water.position.set(pond.x,.03,pond.z);water.scale.set(1,1,.8);parent.add(water);
+    state.pond=water;
+    const rng=rngFrom(5),count=26;
+    const stones=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({roughness:.85,flatShading:true}),count);
+    const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),sc=new T.Vector3(),col=new T.Color();
+    for(let i=0;i<count;i++){
+      const a=i/count*Math.PI*2,k=.45+rng()*.45;
+      e.set(0,rng()*6,0);q.setFromEuler(e);
+      p.set(pond.x+Math.cos(a)*(pond.r+.2),k*.35,pond.z+Math.sin(a)*(pond.r+.2)*.8);sc.set(k*1.3,k*.8,k*1.1);
+      m.compose(p,q,sc);stones.setMatrixAt(i,m);
+      stones.setColorAt(i,col.set(rng()<.5?'#9aa0a8':'#b3a9a0').multiplyScalar(.5+rng()*.1));
+    }
+    parent.add(stones);
+  }
+
+  // The Homebase bridge: a calm lagoon channel crossed by a flat wooden bridge with railings (no steps).
+  const lagoon={x:-44,z:5.5,rx:3.8,rz:7,y:-1.15,depth:2.1};
+  const lagoonRadius=(x,z)=>Math.hypot((x-lagoon.x)/lagoon.rx,(z-lagoon.z)/lagoon.rz);
+  function buildBridge(){
+    // The lagoon: a rippling surface. The mesh moves in gentle waves and a ripple pattern drifts across it.
+    const rings=26,seg=72,wp=[],wuv=[],wi=[];
+    wp.push(lagoon.x,lagoon.y,lagoon.z);wuv.push(.5,.5);
+    for(let r=1;r<=rings;r++)for(let k=0;k<=seg;k++){const a=k/seg*Math.PI*2,rr=r/rings;wp.push(lagoon.x+Math.cos(a)*lagoon.rx*rr*1.16,lagoon.y,lagoon.z+Math.sin(a)*lagoon.rz*rr*1.16);wuv.push(.5+Math.cos(a)*rr*.5,.5+Math.sin(a)*rr*.5);}
+    for(let k=0;k<seg;k++)wi.push(0,k+2,k+1);
+    for(let r=1;r<rings;r++)for(let k=0;k<seg;k++){const a=1+(r-1)*(seg+1)+k,b=a+seg+1;wi.push(a,a+1,b,a+1,b+1,b);}
+    const wg=new T.BufferGeometry();
+    wg.setAttribute('position',new T.BufferAttribute(new Float32Array(wp),3));
+    wg.setAttribute('uv',new T.BufferAttribute(new Float32Array(wuv),2));
+    wg.setIndex(wi);wg.computeVertexNormals();
+    const colors=[];
+    const deep=hex('#297fa2'),shallow=hex('#86d8c7'),color=new T.Color();
+    for(let i=0;i<wuv.length;i+=2){
+      const radius=2*Math.hypot(wuv[i]-.5,wuv[i+1]-.5);
+      color.copy(deep).lerp(shallow,smooth(.28,1,radius)).toArray(colors,colors.length);
+    }
+    wg.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+
+    const size=128;
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d');
+    const pixels=ctx.createImageData(size,size);
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const u=x/size*Math.PI*2,v=y/size*Math.PI*2;
+      const crest=Math.cos(3*v+1.05*Math.sin(u)+.42*Math.sin(2*u+v));
+      const shimmer=smooth(.62,.99,crest)*(.45+.55*Math.sin(u+v)**2);
+      const light=Math.round(216+39*shimmer);
+      const offset=(y*size+x)*4;
+      pixels.data.set([light,light,255,255],offset);
+    }
+    ctx.putImageData(pixels,0,0);
+    const ripples=new T.CanvasTexture(canvas);
+    ripples.colorSpace=T.SRGBColorSpace;
+    ripples.wrapS=ripples.wrapT=T.RepeatWrapping;
+    ripples.repeat.set(2,3);
+    const water=new T.Mesh(wg,new T.MeshStandardMaterial({
+      vertexColors:true,map:ripples,roughness:.32,side:T.DoubleSide
+    }));
+    water.name='Bridge lagoon water';
+    group.add(water);
+    state.lagoonWave={geo:wg,base:wp.slice(),ripples};
+    return placeFootbridge();
+  }
+  async function placeFootbridge(){
+    try{
+      const {scene:fb}=await loadReefModel('./environment/props/footbridge.glb');
+      const part=fb.clone(true),box=new T.Box3().setFromObject(part);
+      part.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color?.multiplyScalar(.8);}});
+      part.position.set(-(box.min.x+box.max.x)/2,-box.min.y,-(box.min.z+box.max.z)/2);
+      const holder=new T.Group();holder.add(part);
+      holder.scale.set(10/1.9,2.0,2.7/1.18);holder.position.set(-44,.02-.296*2.0,5.5);group.add(holder);
+    }catch(e){/* the lagoon is still crossable */}
+  }
+
+  // Round green bushes and little flowers over the meadow.
+  function buildMeadow(place){
+    const rng=rngFrom(23);
+    const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),sc=new T.Vector3(),col=new T.Color();
+    const bushPts=place(150,5.5,60);
+    const bush=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:.9,flatShading:true}),bushPts.length);
+    const greens=['#3fa84a','#56bd4c','#2f9a5a','#6fcd55'].map(hex);
+    bushPts.forEach(([x,z],i)=>{
+      const k=.5+rng()*.9;e.set(0,rng()*6,0);q.setFromEuler(e);
+      p.set(x,k*.3,z);sc.set(k*.7,k*.5,k*.65);m.compose(p,q,sc);bush.setMatrixAt(i,m);
+      bush.setColorAt(i,col.copy(greens[Math.floor(rng()*greens.length)]).multiplyScalar(.3));
+    });
+    group.add(bush);
+    const flowerPts=place(520,5,62);
+    const fl=new T.InstancedMesh(new T.SphereGeometry(.08,8,6),new T.MeshStandardMaterial({roughness:.5,emissive:hex('#ffffff'),emissiveIntensity:.08}),flowerPts.length);
+    const tones=['#ff7aa8','#ffd84a','#ffffff','#ff9b55','#c29bff','#7fd6ff'].map(hex);
+    flowerPts.forEach(([x,z],i)=>{p.set(x,.14,z);sc.set(1,1,1);q.identity();m.compose(p,q,sc);fl.setMatrixAt(i,m);fl.setColorAt(i,tones[Math.floor(rng()*tones.length)]);});
+    group.add(fl);
+  }
+
+  // Posts with warm glass lanterns along both edges of every boardwalk, and round the plaza.
+  function buildLanterns(){
+    const posts=[];
+    seabedSamples.forEach(path=>{
+      let travelled=0,last=path.samples[0],side=1;
+      for(const s of path.samples){
+        travelled+=Math.hypot(s.x-last.x,s.z-last.z);last=s;
+        if(travelled<3.4)continue;
+        travelled=0;
+        for(const sd of [-1,1]){
+          const x=s.x+Math.cos(s.heading)*(path.w/2-.12)*sd,z=s.z-Math.sin(s.heading)*(path.w/2-.12)*sd;
+          if(seabedPads.some(pad=>Math.hypot(x-pad.x,z-pad.z)<pad.r+.4))continue;
+          posts.push({x,z});
+        }
+        side*=-1;
+      }
+    });
+    for(const pad of seabedPads){
+      const count=Math.round(pad.r*1.6);
+      for(let k=0;k<count;k++){
+        const a=k/count*Math.PI*2+.2;
+        const x=pad.x+Math.cos(a)*(pad.r-.25),z=pad.z+Math.sin(a)*(pad.r-.25);
+        // Leave the openings where a boardwalk arrives.
+        if(seabedSamples.some(path=>path.samples.some(s=>Math.hypot(s.x-x,s.z-z)<path.w/2+.7)))continue;
+        if(k%2===0)posts.push({x,z});
+      }
+    }
+    const postMat=new T.MeshStandardMaterial({color:hex('#80522f'),roughness:.8});
+    const postGeo=new T.CylinderGeometry(.07,.09,.95,8);postGeo.translate(0,.475,0);
+    const capGeo=new T.SphereGeometry(.12,10,8);
+    const orbGeo=new T.SphereGeometry(.11,12,10);
+    const orbMat=new T.MeshBasicMaterial({color:hex('#ffe2a6')});
+    const P=new T.InstancedMesh(postGeo,postMat,posts.length);
+    const C=new T.InstancedMesh(capGeo,new T.MeshStandardMaterial({color:hex('#f6d8ec'),roughness:.4}),posts.length);
+    const O=new T.InstancedMesh(orbGeo,orbMat,posts.length);
+    const m=new T.Matrix4();
+    const glow=new Float32Array(posts.length*3);
+    posts.forEach((p,i)=>{
+      m.makeTranslation(p.x,deckHeight-.02,p.z);P.setMatrixAt(i,m);
+      m.makeTranslation(p.x,deckHeight+.93,p.z);C.setMatrixAt(i,m);
+      m.makeTranslation(p.x,deckHeight+1.18,p.z);O.setMatrixAt(i,m);
+      glow[i*3]=p.x;glow[i*3+1]=deckHeight+1.18;glow[i*3+2]=p.z;
+    });
+    group.add(P,C,O);
+    // A soft warm halo for every lantern, drawn as one batch of points.
+    const cv=document.createElement('canvas');cv.width=cv.height=64;
+    const g=cv.getContext('2d'),grad=g.createRadialGradient(32,32,2,32,32,32);
+    grad.addColorStop(0,'rgba(255,226,166,.95)');grad.addColorStop(.35,'rgba(255,210,140,.35)');grad.addColorStop(1,'rgba(255,200,130,0)');
+    g.fillStyle=grad;g.fillRect(0,0,64,64);
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(glow,3));
+    const pts=new T.Points(geo,new T.PointsMaterial({map:new T.CanvasTexture(cv),size:1.3,transparent:true,depthWrite:false,blending:T.AdditiveBlending,sizeAttenuation:true}));
+    pts.frustumCulled=false;group.add(pts);
+    state.glow=pts;
+  }
+
+  function petalFan(count,spread,radius,petalSize,color,tip){
+    const g=new T.Group();
+    const mat=new T.MeshStandardMaterial({color:hex(color),roughness:.35,emissive:hex(tip),emissiveIntensity:.12});
+    for(let k=0;k<count;k++){
+      const f=count===1?.5:k/(count-1);
+      const a=(f-.5)*spread;
+      const petal=new T.Mesh(new T.SphereGeometry(1,16,12),mat);
+      petal.scale.set(petalSize*.62,petalSize,petalSize*.22);
+      petal.position.set(Math.sin(a)*radius,petalSize*.88,Math.cos(a)*radius*.28);
+      petal.rotation.z=-a*.9;petal.rotation.y=a*.35;
+      g.add(petal);
+    }
+    return g;
+  }
+
+  function buildFountain(){
+    const f=new T.Group();f.name='Shell Fountain';f.position.set(0,groundHeight(0,0),0);f.scale.setScalar(.8);
+    const pearl=new T.MeshStandardMaterial({color:hex('#fdeaf3'),roughness:.35});
+    const lilac=new T.MeshStandardMaterial({color:hex('#c9b0f0'),roughness:.45});
+    const wall=new T.Mesh(new T.LatheGeometry([[4.1,0],[4.7,0],[4.85,.45],[4.7,.95],[4.25,1.0],[4.1,.7],[4.1,0]].map(([r,y])=>new T.Vector2(r,y)),64),pearl);
+    f.add(wall);
+    const trim=new T.Mesh(new T.TorusGeometry(4.78,.16,8,72),new T.MeshStandardMaterial({color:hex('#f4cf7a'),roughness:.3,metalness:.25}));
+    trim.rotation.x=Math.PI/2;trim.position.y=.98;f.add(trim);
+    const step=new T.Mesh(new T.CylinderGeometry(5.5,5.7,.22,64),lilac);step.position.y=.11;f.add(step);
+    const water=new T.Mesh(new T.CircleGeometry(4.15,56),new T.MeshStandardMaterial({color:hex('#5fd6d0'),emissive:hex('#27b8c8'),emissiveIntensity:.5,roughness:.15,transparent:true,opacity:.92}));
+    water.rotation.x=-Math.PI/2;water.position.y=.72;f.add(water);state.water=water;
+    const stem=new T.Mesh(new T.CylinderGeometry(.55,.95,1.5,24),lilac);stem.position.y=1.1;f.add(stem);
+    const bowl=new T.Mesh(new T.SphereGeometry(1.35,28,16,0,Math.PI*2,0,Math.PI*.5),pearl);bowl.position.y=1.7;bowl.scale.y=.55;f.add(bowl);
+    const shell=petalFan(11,Math.PI*1.45,1.5,1.9,'#f8b8da','#ff8fc6');shell.position.y=1.9;f.add(shell);
+    const back=petalFan(9,Math.PI*1.2,1.1,1.5,'#d7b4f4','#b48cf2');back.position.set(0,2.05,-.35);back.scale.setScalar(.9);f.add(back);
+    const pearlOrb=new T.Mesh(new T.SphereGeometry(.52,24,18),new T.MeshStandardMaterial({color:hex('#fff6fb'),emissive:hex('#ffd9ee'),emissiveIntensity:.9,roughness:.2}));
+    pearlOrb.position.set(0,2.2,.25);f.add(pearlOrb);
+    // Four small spouts spilling into the basin.
+    for(let k=0;k<4;k++){
+      const a=k/4*Math.PI*2+Math.PI/4;
+      const spout=new T.Mesh(new T.SphereGeometry(.34,14,10),pearl);
+      spout.position.set(Math.cos(a)*4.7,.95,Math.sin(a)*4.7);f.add(spout);
+    }
+    f.scale.setScalar(.55);
+    group.add(f);
+  }
+
+  function buildGate(){
+    const pad=seabedPads.find(p=>p.id==='entrance');
+    const g=new T.Group();g.position.set(pad.x,deckHeight-.02,pad.z-1.2);g.name='Town entrance arch';
+    const lilac=new T.MeshStandardMaterial({color:hex('#c3a4ee'),roughness:.4});
+    const pearl=new T.MeshStandardMaterial({color:hex('#fbe3f0'),roughness:.35});
+    for(const sx of [-1,1]){
+      const pillar=new T.Mesh(new T.CylinderGeometry(.55,.72,4.2,16),lilac);pillar.position.set(sx*2.8,2.1,0);g.add(pillar);
+      const cap=new T.Mesh(new T.SphereGeometry(.72,16,12),pearl);cap.position.set(sx*2.8,4.3,0);g.add(cap);
+      const orb=new T.Mesh(new T.SphereGeometry(.4,16,12),new T.MeshStandardMaterial({color:hex('#fff4fa'),emissive:hex('#ffd0ea'),emissiveIntensity:.9}));orb.position.set(sx*2.8,5.2,0);g.add(orb);
+    }
+    const arch=new T.Mesh(new T.TorusGeometry(2.8,.5,12,40,Math.PI),pearl);arch.position.y=4.3;g.add(arch);
+    const crest=petalFan(9,Math.PI*1.3,1.5,1.5,'#f6b4d8','#ff8fc6');crest.position.set(0,7.1,0);g.add(crest);
+    group.add(g);
+  }
+
+  function buildScatter(){
+    const rng=rngFrom(11);
+    const place=(count,minDist,maxR)=>{
+      const out=[];let tries=0;
+      while(out.length<count&&tries<count*40){
+        tries++;
+        const x=(rng()*2-1)*maxR,z=(rng()*2-1)*(maxR*1.05)+6;
+        if(walkDistance(x,z)<minDist||Math.hypot(x-pond.x,(z-pond.z)/.8)<pond.r+3||Math.hypot(x+75,(z-2.2)*1.15)<24||Math.hypot((x-lagoon.x)/(lagoon.rx+3),(z-lagoon.z)/(lagoon.rz+3))<1)continue;
+        out.push([x,z]);
+      }
+      return out;
+    };
+    const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),col=new T.Color();
+    // Faceted rocks.
+    const rocks=place(60,6,62);
+    const rockMesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({roughness:.8,flatShading:true}),rocks.length);
+    const rockTones=['#a9adb4','#9a9ea6','#b8b0a8','#8d9aa6','#a79fb0'].map(hex);
+    rocks.forEach(([x,z],i)=>{
+      const k=.4+rng()*.9;e.set((rng()-.5)*.4,rng()*6.28,(rng()-.5)*.4);q.setFromEuler(e);
+      p.set(x,k*.3,z);s.set(k*(1+rng()*.8),k*(.55+rng()*.5),k*(1+rng()*.8));m.compose(p,q,s);rockMesh.setMatrixAt(i,m);
+      rockMesh.setColorAt(i,col.copy(rockTones[Math.floor(rng()*rockTones.length)]).multiplyScalar((.9+rng()*.2)*.45));
+    });
+    group.add(rockMesh);
+    // Branching coral: rounded stems with round tips.
+    const coralTones=['#ff8fb4','#ff6fb8','#5fd9cb','#ffaa78','#b790ff'].map(hex);
+    const clusters=place(16,6.5,60);
+    const stems=[];
+    clusters.forEach(([x,z])=>{
+      const tone=coralTones[Math.floor(rng()*coralTones.length)],base=.7+rng()*1.3;
+      const n=3+Math.floor(rng()*4);
+      for(let k=0;k<n;k++){
+        const a=rng()*6.28,lean=.18+rng()*.5,h=base*(.7+rng()*.8);
+        stems.push({x:x+Math.cos(a)*.25,z:z+Math.sin(a)*.25,a,lean,h,tone});
+        // A side branch on taller stems.
+        if(h>1.1)stems.push({x:x+Math.cos(a)*.25+Math.sin(a)*lean*h*.45,z:z+Math.sin(a)*.25-Math.cos(a)*lean*h*.0,a:a+.9,lean:lean+.4,h:h*.5,tone,y:h*.6});
+      }
+    });
+    const stemMesh=new T.InstancedMesh(new T.CylinderGeometry(.09,.17,1,7),new T.MeshStandardMaterial({roughness:.55}),stems.length);
+    const tipMesh=new T.InstancedMesh(new T.SphereGeometry(.17,10,8),new T.MeshStandardMaterial({roughness:.4,emissive:hex('#ff7ab8'),emissiveIntensity:.12}),stems.length);
+    stems.forEach((st,i)=>{
+      e.set(Math.cos(st.a)*st.lean,0,-Math.sin(st.a)*st.lean);q.setFromEuler(e);
+      const y0=st.y||0;
+      p.set(st.x,y0+st.h/2*Math.cos(st.lean),st.z);s.set(1,st.h,1);m.compose(p,q,s);stemMesh.setMatrixAt(i,m);
+      stemMesh.setColorAt(i,st.tone);
+      const tip=new T.Vector3(0,st.h/2,0).applyQuaternion(q).add(p);
+      m.compose(tip,new T.Quaternion(),new T.Vector3(1.15,1.15,1.15));tipMesh.setMatrixAt(i,m);tipMesh.setColorAt(i,col.copy(st.tone).lerp(hex('#fff0f6'),.35));
+    });
+    group.add(stemMesh,tipMesh);
+    // Kelp: tall, thin and swaying.
+    const kelpPts=place(0,6,64);
+    const kelp=new T.InstancedMesh(new T.CylinderGeometry(.05,.16,1,6,6),new T.MeshStandardMaterial({color:hex('#4aa87a'),roughness:.7}),kelpPts.length);
+    kelp.userData.items=kelpPts.map(([x,z])=>({x,z,h:2+rng()*3.2,ph:rng()*6.28}));
+    state.kelp=kelp;group.add(kelp);
+    // Crystals near the plaza and the homes, like the glowing ones in the art.
+    const crystals=place(40,6,36);
+    const cMesh=new T.InstancedMesh(new T.ConeGeometry(.28,1,6),new T.MeshStandardMaterial({color:hex('#9fe7ff'),emissive:hex('#5fd0ff'),emissiveIntensity:.55,roughness:.2,flatShading:true}),crystals.length);
+    crystals.forEach(([x,z],i)=>{
+      const h=.6+rng()*1.5;e.set((rng()-.5)*.5,rng()*6,(rng()-.5)*.5);q.setFromEuler(e);p.set(x,h/2,z);s.set(1,h,1);m.compose(p,q,s);cMesh.setMatrixAt(i,m);
+      cMesh.setColorAt(i,col.copy(rng()<.5?hex('#9fe7ff'):hex('#e0b0ff')));
+    });
+    // (the loose cone crystals read as random spikes in the meadow, so they are not added; the crystal-cluster props remain)
+    buildMeadow(place);
+    // Drifting sparkle motes over the whole town.
+    const motes=new Float32Array(240*3);
+    for(let i=0;i<240;i++){motes[i*3]=(rng()*2-1)*55;motes[i*3+1]=.6+rng()*7;motes[i*3+2]=(rng()*2-1)*58+6;}
+    const mg=new T.BufferGeometry();mg.setAttribute('position',new T.BufferAttribute(motes,3));
+    const sparkle=new T.Points(mg,new T.PointsMaterial({color:hex('#e8fbff'),size:.18,transparent:true,opacity:.8,depthWrite:false}));
+    sparkle.frustumCulled=false;group.add(sparkle);state.sparkle=sparkle;
+  }
+
+
+  // Joyce's animated props: blossom trees, crystal clusters, cloud jellyfish and drifting pastel clouds.
+  // prop-motion.js moves them from the model's own _MOTION data. Each is scaled to a height in metres.
+  async function placeProp(file,{x,z,height,y=0,yaw=0,drift,dim=1}){
+    try{
+      const {scene:source}=await settlementAssets.load('./environment/props/'+file);
+      const model=source.clone(true);
+      const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
+      const k=height/Math.max(size.y,1e-6);
+      const holder=new T.Group();
+      model.scale.setScalar(k);
+      model.position.set(-(box.min.x+box.max.x)/2*k,-box.min.y*k,-(box.min.z+box.max.z)/2*k);
+      holder.name=file;holder.add(model);holder.position.set(x,y,z);holder.rotation.y=yaw;
+      state.props.push(animateProps(model));
+      if(dim!==1)model.traverse(o=>{if(o.isMesh&&o.material?.color)o.material.color.multiplyScalar(dim);});
+      if(drift)state.drifters.push({holder,...drift,x,z,y});
+      group.add(holder);
+    }catch(e){/* a missing prop is skipped */}
+  }
+  function buildSettlement(){
+    for(const building of [...villageBuildings,...townBuildings]){
+      const {x,z}=building;
+      stream.add(building.file,{
+        ...building,y:groundHeight(x,z),
+        yaw:building.yaw??Math.atan2(-x,-z)
+      });
+    }
+    const gardens=new T.Group();
+    gardens.name='Cottage kitchen gardens and plaza planters';
+    const soil=new T.MeshStandardMaterial({color:'#77523d',roughness:1});
+    const wood=new T.MeshStandardMaterial({color:'#bd8b60',roughness:.93});
+    const foliage=new T.MeshStandardMaterial({color:'#699866',roughness:.92});
+    const blossom=new T.MeshStandardMaterial({color:'#f6b3bd',roughness:.88});
+    const box=new T.BoxGeometry(1,1,1);
+    const pebble=new T.IcosahedronGeometry(1,0);
+    for(const {x,z} of [...villageBuildings.map(b=>({x:b.x,z:b.z+3.6})),{x:-8,z:5},{x:8,z:5}]){
+      const y=groundHeight(x,z);
+      const bed=new T.Mesh(box,wood);
+      bed.scale.set(2.5,.24,1.25);bed.position.set(x,y+.12,z);gardens.add(bed);
+      const earth=new T.Mesh(box,soil);
+      earth.scale.set(2.32,.06,1.07);earth.position.set(x,y+.25,z);gardens.add(earth);
+      for(let i=0;i<8;i++){
+        const plant=new T.Mesh(pebble,i%3===0?blossom:foliage);
+        plant.position.set(x+(i%4-1.5)*.51,y+.43,z+(i<4?-.26:.26));
+        plant.scale.set(.22,.25,.22);gardens.add(plant);
+      }
+    }
+    group.add(gardens);
+    decorateSettlement();
+  }
+
+  function decorateSettlement(){
+    const decor=new T.Group();
+    decor.name='Small settlement decorations';
+    const clay=new T.MeshStandardMaterial({color:'#bd806e',roughness:.9});
+    const leaves=new T.MeshStandardMaterial({color:'#7aa575',roughness:.95});
+    const flowers=new T.MeshStandardMaterial({color:'#f6c6dc',roughness:.85});
+    const timber=new T.MeshStandardMaterial({color:'#8f6149',roughness:.94});
+    const trim=new T.MeshStandardMaterial({color:'#c6a07b',roughness:.85});
+    const glow=new T.MeshStandardMaterial({color:'#ffde9a',emissive:'#ffba64',emissiveIntensity:.65});
+    const pot=new T.CylinderGeometry(.26,.18,.33,8);
+    const sprig=new T.IcosahedronGeometry(1,0);
+    const box=new T.BoxGeometry(1,1,1);
+    const barrel=new T.CylinderGeometry(.25,.22,.58,10);
+    const band=new T.CylinderGeometry(.253,.253,.05,10);
+    function piece(geometry,material,x,y,z,sx=1,sy=1,sz=1){
+      const mesh=new T.Mesh(geometry,material);
+      mesh.position.set(x,y,z);
+      mesh.scale.set(sx,sy,sz);
+      decor.add(mesh);
+    }
+
+    const pots=villageBuildings.map(({x,z})=>[x,z+2.65]);
+    pots.push([-6,5.8],[6,5.8],[-10,-6.4],[9,-7.4]);
+    for(const [x,z] of pots){
+      const y=groundHeight(x,z);
+      piece(pot,clay,x,y+.17,z);
+      piece(sprig,leaves,x,y+.35,z,.23,.18,.22);
+      piece(sprig,flowers,x-.09,y+.49,z,.09,.10,.09);
+      piece(sprig,flowers,x+.09,y+.54,z,.11,.11,.10);
+    }
+    for(const [x,z] of [[-50.1,3.55],[-38.1,7.65],[-10,2],[10,2]]){
+      const y=groundHeight(x,z);
+      piece(box,timber,x,y+.49,z,.09,.98,.09);
+      piece(box,trim,x,y+.94,z,.28,.07,.28);
+      piece(box,glow,x,y+1.12,z,.20,.30,.20);
+      piece(box,timber,x,y+1.30,z,.29,.08,.29);
+    }
+    for(const [x,z] of [[-9,-6.7],[8.1,-7.3]]){
+      const y=groundHeight(x,z);
+      piece(barrel,timber,x,y+.29,z);
+      piece(band,trim,x,y+.18,z);
+      piece(band,trim,x,y+.45,z);
+    }
+    group.add(decor);
+  }
+
+  // The forest kit: pines, round trees, apple bushes, benches and signposts, each cloned from one download.
+  async function buildKit(){
+    try{
+      const {scene:kit}=await loadReefModel('./environment/props/forest-kit.glb');
+      const byName={};kit.traverse(o=>{if(o.name&&!byName[o.name])byName[o.name]=o;});
+      const put=(name,x,z,height,yaw=0)=>{
+        const src=byName[name];if(!src)return;
+        const m=src.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.updateMatrixWorld(true);
+        const box=new T.Box3().setFromObject(m),size=box.getSize(new T.Vector3());
+        const k=height/Math.max(size.y,1e-6);
+        m.scale.setScalar(k);
+        m.position.set(-(box.min.x+box.max.x)/2*k,-box.min.y*k,-(box.min.z+box.max.z)/2*k);
+        m.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color?.multiplyScalar(.85);}});
+        const holder=new T.Group();holder.name=name;holder.add(m);holder.position.set(x,groundHeight(x,z),z);holder.rotation.y=yaw;group.add(holder);
+      };
+      const props=[
+        ['round_tree',-72,-15,4.1],['round_tree',-59,-25,3.6],['pine_tree',-81,-41,4.8],
+        ['round_tree',-58,-44,4.5],['apple_bush',-72,-28,1.2],['apple_bush',-60,-38,1.1],
+        ['round_tree',-51,18,4.3],['round_tree',-38,-2,3.8],['bush',-48,-1,1.25],
+        ['small_rocks',-47,11,1],['small_rocks',-41,0,1],
+        ['round_tree',-11,-12,4.5],['round_tree',12,-7,4.1],['round_tree',12,11,4.8],
+        ['apple_bush',-12,9,1.3],['apple_bush',9,-11,1.25],
+        ['bench',-6,8,.95,2.5],['bench',6,8,.95,-2.5],['signpost',-54,1.5,1.45,1.2]
+      ];
+      for(const prop of props)put(...prop);
+    }catch(e){/* the kit is optional */}
+  }
+
+  function buildGrassTufts(){
+    const rng=rngFrom(163);
+    const blades=new T.BufferGeometry();
+    const positions=[];
+    for(const lean of [-1,0,1]){
+      const x=lean*.09;
+      positions.push(x-.04,0,0,x+.04,0,0,x+lean*.12,.33-Math.abs(lean)*.08,.04);
+    }
+    blades.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    blades.computeVertexNormals();
+    const limit=720;
+    const grass=new T.InstancedMesh(blades,
+      new T.MeshStandardMaterial({side:T.DoubleSide,roughness:1}),limit);
+    const tuft=new T.Object3D();
+    const shades=['#719e70','#8db57b','#a2bf82'].map(hex);
+    const patches=[[-17,-17,12],[-44,5.5,15],[0,0,19],[0,50,12],[-66,-22,30],[22,6,24]];
+    let count=0;
+    for(const [cx,cz,radius] of patches){
+      for(let i=0;i<limit/patches.length;i++){
+        const angle=rng()*Math.PI*2,d=Math.sqrt(rng())*radius;
+        const x=cx+Math.cos(angle)*d,z=cz+Math.sin(angle)*d;
+        if(walkDistance(x,z)<-.35||Math.hypot(x-pond.x,z-pond.z)<pond.r+.8||
+          Math.hypot((x-lagoon.x)/(lagoon.rx+1.5),(z-lagoon.z)/(lagoon.rz+1.5))<1)continue;
+        tuft.position.set(x,groundHeight(x,z)-.028,z);
+        tuft.rotation.y=rng()*Math.PI*2;
+        tuft.scale.setScalar(.7+rng()*.7);
+        tuft.updateMatrix();
+        grass.setMatrixAt(count,tuft.matrix);
+        grass.setColorAt(count++,shades[Math.floor(rng()*shades.length)]);
+      }
+    }
+    grass.count=count;
+    grass.name='Meadow grass tufts';
+    group.add(grass);
+  }
+
+  function buildSky(){
+    [[-8,6,-6,.8],[10,-3,-9,.65],[-3,-12,8,.9],[-59,-10,5,.75]].forEach(([x,z,r,sp],i)=>
+      placeProp('cloud-jelly.glb',{x,z,height:1.3,y:9+i*1.2,yaw:i,drift:{r:r,speed:sp*.07,phase:i*1.6,bob:.5}}));
+    placeClouds(28);
+  }
+
+  // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();};
+  // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
+  async function placeClouds(count){
+    try{
+      const {scene:src}=await loadReefModel('./environment/props/pastel-clouds.glb');
+      const box=new T.Box3().setFromObject(src),size=box.getSize(new T.Vector3());
+      const materials=new Map();
+      src.traverse(object=>{
+        if(!object.isMesh)return;
+        const original=object.material;
+        if(!materials.has(original)){
+          materials.set(original,new T.MeshLambertMaterial({
+            map:original.map,color:original.color,side:T.FrontSide
+          }));
+        }
+        object.material=materials.get(original);
+        object.castShadow=false;
+        object.receiveShadow=false;
+      });
+      const rng=rngFrom(91);
+      for(let i=0;i<count;i++){
+        const model=src.clone(true);
+        const a=rng()*Math.PI*2,d=20+Math.sqrt(rng())*83;
+        const x=i===0?-9:i===1?-62:Math.cos(a)*d-26;
+        const z=i<2?-30:Math.sin(a)*d*.85;
+        const y=11+rng()*12,w=9+rng()*11;
+        const k=w/Math.max(size.x,size.z,1e-6);
+        const holder=new T.Group();
+        model.scale.setScalar(k);
+        model.position.set(-(box.min.x+box.max.x)/2*k,-box.min.y*k,-(box.min.z+box.max.z)/2*k);
+        holder.name='Pastel cloud';holder.add(model);holder.position.set(x,y,z);holder.rotation.y=rng()*6.28;
+        state.drifters.push({holder,r:5+rng()*9,speed:.008+rng()*.014,phase:rng()*6.28,bob:.5+rng()*.8,x,z,y});
+        group.add(holder);
+      }
+    }catch(e){/* clouds are optional */}
+  }
+
+  const load=()=>{
+    if(state.ready)return state.ready;
+    state.loaded=true;
+    loadGround();
+    buildFountain();
+    buildGrassTufts();
+    buildSettlement();
+    state.ready=Promise.all([buildBridge(),buildKit()])
+      .then(()=>buildForestSettlement(group,stream))
+      .then(forest=>{state.forest=forest;buildSky();return forest;})
+      .catch(error=>{console.error('Unable to finish forest settlement',error);});
+    return state.ready;
+  };
+
+  const tmpM=new T.Matrix4(),tmpQ=new T.Quaternion(),tmpE=new T.Euler(),tmpP=new T.Vector3(),tmpS=new T.Vector3();
+  return {
+    ensureLoaded:load,
+    ensureGround:loadGround,
+    group,
+    tick(time,px,pz){
+      if(!state.loaded)return;
+      for(const p of state.props)p.update(time);
+      for(const d of state.drifters){const a=d.phase+time*d.speed*6.28;d.holder.position.set(d.x+Math.cos(a)*d.r,d.y+Math.sin(time*.4+d.phase)*d.bob,d.z+Math.sin(a)*d.r*.7);}
+      if(state.forest){stream.update(px,pz);state.forest.waterTimeUpdate(time);}
+      const lw=state.forest?null:state.lagoonWave;
+      if(lw){
+        const arr=lw.geo.attributes.position.array,base=lw.base;
+        for(let i=0;i<arr.length;i+=3){const x=base[i],z=base[i+2];arr[i+1]=lagoon.y+Math.sin(x*1.4+time*1.5)*.035+Math.sin(z*1.9-time*1.2+x*.5)*.03+Math.sin((x+z)*.8+time*.8)*.02;}
+        lw.geo.attributes.position.needsUpdate=true;lw.geo.computeVertexNormals();
+        lw.ripples.offset.set(time*.017,time*.026);
+      }
+      if(state.pond)state.pond.material.emissiveIntensity=.4+Math.sin(time*1.3)*.12;
+      if(state.water)state.water.material.emissiveIntensity=.45+Math.sin(time*1.6)*.12;
+      if(state.sparkle)state.sparkle.position.y=Math.sin(time*.35)*.25;
+      const kelp=state.kelp;
+      if(kelp){
+        const items=kelp.userData.items;
+        for(let i=0;i<items.length;i++){
+          const it=items[i],sway=Math.sin(time*.9+it.ph)*.16;
+          tmpE.set(sway,0,Math.cos(time*.7+it.ph)*.14);tmpQ.setFromEuler(tmpE);
+          tmpP.set(it.x,it.h/2*Math.cos(sway),it.z);tmpS.set(1,it.h,1);
+          tmpM.compose(tmpP,tmpQ,tmpS);kelp.setMatrixAt(i,tmpM);
+        }
+        kelp.instanceMatrix.needsUpdate=true;
+      }
+    },
+    setViewHeight(){},
+    get loaded(){return state.loaded;}
+  };
+}
