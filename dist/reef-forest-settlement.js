@@ -409,12 +409,11 @@ export async function buildForestSettlement(group,stream){
   terrainMaterial.onBeforeCompile=shader=>{
     applySoil(shader);
     shader.uniforms.wornTrail={value:trailMask};
-    shader.fragmentShader='uniform sampler2D wornTrail;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader='uniform sampler2D wornTrail;\nfloat paintHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat paintNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(paintHash(i),paintHash(i+vec2(1.,0.)),f.x),mix(paintHash(i+vec2(0.,1.)),paintHash(i+vec2(1.,1.)),f.x),f.y);}\n'+shader.fragmentShader.replace(
       'diffuseColor.rgb=mix(diffuseColor.rgb,sampleSoil,vSoilBlend*.72);',
       'diffuseColor.rgb=mix(diffuseColor.rgb,sampleSoil,vSoilBlend*.72);\n'+
       'float wear=texture2D(wornTrail,(vGroundXZ-vec2(-115.,-45.))/vec2(125.,95.)).r;\n'+
-      'vec2 grit=floor(vGroundXZ*13.);\n'+
-      'float grain=fract(sin(dot(grit,vec2(127.1,311.7)))*43758.5453);\n'+
+      'float grain=mix(paintNoise(vGroundXZ*3.1),paintNoise(vGroundXZ*9.7),.35);\n'+
       'vec3 earth=mix(vec3(.56,.43,.27),vec3(.69,.56,.38),grain);\n'+
       'earth=mix(earth,sampleSoil,.10);\ndiffuseColor.rgb=mix(diffuseColor.rgb,earth,wear*(.70+.30*grain));'
     );
