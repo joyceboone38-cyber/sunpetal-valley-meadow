@@ -706,7 +706,7 @@ export function buildSeabed(scene) {
     buildGrassTufts();
     buildSettlement();
     state.ready=Promise.all([buildBridge(),buildKit()])
-      .then(()=>buildForestSettlement(group,stream))
+      .then(()=>buildForestSettlement(group,stream,groundHeight))
       .then(forest=>{state.forest=forest;buildSky();return forest;})
       .catch(error=>{console.error('Unable to finish forest settlement',error);});
     return state.ready;

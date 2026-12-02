@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.min.js';
+import { buildCobblePath } from './reef-cobble-path.js';
 import { riverCenter, riverHalfWidth, villageBuildings, villageLane } from './reef-seabed-layout.js';
 
-export async function buildForestSettlement(group,stream){
+export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   const town={group};
   const yards=villageBuildings.map(b=>[b.x,b.z]);
   const planters=town.group.getObjectByName('Cottage kitchen gardens and plaza planters');
@@ -372,6 +373,22 @@ export async function buildForestSettlement(group,stream){
     const laneZ=laneAt(b.x);
     trailRoutes.push({width:1.35,points:[[b.x,laneZ-toward*.4],[b.x,(laneZ+b.z+toward*2.6)/2],[b.x,b.z+toward*2.5]]});
   }
+  // Flowerpots and planters never stand in the walkway: nudge any that do onto the border beside it.
+  for(const prop of [...decor.children,...planters.children]){
+    const {x,z}=prop.position;
+    if(x>-110&&x<-48&&Math.abs(z-laneAt(x))<2.3){
+      const side=z>=laneAt(x)?1:-1;
+      prop.position.z=laneAt(x)+side*2.7;
+    }
+  }
+  buildCobblePath(town.group,{
+    heightAt:groundHeight,
+    lane:villageLane.map(([x,z])=>[x,z]),
+    doors:villageBuildings.map(b=>{
+      const toward=Math.sign(Math.cos(b.yaw)),laneZ=laneAt(b.x);
+      return [[b.x,laneZ+toward*1.2],[b.x,b.z+toward*2.5]];
+    })
+  });
   const maskCanvas=document.createElement('canvas');
   maskCanvas.width=2048;maskCanvas.height=1536;
   const mask=maskCanvas.getContext('2d');
