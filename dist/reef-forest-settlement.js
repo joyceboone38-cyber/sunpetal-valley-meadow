@@ -27,9 +27,9 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   fountain.position.set(-16,0,5);
   for(const [name,oldX,x,z,yaw] of [
     ['Rosewood_Boutique.glb',-26,-25,-1,.45],
-    ['Cozy_Countryside_Inn.glb',21,-5,-1,-.7],
-    ['wooden-market-stall.glb',-7,-52,9,3.1],
-    ['wooden-market-stall.glb',6,-14,14,3.4]
+    ['Mosslight_Tavern.glb',21,-5,-1,-.7],
+    ['Market_Stall.glb',-7,-52,9,3.1],
+    ['Market_Stall.glb',6,-14,14,3.4]
   ]){
     const item=town.group.children.find(o=>o.name===name&&o.position.x===oldX);
     if(item){item.position.set(x,0,z);item.rotation.y=yaw;}
@@ -274,6 +274,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     ['Whimsical_Garden_Well',-57,2.2,2.0,.3],
     ['Red_Barn',-92,-13,4.6,0],
     ['Windmill',-106,-12,6,.4],
+    ['Fantasy_Villa',-66,-14,5.2,0],
     ['Cozy_Stable_Haven',-96,25,3.2,Math.PI],
     ['Haystack_With_Pitchfork',-99,-12,1.7,.5],
     ['Hay_Bale',-86,-12,.9,.2],

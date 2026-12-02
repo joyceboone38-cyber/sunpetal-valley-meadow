@@ -6,8 +6,8 @@ const profiles={
   'Purple_Flower_Cottage.glb':[1.107,1.1216,'#8d58ae'],
   'Farmhouse.glb':[1.0288,1.2847,'#a65137'],
   'Rosewood_Boutique.glb':[1.1935,1.0647,'#884e75'],
-  'Cozy_Countryside_Inn.glb':[1.6219,1.1544,'#a65a3d'],
-  'wooden-market-stall.glb':[1.0915,.9954,'#6a92a1'],
+  'Mosslight_Tavern.glb':[1.0,1.0,'#3f4f78'],
+  'Market_Stall.glb':[1.0,.9,'#7a4a3a'],
   'violet-tower.glb':[.6317,.5855,'#8658aa'],
   'creek-bakery.glb':[1.0241,.9608,'#b5693e'],
   'teal-roof-cottage.glb':[1.0032,.8344,'#488379']
