@@ -33,6 +33,7 @@ const farmIsland = {
   ellipse:{rx:11.2,rz:11.7}
 };
 // Joyce's Conch Shell Home sits at the back of the Homebase island. Offsets are metres from the island centre.
+// The Conch Shell Home is retired: the Homebase is meadow now. Set farmHome back to this object to bring it back.
 const farmHome={x:farmWest+2.5,z:4.2-7.6,scale:3.4,radius:2.9,yaw:0};
 const outdoorBounds={left:farmWest-17,back:-52,front:62,right:24};
 const onFarmIsland=({x,z})=>{
@@ -70,6 +71,6 @@ const displaySpots = [
 const homeVisible = false;
 
 export const reefLayout = {
-  farm, farmHome, cottage, cottageLanding, cottageDoor, cottageExit, boutiqueDoor, boutiqueExit, boutiqueRoom, farmDock, farmIsland, outdoorBounds, onFarmIsland, cottageRoom, fieldPlots,
+  farm, farmHome:null, cottage, cottageLanding, cottageDoor, cottageExit, boutiqueDoor, boutiqueExit, boutiqueRoom, farmDock, farmIsland, outdoorBounds, onFarmIsland, cottageRoom, fieldPlots,
   homeVisible, floorAt, onPlazaFloor, jelly, shelf, moonlacePearl, station, grotto, glass, secondBed, wardrobe, kitchen, nook, displaySpots, travelLandings
 };
