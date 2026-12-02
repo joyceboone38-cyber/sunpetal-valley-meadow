@@ -102,9 +102,9 @@ export const editableVillageHome={building:villageBuildings[2],collisionId:'fore
 
 export const townBuildings=[
   {id:'boutique',file:'Rosewood_Boutique.glb',x:-26,z:8,height:5.2,r:3.1},
-  {id:'kitchen',file:'Cozy_Countryside_Inn.glb',x:21,z:-14,height:5.6,r:3.6},
-  {id:'market-west',file:'wooden-market-stall.glb',x:-7,z:-6,height:2.9,r:1.6},
-  {id:'market-east',file:'wooden-market-stall.glb',x:6,z:-7,height:2.9,r:1.6}
+  {id:'kitchen',file:'Mosslight_Tavern.glb',x:21,z:-14,height:6.6,r:3.6},
+  {id:'market-west',file:'Market_Stall.glb',x:-7,z:-6,height:3.3,r:1.6},
+  {id:'market-east',file:'Market_Stall.glb',x:6,z:-7,height:3.3,r:1.6}
 ];
 
 export const forestHomes=homeLots.map(l=>[l.x,l.z]);
