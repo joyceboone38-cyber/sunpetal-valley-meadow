@@ -274,6 +274,20 @@ html.glam .build-mode.world-build,.build-mode.world-build{
  .build-board{width:min(100%,70dvh);margin:auto}
  .location{display:none}
 }
+
+/* [heartopia build tray] Build Mode catalog as a bottom tray of piece cards, visible while placing */
+:is(html,html.glam) .build-mode.world-build .build-sidebar{left:8px;right:8px;bottom:64px;width:auto;max-height:none;overflow:visible;display:flex;flex-direction:column;gap:6px;padding:6px 10px 2px;border-radius:22px}
+:is(html,html.glam) .world-build .build-catalog-title{display:none}
+:is(html,html.glam) .world-build .build-categories{display:flex;gap:6px;justify-content:center}
+:is(html,html.glam) .world-build .build-categories button{flex:0 1 auto;min-height:30px;padding:3px 14px;border-radius:999px}
+:is(html,html.glam) .world-build .build-tools{overflow-x:auto;-webkit-overflow-scrolling:touch}
+:is(html,html.glam) .world-build .build-cards{display:flex;gap:8px;margin:0;padding:2px 2px 6px;justify-content:center}
+:is(html,html.glam) .world-build .build-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:76px;min-height:58px;padding:5px 8px;border-radius:18px;text-align:center;font-size:.78rem;white-space:nowrap}
+:is(html,html.glam) .world-build .build-swatch{width:26px;height:26px;border-radius:9px}
+:is(html,html.glam) .world-build .build-instructions{display:none}
+:is(html,html.glam) .world-build .build-sidebar [data-template]{display:none}
+:is(html,html.glam) .world-build .build-cards[hidden]{display:none}
+@media(max-width:560px){:is(html,html.glam) .build-mode.world-build .build-sidebar{bottom:100px}:is(html,html.glam) .world-build .build-categories{gap:4px}:is(html,html.glam) .world-build .build-categories button{padding:3px 8px;font-size:.78rem}:is(html,html.glam) .world-build .build-card{min-width:66px;min-height:60px}}
 </style>
 </head>
 <body>
