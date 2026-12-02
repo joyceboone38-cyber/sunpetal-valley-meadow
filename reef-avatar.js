@@ -14,7 +14,7 @@ const actions={
   Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',
   Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1'
 };
-export const outfits=[{id:lightFairyId,name:'Light Sea Fairy'},{id:darkFairyId,name:'Dark Sea Fairy'}];
+export const outfits=[{id:lightFairyId,name:'Light Sea Fairy'},{id:darkFairyId,name:'Dark Sea Fairy'},{id:'Elf_Girl',name:'Elf Girl'}];
 
 function prepareLightFairy(model,animations,review=false){
   const bones=new Map();
