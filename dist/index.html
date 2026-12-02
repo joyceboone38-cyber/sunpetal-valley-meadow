@@ -405,7 +405,7 @@ html.glam .build-mode.world-build,.build-mode.world-build{
       if(ticket!==attempt)return;
       console.error(error);
       gameModule?.stopReef();
-      showError('The 3D game files could not start in this window.');
+      showError('The 3D game files could not start in this window. ('+String(error?.message||error).slice(0,160)+')');
     }
   }
 
