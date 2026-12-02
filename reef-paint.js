@@ -5,7 +5,7 @@ import { toCreasedNormals } from './vendor/three-addons/utils/BufferGeometryUtil
 // This pass brings the props toward the characters: softer faceting, lifted pastel colour, a glossy pink rim glow.
 const painted=new WeakSet();
 
-export function paintProp(root,{crease=.9,desaturate=.2,lift=.07,rim=.22,tint='#ffe9f2',top=.16}={}){
+export function paintProp(root,{crease=.9,desaturate=.2,lift=.07,rim=.18,tint='#ffd9a0',top=.16}={}){
   const rimColor=new T.Color(tint);
   root.traverse(object=>{
     if(!object.isMesh||painted.has(object))return;

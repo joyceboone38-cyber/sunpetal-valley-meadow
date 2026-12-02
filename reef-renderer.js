@@ -93,7 +93,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
         float shadows=1.-smoothstep(.015,.45,luma);
         float saturation=1.06+${(.26*glam).toFixed(3)}+.13*(1.-smoothstep(.35,1.15,luma));
         color=max(vec3(0.),mix(vec3(luma),color,saturation));
-        color*=mix(vec3(1.0),mix(vec3(.93,.98,1.08),vec3(1.06,.90,1.14),${glam.toFixed(3)}),shadows);
+        color*=mix(vec3(1.0),mix(vec3(.90,.92,1.12),vec3(.98,.90,1.16),${glam.toFixed(3)}),shadows);
         color+=bloom*${(.095+.12*glam).toFixed(3)}*mix(vec3(1.),vec3(1.12,.80,1.18),${glam.toFixed(3)});
         // Enchanted look (Sims-style): soft painterly smoothing, a gentle depth haze that blurs the distance, warm golden tone, lifted soft shadows and a dreamy glow.
         float far=smoothstep(.45,1.0,vUv.y);
@@ -106,11 +106,11 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
         color=mix(color,soft,.06+far*.2);
         float l2=dot(color,vec3(.2126,.7152,.0722));
         // Heartopia look: bright high-key daylight, candy-clean colour, airy lifted shadows with a soft lilac tint and a light creamy glow.
-        color*=mix(vec3(.97,.97,1.0),vec3(1.04,1.02,.98),smoothstep(.1,.9,l2));
+        color*=mix(vec3(.94,.94,1.03),vec3(1.08,1.02,.92),smoothstep(.1,.9,l2));
         color=mix(vec3(l2),color,1.24);
         color=color*.93+vec3(.045,.04,.06)*(1.-l2);
         color=mix(color,smoothstep(0.,1.,color),.06);
-        color+=bloom*.2*vec3(1.,.93,.82);
+        color+=bloom*.26*vec3(1.,.90,.74);
         color+=vec3(1.,.95,.85)*pow(max(l2-.55,0.),2.)*.22;
         vec2 edge=(vUv-.5)*2.;
         color*=1.-.05*smoothstep(.5,1.9,dot(edge,edge));
