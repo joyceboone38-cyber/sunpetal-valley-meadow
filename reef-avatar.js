@@ -120,6 +120,21 @@ async function prepareOutfit(id) {
   const own=animations.find(clip=>clip.name==='Swim');
   const clips=new Map(gaits.concat(animations,swim).map(clip=>[clip.name,clip]));
   if(own){const channel=own.clone();channel.name='Channel Swim';clips.set('Channel Swim',channel);}
+  if(id==='Elf_Girl'){
+    // Her authored Walk and Run carry the body forward, so she slid and snapped back each step; keep the steps, drop the travel.
+    // Her authored Idle is a throwing pose: the calm look-around replaces it.
+    const hipsName=model.getObjectByName('Hips')?.name;
+    const own=(name,from=name)=>{
+      const source=clips.get(from);
+      if(!source)return;
+      const clip=source.clone();
+      clip.name=name;
+      const travel=clip.tracks.find(track=>track.name===hipsName+'.position');
+      if(travel)for(let i=0;i<travel.values.length;i+=3){travel.values[i]=travel.values[0];travel.values[i+2]=travel.values[2];}
+      clips.set(name,clip);
+    };
+    own('Idle','Idle_Look_Around');own('Walk');own('Run');
+  }
   if(!clips.has('Run')&&clips.has('Walk')){const run=clips.get('Walk').clone();run.name='Run';clips.set('Run',run);}
   if(cooking)clips.set(cooking.name,cooking);
   else if(clips.has('Spell Cast')){
