@@ -7,21 +7,41 @@ import { buildMoonlaceCharm } from './reef-keepsake.js';
 import { createSwimMotion } from './reef-motion.js';
 
 const lightFairyId='LightFairy_Flight_V2';
+const reviewFairy='LightFairy_42clips_Harvest_V1';
+const actions={
+  JumpStart:'Jump_Start',JumpAir:'Jump_Air',JumpLand:'Jump_Land',
+  Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',
+  Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1'
+};
 export const outfits=[{id:lightFairyId,name:'Light Sea Fairy'}];
 
-function prepareLightFairy(model,animations){
+function prepareLightFairy(model,animations,review=false){
+  const bones=new Map();
+  model.traverse(node=>{if(node.isBone)bones.set(node.name.replaceAll(':',''),node);});
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true);
   const center=bounds.getCenter(new T.Vector3());
-  const head=model.getObjectByName('mixamorigHead');
+  const head=bones.get('mixamorigHead');
   const eyeHeight=(head?.getWorldPosition(new T.Vector3()).y??bounds.max.y*.86)-bounds.min.y;
   const pivot=new T.Group();
-  model.position.set(-center.x,-bounds.min.y,-center.z);
-  pivot.add(model);
+  const mount=new T.Group();
+  mount.add(model);
+  const hips=bones.get('mixamorigHips');
+  const root=hips?.getWorldPosition(new T.Vector3())??center;
+  const foot=bones.get('mixamorigLeftFoot')?.getWorldPosition(new T.Vector3());
+  const toe=bones.get('mixamorigLeftToeBase')?.getWorldPosition(new T.Vector3());
+  const forward=review&&foot&&toe?Math.sign(toe.z-foot.z)||1:1;
+  mount.rotation.y=forward<0?Math.PI:0;
+  mount.position.set(-(review?root.x:center.x)*forward,-bounds.min.y,-(review?root.z:center.z)*forward);
+  pivot.add(mount);
   pivot.scale.setScalar(1.12/eyeHeight);
 
   const clips=new Map(animations.map(clip=>[clip.name,clip]));
-  const hips=model.getObjectByName('mixamorigHips');
+  if(review&&(animations.length!==42||clips.size!==42))throw Error('Expected 42 unique Light Sea Fairy clips');
+  for(const [key,name] of Object.entries(review?actions:{})){
+    if(!clips.has(name))throw Error('Light Sea Fairy animation missing: '+name);
+    clips.set(key,clips.get(name));
+  }
   for(const [state,name] of Object.entries({
     Idle:'Idle_15',Walk:'Walking',Run:'Running',
     'Channel Swim':'Swim_Forward','Water Idle':'Swim_Idle',Cooking:'mage_soell_cast_3'
@@ -31,7 +51,7 @@ function prepareLightFairy(model,animations){
     const clip=authored.clone();
     clip.name=state;
     const rootPosition=hips&&clip.tracks.find(track=>track.name===hips.name+'.position');
-    if(rootPosition){
+    if(rootPosition&&!review){
       // Movement remains under the existing controller. Keep only vertical hip motion.
       for(let i=0;i<rootPosition.values.length;i+=3){
         rootPosition.values[i]=hips.position.x;
@@ -43,7 +63,7 @@ function prepareLightFairy(model,animations){
   return {
     pivot,clips,height:(bounds.max.y-bounds.min.y)*pivot.scale.y,
     expression:{update(){}},mixer:new T.AnimationMixer(pivot),
-    wrist:model.getObjectByName('mixamorigLeftHand'),hasOwnRun:true,authoredRig:true
+    wrist:bones.get('mixamorigLeftHand'),hasOwnRun:true,authoredRig:true,review,clipCount:animations.length,forward
   };
 }
 
@@ -68,6 +88,12 @@ function swimClip(model){
 }
 
 async function prepareOutfit(id) {
+  if(id===lightFairyId){
+    try{
+      const {scene,animations}=await loadReefModel('./characters/'+reviewFairy+'.glb');
+      return prepareLightFairy(scene,animations,true);
+    }catch(error){console.warn('Using the previous Light Sea Fairy',error);}
+  }
   const {scene:model,animations}=await loadReefModel('./characters/'+id+'.glb');
   if(id===lightFairyId)return prepareLightFairy(model,animations);
   model.updateMatrixWorld(true);
@@ -115,7 +141,41 @@ export function createAvatar(scene) {
   const cached=new Map();
   const wristPoint=new T.Vector3();
   const motion=createSwimMotion();
-  let charm;
+  let charm,gesture,tool;
+  const toolGeometry=new T.BoxGeometry(1,1,1);
+  const toolMaterial=new T.MeshStandardMaterial({color:'#8d996f',roughness:.9});
+  const handScale=new T.Vector3();
+
+  function cancelFarm(){
+    gesture=undefined;
+    tool?.removeFromParent();
+    tool=undefined;
+  }
+
+  function playFarm(name,at,commit){
+    if(!current?.review||gesture)return false;
+    gesture={name,at,commit,committed:false};
+    if(activeName===name){active?.stop();active=activeName=undefined;}
+    if(current.wrist&&(name==='Dig'||name==='Water')){
+      tool=new T.Group();
+      const piece=(x,y,z,w,h,d)=>{
+        const mesh=new T.Mesh(toolGeometry,toolMaterial);
+        mesh.position.set(x,y,z);
+        mesh.scale.set(w,h,d);
+        tool.add(mesh);
+      };
+      if(name==='Dig'){
+        piece(0,.045,0,.025,.13,.025);
+        piece(0,.13,0,.065,.075,.023);
+      }else{
+        piece(0,.09,.065,.13,.14,.14);
+        piece(.097,.11,.065,.10,.025,.03);
+        tool.quaternion.set(-.0561224,-.5912037,-.804504,.0100894);
+      }
+      current.wrist.add(tool);
+    }
+    return true;
+  }
   let request=0,current,active,activeName,clock=0,lastTime=0,tilt=0,effort=0,loading=true,sway=0,swayPhase=0;
 
   async function equip(id) {
@@ -131,6 +191,7 @@ export function createAvatar(scene) {
     try{
       const outfit=await cached.get(id);
       if(ticket!==request)return false;
+      cancelFarm();
       current?.mixer.stopAllAction();
       current?.pivot.removeFromParent();
       current=outfit;
@@ -148,17 +209,22 @@ export function createAvatar(scene) {
     }
   }
 
-  function update(player,time,dt,inWater,traveling,reducedMotion,charmEquipped,cooking) {
+  function update(player,time,dt,inWater,traveling,reducedMotion,charmEquipped,cooking,ground=0) {
     if(!current) return false;
     const speed=Math.hypot(player.vx,player.vz);
     const moving=speed>.25||traveling;
-    const clip=cooking&&current.clips.has('Cooking')?'Cooking'
-      :inWater&&moving?'Channel Swim':inWater&&current.clips.has('Water Idle')?'Water Idle':speed>7.9?'Run':moving?'Walk':'Idle';
+    const clip=gesture?.name||(current.review&&player.jump?.phase)||(cooking&&current.clips.has('Cooking')?'Cooking'
+      :inWater&&moving?'Channel Swim':inWater&&current.clips.has('Water Idle')?'Water Idle':speed>7.9?'Run':moving?'Walk':'Idle');
     if(clip!==activeName){
       const next=current.mixer.clipAction(current.clips.get(clip));
       if(active) active.fadeOut(.24);
       const rate=clip==='Walk'&&!current.authoredRig?1.28:clip==='Run'&&!current.hasOwnRun?1.7:clip==='Cooking'&&reducedMotion?0:1;
-      next.reset().setEffectiveWeight(1).setEffectiveTimeScale(rate).play();
+      next.reset().setEffectiveWeight(1).setEffectiveTimeScale(rate);
+      if(gesture||clip.startsWith('Jump')){
+        next.setLoop(T.LoopOnce,1);
+        next.clampWhenFinished=true;
+      }
+      next.play();
       if(active) next.fadeIn(.24);
       active=next;
       activeName=clip;
@@ -166,7 +232,20 @@ export function createAvatar(scene) {
     }
     const rate=Math.max(dt,Math.min(.085,time-lastTime));
     lastTime=time;
+    const previous=active.time;
     current.mixer.update(rate);
+    if(gesture){
+      if(!gesture.committed&&previous<gesture.at&&active.time>=gesture.at){
+        gesture.committed=true;
+        gesture.commit();
+      }
+      if(active.time>=active.getClip().duration)cancelFarm();
+    }
+    if(tool&&current.wrist){
+      current.wrist.getWorldScale(handScale);
+      tool.scale.set(1/handScale.x,1/handScale.y,1/handScale.z);
+      if(gesture?.name==='Water')tool.position.y=.06*current.pivot.scale.y/handScale.y;
+    }
     // Hair and skirt motion: the hair and skirt bones trail behind her as she moves, spring back when she stops, and drift in a light breeze.
     {
       const pv=current.pivot;
@@ -182,7 +261,7 @@ export function createAvatar(scene) {
         pv.userData.flow={list,x:0,z:0,vx:0,vz:0};
       }
       const fl=pv.userData.flow;
-      if(fl.list.length&&!reducedMotion){
+      if(fl.list.length&&!reducedMotion&&!current.review){
         const step=Math.min(dt,.05);
         const gain=inWater?.085:.07,cap=inWater?.5:.38;
         let tx=-player.vx*gain,tz=-player.vz*gain;
@@ -267,11 +346,12 @@ export function createAvatar(scene) {
     current.expression.update(clock,effort);
     const hover=reducedMotion?0:Math.sin(time*2.1)*.038;
     const extra=motion.step(dt,{speed,heading:player.heading,moving,inWater,reduced:reducedMotion});
-    actor.position.set(player.x,(inWater?.35:.14)+tilt*.30+hover+extra.lift,player.z);
+    const grounded=current.review&&!inWater;
+    actor.position.set(player.x,grounded?ground+(player.jump?.height??0):(inWater?.35:.14)+tilt*.30+hover+extra.lift,player.z);
     actor.rotation.y=player.heading;
-    body.rotation.x=tilt+extra.pitch;
-    body.rotation.z=extra.roll;
-    body.scale.set(extra.sx,extra.sy,extra.sz);
+    body.rotation.x=grounded?0:tilt+extra.pitch;
+    body.rotation.z=grounded?0:extra.roll;
+    body.scale.set(grounded?1:extra.sx,grounded?1:extra.sy,grounded?1:extra.sz);
     if(charmEquipped&&current.wrist){
       if(!charm){
         charm=buildMoonlaceCharm();
@@ -287,8 +367,8 @@ export function createAvatar(scene) {
     } else if(charm) charm.visible=false;
     return true;
   }
-  return {equip,update,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
-    outfit:actor.userData.outfit,animation:actor.userData.animation,height:current?.height,
+  return {equip,update,playFarm,cancelFarm,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
+    outfit:actor.userData.outfit,animation:actor.userData.animation,height:current?.height,clipCount:current?.clipCount,forward:current?.forward,farmTime:gesture?active?.time:null,
     eyeLine:current?1.12:undefined,hover:actor.position.y,charm:charm?.visible??false
   })};
 }

@@ -36,6 +36,7 @@ const buildMode=createBuildMode({
 });
 buildButton.addEventListener('click',()=>{
   if(!view||current||cooking||doorBusy||player.space==='cottage'||menuOpen())return;
+  if(view.isFarming()||player.jump)return;
   beforeBuilding={...player};
   player.forestVisit=true;
   changeSpace('outdoor',buildArrival,Math.PI);
@@ -114,7 +115,7 @@ const life=connectLife({
     if(player.space==='cottage')leaveCottage();
     beginCurrent(travelLandings[area]);
   },
-  walkTo,openFarm,cookingPoint,startCooking,wardrobePoint,
+  walkTo,performFarm,openFarm,cookingPoint,startCooking,wardrobePoint,
   startDecorating:id=>{
     if(player.space==='cottage'&&!inBoutique())decor.enter(id);
     else goToCottagePoint(cottageRoom.arrival,()=>decor.enter(id));
@@ -154,6 +155,8 @@ function updateCooking(now){
 
 let doorBusy=false,doorArmed=false;
 function changeSpace(space,arrival,heading,room){
+  view?.cancelFarm();
+  delete player.jump;
   doorArmed=false;
   Object.assign(player,arrival,{space,heading,vx:0,vz:0,room:space==='cottage'?room:undefined});
   keys.clear();
@@ -172,7 +175,7 @@ function openBoutique(onArrival){
 function walkTo(point,onArrival){
   if(current||cooking)return;
   if(player.space==='cottage'&&point.space!=='cottage')leaveCottage();
-  if(distance(point,player)<.68){onArrival?.();return;}
+  if(distance(point,player)<(point.precise?.1:.68)){onArrival?.();return;}
   target={...point};
   pendingAction=undefined;
   pendingVisit=onArrival;
@@ -204,6 +207,7 @@ function mirrorNearby(){
 
 function nearbyAreaAction(now=Date.now()){
   if(current)return;
+  if(view?.isFarming())return {label:'Cancel farm action',run:()=>view.cancelFarm()};
   if((player.space==='farm'||player.space==='outdoor')&&distance(player,cottageDoor)<2.35)return {label:'Enter cottage',run:openCottage};
   if(player.space==='farm'){
     return life.lumaTending(now)
@@ -256,6 +260,8 @@ function advance() {
 
 function beginCurrent(destination, intro = false) {
   if (!view || menuOpen() || current || (!intro && step < 2)) return false;
+  view.cancelFarm();
+  delete player.jump;
   current = {
     x: player.x, z: player.z,
     endX: destination.x, endZ: destination.z,
@@ -271,7 +277,7 @@ function beginCurrent(destination, intro = false) {
 }
 
 function travel() {
-  if(!view||menuOpen()||current||cooking)return;
+  if(!view||menuOpen()||current||cooking||view.isFarming())return;
   if(player.space==='cottage'){
     leaveCottage();
     return;
@@ -296,7 +302,7 @@ function chooseSpot(index) {
 
 function interact() {
   const quest = activeQuest();
-  if (!view || !quest || menuOpen() || current || cooking) return;
+  if (!view || !quest || menuOpen() || current || cooking || view.isFarming() || player.jump) return;
   if(player.space==='farm'){
     if(target?.farmBed===undefined)life.farmAction();
     return;
@@ -328,6 +334,48 @@ function interact() {
     return;
   }
   advance();
+}
+
+function performFarm(index,name,at,eligible,commit){
+  if(!view||view.isFarming()||player.jump||current||cooking)return;
+  if(!view.canJump()){commit();return;}
+  const plot=reefLayout.fieldPlots[index];
+  if(!plot)return;
+  const begin=()=>{
+    if(!eligible()||menuOpen()||buildMode.active||current||player.jump)return;
+    player.heading=Math.atan2(plot.x-player.x,plot.z-player.z);
+    player.vx=player.vz=0;
+    keys.clear();
+    stick.reset();
+    view.playFarm(name,at,commit);
+  };
+  walkTo({...plot.approach,farmBed:index,precise:true},begin);
+}
+
+function landAvailable(){
+  return player.space!=='outdoor'||reefLayout.onPlazaFloor(player.x,player.z);
+}
+
+function requestJump(){
+  if(!view?.canJump()||current||cooking||menuOpen()||buildMode.active||view.isFarming()||player.jump||!landAvailable())return;
+  target=pendingAction=pendingVisit=undefined;
+  player.jump={phase:'JumpStart',elapsed:0,height:0,velocity:3.10};
+}
+
+function updateJump(dt){
+  const jump=player.jump;
+  if(!jump)return;
+  if(!landAvailable()||current||cooking){delete player.jump;return;}
+  jump.elapsed+=dt;
+  if(jump.phase==='JumpStart'&&jump.elapsed>=.30){
+    jump.phase='JumpAir';
+    jump.elapsed=0;
+  }else if(jump.phase==='JumpAir'){
+    const previous=jump.velocity;
+    jump.velocity-=10.5*dt;
+    jump.height=Math.max(0,jump.height+(previous+jump.velocity)*.5*dt);
+    if(jump.height===0&&jump.velocity<0){jump.phase='JumpLand';jump.elapsed=0;}
+  }else if(jump.phase==='JumpLand'&&jump.elapsed>=.36)delete player.jump;
 }
 
 function move(now, dt) {
@@ -362,7 +410,7 @@ function move(now, dt) {
     x = target.x-player.x;
     z = target.z-player.z;
     const remaining = Math.hypot(x,z);
-    if (remaining <= .54) {
+    if (remaining <= (target.precise?.12:.54)) {
       player.x = target.x;
       player.z = target.z;
       player.vx = 0;
@@ -426,7 +474,9 @@ function frame(now) {
   const dt = Math.min(.05,(now-(last||now))/1000);
   last = now;
   if(cooking)updateCooking(now);
-  else if(!menuOpen()&&!buildMode.active)move(now,dt);
+  else if(!menuOpen()&&!buildMode.active&&!view.isFarming())move(now,dt);
+  if(!menuOpen()&&!buildMode.active)updateJump(dt);
+  else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
@@ -451,6 +501,7 @@ function frame(now) {
   buildButton.hidden=player.space==='cottage';
   buildButton.disabled=Boolean(current||cooking);
   document.querySelector('#life-open').disabled=Boolean(current);
+  jumpButton.disabled=!view.canJump()||!!(current||cooking||player.jump||view.isFarming())||!landAvailable();
   const travelLabel = inBoutique()?'Leave Boutique':player.space==='cottage'?'Leave cottage':player.space==='farm'?'Return to the Plaza'
     :current?'Traveling…':player.x<4.5?'Travel to Moonlace':'Return to Sunpetal';
   if (travelButton.textContent !== travelLabel) travelButton.textContent = travelLabel;
@@ -479,6 +530,8 @@ function frame(now) {
   document.body.dataset.playerX = player.x.toFixed(2);
   document.body.dataset.playerZ = player.z.toFixed(2);
   document.body.dataset.space=player.space;
+  document.body.dataset.jump=player.jump?.phase??'';
+  document.body.dataset.farming=String(!!view.isFarming());
   try {
     const lumaWork=player.space!=='cottage'&&player.x<farmDock.x+1?life.lumaWork(wallTime):undefined;
     view.render({ player, quest:player.space==='outdoor'?quest:null, step, dt, time: now/1000, display,
@@ -499,7 +552,7 @@ function frame(now) {
 
 function selectWorldPoint(event){
   if(decor.active){decor.tap(event);return;}
-  if (current || cooking || menuOpen()) return;
+  if (current || cooking || menuOpen() || view.isFarming() || player.jump) return;
   const farmBed=view.pickFarmBed?.(event.clientX,event.clientY)??-1;
   if(farmBed>=0){
     target=pendingAction=pendingVisit=undefined;
@@ -540,6 +593,8 @@ let cameraGesture=false;
 window.addEventListener('keydown', event => {
   if (!view || cooking || menuOpen() || buildMode.active || event.ctrlKey || event.metaKey || event.altKey) return;
   const key = event.key.toLowerCase();
+  if(key==='escape'&&view.isFarming()){view.cancelFarm();return;}
+  if(key===' '){event.preventDefault();if(!event.repeat)requestJump();return;}
   if (directions.has(key)) {
     event.preventDefault();
     keys.add(key);
@@ -611,10 +666,13 @@ function bindCanvas(canvas) {
   },{passive:false});
 }
 window.addEventListener('blur', () => {
+  view?.cancelFarm();
   keys.clear(); target = undefined; pendingAction = undefined; pendingVisit = undefined;
   pointers.clear();
   canvas.classList.remove('orbiting');
 });
+const jumpButton=document.querySelector('#jump');
+jumpButton.addEventListener('click',requestJump);
 action.addEventListener('click',interact);
 travelButton.addEventListener('click',travel);
 areaAction.addEventListener('click',()=>{if(!menuOpen())nearbyAreaAction()?.run?.();});
@@ -641,6 +699,8 @@ export function stopReef() {
   boostUntil=last=0;
   if(guide.open)guide.close();
   if(life.panel.open)life.panel.close();
+  previous?.cancelFarm();
+  delete player.jump;
   previous?.dispose?.();
 }
 

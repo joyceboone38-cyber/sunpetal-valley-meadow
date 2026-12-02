@@ -131,7 +131,7 @@ export function loadLife() {
   return start;
 }
 
-export function connectLife({state,getView,layout,player,walkTo,onOpen,canOpen,canExploreMoonlace,travelTo,
+export function connectLife({state,getView,layout,player,walkTo,performFarm,onOpen,canOpen,canExploreMoonlace,travelTo,
   openFarm,goToKitchen,cookingPoint,startCooking,goToWardrobe,wardrobePoint,startDecorating}) {
   const panel=document.querySelector('#life-panel');
   const content=panel.querySelector('#life-content');
@@ -339,6 +339,7 @@ export function connectLife({state,getView,layout,player,walkTo,onOpen,canOpen,c
   }
 
   function worldBedAction(index,now) {
+    if(getView()?.isFarming())return {label:'Working…',disabled:true};
     if(index<0)return {label:'Move onto the plots',disabled:true};
     const stage=stageOf(index,now);
     const count=stage===0||stage===1||stage===4||(stage===2&&!pendingTend(index,now))?tilesLike(index,now).length:1;
@@ -410,23 +411,40 @@ export function connectLife({state,getView,layout,player,walkTo,onOpen,canOpen,c
     return message;
   }
 
+  const farmGestures={0:['Dig',1.15],1:['Plant',1.3333333333333333],2:['Water',1.10],4:['Harvest',1.50]};
+  function performWork(index,stage,targets){
+    const gesture=farmGestures[stage];
+    if(!gesture||getView()?.isFarming())return;
+    const seed=stage===1?currentSeed():null;
+    let committed=false;
+    const eligible=(now=Date.now())=>farmAt()&&tileDistance(index)<reach+.35&&
+      stageOf(index,now)===stage&&!pendingTend(index,now)&&(stage!==1||currentSeed()===seed);
+    performFarm(index,...gesture,eligible,()=>{
+      const now=Date.now();
+      if(committed||!eligible(now))return;
+      committed=true;
+      const valid=targets.filter(i=>stageOf(i,now)===stage&&!pendingTend(i,now));
+      if(!valid.includes(index))return;
+      const message=work(valid,now);
+      if(!message)return;
+      celebrateTile(index,stage,message);
+      store();
+      report(message);
+      note.textContent=message;
+      update();
+    });
+  }
+
   // The big action button: do the same job on every matching tile within reach.
   function farmAction() {
-    if(!farmAt())return;
+    if(!farmAt()||getView()?.isFarming())return;
     const now=Date.now();
     const index=closestBed();
     if(index<0)return;
     const stage=stageOf(index,now);
     if(stage===1&&!currentSeed()){goToStall('seeds');report('Buy seeds in the Market tab.');return;}
     if(stage===3||(stage===2&&pendingTend(index,now)))return;
-    const targets=tilesLike(index,now);
-    const message=work(targets,now);
-    if(!message)return;
-    celebrateTile(index,stage,message);
-    store();
-    report(message);
-    note.textContent=message;
-    update();
+    performWork(index,stage,tilesLike(index,now));
   }
 
   // Tapping a dug plot with more than one kind of seed asks which one goes in it.
@@ -492,16 +510,11 @@ export function connectLife({state,getView,layout,player,walkTo,onOpen,canOpen,c
     if(!farmAt()||tileDistance(index)>=reach+.35)return;
     const at=Date.now();
     if(stageOf(index,at)!==1)return;
-    const message=work([index],at);
-    if(!message)return;
-    celebrateTile(index,1,message);
-    store();
-    report(message);
-    note.textContent=message;
-    update();
+    performWork(index,1,[index]);
   }
 
   function useBed(index) {
+    if(getView()?.isFarming()||!layout.fieldPlots[index])return;
     const now=Date.now();
     const run=()=>{
       if(!farmAt()||tileDistance(index)>=reach+.35)return;
@@ -514,13 +527,7 @@ export function connectLife({state,getView,layout,player,walkTo,onOpen,canOpen,c
       }
       if(stage===3){report('Growing · '+describeTime(state.plots[index].until-at));return;}
       if(pendingTend(index,at)){report('Luma is on it.');return;}
-      const message=work([index],at);
-      if(!message)return;
-      celebrateTile(index,stage,message);
-      store();
-      report(message);
-      note.textContent=message;
-      update();
+      performWork(index,stage,[index]);
     };
     if(tileDistance(index)<reach)run();
     else walkTo({...layout.fieldPlots[index].approach,farmBed:index},run);

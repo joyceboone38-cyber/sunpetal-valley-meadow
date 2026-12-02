@@ -1453,7 +1453,7 @@ export function createReef(canvas, places) {
     fittingBlend+=((fitting?1:0)-fittingBlend)*(1-Math.exp(-dt*(reduceMotion?18:5.6)));
     if(avatar){
       const pose=fitting?{...player,heading:.15}:player;
-      const loaded=avatar.update(pose,time,dt,inWater,current,reduceMotion,style.charmEquipped,cooking);
+      const loaded=avatar.update(pose,time,dt,inWater,current,reduceMotion,style.charmEquipped,cooking,floorNow);
       character.visible=!loaded&&avatar.usePlaceholder();
     }
     lastPose.x=player.x;lastPose.z=player.z;
@@ -1621,6 +1621,10 @@ export function createReef(canvas, places) {
     }
   }
   return {
+    playFarm:(...args)=>avatar?.playFarm(...args),
+    cancelFarm:()=>avatar?.cancelFarm(),
+    isFarming:()=>avatar?.isFarming(),
+    canJump:()=>avatar?.canJump(),
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:value=>{fitting=value;},
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,
     prepareArea:area=>regionalArt?.ensure(area),
