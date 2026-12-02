@@ -68,7 +68,7 @@ export function createBuildMode({world,onSave,onClose}){
   const categories=dialog.querySelector('.build-categories');
   const erase=dialog.querySelector('[data-erase]');
   const buttons=new Map([['erase',erase],['move',dialog.querySelector('[data-move]')]]);
-  let layout=emptyLot(),history=[],future=[],tool='wall',rotation=0,stroke,dirty=false;
+  let layout=emptyLot(),history=[],future=[],tool='wall',rotation=0,stroke,dirty=false,hoverKey='';
 
   const previewCanvas=dialog.querySelector('.build-preview');
   const gridButton=dialog.querySelector('[data-grid]');
@@ -104,7 +104,7 @@ export function createBuildMode({world,onSave,onClose}){
   gridButton.addEventListener('click',()=>switchView(false));
   threeButton.addEventListener('click',()=>{
     switchView(true);
-    if(!previewCanvas.hidden)setCatalog(false);
+    if(!previewCanvas.hidden)setCatalog(true);
   });
   turn.addEventListener('click',()=>world()?.turnBuild());
   for(const [button,method] of [[overhead,'overheadBuild'],[cutaway,'cutawayBuild']]){
@@ -172,7 +172,7 @@ export function createBuildMode({world,onSave,onClose}){
     }else tool=kind;
     if(kind==='move')status.textContent=tools.move[1];
     dialog.querySelector('.build-instructions').textContent=tools[kind][1];
-    draw();
+    hoverKey='';draw();
   }
 
   const sections=new Map();
@@ -262,6 +262,26 @@ export function createBuildMode({world,onSave,onClose}){
     draw();
   }
 
+  // Live preview: show the piece exactly where it would land, redrawn only when the target cell or edge changes.
+  const previewable=['wall','fence','stone','floor','planks','path','door','window','table','planter','shelf'];
+  function previewAt(point){
+    if(stroke||!point||!previewable.includes(tool)){hoverKey='';return;}
+    const [x,z]=point;
+    const target=['wall','fence','stone','door','window'].includes(tool)?nearestEdge(x,z):Math.floor(x)+','+Math.floor(z);
+    const key=tool+'|'+rotation+'|'+target+'|'+JSON.stringify(layout).length;
+    if(key===hoverKey)return;
+    hoverKey=key;
+    const committed=layout,message=status.textContent;
+    stroke={start:point,before:committed};
+    paint(point);
+    layout=committed;stroke=null;
+    status.textContent=message;
+  }
+  function clearPreview(){
+    if(!hoverKey)return;
+    hoverKey='';draw();
+  }
+
   function highlight(point){
     if(!point){world()?.highlightBuild(null);return;}
     const [x,z]=point;
@@ -277,6 +297,7 @@ export function createBuildMode({world,onSave,onClose}){
       if(stroke||event.button!==0)return;
       const point=pointFor(event,false);
       if(!point)return;
+      hoverKey='';
       surface.setPointerCapture(event.pointerId);
       stroke={start:point,before:structuredClone(layout),id:event.pointerId};
       if(surface===previewCanvas)highlight(point);
@@ -286,9 +307,10 @@ export function createBuildMode({world,onSave,onClose}){
       const dragging=stroke?.id===event.pointerId;
       const point=pointFor(event,dragging);
       if(surface===previewCanvas)highlight(point);
-      if(dragging&&point&&['wall','fence','stone','floor','path','planks','move'].includes(tool))paint(point);
+      if(dragging&&point&&['wall','fence','stone','floor','path','planks','move','door','window','table','planter','shelf'].includes(tool))paint(point);
+      else if(!dragging&&surface===previewCanvas)previewAt(point);
     });
-    surface.addEventListener('pointerleave',()=>{if(surface===previewCanvas)highlight(null);});
+    surface.addEventListener('pointerleave',()=>{if(surface===previewCanvas){highlight(null);clearPreview();}});
     surface.addEventListener('pointerup',event=>{
       if(stroke?.id!==event.pointerId)return;
       const {before}=stroke;stroke=null;commit(before);
@@ -306,8 +328,12 @@ export function createBuildMode({world,onSave,onClose}){
     if(!future.length)return;
     history.push(layout);layout=future.pop();dirty=true;draw();
   });
-  rotate.addEventListener('click',()=>{
-    rotation=(rotation+1)%4;status.textContent=rotation*90+'° for the next object';
+  function turnPiece(){
+    rotation=(rotation+1)%4;hoverKey='';status.textContent=rotation*90+'° for the next object';
+  }
+  rotate.addEventListener('click',turnPiece);
+  dialog.addEventListener('keydown',event=>{
+    if(event.key.toLowerCase()==='r'&&!rotate.disabled){turnPiece();}
   });
   dialog.querySelector('[data-template]').addEventListener('click',()=>{
     const before=structuredClone(layout);
@@ -350,7 +376,8 @@ export function createBuildMode({world,onSave,onClose}){
     layout=loadBuildLot()??emptyLot();
     history=[];future=[];dirty=false;stroke=null;
     status.textContent='';
-    setCatalog(false);
+    setCatalog(true);
+    hoverKey='';
     overhead.setAttribute('aria-pressed','true');
     cutaway.setAttribute('aria-pressed','true');
     dialog.querySelector('.build-instructions').textContent=tools[tool][1];
