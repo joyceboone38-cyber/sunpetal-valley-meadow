@@ -84,9 +84,9 @@ export function createReef(canvas, places) {
   const pink = glow('#ff80dc');
   const cyan = glow('#70edff');
   const rockMats = ['#354869','#464971','#405e74','#423a65','#315267'].map(materials.limestone);
-  const skylight=new T.HemisphereLight(new T.Color('#fff8ee').lerp(new T.Color('#fff0f2'),glam),new T.Color('#a8c47a').lerp(new T.Color('#c8c4a8'),glam),.8+.2*glam);
+  const skylight=new T.HemisphereLight(new T.Color('#fff8ee').lerp(new T.Color('#fff0f2'),glam),new T.Color('#c9b36a').lerp(new T.Color('#d8bd84'),glam),.8+.2*glam);
   scene.add(skylight);
-  const sun = new T.DirectionalLight('#fff3dc',2.0);
+  const sun = new T.DirectionalLight('#ffe1b0',2.25);
   sun.position.set(-12.5,30,-4.5);
   sun.castShadow=true;
   sun.shadow.mapSize.set(quality==='low'?1024:2048,quality==='low'?1024:2048);
@@ -94,9 +94,9 @@ export function createReef(canvas, places) {
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias=.034;
   sun.shadow.bias=-.00025;
-  sun.shadow.intensity=.55;
+  sun.shadow.intensity=.72;
   scene.add(sun);
-  const fill = new T.DirectionalLight(new T.Color('#cfe6ff').lerp(new T.Color('#ffd3e6'),glam),.55+.3*glam);
+  const fill = new T.DirectionalLight(new T.Color('#b4b0ff').lerp(new T.Color('#c4b0ff'),glam),.6+.25*glam);
   fill.position.set(12,6,6);
   scene.add(fill);
   const porchLight=new T.PointLight('#ffd1a5',15,9,2);
