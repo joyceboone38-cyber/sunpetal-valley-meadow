@@ -34,7 +34,7 @@ export function buildCobblePath(parent,{lane,doors=[],avoid=()=>false,seed=11,he
         const x=f.x+nx*across+f.tx*along,z=f.z+nz*across+f.tz*along;
         if(avoid(x,z))continue;
         const s=.27+rand()*.1;
-        place(flag,x,z,s*(1+rand()*.35),s*(.9+rand()*.3),rand()*Math.PI,.012,stone[(rand()*stone.length)|0]);
+        place(flag,x,z,s*(1+rand()*.35),s*(.9+rand()*.3),rand()*Math.PI,-.06,stone[(rand()*stone.length)|0]);
       }
       // edge stones: chunkier, set into the dirt, a little uneven
       for(const side of [-1,1]){
@@ -42,11 +42,11 @@ export function buildCobblePath(parent,{lane,doors=[],avoid=()=>false,seed=11,he
         const x=f.x+nx*across+f.tx*(rand()-.5)*.3,z=f.z+nz*across+f.tz*(rand()-.5)*.3;
         if(avoid(x,z))continue;
         const s=.17+rand()*.08;
-        place(edge,x,z,s*1.25,s,rand()*Math.PI,.03,['#bdb3a2','#c9bba6','#b5ab9c'][(rand()*3)|0]);
+        place(edge,x,z,s*1.25,s,rand()*Math.PI,-.08,['#bdb3a2','#c9bba6','#b5ab9c'][(rand()*3)|0]);
         // moss tucked against the edge stones
         if(rand()<.7)place(moss,x+nx*side*.22,z+nz*side*.22,.2+rand()*.2,.14+rand()*.14,rand()*Math.PI,.004,['#7fa95a','#8bb561','#6f9a52'][(rand()*3)|0]);
         // pebbles and tiny flowers just outside, like a builder's scatter pass
-        if(rand()<.55)place(pebble,x+nx*side*(.55+rand()*.5),z+nz*side*(.55+rand()*.5),.05+rand()*.04,.05+rand()*.04,rand()*6,.01,['#e6dccb','#cfc5b5','#e8d3cf'][(rand()*3)|0]);
+        if(rand()<.55)place(pebble,x+nx*side*(.55+rand()*.5),z+nz*side*(.55+rand()*.5),.05+rand()*.04,.05+rand()*.04,rand()*6,-.05,['#e6dccb','#cfc5b5','#e8d3cf'][(rand()*3)|0]);
         if(rand()<.4){
           const bx=x+nx*side*(.55+rand()*.8),bz=z+nz*side*(.55+rand()*.8);
           place(leaf,bx,bz,.2+rand()*.12,.2+rand()*.1,rand()*6,.02,['#6fa14e','#86b85a','#5f9447'][(rand()*3)|0]);
@@ -69,8 +69,8 @@ export function buildCobblePath(parent,{lane,doors=[],avoid=()=>false,seed=11,he
     });
     m.receiveShadow=true;root.add(m);
   }
-  mesh(flag,stoneGeo,mat);
-  mesh(edge,stoneGeo,mat,1.0);
+  mesh(flag,stoneGeo,mat,.55);
+  mesh(edge,stoneGeo,mat,.8);
   mesh(moss,stoneGeo,new T.MeshStandardMaterial({roughness:.95}),.35);
   mesh(pebble,stoneGeo,mat,.5);
   const petal=new T.IcosahedronGeometry(1,0);
