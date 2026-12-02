@@ -262,18 +262,25 @@ export async function buildForestSettlement(group,stream){
     abutment.position.set(x,-.56,5.5);
     town.group.add(abutment);
   }
-  for(const [id,x,z,height,yaw] of [
-    ['apple-tree',-69,2.4,3.3,.4],
-    ['apple-tree',-63,10.4,3.2,-.5],
-    ['apple-tree',-81,2.2,3.4,1.1],
-    ['apple-tree',-87,10.2,3.2,.2]
-  ]){
-    stream.add(id+'.glb',{x,z,height,yaw,name:id,onReady(){
+  for(const [x,z,height,yaw] of [[-69,2.4,3.6,.4],[-63,10.4,3.5,-.5],[-81,2.2,3.7,1.1],[-87,10.2,3.5,.2]]){
+    stream.add('farm/Apple_Tree.glb',{x,z,height,yaw,name:'apple-tree',onReady(){
       for(const prop of town.group.children){
         if(['pine_tree','round_tree','apple_bush','bush'].includes(prop.name)&&Math.hypot(prop.position.x-x,prop.position.z-z)<2.5)prop.visible=false;
       }
     }});
   }
+  for(const [file,x,z,height,yaw] of [
+    ['Whimsical_Garden_Well',-57,2.2,2.0,.3],
+    ['Red_Barn',-92,-13,4.6,0],
+    ['Windmill',-106,-12,6,.4],
+    ['Cozy_Stable_Haven',-96,25,3.2,Math.PI],
+    ['Haystack_With_Pitchfork',-99,-12,1.7,.5],
+    ['Hay_Bale',-86,-12,.9,.2],
+    ['Hay_Bale',-85,-11,.9,-.4],
+    ['Giant_Tree_Stump',-56,11.5,1.0,.8],
+    ['Wheat_Sheaf_A',-84,-13.2,1.0,0],
+    ['Wheat_Sheaf_A',-83,-12.4,.95,1]
+  ])stream.add('farm/'+file+'.glb',{x,z,height,yaw,name:'farm-'+file,onReady(){for(const prop of town.group.children)if(['pine_tree','round_tree','apple_bush','bush','small_rocks'].includes(prop.name)&&Math.hypot(prop.position.x-x,prop.position.z-z)<(height>3?5:2))prop.visible=false;}});
   const farms=villageBuildings.map(b=>({home:[b.x,b.z],garden:[b.x+5.2,b.z]}));
   const plotSoil=mat('#76543b'),ridgeSoil=mat('#a37a50');
   const stakes=mat('#bf9a70');
