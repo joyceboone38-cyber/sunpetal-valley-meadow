@@ -7,13 +7,14 @@ import { buildMoonlaceCharm } from './reef-keepsake.js';
 import { createSwimMotion } from './reef-motion.js';
 
 const lightFairyId='LightFairy_Flight_V2';
+const darkFairyId='DarkFairy_V4_1_tip';
 const reviewFairy='LightFairy_42clips_Harvest_V1';
 const actions={
   JumpStart:'Jump_Start',JumpAir:'Jump_Air',JumpLand:'Jump_Land',
   Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',
   Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1'
 };
-export const outfits=[{id:lightFairyId,name:'Light Sea Fairy'}];
+export const outfits=[{id:lightFairyId,name:'Light Sea Fairy'},{id:darkFairyId,name:'Dark Sea Fairy'}];
 
 function prepareLightFairy(model,animations,review=false){
   const bones=new Map();
@@ -95,7 +96,7 @@ async function prepareOutfit(id) {
     }catch(error){console.warn('Using the previous Light Sea Fairy',error);}
   }
   const {scene:model,animations}=await loadReefModel('./characters/'+id+'.glb');
-  if(id===lightFairyId)return prepareLightFairy(model,animations);
+  if(id===lightFairyId||id===darkFairyId)return prepareLightFairy(model,animations);
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true);
   const center=bounds.getCenter(new T.Vector3());
