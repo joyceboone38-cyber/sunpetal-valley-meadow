@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import { paintProp } from './reef-paint.js';
 import { editableVillageHome, townBuildings, villageBuildings, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
 import { loadReefModel, createStaticReefAssets } from './reef-model-loader.js';
 import { animateProps } from './prop-motion.js';
@@ -601,7 +602,7 @@ export function buildSeabed(scene) {
         const k=height/Math.max(size.y,1e-6);
         m.scale.setScalar(k);
         m.position.set(-(box.min.x+box.max.x)/2*k,-box.min.y*k,-(box.min.z+box.max.z)/2*k);
-        if(name!=='apple_bush')m.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color?.multiplyScalar(.85);}});
+        if(name!=='apple_bush')paintProp(m);
         const holder=new T.Group();holder.name=name;holder.add(m);holder.position.set(x,groundHeight(x,z),z);holder.rotation.y=yaw;group.add(holder);
       };
       const props=[
