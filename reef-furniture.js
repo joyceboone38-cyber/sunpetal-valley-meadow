@@ -183,11 +183,25 @@ export const furnitureCatalog=[
   {id:'jarSmall',name:'Little Jar',price:40,about:'A tiny jar.',parts:[{file:'kr:jar_C_small',tint:'#ffffff',height:0.3}]},
   {id:'bowl',name:'Bowl',price:30,about:'A deep bowl.',parts:[{file:'kr:bowl',tint:'#ffffff',width:0.3}]},
   {id:'stewPot',name:'Stew Pot',price:90,about:'A pot of bubbling stew.',parts:[{file:'kr:pot_A_stew',tint:'#ffffff',height:0.4}]},
-  {id:'dinnerPlate',name:'Dinner Plate',price:120,about:'A full dinner, ready to eat.',parts:[{file:'kr:food_dinner',tint:'#ffffff',width:0.35}]}
+  {id:'dinnerPlate',name:'Dinner Plate',price:120,about:'A full dinner, ready to eat.',parts:[{file:'kr:food_dinner',tint:'#ffffff',width:0.35}]},
+  // Build pieces: walls, doorways, windows and floors you can place to shape your own rooms. Kenney Furniture Kit (CC0).
+  {id:'wallCream',name:'Cream Wall',price:60,about:'A plaster wall. Rotate it to run either way.',parts:[{file:'kn:wall',tint:'#f4e6cc',width:1.5}]},
+  {id:'wallPink',name:'Rose Wall',price:60,about:'A soft rose plaster wall.',parts:[{file:'kn:wall',tint:'#f2c6c0',width:1.5}]},
+  {id:'wallMint',name:'Mint Wall',price:60,about:'A fresh mint plaster wall.',parts:[{file:'kn:wall',tint:'#cfe8d4',width:1.5}]},
+  {id:'wallWood',name:'Timber Wall',price:80,about:'A warm timber wall.',parts:[{file:'kn:wall',tint:'#d9a56e',width:1.5}]},
+  {id:'wallWindow',name:'Window Wall',price:140,about:'A wall with a window to let the sun in.',parts:[{file:'kn:wallWindow',tint:'#f4e6cc',width:1.5}]},
+  {id:'wallDoor',name:'Doorway Wall',price:120,about:'A wall with a doorway to walk through.',parts:[{file:'kn:wallDoorway',tint:'#f4e6cc',width:1.5}]},
+  {id:'wallHalf',name:'Half Wall',price:40,about:'A short wall piece.',parts:[{file:'kn:wallHalf',tint:'#f4e6cc',width:.75}]},
+  {id:'wallCorner',name:'Corner Post',price:50,about:'Joins two walls at a corner.',parts:[{file:'kn:wallCorner',tint:'#e6c99a',width:.8}]},
+  {id:'floorWood',name:'Wood Floor',price:30,about:'A warm wood floor tile.',parts:[{file:'kn:floorFull',tint:'#b88a5e',width:1.5}]},
+  {id:'floorCream',name:'Cream Floor',price:30,about:'A soft cream floor tile.',parts:[{file:'kn:floorFull',tint:'#efe0c4',width:1.5}]},
+  {id:'floorRose',name:'Rose Floor',price:30,about:'A rose-pink floor tile.',parts:[{file:'kn:floorFull',tint:'#f0b9b4',width:1.5}]},
+  {id:'floorMint',name:'Mint Floor',price:30,about:'A mint green floor tile.',parts:[{file:'kn:floorFull',tint:'#bfe0c8',width:1.5}]}
 ];
-export const furnitureCategories=['Living','Bedroom','Kitchen','Bath','Treats','Decor','Garden'];
+export const furnitureCategories=['Build','Living','Bedroom','Kitchen','Bath','Treats','Decor','Garden'];
 export function furnitureCategory(item){
   const file=item.parts[0].file,pre=/^([a-z]{2}):/.exec(file)?.[1],name=file.replace(/^[a-z]{2}:/,'');
+  if(/^(wall|floor)/.test(name)&&pre==='kn')return 'Build';
   if(pre==='tg')return 'Treats';
   if(pre==='tp')return 'Garden';
   if(pre==='tb'||/bath|toilet|shower|washer/i.test(name))return 'Bath';
@@ -202,7 +216,7 @@ export const furnitureRadius=item=>Math.max(...item.parts.map(part=>part.width?p
 
 // The part of the cottage floor where furniture can go. Local to the room, clear of the
 // kitchen, the wardrobe and the doorway.
-export const roomFloor={left:-3.7,right:3.7,back:-.7,front:3.0};
+export const roomFloor={left:-3.8,right:3.8,back:-2.5,front:3.1};
 
 const cache=new Map();
 function loadModel(file) {
@@ -271,7 +285,7 @@ export function createFurniture(parent) {
         present.add(entry.uid);
         let piece=pieces.get(entry.uid);
         if(!piece){
-          piece={group:build(item),id:entry.id};
+          piece={group:build(item),id:entry.id,wall:/^wall/.test(entry.id),rot:entry.rot};
           parent.add(piece.group);
           pieces.set(entry.uid,piece);
           piece.group.userData.uid=entry.uid;
@@ -279,6 +293,7 @@ export function createFurniture(parent) {
         }
         piece.group.position.set(entry.x,0,entry.z);
         piece.group.rotation.y=entry.rot*Math.PI/2;
+        piece.rot=entry.rot;
         if(!pops.has(entry.uid))piece.group.scale.setScalar(1);
       }
       for(const [uid,piece] of pieces){
@@ -292,6 +307,16 @@ export function createFurniture(parent) {
       if(chosen)ring.position.set(chosen.group.position.x,.03,chosen.group.position.z);
       started=true;
     },
+    // Boxes (world space) for pieces tall enough to walk around, so the player can't stroll through walls and sofas.
+    solids() {
+      const out=[];
+      for(const [,piece] of pieces){
+        const box=new T.Box3().setFromObject(piece.group);
+        if(box.isEmpty()||box.max.y<.45)continue;
+        out.push({minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z});
+      }
+      return out;
+    },
     // The uid of the piece under the ray, if any.
     pick(ray) {
       let found='',nearest=Infinity;
@@ -304,6 +329,24 @@ export function createFurniture(parent) {
         if(distance<nearest){nearest=distance;found=uid;}
       }
       return found;
+    },
+    // Walls between the camera and the player melt away so you can always see yourself, like in a dollhouse.
+    fadeWalls(px,pz,dt) {
+      for(const [,piece] of pieces){
+        if(!piece.wall)continue;
+        const p=piece.group.position;
+        const along=piece.rot%2===0;
+        const half=.8;
+        const inFront=p.z>pz-.4&&(along?Math.abs(p.x-px)<half+1.1:Math.abs(p.z-pz)<half+1.1&&p.x>px-3&&p.x<px+3);
+        const target=inFront?.22:1;
+        piece.fade=(piece.fade??1)+(target-(piece.fade??1))*Math.min(1,dt*8);
+        piece.group.traverse(o=>{
+          if(!o.isMesh)return;
+          o.material.transparent=piece.fade<.99;
+          o.material.opacity=piece.fade;
+          o.material.depthWrite=piece.fade>.6;
+        });
+      }
     },
     tick(dt) {
       for(const [uid,time] of pops){
