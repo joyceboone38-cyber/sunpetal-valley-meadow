@@ -164,7 +164,9 @@ function changeSpace(space,arrival,heading,room){
   target=pendingAction=pendingVisit=undefined;
 }
 
+let homeReturn;
 function leaveCottage(){
+  if(homeReturn&&!inBoutique()){const back=homeReturn;homeReturn=undefined;changeSpace('outdoor',{x:back.x,z:back.z},back.heading);return;}
   if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},1.87);
   else changeSpace('outdoor',{x:cottageExit.x,z:cottageExit.z},0);
 }
@@ -190,6 +192,7 @@ function openFarm(){
 }
 
 function openCottage(onArrival){
+  homeReturn=undefined;
   changeSpace('cottage',cottageRoom.arrival,Math.PI);
   onArrival?.();
 }
@@ -224,7 +227,7 @@ function nearbyAreaAction(now=Date.now()){
     const toward=Math.sign(Math.cos(house.yaw))||1;
     const door={x:house.x+seabedFrame.x,z:house.z+seabedFrame.z+toward*2.5};
     if(distance(player,door)>2.6)continue;
-    if(homeStore.owned(house.id))return {label:'Your home',run:()=>askHome(house)};
+    if(homeStore.owned(house.id))return {label:'Enter your home',run:()=>enterHome(house)};
     const price=homeStore.priceOf(house);
     return {label:price?'Buy this home · '+price.toLocaleString()+' shells':'Buy this home · free',run:()=>askHome(house)};
   }
@@ -232,11 +235,13 @@ function nearbyAreaAction(now=Date.now()){
 }
 
 const showHomeDialog=createHomeDialog();
+function enterHome(house){
+  const toward=Math.sign(Math.cos(house.yaw))||1;
+  changeSpace('cottage',cottageRoom.arrival,Math.PI);
+  homeReturn={x:house.x+seabedFrame.x,z:house.z+seabedFrame.z+toward*3.4,heading:toward>0?0:Math.PI};
+}
 function askHome(house){
-  if(homeStore.owned(house.id)){
-    showHomeDialog({heading:'Your home',text:'The door is yours. The inside is still being furnished, so for now use Build Mode to decorate your lot.',buttons:[{label:'Close',primary:true}]});
-    return;
-  }
+  if(homeStore.owned(house.id)){enterHome(house);return;}
   const price=homeStore.priceOf(house),list=homeStore.listPrice(house);
   const enough=life.shells>=price;
   const text=price===0
@@ -245,7 +250,7 @@ function askHome(house){
   showHomeDialog({heading:'Buy this home?',text,buttons:[
     {label:'Not yet'},
     {label:price?'Buy for '+price.toLocaleString()+' shells':'Take the keys',primary:true,disabled:!enough,run:()=>{
-      if(homeStore.buy(house,amount=>life.spendShells(amount)))showHomeDialog({heading:'Welcome home',text:'The keys are yours. Hang a lantern by the door and make it feel like you.',buttons:[{label:'Lovely',primary:true}]});
+      if(homeStore.buy(house,amount=>life.spendShells(amount)))showHomeDialog({heading:'Welcome home',text:'The keys are yours. Hang a lantern by the door and make it feel like you.',buttons:[{label:'Step inside',primary:true,run:()=>enterHome(house)},{label:'Later'}]});
     }}
   ]});
 }
