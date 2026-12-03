@@ -2,7 +2,7 @@ import { onPlaza } from './reef-plaza-floor.js';
 import { outfits } from './reef-avatar.js';
 import { reefPosterUrl } from './reef-model-loader.js';
 import { reefLayout } from './reef-layout.js';
-import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor } from './reef-furniture.js'; // [sunpetal-shop]
+import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
 import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost } from './reef-crops.js';
 
 const makeButton=(label,action)=>{
@@ -916,8 +916,13 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     heading('Today’s shelf');
     infoLine('New pieces arrive in '+describeTime(msUntilNewShelf(now))+'.');
     for(const item of dailyShelf(now))priceRow(item);
-    heading('Always in stock');
-    for(const item of furnitureCatalog.filter(piece=>!piece.daily))priceRow(item);
+    const stock=furnitureCatalog.filter(piece=>!piece.daily);
+    for(const category of furnitureCategories){
+      const pieces=stock.filter(piece=>furnitureCategory(piece)===category);
+      if(!pieces.length)continue;
+      heading(category);
+      for(const item of pieces)priceRow(item);
+    }
     heading('Looks');
     for(const outfit of outfits){
       const price=outfitPrices[outfit.id]??0;

@@ -93,8 +93,109 @@ export const furnitureCatalog=[
   {id:'washBasin',name:'Wash Basin',price:340,about:'A sink for the bathroom.',parts:[{file:'kn:bathroomSink',tint:'#fff1e2',height:0.95}]},
   {id:'toilet',name:'Toilet',price:240,about:'Every home needs one.',parts:[{file:'kn:toilet',tint:'#fff1e2',height:0.8}]},
   {id:'shower',name:'Round Shower',price:640,about:'A round shower stall.',parts:[{file:'kn:showerRound',tint:'#fff1e2',height:2.1}]},
-  {id:'washer',name:'Washing Machine',price:380,about:'Keeps outfits fresh.',parts:[{file:'kn:washer',tint:'#fff1e2',height:1.0}]}
+  {id:'washer',name:'Washing Machine',price:380,about:'Keeps outfits fresh.',parts:[{file:'kn:washer',tint:'#fff1e2',height:1.0}]},
+  // Tiny Treats (kitchen, bath, baked goods, park) and KayKit Restaurant Bits, all CC0.
+  {id:'tkFridge',name:'Pastel Fridge',price:520,about:'A cute fridge for the harvest.',parts:[{file:'tk:fridge',tint:'#ffffff',height:1.7}]},
+  {id:'tkStove',name:'Pastel Stove',price:460,about:'A little stove for baking.',parts:[{file:'tk:stove',tint:'#ffffff',height:1.0}]},
+  {id:'tkCounterA',name:'Counter',price:260,about:'Counter space for baking.',parts:[{file:'tk:countertop_straight_A',tint:'#ffffff',width:1.0}]},
+  {id:'tkCounterB',name:'Counter with Drawers',price:270,about:'Counter with extra drawers.',parts:[{file:'tk:countertop_straight_B',tint:'#ffffff',width:1.0}]},
+  {id:'tkSink',name:'Counter Sink',price:380,about:'A sink set into the counter.',parts:[{file:'tk:countertop_sink',tint:'#ffffff',width:1.0}]},
+  {id:'tkCorner',name:'Corner Counter',price:280,about:'Wraps the corner of your kitchen.',parts:[{file:'tk:countertop_corner_inner',tint:'#ffffff',width:1.0}]},
+  {id:'tkSingle',name:'Single Counter',price:220,about:'A small counter block.',parts:[{file:'tk:countertop_single',tint:'#ffffff',width:0.7}]},
+  {id:'kettle',name:'Tea Kettle',price:60,about:'For afternoon tea.',parts:[{file:'tk:kettle',tint:'#ffffff',height:0.3}]},
+  {id:'cookPot',name:'Cooking Pot',price:70,about:'A pot for soups and stews.',parts:[{file:'tk:pot',tint:'#ffffff',height:0.3}]},
+  {id:'fryPan',name:'Frying Pan',price:60,about:'A pan for pancakes.',parts:[{file:'tk:pan',tint:'#ffffff',width:0.45}]},
+  {id:'toaster',name:'Toaster',price:60,about:'Perfect golden toast.',parts:[{file:'tk:toaster',tint:'#ffffff',width:0.3}]},
+  {id:'mugBlue',name:'Blue Mug',price:25,about:'A cozy blue mug.',parts:[{file:'tk:mug_blue',tint:'#ffffff',height:0.15}]},
+  {id:'mugRed',name:'Red Mug',price:25,about:'A cozy red mug.',parts:[{file:'tk:mug_red',tint:'#ffffff',height:0.15}]},
+  {id:'mugYellow',name:'Yellow Mug',price:25,about:'A cozy yellow mug.',parts:[{file:'tk:mug_yellow',tint:'#ffffff',height:0.15}]},
+  {id:'plate',name:'Plate',price:25,about:'A plain plate.',parts:[{file:'tk:plate',tint:'#ffffff',width:0.25}]},
+  {id:'cuttingBoard',name:'Cutting Board',price:40,about:'For chopping vegetables.',parts:[{file:'tk:cuttingboard',tint:'#ffffff',width:0.4}]},
+  {id:'dishRack',name:'Dish Rack',price:90,about:'A rack full of clean plates.',parts:[{file:'tk:dishrack_plates',tint:'#ffffff',width:0.5}]},
+  {id:'utensils',name:'Utensil Cup',price:45,about:'Spoons and spatulas.',parts:[{file:'tk:utensils_cup',tint:'#ffffff',height:0.25}]},
+  {id:'redJar',name:'Red Container',price:55,about:'A tidy storage container.',parts:[{file:'tk:container_kitchen_A_red',tint:'#ffffff',height:0.35}]},
+  {id:'blueJar',name:'Blue Container',price:55,about:'A tidy storage container.',parts:[{file:'tk:container_kitchen_A_blue',tint:'#ffffff',height:0.35}]},
+  {id:'ovenGlove',name:'Oven Glove',price:30,about:'For hot trays.',parts:[{file:'tk:oven_glove',tint:'#ffffff',width:0.25}]},
+  {id:'tbBath',name:'Bubble Bath',price:650,about:'A deep tub for bubble baths.',parts:[{file:'tb:bath',tint:'#ffffff',width:1.8}]},
+  {id:'tbCabinet',name:'Bathroom Cabinet',price:300,about:'A cabinet for towels and soaps.',parts:[{file:'tb:cabinet_bathroom',tint:'#ffffff',height:1.0}]},
+  {id:'candle',name:'Candle',price:30,about:'A calm little candle.',parts:[{file:'tb:candle',tint:'#ffffff',height:0.2}]},
+  {id:'ducky',name:'Rubber Ducky',price:25,about:'Quack.',parts:[{file:'tb:ducky',tint:'#ffffff',width:0.2}]},
+  {id:'bathMat',name:'Bath Mat',price:60,about:'A soft bath mat.',parts:[{file:'tb:mat',tint:'#ffffff',width:0.8}]},
+  {id:'bathPlant',name:'Bathroom Plant',price:80,about:'A fern for steamy mornings.',parts:[{file:'tb:plant',tint:'#ffffff',height:0.6}]},
+  {id:'slippers',name:'Slippers',price:30,about:'Warm slippers.',parts:[{file:'tb:slippers',tint:'#ffffff',width:0.3}]},
+  {id:'towelStack',name:'Towel Stack',price:50,about:'Fluffy stacked towels.',parts:[{file:'tb:towel_stacked',tint:'#ffffff',height:0.4}]},
+  {id:'pinkTowel',name:'Pink Towel',price:40,about:'A soft pink towel.',parts:[{file:'tb:towel_pink',tint:'#ffffff',height:0.4}]},
+  {id:'soapJar',name:'Pink Soap Jar',price:45,about:'Bubble bath in a pink jar.',parts:[{file:'tb:container_bathroom_A_pink',tint:'#ffffff',height:0.35}]},
+  {id:'brushCup',name:'Toothbrush Cup',price:30,about:'A cup of toothbrushes.',parts:[{file:'tb:toothbrush_cup_decorated',tint:'#ffffff',height:0.2}]},
+  {id:'cakeBirthday',name:'Birthday Cake',price:180,about:'For a very special day.',parts:[{file:'tg:cake_birthday',tint:'#ffffff',height:0.35}]},
+  {id:'cakeChoc',name:'Chocolate Cake',price:160,about:'Rich and fudgy.',parts:[{file:'tg:cake_chocolate',tint:'#ffffff',height:0.3}]},
+  {id:'cakeStraw',name:'Strawberry Cake',price:160,about:'Sweet and pink.',parts:[{file:'tg:cake_strawberry',tint:'#ffffff',height:0.3}]},
+  {id:'pieApple',name:'Apple Pie',price:120,about:'Made with your own apples.',parts:[{file:'tg:pie_apple',tint:'#ffffff',height:0.2}]},
+  {id:'pieCherry',name:'Cherry Pie',price:120,about:'Sweet cherry pie.',parts:[{file:'tg:pie_cherry',tint:'#ffffff',height:0.2}]},
+  {id:'cupcake',name:'Cupcake',price:40,about:'A frosted cupcake.',parts:[{file:'tg:cupcake',tint:'#ffffff',height:0.15}]},
+  {id:'muffin',name:'Muffin',price:35,about:'A fresh muffin.',parts:[{file:'tg:muffin',tint:'#ffffff',height:0.15}]},
+  {id:'cookie',name:'Cookie',price:25,about:'A warm cookie.',parts:[{file:'tg:cookie',tint:'#ffffff',width:0.15}]},
+  {id:'croissant',name:'Croissant',price:30,about:'Flaky and buttery.',parts:[{file:'tg:croissant',tint:'#ffffff',width:0.2}]},
+  {id:'cinnamonRoll',name:'Cinnamon Roll',price:35,about:'Sticky and sweet.',parts:[{file:'tg:cinnamon_roll',tint:'#ffffff',width:0.2}]},
+  {id:'donutPink',name:'Pink Donut',price:30,about:'Pink frosted.',parts:[{file:'tg:donut_pink',tint:'#ffffff',width:0.18}]},
+  {id:'donutChoc',name:'Chocolate Donut',price:30,about:'Chocolate glazed.',parts:[{file:'tg:donut_chocolate',tint:'#ffffff',width:0.18}]},
+  {id:'waffles',name:'Waffle Stack',price:50,about:'A tall waffle stack.',parts:[{file:'tg:waffle_stacked',tint:'#ffffff',height:0.2}]},
+  {id:'baguette',name:'Baguette',price:30,about:'Crusty bread.',parts:[{file:'tg:baguette',tint:'#ffffff',width:0.5}]},
+  {id:'bread',name:'Fresh Bread',price:40,about:'A fresh loaf.',parts:[{file:'tg:bread',tint:'#ffffff',width:0.35}]},
+  {id:'breadRoll',name:'Bread Roll',price:20,about:'A warm roll.',parts:[{file:'tg:bread_roll',tint:'#ffffff',width:0.15}]},
+  {id:'parkBench',name:'Park Bench',price:260,about:'A bench for watching the sunset.',parts:[{file:'tp:bench',tint:'#ffffff',width:1.6}]},
+  {id:'parkFountain',name:'Park Fountain',price:900,about:'A fountain for the garden.',parts:[{file:'tp:fountain',tint:'#ffffff',width:2.5}]},
+  {id:'streetLantern',name:'Street Lantern',price:220,about:'A glowing lantern post.',parts:[{file:'tp:street_lantern',tint:'#ffffff',height:2.2}]},
+  {id:'parkTree',name:'Garden Tree',price:300,about:'A round leafy tree.',parts:[{file:'tp:tree',tint:'#ffffff',height:3}]},
+  {id:'bigTree',name:'Great Tree',price:500,about:'A big shady tree.',parts:[{file:'tp:tree_large',tint:'#ffffff',height:4.5}]},
+  {id:'bush',name:'Bush',price:90,about:'A round bush.',parts:[{file:'tp:bush',tint:'#ffffff',height:0.8}]},
+  {id:'bigBush',name:'Large Bush',price:160,about:'A big bush for a hedge.',parts:[{file:'tp:bush_large',tint:'#ffffff',height:1.2}]},
+  {id:'flowerA',name:'Flower Patch',price:40,about:'A patch of flowers.',parts:[{file:'tp:flower_A',tint:'#ffffff',height:0.5}]},
+  {id:'flowerB',name:'Wildflowers',price:40,about:'Colorful wildflowers.',parts:[{file:'tp:flower_B',tint:'#ffffff',height:0.5}]},
+  {id:'grassA',name:'Grass Tuft',price:30,about:'A soft tuft of grass.',parts:[{file:'tp:grass_A',tint:'#ffffff',height:0.4}]},
+  {id:'hedge',name:'Hedge',price:120,about:'A neat hedge.',parts:[{file:'tp:hedge_straight',tint:'#ffffff',width:1.5}]},
+  {id:'hedgeLong',name:'Long Hedge',price:180,about:'A long hedge wall.',parts:[{file:'tp:hedge_straight_long',tint:'#ffffff',width:3}]},
+  {id:'hedgeCorner',name:'Hedge Corner',price:140,about:'A hedge corner.',parts:[{file:'tp:hedge_corner',tint:'#ffffff',width:1.5}]},
+  {id:'bird',name:'Little Bird',price:40,about:'A friendly bird.',parts:[{file:'tp:bird',tint:'#ffffff',height:0.3}]},
+  {id:'trashcan',name:'Trash Can',price:40,about:'Keeps the garden tidy.',parts:[{file:'tp:trashcan',tint:'#ffffff',height:0.7}]},
+  {id:'cobbles',name:'Cobblestones',price:80,about:'Stepping stones.',parts:[{file:'tp:cobble_stones',tint:'#ffffff',width:2}]},
+  {id:'farmTable',name:'Farmhouse Table',price:520,about:'A big table set for a feast.',parts:[{file:'kr:kitchentable_A_large_decorated',tint:'#ffffff',width:2.0}]},
+  {id:'woodTable',name:'Wood Table',price:300,about:'A sturdy kitchen table.',parts:[{file:'kr:kitchentable_B',tint:'#ffffff',width:1.4}]},
+  {id:'roundTableSet',name:'Set Round Table',price:340,about:'A round table with a tablecloth.',parts:[{file:'kr:table_round_A_decorated',tint:'#ffffff',width:1.4}]},
+  {id:'roundTableB',name:'Round Table',price:260,about:'A simple round table.',parts:[{file:'kr:table_round_B',tint:'#ffffff',width:1.2}]},
+  {id:'krChairA',name:'Kitchen Chair',price:150,about:'A sturdy kitchen chair.',parts:[{file:'kr:chair_A',tint:'#ffffff',width:0.65}]},
+  {id:'krChairB',name:'Kitchen Chair B',price:150,about:'Another kitchen chair.',parts:[{file:'kr:chair_B',tint:'#ffffff',width:0.65}]},
+  {id:'krStool',name:'Kitchen Stool',price:90,about:'A stool for the counter.',parts:[{file:'kr:chair_stool',tint:'#ffffff',width:0.5}]},
+  {id:'bigStove',name:'Chef Stove',price:620,about:'A big stove for big recipes.',parts:[{file:'kr:stove_multi_decorated',tint:'#ffffff',width:1.2}]},
+  {id:'smallStove',name:'Small Stove',price:420,about:'A simple stove.',parts:[{file:'kr:stove_single',tint:'#ffffff',width:0.9}]},
+  {id:'decoFridge',name:'Decorated Fridge',price:700,about:'A fridge covered in magnets.',parts:[{file:'kr:fridge_A_decorated',tint:'#ffffff',height:1.9}]},
+  {id:'krFridge',name:'Tall Fridge B',price:560,about:'A big fridge.',parts:[{file:'kr:fridge_B',tint:'#ffffff',height:1.7}]},
+  {id:'krCabinet',name:'Kitchen Cabinet',price:280,about:'A cabinet with space for everything.',parts:[{file:'kr:kitchencabinet',tint:'#ffffff',width:1.0}]},
+  {id:'decoCounter',name:'Decorated Counter',price:340,about:'A counter with a little arrangement.',parts:[{file:'kr:kitchencounter_straight_decorated',tint:'#ffffff',width:1.5}]},
+  {id:'krSink',name:'Counter with Sink',price:420,about:'A counter with a deep sink.',parts:[{file:'kr:kitchencounter_sink',tint:'#ffffff',width:1.5}]},
+  {id:'krOven',name:'Big Oven',price:560,about:'A wood-fired oven.',parts:[{file:'kr:oven',tint:'#ffffff',height:1.0}]},
+  {id:'crateCarrots',name:'Carrot Crate',price:110,about:'A crate of fresh carrots.',parts:[{file:'kr:crate_carrots',tint:'#ffffff',width:0.7}]},
+  {id:'crateTomatoes',name:'Tomato Crate',price:110,about:'A crate of ripe tomatoes.',parts:[{file:'kr:crate_tomatoes',tint:'#ffffff',width:0.7}]},
+  {id:'cratePotatoes',name:'Potato Crate',price:110,about:'A crate of potatoes.',parts:[{file:'kr:crate_potatoes',tint:'#ffffff',width:0.7}]},
+  {id:'crateLettuce',name:'Lettuce Crate',price:110,about:'A crate of crisp lettuce.',parts:[{file:'kr:crate_lettuce',tint:'#ffffff',width:0.7}]},
+  {id:'jarLarge',name:'Big Jar',price:70,about:'A jar for dried goods.',parts:[{file:'kr:jar_A_large',tint:'#ffffff',height:0.5}]},
+  {id:'jarMedium',name:'Jar',price:55,about:'A medium jar.',parts:[{file:'kr:jar_B_medium',tint:'#ffffff',height:0.4}]},
+  {id:'jarSmall',name:'Little Jar',price:40,about:'A tiny jar.',parts:[{file:'kr:jar_C_small',tint:'#ffffff',height:0.3}]},
+  {id:'bowl',name:'Bowl',price:30,about:'A deep bowl.',parts:[{file:'kr:bowl',tint:'#ffffff',width:0.3}]},
+  {id:'stewPot',name:'Stew Pot',price:90,about:'A pot of bubbling stew.',parts:[{file:'kr:pot_A_stew',tint:'#ffffff',height:0.4}]},
+  {id:'dinnerPlate',name:'Dinner Plate',price:120,about:'A full dinner, ready to eat.',parts:[{file:'kr:food_dinner',tint:'#ffffff',width:0.35}]}
 ];
+export const furnitureCategories=['Living','Bedroom','Kitchen','Bath','Treats','Decor','Garden'];
+export function furnitureCategory(item){
+  const file=item.parts[0].file,pre=/^([a-z]{2}):/.exec(file)?.[1],name=file.replace(/^[a-z]{2}:/,'');
+  if(pre==='tg')return 'Treats';
+  if(pre==='tp')return 'Garden';
+  if(pre==='tb'||/bath|toilet|shower|washer/i.test(name))return 'Bath';
+  if(pre==='tk'||pre==='kr'||/kitchen|stool_bar|stoolBar/i.test(name)||/^(table_medium_long|tableRound|chair_B_wood|chair_A_wood|chair_C|chair_stool|chair_stool_wood|chair_B)$/.test(name))return 'Kitchen';
+  if(/bed|nightstand|cabinetBedDrawer/i.test(name))return 'Bedroom';
+  if(/rug|lamp|plant|cactus|book|radio|pillow|frame|coat|television/i.test(name))return 'Decor';
+  return 'Living';
+}
 export const furnitureById=Object.fromEntries(furnitureCatalog.map(item=>[item.id,item]));
 // Roughly how much floor a piece covers, used to find a free spot for new purchases.
 export const furnitureRadius=item=>Math.max(...item.parts.map(part=>part.width?part.width/2:.35));
@@ -105,8 +206,9 @@ export const roomFloor={left:-3.7,right:3.7,back:-.7,front:3.0};
 
 const cache=new Map();
 function loadModel(file) {
-  // 'kn:name' is the Kenney Furniture Kit (CC0), plain names are KayKit Furniture Bits (CC0).
-  const path=file.startsWith('kn:')?'./environment/props/kn-'+file.slice(3)+'.glb':dir+file+'.glb';
+  // 'kn:' Kenney Furniture Kit, 'tk:' 'tb:' 'tg:' 'tp:' Tiny Treats kitchen, bath, baked goods and park (Isa Lousberg), 'kr:' KayKit Restaurant Bits. All CC0. Plain names are KayKit Furniture Bits.
+  const m=/^([a-z]{2}):(.+)$/.exec(file);
+  const path=m?'./environment/props/'+m[1]+'-'+m[2]+'.glb':dir+file+'.glb';
   if(!hasReefModel(path))return Promise.reject(new Error('missing '+file));
   if(!cache.has(path))cache.set(path,loadReefModel(path).catch(error=>{cache.delete(path);throw error;}));
   return cache.get(path);
