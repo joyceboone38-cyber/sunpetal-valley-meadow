@@ -288,6 +288,14 @@ html.glam .build-mode.world-build,.build-mode.world-build{
 :is(html,html.glam) .world-build .build-sidebar [data-template]{display:none}
 :is(html,html.glam) .world-build .build-cards[hidden]{display:none}
 @media(max-width:560px){:is(html,html.glam) .build-mode.world-build .build-sidebar{bottom:100px}:is(html,html.glam) .world-build .build-categories{gap:4px}:is(html,html.glam) .world-build .build-categories button{padding:3px 8px;font-size:.78rem}:is(html,html.glam) .world-build .build-card{min-width:66px;min-height:60px}}
+
+/* [heartopia emotes] */
+#emote-panel{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:30;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px;border-radius:22px;max-width:min(94vw,520px)}
+#emote-panel[hidden]{display:none}
+#emote-panel button{border:0;border-radius:16px;padding:10px 8px;font:600 13px/1.1 inherit;background:#fff6f8;color:#7b4655;box-shadow:0 2px 0 #f2c9d4;cursor:pointer}
+#emote-panel button:hover{background:#ffe4ec}
+#emote-panel button span{display:block;font-size:20px;margin-bottom:4px}
+@media (max-width:700px){#emote-panel{grid-template-columns:repeat(4,1fr);bottom:70px}}
 </style>
 </head>
 <body>
@@ -328,9 +336,11 @@ html.glam .build-mode.world-build,.build-mode.world-build{
   <button type="button" id="interact">Go to quest marker</button>
   <button type="button" id="burst">Burst</button>
   <button type="button" id="jump">Jump</button>
+  <button type="button" id="emote-open">Emotes</button>
   <button type="button" id="life-open" class="life-open">Life</button>
   <button type="button" id="help" aria-label="Controls and help">?</button>
 </div>
+<div id="emote-panel" class="glass" hidden role="menu" aria-label="Emotes"></div>
 <div id="life-feedback" role="status" hidden></div>
 <dialog id="life-panel" class="glass" aria-labelledby="life-title">
   <div class="life-heading"><h2 id="life-title">Sunpetal Life</h2><button type="button" id="life-close">Close</button></div>

@@ -502,6 +502,8 @@ function frame(now) {
   buildButton.disabled=Boolean(current||cooking);
   document.querySelector('#life-open').disabled=Boolean(current);
   jumpButton.disabled=!view.canJump()||!!(current||cooking||player.jump||view.isFarming())||!landAvailable();
+  emoteButton.disabled=!view||!!(current||cooking||player.jump||view.isFarming());
+  if(emoteButton.disabled)emotePanel.hidden=true;
   const travelLabel = inBoutique()?'Leave Boutique':player.space==='cottage'?'Leave cottage':player.space==='farm'?'Return to the Plaza'
     :current?'Traveling…':player.x<4.5?'Travel to Moonlace':'Return to Sunpetal';
   if (travelButton.textContent !== travelLabel) travelButton.textContent = travelLabel;
@@ -673,6 +675,28 @@ window.addEventListener('blur', () => {
 });
 const jumpButton=document.querySelector('#jump');
 jumpButton.addEventListener('click',requestJump);
+const emoteButton=document.querySelector('#emote-open');
+const emotePanel=document.querySelector('#emote-panel');
+const emoteList=[
+  ['Dance','Dance','💃'],['Hip Hop','Hip_Hop_Dance_1','🎤'],['Party','All_Night_Dance','🪩'],['Strut','Confident_Strut','✨'],['Admire','Mirror_Viewing','🪞'],
+  ['Wave','Big_Wave_Hello','👋'],['Hello','Wave_One_Hand','🙋'],['Hop','Hop','🐰'],['Sit','Sit_Cross_Legged','🧘'],['Grump','Angry_Stomp','😤']
+];
+for(const [label,clip,icon] of emoteList){
+  const button=document.createElement('button');
+  button.type='button';button.role='menuitem';
+  button.innerHTML='<span>'+icon+'</span>'+label;
+  button.addEventListener('click',()=>{emotePanel.hidden=true;view?.playEmote(clip);});
+  emotePanel.append(button);
+}
+emoteButton.addEventListener('click',()=>{
+  if(!view||current||cooking||menuOpen()||buildMode.active||view.isFarming()||player.jump)return;
+  emotePanel.hidden=!emotePanel.hidden;
+});
+addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!emotePanel.hidden)emotePanel.hidden=true;
+  else if(event.key.toLowerCase()==='g'&&!event.repeat&&!menuOpen()&&!buildMode.active&&!event.target.closest?.('input,textarea')){emoteButton.click();}
+});
+
 action.addEventListener('click',interact);
 travelButton.addEventListener('click',travel);
 areaAction.addEventListener('click',()=>{if(!menuOpen())nearbyAreaAction()?.run?.();});

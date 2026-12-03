@@ -114,7 +114,8 @@ async function prepareOutfit(id) {
   }
   return {
     pivot,clips,expression,height:height*factor,mixer:new T.AnimationMixer(pivot),
-    wrist:model.getObjectByName('HandL')??model.getObjectByName('Hand.L')??model.getObjectByName('hand.L')
+    wrist:model.getObjectByName('HandL')??model.getObjectByName('Hand.L')??model.getObjectByName('hand.L')??model.getObjectByName('LeftHand'),
+    review:id==='Elf_Girl',hasOwnRun:id==='Elf_Girl'
   };
 }
 
@@ -126,7 +127,7 @@ export function createAvatar(scene) {
   const cached=new Map();
   const wristPoint=new T.Vector3();
   const motion=createSwimMotion();
-  let charm,gesture,tool;
+  let charm,gesture,tool,emote;
   const toolGeometry=new T.BoxGeometry(1,1,1);
   const toolMaterial=new T.MeshStandardMaterial({color:'#8d996f',roughness:.9});
   const handScale=new T.Vector3();
@@ -136,6 +137,14 @@ export function createAvatar(scene) {
     tool?.removeFromParent();
     tool=undefined;
   }
+
+  const onceEmotes=new Set(['Big_Wave_Hello','Wave_One_Hand','Hop','Angry_Stomp']);
+  function playEmote(name){
+    if(!current?.clips.has(name)||gesture)return false;
+    emote={name,once:onceEmotes.has(name)};
+    return true;
+  }
+  function stopEmote(){emote=undefined;}
 
   function playFarm(name,at,commit){
     if(!current?.review||gesture)return false;
@@ -198,14 +207,15 @@ export function createAvatar(scene) {
     if(!current) return false;
     const speed=Math.hypot(player.vx,player.vz);
     const moving=speed>.25||traveling;
-    const clip=gesture?.name||(current.review&&player.jump?.phase)||(cooking&&current.clips.has('Cooking')?'Cooking'
+    if(emote&&(moving||inWater||cooking||player.jump?.phase))emote=undefined;
+    const clip=gesture?.name||(current.review&&player.jump?.phase)||emote?.name||(cooking&&current.clips.has('Cooking')?'Cooking'
       :inWater&&moving?'Channel Swim':inWater&&current.clips.has('Water Idle')?'Water Idle':speed>7.9?'Run':moving?'Walk':'Idle');
     if(clip!==activeName){
       const next=current.mixer.clipAction(current.clips.get(clip));
       if(active) active.fadeOut(.24);
       const rate=clip==='Walk'&&!current.authoredRig?1.28:clip==='Run'&&!current.hasOwnRun?1.7:clip==='Cooking'&&reducedMotion?0:1;
       next.reset().setEffectiveWeight(1).setEffectiveTimeScale(rate);
-      if(gesture||clip.startsWith('Jump')){
+      if(gesture||clip.startsWith('Jump')||(emote&&emote.once&&clip===emote.name)){
         next.setLoop(T.LoopOnce,1);
         next.clampWhenFinished=true;
       }
@@ -219,6 +229,12 @@ export function createAvatar(scene) {
     lastTime=time;
     const previous=active.time;
     current.mixer.update(rate);
+    if(emote?.once&&active.time>=active.getClip().duration-.03)emote=undefined;
+    // The authored sits are chair sits; on open ground she drops to the floor.
+    {
+      const drop=emote?.name==='Sit_Cross_Legged'?-.52*current.pivot.scale.y:0;
+      current.pivot.position.y+=(drop-current.pivot.position.y)*Math.min(1,dt*9);
+    }
     if(gesture){
       if(!gesture.committed&&previous<gesture.at&&active.time>=gesture.at){
         gesture.committed=true;
@@ -352,7 +368,7 @@ export function createAvatar(scene) {
     } else if(charm) charm.visible=false;
     return true;
   }
-  return {equip,update,playFarm,cancelFarm,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
+  return {equip,update,playFarm,cancelFarm,playEmote,stopEmote,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
     outfit:actor.userData.outfit,animation:actor.userData.animation,height:current?.height,clipCount:current?.clipCount,forward:current?.forward,farmTime:gesture?active?.time:null,
     eyeLine:current?1.12:undefined,hover:actor.position.y,charm:charm?.visible??false
   })};

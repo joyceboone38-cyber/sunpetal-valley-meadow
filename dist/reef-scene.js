@@ -1622,6 +1622,9 @@ export function createReef(canvas, places) {
   }
   return {
     playFarm:(...args)=>avatar?.playFarm(...args),
+    playEmote:name=>avatar?.playEmote(name)??false,
+    stopEmote:()=>avatar?.stopEmote(),
+    isEmoting:()=>avatar?.isEmoting()??false,
     cancelFarm:()=>avatar?.cancelFarm(),
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
