@@ -6,67 +6,12 @@ import { prepareCharacterFinish } from './character-finish.js';
 import { buildMoonlaceCharm } from './reef-keepsake.js';
 import { createSwimMotion } from './reef-motion.js';
 
-const lightFairyId='LightFairy_Flight_V2';
-const darkFairyId='DarkFairy_V4_1_tip';
-const reviewFairy='LightFairy_42clips_Harvest_V1';
 const actions={
   JumpStart:'Jump_Start',JumpAir:'Jump_Air',JumpLand:'Jump_Land',
   Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',
   Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1'
 };
-export const outfits=[{id:lightFairyId,name:'Light Sea Fairy'},{id:darkFairyId,name:'Dark Sea Fairy'},{id:'Elf_Girl',name:'Elf Girl'}];
-
-function prepareLightFairy(model,animations,review=false){
-  const bones=new Map();
-  model.traverse(node=>{if(node.isBone)bones.set(node.name.replaceAll(':',''),node);});
-  model.updateMatrixWorld(true);
-  const bounds=new T.Box3().setFromObject(model,true);
-  const center=bounds.getCenter(new T.Vector3());
-  const head=bones.get('mixamorigHead');
-  const eyeHeight=(head?.getWorldPosition(new T.Vector3()).y??bounds.max.y*.86)-bounds.min.y;
-  const pivot=new T.Group();
-  const mount=new T.Group();
-  mount.add(model);
-  const hips=bones.get('mixamorigHips');
-  const root=hips?.getWorldPosition(new T.Vector3())??center;
-  const foot=bones.get('mixamorigLeftFoot')?.getWorldPosition(new T.Vector3());
-  const toe=bones.get('mixamorigLeftToeBase')?.getWorldPosition(new T.Vector3());
-  const forward=review&&foot&&toe?Math.sign(toe.z-foot.z)||1:1;
-  mount.rotation.y=forward<0?Math.PI:0;
-  mount.position.set(-(review?root.x:center.x)*forward,-bounds.min.y,-(review?root.z:center.z)*forward);
-  pivot.add(mount);
-  pivot.scale.setScalar(1.12/eyeHeight);
-
-  const clips=new Map(animations.map(clip=>[clip.name,clip]));
-  if(review&&(animations.length!==42||clips.size!==42))throw Error('Expected 42 unique Light Sea Fairy clips');
-  for(const [key,name] of Object.entries(review?actions:{})){
-    if(!clips.has(name))throw Error('Light Sea Fairy animation missing: '+name);
-    clips.set(key,clips.get(name));
-  }
-  for(const [state,name] of Object.entries({
-    Idle:'Idle_15',Walk:'Walking',Run:'Running',
-    'Channel Swim':'Swim_Forward','Water Idle':'Swim_Idle',Cooking:'mage_soell_cast_3'
-  })){
-    const authored=clips.get(name);
-    if(!authored)throw Error('Light Sea Fairy animation missing: '+name);
-    const clip=authored.clone();
-    clip.name=state;
-    const rootPosition=hips&&clip.tracks.find(track=>track.name===hips.name+'.position');
-    if(rootPosition&&!review){
-      // Movement remains under the existing controller. Keep only vertical hip motion.
-      for(let i=0;i<rootPosition.values.length;i+=3){
-        rootPosition.values[i]=hips.position.x;
-        rootPosition.values[i+2]=hips.position.z;
-      }
-    }
-    clips.set(state,clip);
-  }
-  return {
-    pivot,clips,height:(bounds.max.y-bounds.min.y)*pivot.scale.y,
-    expression:{update(){}},mixer:new T.AnimationMixer(pivot),
-    wrist:bones.get('mixamorigLeftHand'),hasOwnRun:true,authoredRig:true,review,clipCount:animations.length,forward
-  };
-}
+export const outfits=[{id:'Elf_Girl',name:'Elf Girl'}];
 
 function swimClip(model){
   const times=[0,.275,.55,.825,1.1],tracks=[];
@@ -89,14 +34,7 @@ function swimClip(model){
 }
 
 async function prepareOutfit(id) {
-  if(id===lightFairyId){
-    try{
-      const {scene,animations}=await loadReefModel('./characters/'+reviewFairy+'.glb');
-      return prepareLightFairy(scene,animations,true);
-    }catch(error){console.warn('Using the previous Light Sea Fairy',error);}
-  }
   const {scene:model,animations}=await loadReefModel('./characters/'+id+'.glb');
-  if(id===lightFairyId||id===darkFairyId)return prepareLightFairy(model,animations);
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true);
   const center=bounds.getCenter(new T.Vector3());
@@ -124,16 +62,47 @@ async function prepareOutfit(id) {
     // Her authored Walk and Run carry the body forward, so she slid and snapped back each step; keep the steps, drop the travel.
     // Her authored Idle is a throwing pose: the calm look-around replaces it.
     const hipsName=model.getObjectByName('Hips')?.name;
+    const lock=clip=>{
+      const travel=clip.tracks.find(track=>track.name===hipsName+'.position');
+      if(travel)for(let i=0;i<travel.values.length;i+=3){travel.values[i]=travel.values[0];travel.values[i+2]=travel.values[2];}
+      return clip;
+    };
     const own=(name,from=name)=>{
       const source=clips.get(from);
       if(!source)return;
       const clip=source.clone();
       clip.name=name;
-      const travel=clip.tracks.find(track=>track.name===hipsName+'.position');
-      if(travel)for(let i=0;i<travel.values.length;i+=3){travel.values[i]=travel.values[0];travel.values[i+2]=travel.values[2];}
-      clips.set(name,clip);
+      clips.set(name,lock(clip));
     };
     own('Idle','Idle_Look_Around');own('Walk');own('Run');
+    // The Sea Fairy animation library (swim, cooking, farming, jumps, dances) retargeted onto her skeleton, for every clip she lacks.
+    try{
+      const library=(await loadReefModel('./animations/Sea_Fairy_Animations.glb')).animations;
+      const bones=new Set();
+      model.traverse(object=>{if(object.isBone)bones.add(object.name);});
+      const libIdle=library.find(clip=>clip.name==='Idle_15');
+      const libHips=libIdle?.tracks.find(track=>track.name.endsWith('Hips.position'));
+      const elfHips=clips.get('Idle').tracks.find(track=>track.name===hipsName+'.position');
+      const ratio=libHips&&elfHips?elfHips.values[1]/libHips.values[1]:1;
+      const retarget=(clip,name)=>{
+        const tracks=[];
+        for(const track of clip.tracks){
+          const cut=track.name.lastIndexOf('.');
+          const node=track.name.slice(0,cut).replace(/^mixamorig:?/,'');
+          if(!bones.has(node))continue;
+          const copy=track.clone();
+          copy.name=node+track.name.slice(cut);
+          if(copy.name.endsWith('.position'))for(let i=0;i<copy.values.length;i++)copy.values[i]*=ratio;
+          tracks.push(copy);
+        }
+        return lock(new T.AnimationClip(name,clip.duration,tracks));
+      };
+      const shared=new Map(library.map(clip=>[clip.name,clip]));
+      for(const [state,name] of Object.entries({'Channel Swim':'Swim_Forward','Water Idle':'Swim_Idle',Cooking:'mage_soell_cast_3',...actions})){
+        if(shared.has(name))clips.set(state,retarget(shared.get(name),state));
+      }
+      for(const [name,clip] of shared)if(!clips.has(name))clips.set(name,retarget(clip,name));
+    }catch(error){console.warn('Sea Fairy animation library unavailable',error);}
   }
   if(!clips.has('Run')&&clips.has('Walk')){const run=clips.get('Walk').clone();run.name='Run';clips.set('Run',run);}
   if(cooking)clips.set(cooking.name,cooking);
