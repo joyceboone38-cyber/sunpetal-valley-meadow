@@ -31,8 +31,8 @@ export function createSettlementStream(group,assets){
         const x=entry.holder.position.x-playerX,z=entry.holder.position.z-playerZ;
         return {entry,priority:Math.hypot(x,z)-Math.max(0,direction.x*x+direction.y*z)*.26};
       })
-      .filter(({priority})=>priority<=27).sort((a,b)=>a.priority-b.priority);
-    while(active<3&&ranked.length){
+      .filter(({priority})=>priority<=72).sort((a,b)=>a.priority-b.priority);
+    while(active<4&&ranked.length){
       const {entry}=ranked.shift();
       entry.loading=true;
       active++;
