@@ -524,7 +524,7 @@ export function buildSeabed(scene) {
         ...building,y:groundHeight(x,z),
         yaw:building.yaw??Math.atan2(-x,-z)
       });
-      holder.userData.propertyId=building===editableVillageHome.building?editableVillageHome.collisionId:building.id;
+      holder.userData.propertyId=building.id;
     }
     const gardens=new T.Group();
     gardens.name='Cottage kitchen gardens and plaza planters';

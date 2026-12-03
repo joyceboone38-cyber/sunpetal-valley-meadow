@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 
-import {editableVillageHome,seabedFrame} from './reef-seabed-layout.js';
+import {editableVillageHome,seabedFrame,villageHomeIndex} from './reef-seabed-layout.js';
 import {cottagePalette} from './reef-build-palette.js';
 import {createStaticReefAssets} from './reef-model-loader.js';
 
@@ -17,23 +17,31 @@ const buildModels={
 export const buildLot={
   x:seabedFrame.x+editableVillageHome.building.x,
   z:seabedFrame.z+editableVillageHome.building.z,
-  size:8,cell:.75,original:editableVillageHome.collisionId
+  size:8,cell:.75,original:editableVillageHome.collisionId,
+  id:editableVillageHome.building.id,propertyId:editableVillageHome.building.id
 };
-const storageKey='sunpetal-build-lot-v1';
+// The build lot follows whichever home the player owns. Lot 3 keeps the original save slot.
+const storageKey=()=>buildLot.id==='house-lot3'?'sunpetal-build-lot-v1':'sunpetal-build-lot-v1-'+buildLot.id;
+export function retargetBuildLot(house){
+  buildLot.id=buildLot.propertyId=house.id;
+  buildLot.x=seabedFrame.x+house.x;
+  buildLot.z=seabedFrame.z+house.z;
+  buildLot.original='forest-home-'+villageHomeIndex(house.id);
+}
 const {size,cell}=buildLot;
 const half=size*cell/2;
 export const emptyLot=()=>({tiles:{},edges:{},items:{},roof:false});
 
 export function loadBuildLot(){
   try{
-    const saved=JSON.parse(localStorage.getItem(storageKey));
+    const saved=JSON.parse(localStorage.getItem(storageKey()));
     if(saved?.version===1&&saved.layout?.tiles&&saved.layout?.edges&&saved.layout?.items)return saved.layout;
   }catch{}
   return null;
 }
 
 export function saveBuildLot(layout){
-  localStorage.setItem(storageKey,JSON.stringify({version:1,layout}));
+  localStorage.setItem(storageKey(),JSON.stringify({version:1,layout}));
 }
 
 export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={}){
@@ -238,6 +246,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   set(initialLayout);
   return {
     set,blocked,
+    moveTo(x,z){group.position.set(x,.025,z);},
     get active(){return !!layout;},
     show(inWorld,x,z){
       group.visible=inWorld&&!!layout;
