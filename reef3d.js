@@ -2,7 +2,8 @@ import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
-import { seabedSolidsWorld, inForestRiver } from './reef-seabed-layout.js';
+import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame } from './reef-seabed-layout.js';
+import { homeStore, createHomeDialog } from './reef-homes.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
@@ -219,8 +220,42 @@ function nearbyAreaAction(now=Date.now()){
   if(player.space!=='outdoor')return;
   if(distance(player,cottageDoor)<2.35)return {label:'Enter cottage',run:openCottage};
   if(distance(player,boutiqueDoor)<2.6)return {label:'Enter Boutique',run:openBoutique};
+  for(const house of villageBuildings){
+    const toward=Math.sign(Math.cos(house.yaw))||1;
+    const door={x:house.x+seabedFrame.x,z:house.z+seabedFrame.z+toward*2.5};
+    if(distance(player,door)>2.6)continue;
+    if(homeStore.owned(house.id))return {label:'Your home',run:()=>askHome(house)};
+    const price=homeStore.priceOf(house);
+    return {label:price?'Buy this home · '+price.toLocaleString()+' shells':'Buy this home · free',run:()=>askHome(house)};
+  }
   if(distance(player,farmDock)<2.05)return {label:'Swim to Farm Island',run:openFarm};
 }
+
+const showHomeDialog=createHomeDialog();
+function askHome(house){
+  if(homeStore.owned(house.id)){
+    showHomeDialog({heading:'Your home',text:'The door is yours. The inside is still being furnished, so for now use Build Mode to decorate your lot.',buttons:[{label:'Close',primary:true}]});
+    return;
+  }
+  const price=homeStore.priceOf(house),list=homeStore.listPrice(house);
+  const enough=life.shells>=price;
+  const text=price===0
+    ? 'This one could be yours, and Grandma already covered it. It lists for '+list.toLocaleString()+' shells, but your inheritance pays for your first home.'
+    : 'This home costs '+price.toLocaleString()+' shells. You have '+life.shells.toLocaleString()+'.'+(enough?'':'\nGrow and sell a few more crops first.');
+  showHomeDialog({heading:'Buy this home?',text,buttons:[
+    {label:'Not yet'},
+    {label:price?'Buy for '+price.toLocaleString()+' shells':'Take the keys',primary:true,disabled:!enough,run:()=>{
+      if(homeStore.buy(house,amount=>life.spendShells(amount)))showHomeDialog({heading:'Welcome home',text:'The keys are yours. Hang a lantern by the door and make it feel like you.',buttons:[{label:'Lovely',primary:true}]});
+    }}
+  ]});
+}
+document.addEventListener('sunpetal-ready',()=>{
+  if(homeStore.letterSeen)return;
+  setTimeout(()=>{
+    if(homeStore.letterSeen)return;
+    showHomeDialog({heading:'A Letter from Grandma',text:'My dear,\n\nBy the time you read this I will be off exploring somewhere with a good view. I left you a little something so you can start your life in Sunpetal Valley.\n\nYour first home is already paid for. Walk to any home with a For Sale sign and press the button by its door.\n\nWith all my love, Grandma',buttons:[{label:'Read it later'},{label:'Go find my home',primary:true,run:()=>homeStore.markLetterSeen()}]});
+  },2500);
+},{once:true});
 
 function activeQuest() {
   if (quests[step]) return quests[step];

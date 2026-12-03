@@ -296,6 +296,16 @@ html.glam .build-mode.world-build,.build-mode.world-build{
 #emote-panel button:hover{background:#ffe4ec}
 #emote-panel button span{display:block;font-size:20px;margin-bottom:4px}
 @media (max-width:700px){#emote-panel{grid-template-columns:repeat(4,1fr);bottom:70px}}
+
+/* [heartopia homes] */
+#home-dialog{border:0;border-radius:26px;padding:26px 28px;max-width:min(92vw,440px);color:#5a3a46;background:#fffaf6;box-shadow:0 18px 60px #7b46556b}
+#home-dialog::backdrop{background:#3a1f2b55;backdrop-filter:blur(3px)}
+#home-dialog h2{margin:0 0 10px;font:700 22px/1.2 Georgia,serif;color:#d1587f}
+#home-dialog p{margin:0 0 18px;font-size:15px;line-height:1.5;white-space:pre-line}
+#home-dialog .home-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#home-dialog button{border:0;border-radius:16px;padding:11px 18px;font:600 14px/1 inherit;background:#fff0f4;color:#7b4655;box-shadow:0 2px 0 #f2c9d4;cursor:pointer}
+#home-dialog button.primary{background:linear-gradient(#ff9fc0,#f06f9b);color:#fff;box-shadow:0 2px 0 #c94d78}
+#home-dialog button:disabled{opacity:.5;cursor:default}
 </style>
 </head>
 <body>
@@ -340,6 +350,7 @@ html.glam .build-mode.world-build,.build-mode.world-build{
   <button type="button" id="life-open" class="life-open">Life</button>
   <button type="button" id="help" aria-label="Controls and help">?</button>
 </div>
+<dialog id="home-dialog" class="glass" aria-labelledby="home-title"><h2 id="home-title"></h2><p></p><div class="home-actions"></div></dialog>
 <div id="emote-panel" class="glass" hidden role="menu" aria-label="Emotes"></div>
 <div id="life-feedback" role="status" hidden></div>
 <dialog id="life-panel" class="glass" aria-labelledby="life-title">

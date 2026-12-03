@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import { buildCobblePath } from './reef-cobble-path.js';
 import { buildGardenBorders } from './reef-garden-border.js';
+import { homeStore } from './reef-homes.js';
 import { riverCenter, riverHalfWidth, villageBuildings, villageLane } from './reef-seabed-layout.js';
 
 export async function buildForestSettlement(group,stream,groundHeight=()=>0){
@@ -397,6 +398,33 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     houses:villageBuildings,
     obstacles:[[-69,2.4,2.2],[-63,10.4,2.2],[-81,2.2,2.2],[-87,10.2,2.2],[-57,2.2,2.2],[-70,8,1.8],[-60,8,1.8],[-56,11.5,1.6],[-52,9,2.4]]
   });
+  // A For Sale sign beside every front path. It turns to SOLD with a heart once the home is bought.
+  for(const house of villageBuildings){
+    const toward=Math.sign(Math.cos(house.yaw))||1;
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=160;
+    const g=canvas.getContext('2d');
+    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+    const draw=owned=>{
+      g.clearRect(0,0,256,160);
+      g.fillStyle=owned?'#fff4d8':'#fff0f4';g.fillRect(0,0,256,160);
+      g.strokeStyle=owned?'#d9a24e':'#e0668f';g.lineWidth=10;g.strokeRect(5,5,246,150);
+      g.fillStyle=owned?'#b9822f':'#d1587f';g.textAlign='center';
+      g.font='700 38px Georgia,serif';g.fillText(owned?'HOME':'FOR',128,64);
+      g.font='700 52px Georgia,serif';g.fillText(owned?'SWEET':'SALE',128,122);
+      texture.needsUpdate=true;
+    };
+    homeStore.subscribe(()=>draw(homeStore.owned(house.id)));
+    const sign=new T.Group();sign.name='Home sign '+house.id;
+    const postMat=new T.MeshStandardMaterial({color:'#7a4f33',roughness:.85});
+    const post=new T.Mesh(new T.BoxGeometry(.12,1.25,.12),postMat);post.position.y=.62;
+    const board=new T.Mesh(new T.BoxGeometry(.95,.6,.07),[postMat,postMat,postMat,postMat,new T.MeshStandardMaterial({map:texture,roughness:.6}),new T.MeshStandardMaterial({map:texture,roughness:.6})]);
+    board.position.y=1.25;
+    sign.add(post,board);
+    const x=house.x+1.9,z=house.z+toward*3.2;
+    sign.position.set(x,groundHeight(x,z),z);
+    sign.rotation.y=toward>0?0:Math.PI;
+    town.group.add(sign);
+  }
   const maskCanvas=document.createElement('canvas');
   maskCanvas.width=2048;maskCanvas.height=1536;
   const mask=maskCanvas.getContext('2d');

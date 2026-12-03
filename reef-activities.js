@@ -1056,6 +1056,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     },
     get speedBoost(){return state.meal?.until>Date.now()?1.13:1;},
     get shells(){return state.shells;},
+    spendShells(amount){if(!(amount>=0)||state.shells<amount)return false;state.shells-=amount;store();return true;},
     get home(){return state.home;},
     get stash(){return state.stash;},
     get selected(){return selectedUid;},
