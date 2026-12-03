@@ -1,3 +1,4 @@
+import {relief} from './reef-relief.js';
 import * as T from './vendor/three.module.min.js';
 import { paintProp } from './reef-paint.js';
 import { editableVillageHome, townBuildings, villageBuildings, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
@@ -49,18 +50,18 @@ export function buildSeabed(scene) {
     const shore=lagoonRadius(x,z);
     const meadow=(dune-.1)*hold*smooth(2,28,Math.hypot(x,z-6)*.7+near*.3)
       *smooth(13,19,Math.hypot(x+75,z-2.2))*smooth(.95,1.4,shore)-.02;
-    return meadow-lagoon.depth*(1-smooth(.72,1.45,shore));
+    return meadow-lagoon.depth*(1-smooth(.72,1.45,shore))+relief(x,z);
   }
 
   function buildGround(){
-    const size=250,seg=300;
+    const size=340,seg=420;
     const geo=new T.PlaneGeometry(size,size,seg,seg);
     geo.rotateX(-Math.PI/2);
-    geo.translate(0,0,6);
+    geo.translate(-40,0,6);
     const pos=geo.attributes.position;
     const colors=new Float32Array(pos.count*3);
     const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77');
-    const bank=hex('#ad9d76');
+    const bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
     const c=new T.Color();
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),z=pos.getZ(i);
@@ -69,6 +70,12 @@ export function buildSeabed(scene) {
       c.copy(grass).lerp(grassLight,smooth(0,.8,shade)*.75).lerp(grassDeep,smooth(0,.8,-shade)*.8);
       const shore=lagoonRadius(x,z);
       c.lerp(bank,.85*(1-smooth(1.13,1.42,shore)));
+      const rl=relief(x,z);
+      if(rl>.05){
+        const slope=Math.hypot(relief(x+1,z)-relief(x-1,z),relief(x,z+1)-relief(x,z-1))*.5;
+        c.lerp(hillGreen,smooth(.2,4,rl)*.7).lerp(hillGold,smooth(3,9,rl)*.35*(.5+shade*.5));
+        c.lerp(rock,smooth(.55,1.1,slope)*.75);
+      }
       c.toArray(colors,i*3);
     }
     geo.setAttribute('color',new T.BufferAttribute(colors,3));
