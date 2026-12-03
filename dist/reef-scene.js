@@ -1481,6 +1481,7 @@ export function createReef(canvas, places) {
     props?.update(t);
     juice.update(dt,{reduce:reduceMotion,viewHeight:height,fov:camera.fov});
     furniture.tick(dt);
+    if(cottageArea.visible)furniture.fadeWalls(player.x-places.cottageRoom.x,player.z-places.cottageRoom.z,dt);
     character.position.set(player.x,.28+floorFollow+Math.sin(t*3.4)*.06+(current?Math.sin(t*5)*.12+.24:0),player.z);
     character.rotation.y=player.heading;
     const swim=Math.min(1,Math.hypot(player.vx,player.vz)/6);
@@ -1699,6 +1700,7 @@ export function createReef(canvas, places) {
     },
     equip:id=>avatar?.equip(id),
     setFurniture:(items,selected)=>furniture.setLayout(items,selected),
+    furnitureSolids:()=>cottageArea.visible?furniture.solids():[],
     pickFurniture:(x,y)=>cottageArea.visible?furniture.pick(screenRay(x,y).ray):'',
     ready:Promise.all([environment?.ready,avatarReady])
   };

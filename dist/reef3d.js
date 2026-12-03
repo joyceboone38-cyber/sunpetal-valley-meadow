@@ -487,6 +487,20 @@ function move(now, dt) {
     const dx=player.x-solid.x,dz=player.z-solid.z,d=Math.hypot(dx,dz);
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
   }
+  if(player.space==='cottage'&&!decor.active){
+    // Walk around walls and furniture: push out of any box we have stepped into.
+    const radius=.26;
+    for(const box of view.furnitureSolids?.()??[]){
+      const minX=box.minX-radius,maxX=box.maxX+radius,minZ=box.minZ-radius,maxZ=box.maxZ+radius;
+      if(player.x<=minX||player.x>=maxX||player.z<=minZ||player.z>=maxZ)continue;
+      const left=player.x-minX,right=maxX-player.x,back=player.z-minZ,front=maxZ-player.z;
+      const least=Math.min(left,right,back,front);
+      if(least===left){player.x=minX;if(player.vx>0)player.vx=0;}
+      else if(least===right){player.x=maxX;if(player.vx<0)player.vx=0;}
+      else if(least===back){player.z=minZ;if(player.vz>0)player.vz=0;}
+      else{player.z=maxZ;if(player.vz<0)player.vz=0;}
+    }
+  }
   if(player.space==='outdoor'&&view.buildLotBlocked(player.x,player.z)&&!view.buildLotBlocked(startX,startZ)){
     if(!view.buildLotBlocked(startX,player.z)){player.x=startX;player.vx=0;}
     else if(!view.buildLotBlocked(player.x,startZ)){player.z=startZ;player.vz=0;}

@@ -40,7 +40,7 @@ const onFarmIsland=({x,z})=>{
   const {left,right,back,front}=farmIsland.bounds;
   return x>=left&&x<=right&&z>=back&&z<=front;
 };
-const cottageRoom = { x: -112, z: 0, arrival:{x:-112,z:2.45}, bounds:{left:-115.3,right:-108.7,back:-1.28,front:2.85} };
+const cottageRoom = { x: -112, z: 0, arrival:{x:-112,z:2.45}, bounds:{left:-115.8,right:-108.2,back:-2.6,front:3.1} };
 // Twelve plots. The model has 11 (rows of 4, 4 and 3); the 12th sits in the open spot at the end of row 3.
 const plotYaw=-Math.atan2(.0128,.0655);
 const plotModel=[
