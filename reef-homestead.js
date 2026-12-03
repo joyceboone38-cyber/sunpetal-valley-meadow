@@ -130,47 +130,64 @@ export function buildCottageRoom(scene,layout,materials,kitchen,wardrobe){
   scene.add(room);
   room.attach(kitchen);
   room.attach(wardrobe);
-  const {gold,wood}=materials;
-  const plum=materials.limestone('#553c64');
-  const cream=materials.nacre('#e3b4ae');
-  const pearl=materials.nacre('#f0d1ca');
-  const mauve=materials.textile('#955783');
-  const ocean=new T.MeshPhysicalMaterial({
-    color:'#3990b9',emissive:'#226b9e',emissiveIntensity:.48,roughness:.26,clearcoat:.68
-  });
-  raisedIsland(room,plum,8.55,6.7,.19,-.35).position.z=.12;
-  raisedIsland(room,cream,8.3,6.47,.047,-.16).position.z=.12;
-  for(let i=0;i<12;i++){
-    block(room,materials.decking(i%2?'#c8928d':'#d7aaa4'),0,-.009,-2.81+.52*i,7.95,.035,.495);
+  // Cozy wood cottage: plank floor, cream plaster with wainscot, trimmed windows with curtains, fairy lights.
+  const std=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.8,metalness:0,...extra});
+  const plaster=std('#f4e6cc'),wainscot=std('#e6c99a'),trim=std('#85553a'),trimDark=std('#6a4129'),curtain=std('#e8a49d'),curtainDark=std('#d58b86');
+  const planks=['#9a7556','#a68262','#8f6c50','#ad896a'].map(c=>std(c,{roughness:.7}));
+  const warmGlass=new T.MeshStandardMaterial({color:'#ffe2a8',emissive:'#ffb85c',emissiveIntensity:.75,roughness:.4});
+  const gold=materials.gold;
+  // Base slab and plank floor
+  block(room,trimDark,0,-.1,.12,8.5,.2,6.6);
+  for(let i=0;i<13;i++){
+    const p=block(room,planks[i%4],0,-.009,-2.85+.5*i,8.0,.04,.485);
+    p.receiveShadow=true;
   }
-  block(room,plum,0,1.47,-3.02,8.20,2.96,.18);
-  block(room,cream,0,.24,-2.88,8.12,.44,.1);
-  block(room,gold,0,.49,-2.84,8.15,.035,.048);
+  // Back wall with wainscot, rail and baseboard
+  block(room,plaster,0,1.47,-3.02,8.2,2.96,.18);
+  block(room,wainscot,0,.55,-2.9,8.14,1.1,.08);
+  block(room,trim,0,1.13,-2.86,8.2,.09,.12);
+  block(room,trimDark,0,.1,-2.86,8.2,.2,.13);
+  block(room,trim,0,2.95,-2.9,8.3,.14,.3);
+  // Low side walls, timber with a cream cap
   for(const x of [-4.04,4.04]){
-    block(room,plum,x,.33,-.72,.14,.66,4.59);
-    block(room,gold,x,.68,-.72,.177,.04,4.65);
+    block(room,trim,x,.33,-.72,.14,.66,4.59);
+    block(room,plaster,x,.69,-.72,.2,.07,4.66);
   }
+  // Windows with frames, mullions, sills, curtains and a golden glow
   for(const x of [-2.55,2.55]){
-    const window=mesh(room,new T.SphereGeometry(1,28,20),ocean,x,1.83,-2.88);
-    window.scale.set(.63,.91,.079);
-    const frame=mesh(room,new T.TorusGeometry(1,.039,8,40),gold,x,1.83,-2.78);
-    frame.scale.set(.65,.92,1);
-    block(room,gold,x,1.83,-2.755,1.22,.037,.043);
-    block(room,gold,x,1.83,-2.743,.036,1.76,.044);
+    block(room,warmGlass,x,1.83,-2.915,1.1,1.55,.04);
+    block(room,trim,x,2.64,-2.86,1.42,.14,.14);
+    block(room,trim,x,1.03,-2.86,1.42,.14,.14);
+    block(room,trim,x-.64,1.83,-2.86,.14,1.75,.14);
+    block(room,trim,x+.64,1.83,-2.86,.14,1.75,.14);
+    block(room,trim,x,1.83,-2.84,.07,1.6,.07);
+    block(room,trim,x,1.83,-2.84,1.1,.07,.07);
+    block(room,trim,x,.96,-2.7,1.64,.08,.32);
+    for(const side of [-1,1]){
+      block(room,curtain,x+side*.86,1.88,-2.74,.34,1.95,.1);
+      block(room,curtainDark,x+side*.76,1.88,-2.69,.07,1.95,.07);
+      block(room,gold,x+side*.86,1.0,-2.69,.38,.05,.14);
+    }
+    block(room,trim,x,2.82,-2.7,2.0,.07,.12);
+    const glow=new T.PointLight('#ffb870',3.2,7,2);glow.position.set(x,1.9,-2.2);room.add(glow);
   }
-  const cabinet=block(room,wood,2.64,.50,-1.93,1.60,.92,.57);
-  cabinet.castShadow=true;
-  block(room,pearl,2.64,1.00,-1.93,1.73,.12,.65);
-  for(const [i,x] of [2.13,2.49,2.89,3.19].entries()){
-    disk(room,i%2?ocean:cream,x,1.13+(i%2)*.05,-1.87,.087+(i%2)*.035,.19+(i%2)*.1);
-    disk(room,gold,x,1.24+(i%2)*.092,-1.87,.058,.04);
+  // Frames on the wall between the windows
+  for(const [x,y,w,h] of [[-.55,1.9,.46,.6],[.1,2.05,.5,.4],[.7,1.85,.42,.55]]){
+    block(room,trim,x,y,-2.9,w+.1,h+.1,.05);
+    block(room,std(['#f2c9c4','#bfd9c2','#f7e2a8'][Math.round((x+.55)*2.4)%3]),x,y,-2.87,w,h,.04);
   }
-  const rug=disk(room,mauve,0,.031,1.52,.89,.014);
-  rug.scale.z=.54;
-  const edging=mesh(room,new T.TorusGeometry(.82,.016,6,42),gold,0,.045,1.52);
-  edging.rotation.x=-pi/2;
-  edging.scale.y=.54;
-  const light=new T.PointLight('#ffcba5',25,8,2);
+  // Fairy lights along the top of the wall
+  const bulb=new T.MeshBasicMaterial({color:'#ffe39a'});
+  for(let i=0;i<22;i++){
+    const t=i/21,x=-3.9+t*7.8,y=2.78-Math.sin(t*pi)*.26;
+    mesh(room,new T.SphereGeometry(.05,10,8),bulb,x,y,-2.73);
+  }
+  // A woven round rug and a small shelf on the left wall
+  const rug=disk(room,std('#ecc7a8',{roughness:1}),0,.031,1.52,.95,.014);
+  rug.scale.z=.58;
+  const edge=mesh(room,new T.TorusGeometry(.89,.02,6,48),std('#c98a86',{roughness:1}),0,.045,1.52);
+  edge.rotation.x=-pi/2;edge.scale.y=.58;
+  const light=new T.PointLight('#ffd6b8',9,8,2);
   light.position.set(.1,3.08,1.04);
   room.add(light);
   return room;
