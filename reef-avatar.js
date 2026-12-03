@@ -90,6 +90,7 @@ async function prepareOutfit(id) {
           const cut=track.name.lastIndexOf('.');
           const node=track.name.slice(0,cut).replace(/^mixamorig:?/,'');
           if(!bones.has(node))continue;
+          if(track.name.endsWith('.position')&&node!=='Hips')continue;
           const copy=track.clone();
           copy.name=node+track.name.slice(cut);
           if(copy.name.endsWith('.position'))for(let i=0;i<copy.values.length;i++)copy.values[i]*=ratio;
