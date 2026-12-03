@@ -98,6 +98,7 @@ export const villageBuildings=homeLots.map((lot,i)=>({
   x:lot.x,z:lot.z,yaw:lot.yaw,height:4.1,r:2.5
 }));
 
+export const villageHomeIndex=id=>villageBuildings.findIndex(b=>b.id===id);
 export const editableVillageHome={building:villageBuildings[2],collisionId:'forest-home-2'};
 
 export const townBuildings=[

@@ -1,4 +1,4 @@
-import {buildLot,makeBuildLot} from './reef-build-lot.js';
+import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-lot.js';
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
 import { createReefRenderer } from './reef-renderer.js';
@@ -1134,7 +1134,7 @@ export function createReef(canvas, places) {
   plaza.ensureGround();
   const homeBuild=makeBuildLot(scene);
   const lotHalf=buildLot.size*buildLot.cell/2;
-  const clearBuildLot=hidden=>plaza.hideBuildLotCottage(buildLot.original,buildLot.x,buildLot.z,lotHalf,hidden);
+  const clearBuildLot=hidden=>plaza.hideBuildLotCottage(buildLot.propertyId,buildLot.x,buildLot.z,lotHalf,hidden);
   const buildGrid=new T.GridHelper(lotHalf*2,buildLot.size,'#fbdf96','#dfce9c');
   buildGrid.position.set(buildLot.x,.105,buildLot.z);
   const buildCursor=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
@@ -1633,6 +1633,16 @@ export function createReef(canvas, places) {
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,
     prepareArea:area=>regionalArt?.ensure(area),
     isBuildLotActive:()=>homeBuild.active,
+    // Point Build Mode at the home the player owns.
+    setBuildHome(house){
+      if(!house||buildLot.id===house.id)return;
+      clearBuildLot(false);
+      retargetBuildLot(house);
+      homeBuild.moveTo(buildLot.x,buildLot.z);
+      buildGrid.position.set(buildLot.x,.105,buildLot.z);
+      homeBuild.set(loadBuildLot());
+      clearedBuild=false;
+    },
     buildLotBlocked:(x,z)=>homeBuild.blocked(x,z),
     beginBuild(){
       editingLot=true;

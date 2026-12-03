@@ -409,8 +409,8 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
       g.fillStyle=owned?'#fff4d8':'#fff0f4';g.fillRect(0,0,256,160);
       g.strokeStyle=owned?'#d9a24e':'#e0668f';g.lineWidth=10;g.strokeRect(5,5,246,150);
       g.fillStyle=owned?'#b9822f':'#d1587f';g.textAlign='center';
-      g.font='700 38px Georgia,serif';g.fillText(owned?'HOME':'FOR',128,64);
-      g.font='700 52px Georgia,serif';g.fillText(owned?'SWEET':'SALE',128,122);
+      g.font='700 38px Georgia,serif';g.fillText(owned?'HOME':toward>0?'BUILD':'FOR',128,64);
+      g.font='700 52px Georgia,serif';g.fillText(owned?'SWEET':toward>0?'LOT':'SALE',128,122);
       texture.needsUpdate=true;
     };
     homeStore.subscribe(()=>draw(homeStore.owned(house.id)));
