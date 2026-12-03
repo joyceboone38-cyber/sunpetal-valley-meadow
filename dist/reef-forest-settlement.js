@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { buildCobblePath } from './reef-cobble-path.js';
+import { buildGardenBorders } from './reef-garden-border.js';
 import { riverCenter, riverHalfWidth, villageBuildings, villageLane } from './reef-seabed-layout.js';
 
 export async function buildForestSettlement(group,stream,groundHeight=()=>0){
@@ -389,6 +390,12 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
       const toward=Math.sign(Math.cos(b.yaw)),laneZ=laneAt(b.x);
       return [[b.x,laneZ+toward*1.2],[b.x,b.z+toward*2.5]];
     })
+  });
+  buildGardenBorders(town.group,{
+    heightAt:groundHeight,
+    lane:villageLane.map(([x,z])=>[x,z]),
+    houses:villageBuildings,
+    obstacles:[[-69,2.4,2.2],[-63,10.4,2.2],[-81,2.2,2.2],[-87,10.2,2.2],[-57,2.2,2.2],[-70,8,1.8],[-60,8,1.8],[-56,11.5,1.6],[-52,9,2.4]]
   });
   const maskCanvas=document.createElement('canvas');
   maskCanvas.width=2048;maskCanvas.height=1536;
