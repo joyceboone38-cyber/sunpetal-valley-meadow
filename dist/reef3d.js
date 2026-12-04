@@ -8,6 +8,7 @@ import { connectLife, loadLife } from './reef-activities.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
 import { createWorldMap } from './reef-map.js';
+import { iceAt } from './reef-world-water.js';
 export { useEmbeddedReefAssets } from './reef-model-loader.js';
 
 let canvas = document.querySelector('#world');
@@ -490,7 +491,8 @@ function move(now, dt) {
   const magnitude = Math.hypot(x,z) || 1;
   // A calm stroll: slower than before. Shift or the Burst button still sprints.
   const speed = (keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*life.speedBoost;
-  const response = 1-Math.exp(-dt*(distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
+  const onIce=player.space==='outdoor'&&iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z);
+  const response = 1-Math.exp(-dt*(onIce ? (x||z ? 1.6 : .45) : distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
   player.vx += (x/magnitude*speed-player.vx)*response;
   player.vz += (z/magnitude*speed-player.vz)*response;
   const bounds=roomBounds();

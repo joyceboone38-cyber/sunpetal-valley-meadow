@@ -16,7 +16,12 @@ export const worldPlan={
     center:{x:-112,z:52},
     flowerField:{x:-108,z:82,rx:22,rz:14},
     meadowLake:{x:-122,z:22,rx:11,rz:22},
-    tree:{x:-100,z:58}
+    tree:{x:-100,z:58},
+    season:'winter',          // the Christmas event: snow, ice on the meadow lake, the big tree
+    plaza:{x:-100,z:58,r:11},
+    snowRadius:46,
+    snowmen:[[-90,67],[-112,49],[-94,45]],
+    skateSign:{x:-109,z:48}
   },
   // East farm zone beyond the loop.
   farm:{radius:100,angles:[-36,-12,12,36]},

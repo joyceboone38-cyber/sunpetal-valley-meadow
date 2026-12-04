@@ -1,3 +1,4 @@
+import {blockedByWater} from './reef-world-water.js';
 import * as T from './vendor/three.module.min.js';
 import { buildCobblePath } from './reef-cobble-path.js';
 import { buildGardenBorders } from './reef-garden-border.js';
@@ -373,6 +374,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   const toRing=(x,z)=>{const d=Math.hypot(x,z)||1;return [x/d*ringR,z/d*ringR];};
   buildCobblePath(town.group,{
     heightAt:groundHeight,
+    avoid:(x,z)=>blockedByWater(x,z),
     lane:villageLane.map(([x,z])=>[x,z]),
     laneHalf:1.9,
     roads:[
