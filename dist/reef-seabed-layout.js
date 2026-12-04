@@ -11,8 +11,6 @@ export const seabedPads=[
   {id:'kitchen',name:'Kitchen / Cafe',zone:4,x:21,z:-14,r:7.2,kind:'shop'},
   {id:'potion',name:'Potion / Alchemy',zone:5,x:31,z:7,r:7.2,kind:'shop'},
   {id:'townhall',name:'Town Hall / Orders',zone:6,x:15,z:29,r:8.4,kind:'shop'},
-  {id:'homeL',name:'Homebase 1 (Player 1)',zone:0,x:-33,z:-33,r:8.4,kind:'home'},
-  {id:'homeR',name:'Homebase 2 (Player 2)',zone:0,x:33,z:-33,r:8.4,kind:'home'},
   {id:'entrance',name:'Town Entrance',zone:0,x:0,z:50,r:4.6,kind:'gate'}
 ];
 
@@ -37,9 +35,8 @@ export const seabedPaths=[
   {id:'townhall',w:3.6,pts:[[6,9],[10,16],[13,23],[15,29]]},
   // The bridge boardwalk ends at the west bank, where the dirt village lane begins.
   {id:'homebase',w:3.4,pts:[[-26,8],[-34,7],[-44,5.5],[-50,5.5]]},
-  // The outskirt homes: long winding boardwalks, one from the Boutique side and one from the Kitchen side.
-  {id:'homeL',w:2.6,pts:[[-26,8],[-37,3],[-43,-8],[-40,-18],[-36,-26],[-33,-33]]},
-  {id:'homeR',w:2.6,pts:[[21,-14],[30,-17],[38,-20],[40,-27],[37,-31],[33,-33]]}
+  // The Dock: a boardwalk from the entrance to the pier on the south east pond.
+  {id:'dock',w:3.2,pts:[[4,48],[12,47.5],[22,47.5],[33,47.5]]}
 ];
 
 // Catmull-Rom through the control points, returned as evenly spaced samples with their heading.
