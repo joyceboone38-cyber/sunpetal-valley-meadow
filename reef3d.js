@@ -601,7 +601,7 @@ function frame(now) {
   document.body.dataset.jump=player.jump?.phase??'';
   document.body.dataset.farming=String(!!view.isFarming());
   try {
-    const lumaWork=player.space!=='cottage'&&player.x<farmDock.x+1?life.lumaWork(wallTime):undefined;
+    const lumaWork=player.space!=='cottage'&&player.x<-78.5?life.lumaWork(wallTime):undefined;
     view.render({ player, quest:player.space==='outdoor'?quest:null, step, dt, time: now/1000, display,
       current: Boolean(current), cooking:Boolean(cooking), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,farmBed:bedTarget??nearbyBed });
   } catch(error) {

@@ -425,6 +425,35 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     sign.rotation.y=toward>0?0:Math.PI;
     town.group.add(sign);
   }
+  // The Dock: a sandy pond with a pier near the entrance. Farm Island is reached from the end of the boardwalk.
+  {
+    const cx=44,cz=48;
+    const sand=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshStandardMaterial({color:'#ead9a6',roughness:1,polygonOffsetFactor:-1,polygonOffset:true}));
+    sand.rotation.x=-Math.PI/2;sand.scale.set(10.5,8.2,1);sand.position.set(cx,groundHeight(cx,cz)+.03,cz);sand.name='Dock shore';
+    const water=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshStandardMaterial({color:'#6fc7ea',roughness:.12,metalness:0,transparent:true,opacity:.93,polygonOffset:true,polygonOffsetFactor:-2}));
+    water.rotation.x=-Math.PI/2;water.scale.set(8.8,6.6,1);water.position.set(cx,groundHeight(cx,cz)+.05,cz);water.name='Dock pond';
+    town.group.add(sand,water);
+    const wood=new T.MeshStandardMaterial({color:'#b98757',roughness:.9}),post=new T.MeshStandardMaterial({color:'#7a4f33',roughness:.9});
+    const glow=new T.MeshBasicMaterial({color:'#ffe6a3'});
+    const y0=groundHeight(34,cz)+.12;
+    for(let i=0;i<12;i++){
+      const plank=new T.Mesh(new T.BoxGeometry(.5,.08,1.8),wood);
+      plank.position.set(34+i*.55,y0,cz);plank.name='Dock plank';town.group.add(plank);
+    }
+    for(const [px,side] of [[34.2,-1],[34.2,1],[37.5,-1],[37.5,1],[40.8,-1],[40.8,1]]){
+      const stake=new T.Mesh(new T.BoxGeometry(.13,.7,.13),post);
+      stake.position.set(px,y0+.35,cz+side*.95);town.group.add(stake);
+      if(px<35){const lamp=new T.Mesh(new T.SphereGeometry(.14,10,8),glow);lamp.position.set(px,y0+.82,cz+side*.95);town.group.add(lamp);}
+    }
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=160;
+    const g=canvas.getContext('2d');
+    g.fillStyle='#e8f6ff';g.fillRect(0,0,256,160);g.strokeStyle='#4f9cc2';g.lineWidth=10;g.strokeRect(5,5,246,150);
+    g.fillStyle='#2f7aa0';g.textAlign='center';g.font='700 40px Georgia,serif';g.fillText('FARM',128,66);g.font='700 44px Georgia,serif';g.fillText('ISLAND',128,122);
+    const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+    const signPost=new T.Mesh(new T.BoxGeometry(.12,1.3,.12),post);signPost.position.set(32.6,groundHeight(32.6,cz-1.8)+.65,cz-1.8);
+    const board=new T.Mesh(new T.BoxGeometry(1.0,.62,.07),new T.MeshStandardMaterial({map:tex,roughness:.6}));board.position.set(32.6,signPost.position.y+.62,cz-1.8);
+    town.group.add(signPost,board);
+  }
   // Lot corners get a wooden stake so the plot reads as land you can claim. Everything else the old cottages left inside a lot is cleared.
   const lotHalfM=6;
   const stakeMat=new T.MeshStandardMaterial({color:'#9a6a43',roughness:.9});
