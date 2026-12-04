@@ -62,6 +62,11 @@ export function blockedByWater(x,z){
   for(const l of worldPlan.lakes)if(lakeRadius(l,x,z)<.96)return true;
   return riverDistance(x,z)<2.3||z>seaStart;
 }
+// Deck height when the point is on one of the island bridges, else null.
+export function bridgeTopAt(x,z){
+  for(const b of worldPlan.bridges||[])if(Math.abs(z-b.z)<1.7&&Math.abs(x-b.x)<b.len/2)return .24;
+  return null;
+}
 export function buildWorldWater(T,group,hex){
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:0,transparent:true,opacity:.88,side:T.DoubleSide});
   const foamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,side:T.DoubleSide,depthWrite:false});
