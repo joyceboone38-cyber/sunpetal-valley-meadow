@@ -1,4 +1,5 @@
-import { boardwalkAt, deckHeight, bridgeDeckAt } from './reef-seabed-layout.js';
+import { boardwalkAt, deckHeight, bridgeDeckAt, seabedFrame } from './reef-seabed-layout.js';
+import { bridgeTopAt } from './reef-world-water.js';
 // Floor heights of the Underwater Plaza, measured from its model: the highest upward-facing
 // surface in every 1 cm square of model space (192 x 192 cells over -0.96..0.96), in thousandths
 // of a model unit. -32768 marks open water. Cells are stored row by row (z, then x).
@@ -43,9 +44,15 @@ const hubFloor=.047;
 // True where there is a floor under the point (an island, bridge or stair), false over open water.
 export function onPlazaFloor(x,z){return boardwalkAt(x,z);}
 const smooth=(value,low,high)=>{const t=Math.min(1,Math.max(0,(value-low)/(high-low)));return t*t*(3-2*t);};
+let terrainHeight=null;
+export function setTerrainHeight(fn){terrainHeight=fn;}
 export function floorAt(x,z){
-  // The town is on the sea floor: level ground, with the wooden boardwalks and decks a hand above it.
-  return boardwalkAt(x,z)?deckHeight+bridgeDeckAt(x,z):0;
+  if(!boardwalkAt(x,z))return 0;
+  const lx=x-seabedFrame.x,lz=z-seabedFrame.z;
+  const bridge=bridgeTopAt(lx,lz);
+  if(bridge!==null)return bridge;
+  // Walkers follow the real ground: dunes, banks and hills, so feet never sink into the grass.
+  return terrainHeight?terrainHeight(lx,lz):deckHeight;
 }
 
 function plazaFloor(x,z){

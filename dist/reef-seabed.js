@@ -2,6 +2,7 @@ import {relief} from './reef-relief.js';
 import {waterCarve,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {grassTile} from './reef-grass-tile.js';
+import {setTerrainHeight} from './reef-plaza-floor.js';
 import * as T from './vendor/three.module.min.js';
 import { paintProp } from './reef-paint.js';
 import { editableVillageHome, townBuildings, villageBuildings, playerLotIds, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
@@ -56,6 +57,7 @@ export function buildSeabed(scene) {
     return meadow-lagoon.depth*(1-smooth(.72,1.45,shore))+relief(x,z)-waterCarve(x,z);
   }
 
+  setTerrainHeight(groundHeight);
   function buildGround(){
     const size=340,seg=420;
     const geo=new T.PlaneGeometry(size,size,seg,seg);
