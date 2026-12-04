@@ -1,5 +1,6 @@
 import {cottagePalette} from './reef-build-palette.js';
 import {buildLot,emptyLot,loadBuildLot,saveBuildLot} from './reef-build-lot.js';
+import {furnitureCatalog,furnitureCategories,furnitureCategory} from './reef-furniture.js';
 
 const {size}=buildLot;
 const tools={
@@ -24,7 +25,20 @@ const catalog={
   Outdoors:['fence','stone','planter'],
   Furniture:['table','shelf']
 };
+// The whole furniture catalog, grouped into tabs. Pieces are stored as kind 'f:<id>'.
+const furnitureTabs={};
+for(const item of furnitureCatalog){
+  const category=furnitureCategory(item);
+  if(category==='Build')continue;
+  tools['f:'+item.id]=[item.name,'Tap a tile to place. Rotate turns it.'];
+  (furnitureTabs[category]??=[]).push('f:'+item.id);
+}
+for(const name of furnitureCategories)if(furnitureTabs[name])catalog[name]=furnitureTabs[name];
+delete catalog.Furniture;
+catalog.Furniture=['table','shelf'];
 const swatches={...cottagePalette,door:cottagePalette.trim};
+const swatchOf=kind=>swatches[kind]||(kind.startsWith('f:')?(furnitureCatalog.find(i=>'f:'+i.id===kind)?.parts[0].tint||'#c79f76'):'#c79f76');
+const isFurnitureKind=kind=>['table','planter','shelf'].includes(kind)||kind.startsWith('f:');
 const sizePx=512;
 const spacing=sizePx/size;
 
@@ -146,12 +160,12 @@ export function createBuildMode({world,onSave,onClose}){
     for(const [key,item] of Object.entries(layout.items)){
       const [x,z]=key.split(',').map(Number);
       const px=(x+.5)*spacing,pz=(z+.5)*spacing;
-      ctx.fillStyle=swatches[item.kind];
+      ctx.fillStyle=swatchOf(item.kind);
       const w=item.rotation%2===0?38:26,h=item.rotation%2===0?26:38;
       ctx.fillRect(px-w/2,pz-h/2,w,h);
     }
     undo.disabled=!history.length;redo.disabled=!future.length;
-    rotate.disabled=!['table','planter','shelf'].includes(tool);
+    rotate.disabled=!isFurnitureKind(tool);
     for(const [kind,button] of buttons)button.setAttribute('aria-pressed',String(kind==='roof'?layout.roof:kind===tool));
   }
 
@@ -188,7 +202,7 @@ export function createBuildMode({world,onSave,onClose}){
       button.className='build-card';
       const swatch=document.createElement('span');
       swatch.className='build-swatch build-swatch-'+kind;
-      swatch.style.setProperty('--swatch',swatches[kind]);
+      swatch.style.setProperty('--swatch',swatchOf(kind));
       swatch.setAttribute('aria-hidden','true');
       button.append(swatch,tools[kind][0]);
       button.addEventListener('click',()=>selectTool(kind));
@@ -265,7 +279,7 @@ export function createBuildMode({world,onSave,onClose}){
   // Live preview: show the piece exactly where it would land, redrawn only when the target cell or edge changes.
   const previewable=['wall','fence','stone','floor','planks','path','door','window','table','planter','shelf'];
   function previewAt(point){
-    if(stroke||!point||!previewable.includes(tool)){hoverKey='';return;}
+    if(stroke||!point||!(previewable.includes(tool)||tool.startsWith('f:'))){hoverKey='';return;}
     const [x,z]=point;
     const target=['wall','fence','stone','door','window'].includes(tool)?nearestEdge(x,z):Math.floor(x)+','+Math.floor(z);
     const key=tool+'|'+rotation+'|'+target+'|'+JSON.stringify(layout).length;
@@ -307,7 +321,7 @@ export function createBuildMode({world,onSave,onClose}){
       const dragging=stroke?.id===event.pointerId;
       const point=pointFor(event,dragging);
       if(surface===previewCanvas)highlight(point);
-      if(dragging&&point&&['wall','fence','stone','floor','path','planks','move','door','window','table','planter','shelf'].includes(tool))paint(point);
+      if(dragging&&point&&['wall','fence','stone','floor','path','planks','move','door','window','table','planter','shelf'].includes(tool)||tool.startsWith('f:'))paint(point);
       else if(!dragging&&surface===previewCanvas)previewAt(point);
     });
     surface.addEventListener('pointerleave',()=>{if(surface===previewCanvas){highlight(null);clearPreview();}});

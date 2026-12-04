@@ -250,6 +250,7 @@ function dress(model,tint,solid) {
   });
 }
 
+export function buildFurniturePiece(item){return build(item);}
 function build(item) {
   const group=new T.Group();
   for(const part of item.parts){
