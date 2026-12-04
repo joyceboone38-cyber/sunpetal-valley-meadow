@@ -134,7 +134,7 @@ export function createReef(canvas, places) {
   });
   function stone(index,x,y,z,sx,sy,sz){
     const rock=mesh(scene,stoneGeometry[index%stoneGeometry.length],stoneMats[index%stoneMats.length],x,y,z);
-    rock.scale.set(sx,sy,sz);
+    rock.scale.set(sx,sy,sz);rock.visible=false;
     return rock;
   }
 
@@ -861,7 +861,7 @@ export function createReef(canvas, places) {
   const backdrop=seeded();
   const farRock=material('#22486a',{vertexColors:true});
   const distantArch=material('#275683',{roughness:1});
-  for(let i=0;i<19;i++){
+  for(let i=0;i<0;i++){
     const x=-58+i*6.5+(backdrop()-.5)*4;
     const z=-25-backdrop()*16;
     const height=5+backdrop()*13;
@@ -871,7 +871,7 @@ export function createReef(canvas, places) {
     pillar.position.y-=2.8*(1-separation);
     pillar.rotation.z=(backdrop()-.5)*.36;
   }
-  for(const [x,z,span,height] of [[-19,-24,8,8],[.5,-29,11,12],[18,-22,6,7]]){
+  for(const [x,z,span,height] of []){
     const points=[[x-span*.6,-2,z],[x-span*.48,height*.6,z],[x,height,z],[x+span*.48,height*.61,z],[x+span*.62,-2,z]];
     const arch=tube(scene,distantArch,points,span*.105,24);
     if(x===18) artFallbacks.caves.push({object:arch});

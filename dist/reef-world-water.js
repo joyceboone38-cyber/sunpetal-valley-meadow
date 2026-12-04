@@ -46,9 +46,9 @@ export function waterCarve(x,z){
 // 1 right at the water line, fading to 0 a few metres inland: used to tint banks and to keep props out.
 export function waterEdge(x,z){
   let e=0;
-  for(const l of worldPlan.lakes){const r=lakeRadius(l,x,z);if(r<1.6)e=Math.max(e,1-smooth(.95,1.6,r));}
+  for(const l of worldPlan.lakes){const r=lakeRadius(l,x,z);if(r<1.35)e=Math.max(e,1-smooth(.92,1.3,r));}
   const d=riverDistance(x,z);
-  if(d<8)e=Math.max(e,1-smooth(2.4,6,d));
+  if(d<5)e=Math.max(e,1-smooth(2.3,4.4,d));
   e=Math.max(e,smooth(seaStart-8,seaStart+4,z));
   return e;
 }
@@ -63,29 +63,45 @@ export function blockedByWater(x,z){
   return riverDistance(x,z)<2.3||z>seaStart;
 }
 export function buildWorldWater(T,group,hex){
-  const mat=new T.MeshStandardMaterial({color:hex?hex('#72bbd0'):0x72bbd0,roughness:.45,metalness:0,transparent:true,opacity:.86,side:T.DoubleSide});
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:0,transparent:true,opacity:.88,side:T.DoubleSide});
+  const foamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,side:T.DoubleSide,depthWrite:false});
+  const deep=new T.Color('#3f9fc2'),shallow=new T.Color('#9fe3dc'),white=new T.Color('#ffffff');
   const holder=new T.Group();holder.name='World water';
+  const fan=(l,rIn,rOut,colorAt,y,material,name)=>{
+    const seg=48,pos=[],col=[],idx=[],c=new T.Color();
+    // rings from the centre out to rOut so each vertex can be coloured by how close it is to the shore
+    const rings=rIn>0?[rIn,rOut]:[0,.35,.65,.85,1].map(k=>k*rOut);
+    for(let r=0;r<rings.length;r++)for(let k=0;k<=seg;k++){
+      const a=k/seg*Math.PI*2,rr=rings[r];
+      pos.push(l.x+Math.cos(a)*l.rx*rr,y,l.z+Math.sin(a)*l.rz*rr);
+      colorAt(rr/rOut,c);col.push(c.r,c.g,c.b);
+    }
+    for(let r=0;r<rings.length-1;r++)for(let k=0;k<seg;k++){const i=r*(seg+1)+k,j=(r+1)*(seg+1)+k;idx.push(i,j,i+1,i+1,j,j+1);}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+    const m=new T.Mesh(g,material);m.name=name;m.renderOrder=material===foamMat?2:1;return m;
+  };
   for(const l of worldPlan.lakes){
-    const seg=40,pos=[0,waterY,0],idx=[];
-    pos[0]=l.x;pos[2]=l.z;
-    for(let k=0;k<=seg;k++){const a=k/seg*Math.PI*2;pos.push(l.x+Math.cos(a)*l.rx*1.02,waterY,l.z+Math.sin(a)*l.rz*1.02);}
-    for(let k=1;k<=seg;k++)idx.push(0,k+1,k);
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-    const m=new T.Mesh(g,mat);m.name='Lake '+l.id;m.userData.lakeId=l.id;holder.add(m);
+    holder.add(fan(l,0,1.04,(t,c)=>c.copy(deep).lerp(shallow,smooth(.2,1,t)),waterY,mat,'Lake '+l.id));
+    // foam where the ground meets the water: a soft pale ring, lighter than the water
+    holder.add(fan(l,.8,.98,(t,c)=>c.copy(white).lerp(shallow,.25),waterY+.012,foamMat,'Foam '+l.id));
   }
   for(const r of riverLines){
-    const pos=[],idx=[],p=r.pts;
+    const pos=[],col=[],idx=[],p=r.pts,c=new T.Color();
     for(let i=0;i<p.length;i++){
       const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];
       let dx=b[0]-a[0],dz=b[1]-a[1];const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
       const w=r.half*1.05;
-      pos.push(p[i][0]-dz*w,waterY,p[i][1]+dx*w,p[i][0]+dz*w,waterY,p[i][1]-dx*w);
-      if(i<p.length-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}
+      for(const [side,k] of [[-1,0],[0,1],[1,0]]){
+        pos.push(p[i][0]-dz*w*side,waterY,p[i][1]+dx*w*side);
+        c.copy(shallow).lerp(deep,k*.75);col.push(c.r,c.g,c.b);
+      }
+      if(i<p.length-1){const k=i*3;idx.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4);}
     }
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-    const m=new T.Mesh(g,mat);m.name='River '+r.id;holder.add(m);
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+    const m=new T.Mesh(g,mat);m.name='River '+r.id;m.renderOrder=1;holder.add(m);
   }
-  const sea=new T.Mesh(new T.PlaneGeometry(1400,520).rotateX(-Math.PI/2).translate(0,waterY,seaStart-4+260),mat);
+  const seaMat=new T.MeshStandardMaterial({color:0x6fc2d6,roughness:.4,transparent:true,opacity:.9,side:T.DoubleSide});
+  const sea=new T.Mesh(new T.PlaneGeometry(1400,520).rotateX(-Math.PI/2).translate(0,waterY,seaStart-4+260),seaMat);
   sea.name='South sea';holder.add(sea);
   const wood=new T.MeshStandardMaterial({color:0xc99a62,roughness:.8}),rail=new T.MeshStandardMaterial({color:0x8a5a34,roughness:.85});
   for(const b of worldPlan.bridges||[]){

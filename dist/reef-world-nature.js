@@ -10,7 +10,7 @@ const PIECES={
   CommonTree_1:7.5,CommonTree_2:7,CommonTree_3:6.5,TwistedTree_1:6.5,Pine_1:10,Pine_2:9,Pine_3:11,
   Bush_Common:1.3,Bush_Common_Flowers:1.4,Fern_1:.9,Plant_1:.8,Plant_7:.8,
   Flower_3_Group:.55,Flower_4_Group:.55,Flower_3_Single:.5,Flower_4_Single:.5,Clover_1:.35,
-  Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
+  Grass_Common_Tall:1.5,Grass_Common_Short:1,Grass_Wispy_Tall:1.7,
   Mushroom_Common:.45,Mushroom_Laetiporus:.5,Rock_Medium_1:1.3,Rock_Medium_2:1.1,Rock_Medium_3:1.5,Pebble_Round_1:.35,Pebble_Round_2:.3
 };
 const dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
@@ -71,7 +71,7 @@ export async function buildWorldNature(T,group,groundHeight){
   spread(60,f.x,f.z,f.rx+4,f.rz+4,(x,z)=>put('Clover_1',x,z,1+rng()),0);
   spread(9,f.x,f.z,f.rx+6,f.rz+6,(x,z)=>put(rng()<.5?'Bush_Common_Flowers':'Bush_Common',x,z,.9+rng()*.5));
   // Lake and river banks: rocks, pebbles, tall grass.
-  for(let i=0,tries=0;i<260&&tries<9000;tries++){
+  for(let i=0,tries=0;i<420&&tries<12000;tries++){
     const x=(rng()*2-1)*140,z=(rng()*2-1)*140;
     if(ringBand(x,z)||entrance(x,z)||oldVillage(x,z)||blockedByWater(x,z))continue;
     const e=waterEdge(x,z);
@@ -83,7 +83,7 @@ export async function buildWorldNature(T,group,groundHeight){
     i++;
   }
   // Meadow grass and wild flowers across open ground.
-  spread(520,0,10,150,140,(x,z)=>put(pick(['Grass_Common_Short','Grass_Common_Tall','Grass_Wispy_Tall']),x,z,.8+rng()*.8));
+  spread(1700,0,10,150,140,(x,z)=>put(pick(['Grass_Common_Short','Grass_Common_Short','Grass_Common_Tall','Grass_Wispy_Tall']),x,z,.8+rng()*.8));
   spread(90,0,10,150,140,(x,z)=>put(pick(['Flower_3_Single','Flower_4_Single','Clover_1']),x,z,.9+rng()*.6));
   spread(26,0,10,150,140,(x,z)=>put(pick(['Bush_Common','Bush_Common_Flowers']),x,z,.8+rng()*.6),6);
 
@@ -113,4 +113,38 @@ export async function buildWorldNature(T,group,groundHeight){
     }catch(err){/* a missing piece just leaves that plant out */}
   }));
   return holder;
+}
+
+// The older hand-built pines and round trees are swapped for the kit trees so the whole island shares one tree style.
+export async function replaceOldTrees(T,group,groundHeight){
+  const old=[];
+  group.traverse(o=>{if((o.name==='pine_tree'||o.name==='round_tree')&&o.visible&&!o.userData.swapped)old.push(o);});
+  if(!old.length)return;
+  const rng=rngFrom(77+old.length);
+  const want=new Map();
+  for(const o of old){
+    o.userData.swapped=true;
+    const p=new T.Vector3();o.getWorldPosition(p);
+    const pine=o.name==='pine_tree';
+    const name=pine?['Pine_1','Pine_2','Pine_3'][Math.floor(rng()*3)]:['CommonTree_1','CommonTree_2','CommonTree_3'][Math.floor(rng()*3)];
+    if(!want.has(name))want.set(name,[]);
+    want.get(name).push([p.x-group.position.x,p.z-group.position.z,.85+rng()*.3]);
+    o.visible=false;
+  }
+  const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),pp=new T.Vector3(),sc=new T.Vector3();
+  const holder=new T.Group();holder.name='Swapped trees';group.add(holder);
+  for(const [name,list] of want){
+    const {scene}=await loadReefModel('./environment/nature/'+name+'.glb');
+    scene.updateMatrixWorld(true);
+    const box=new T.Box3().setFromObject(scene),h=Math.max(.001,box.max.y-box.min.y),base=PIECES[name]/h;
+    scene.traverse(mesh=>{
+      if(!mesh.isMesh)return;
+      const geo=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+      geo.translate(-(box.min.x+box.max.x)/2,-box.min.y,-(box.min.z+box.max.z)/2);
+      mesh.material.side=T.DoubleSide;
+      const inst=new T.InstancedMesh(geo,mesh.material,list.length);
+      list.forEach(([x,z,k],i)=>{e.set(0,rng()*Math.PI*2,0);q.setFromEuler(e);pp.set(x,groundHeight(x,z),z);sc.setScalar(base*k);m4.compose(pp,q,sc);inst.setMatrixAt(i,m4);});
+      inst.frustumCulled=false;holder.add(inst);
+    });
+  }
 }
