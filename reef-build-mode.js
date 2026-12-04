@@ -164,7 +164,7 @@ export function createBuildMode({world,onSave,onClose}){
       const [x,z]=key.split(',').map(Number);
       const px=(x+.5)*spacing,pz=(z+.5)*spacing;
       ctx.fillStyle=swatchOf(item.kind);
-      const w=item.rotation%2===0?38:26,h=item.rotation%2===0?26:38;
+      const w=spacing*(item.rotation%2===0?.78:.55),h=spacing*(item.rotation%2===0?.55:.78);
       ctx.fillRect(px-w/2,pz-h/2,w,h);
     }
     undo.disabled=!history.length;redo.disabled=!future.length;
@@ -377,16 +377,17 @@ export function createBuildMode({world,onSave,onClose}){
   templateButton.addEventListener('click',()=>{
     const before=structuredClone(layout);
     layout=emptyLot();
-    for(let i=1;i<7;i++)for(let j=1;j<6;j++)layout.tiles[i+','+j]=true;
-    for(let i=1;i<7;i++){
-      layout.edges['h,'+i+',1']='wall';
-      layout.edges['h,'+i+',6']=i===3?'door':i===5?'window':'wall';
+    const ox=Math.floor((size-6)/2),oz=Math.floor((size-5)/2);
+    for(let i=ox;i<ox+6;i++)for(let j=oz;j<oz+5;j++)layout.tiles[i+','+j]='planks';
+    for(let i=ox;i<ox+6;i++){
+      layout.edges['h,'+i+','+oz]='wall';
+      layout.edges['h,'+i+','+(oz+5)]=i===ox+2?'door':i===ox+4?'window':'wall';
     }
-    for(let j=1;j<6;j++){
-      layout.edges['v,1,'+j]='wall';layout.edges['v,7,'+j]='wall';
+    for(let j=oz;j<oz+5;j++){
+      layout.edges['v,'+ox+','+j]='wall';layout.edges['v,'+(ox+6)+','+j]='wall';
     }
-    layout.items['2,3']={kind:'table',rotation:0};
-    layout.items['5,5']={kind:'planter',rotation:0};
+    layout.items[(ox+1)+','+(oz+2)]={kind:'table',rotation:0};
+    layout.items[(ox+4)+','+(oz+4)]={kind:'planter',rotation:0};
     layout.roof=true;
     commit(before);
   });

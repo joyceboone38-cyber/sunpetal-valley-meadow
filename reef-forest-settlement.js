@@ -64,7 +64,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     }
   }
   const route=[...villageLane,...villageBuildings.flatMap(b=>[[b.x,b.z+Math.sign(Math.cos(b.yaw))*3],[b.x,b.z+Math.sign(Math.cos(b.yaw))*5.5]])];
-  const inVillage=(x,z,pad=0)=>x>-107-pad&&x<-49+pad&&z>-10-pad&&z<23+pad;
+  const inVillage=(x,z,pad=0)=>x>-123-pad&&x<-49+pad&&z>-10-pad&&z<23+pad;
   const water=town.group.getObjectByName('Bridge lagoon water');
   const center=riverCenter;
   const half=riverHalfWidth;
@@ -374,7 +374,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   for(const b of villageBuildings){
     const toward=Math.sign(Math.cos(b.yaw));
     const laneZ=laneAt(b.x);
-    trailRoutes.push({width:1.35,points:[[b.x,laneZ-toward*.4],[b.x,(laneZ+b.z+toward*2.6)/2],[b.x,b.z+toward*2.5]]});
+    trailRoutes.push({width:1.35,points:[[b.x,laneZ-toward*.4],[b.x,b.z+toward*6.9]]});
   }
   // Flowerpots and planters never stand in the walkway: nudge any that do onto the border beside it.
   for(const prop of [...decor.children,...planters.children]){
@@ -389,7 +389,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     lane:villageLane.map(([x,z])=>[x,z]),
     doors:villageBuildings.map(b=>{
       const toward=Math.sign(Math.cos(b.yaw)),laneZ=laneAt(b.x);
-      return [[b.x,laneZ+toward*1.2],[b.x,b.z+toward*2.5]];
+      return [[b.x,laneZ+toward*1.2],[b.x,b.z+toward*6.4]];
     })
   });
   buildGardenBorders(town.group,{
@@ -409,8 +409,8 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
       g.fillStyle=owned?'#fff4d8':'#fff0f4';g.fillRect(0,0,256,160);
       g.strokeStyle=owned?'#d9a24e':'#e0668f';g.lineWidth=10;g.strokeRect(5,5,246,150);
       g.fillStyle=owned?'#b9822f':'#d1587f';g.textAlign='center';
-      g.font='700 38px Georgia,serif';g.fillText(owned?'HOME':toward>0?'BUILD':'FOR',128,64);
-      g.font='700 52px Georgia,serif';g.fillText(owned?'SWEET':toward>0?'LOT':'SALE',128,122);
+      g.font='700 38px Georgia,serif';g.fillText(owned?'HOME':'BUILD',128,64);
+      g.font='700 52px Georgia,serif';g.fillText(owned?'SWEET':'LOT',128,122);
       texture.needsUpdate=true;
     };
     homeStore.subscribe(()=>draw(homeStore.owned(house.id)));
@@ -420,15 +420,47 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     const board=new T.Mesh(new T.BoxGeometry(.95,.6,.07),[postMat,postMat,postMat,postMat,new T.MeshStandardMaterial({map:texture,roughness:.6}),new T.MeshStandardMaterial({map:texture,roughness:.6})]);
     board.position.y=1.25;
     sign.add(post,board);
-    const x=house.x+1.9,z=house.z+toward*3.2;
+    const x=house.x+1.9,z=house.z+toward*6.1;
     sign.position.set(x,groundHeight(x,z),z);
     sign.rotation.y=toward>0?0:Math.PI;
     town.group.add(sign);
   }
+  // Lot corners get a wooden stake so the plot reads as land you can claim. Everything else the old cottages left inside a lot is cleared.
+  const lotHalfM=6;
+  const stakeMat=new T.MeshStandardMaterial({color:'#9a6a43',roughness:.9});
+  for(const house of villageBuildings)for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+    const x=house.x+sx*lotHalfM,z=house.z+sz*lotHalfM;
+    const stake=new T.Mesh(new T.BoxGeometry(.16,.7,.16),stakeMat);
+    stake.name='Lot stake';
+    stake.position.set(x,groundHeight(x,z)+.35,z);
+    town.group.add(stake);
+  }
+  const clearLots=()=>{
+    town.group.updateMatrixWorld(true);
+    const rects=villageBuildings.map(b=>[b.x-lotHalfM-.4,b.x+lotHalfM+.4,b.z-lotHalfM-.4,b.z+lotHalfM+.4]);
+    const box=new T.Box3(),size=new T.Vector3(),center=new T.Vector3();
+    const walk=obj=>{
+      for(const child of [...obj.children]){
+        if(child.isLight||child.isInstancedMesh||/^(Seabed|Bridge lagoon water|Lot stake|Home sign)/.test(child.name))continue;
+        box.setFromObject(child);
+        if(box.isEmpty())continue;
+        box.getSize(size);box.getCenter(center);
+        const lx=center.x-town.group.position.x,lz=center.z-town.group.position.z;
+        const inside=rects.some(([x0,x1,z0,z1])=>lx>x0&&lx<x1&&lz>z0&&lz<z1);
+        const leaf=!child.children.length;
+        if(inside&&(leaf?size.x<14&&size.z<14:size.x<9&&size.z<9))child.visible=false;
+        else if(child.children.length)walk(child);
+      }
+    };
+    walk(town.group);
+    for(const name of ['Connected garden fences','Residential farm plots']){const g=town.group.getObjectByName(name);if(g)g.visible=false;}
+  };
+  clearLots();
+  setTimeout(clearLots,4000);setTimeout(clearLots,12000);
   const maskCanvas=document.createElement('canvas');
   maskCanvas.width=2048;maskCanvas.height=1536;
   const mask=maskCanvas.getContext('2d');
-  const minX=-115,minZ=-45,extentX=125,extentZ=95;
+  const minX=-128,minZ=-45,extentX=138,extentZ=95;
   mask.fillStyle='black';mask.fillRect(0,0,maskCanvas.width,maskCanvas.height);
   const mx=x=>(x-minX)*maskCanvas.width/extentX;
   const mz=z=>(z-minZ)*maskCanvas.height/extentZ;

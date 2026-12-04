@@ -20,10 +20,12 @@ export const seabedPads=[
 // North row faces south (yaw 0), south row faces north (yaw PI). Index 2 is the player's buildable lot.
 const northZ=-3,southZ=15;
 export const homeLots=[
-  [-63,northZ,0],[-57,southZ,Math.PI],[-75,northZ,0],[-69,southZ,Math.PI],
-  [-87,northZ,0],[-81,southZ,Math.PI],[-99,northZ,0],[-93,southZ,Math.PI]
-].map(([x,z,yaw],i)=>({id:'lot'+(i+1),x,z,r:4.6,yaw,kind:'lot'}));
-export const villageLane=[[-49.2,5.5],[-56,5.9],[-66,6.2],[-76,6.2],[-88,6.4],[-100,6.5],[-108,6.5]];
+  [-62,northZ,0],[-62,southZ,Math.PI],[-78,northZ,0],[-78,southZ,Math.PI],
+  [-94,northZ,0],[-94,southZ,Math.PI],[-110,northZ,0],[-110,southZ,Math.PI]
+].map(([x,z,yaw],i)=>({id:'lot'+(i+1),x,z,r:8.5,yaw,kind:'lot'}));
+// Each lot is a 12 m square (16 cells of .75 m), spaced 16 m apart along the lane.
+export const lotSize=12;
+export const villageLane=[[-49.2,5.5],[-56,5.9],[-66,6.2],[-80,6.2],[-96,6.4],[-112,6.5],[-120,6.5]];
 
 // Boardwalks as control points. Width is the full width in metres.
 export const seabedPaths=[
@@ -118,7 +120,6 @@ export function inForestRiver(worldX,worldZ){
 }
 
 export const seabedSolids=[
-  ...forestHomes.map(([x,z],i)=>({id:'forest-home-'+i,x,z,r:2.5})),
   {id:'fountain',x:-16,z:5,r:4.5},
   {id:'boutique',x:-25,z:-1,r:3.1},
   {id:'inn',x:-5,z:-1,r:3.6},
