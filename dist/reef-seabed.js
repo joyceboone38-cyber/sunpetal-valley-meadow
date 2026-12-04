@@ -518,7 +518,7 @@ export function buildSeabed(scene) {
     }catch(e){/* a missing prop is skipped */}
   }
   function buildSettlement(){
-    for(const building of [...villageBuildings,...townBuildings]){
+    for(const building of townBuildings){
       const {x,z}=building;
       const holder=stream.add(building.file,{
         ...building,y:groundHeight(x,z),

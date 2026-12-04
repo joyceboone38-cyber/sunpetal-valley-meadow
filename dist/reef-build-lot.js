@@ -18,25 +18,39 @@ const buildModels={
 export const buildLot={
   x:seabedFrame.x+editableVillageHome.building.x,
   z:seabedFrame.z+editableVillageHome.building.z,
-  size:8,cell:.75,original:editableVillageHome.collisionId,
+  size:16,cell:.75,toward:1,original:editableVillageHome.collisionId,
   id:editableVillageHome.building.id,propertyId:editableVillageHome.building.id
 };
 // The build lot follows whichever home the player owns. Lot 3 keeps the original save slot.
 const storageKey=()=>buildLot.id==='house-lot3'?'sunpetal-build-lot-v1':'sunpetal-build-lot-v1-'+buildLot.id;
 export function retargetBuildLot(house){
   buildLot.id=buildLot.propertyId=house.id;
+  buildLot.toward=Math.sign(Math.cos(house.yaw))||1;
   buildLot.x=seabedFrame.x+house.x;
   buildLot.z=seabedFrame.z+house.z;
   buildLot.original='forest-home-'+villageHomeIndex(house.id);
 }
 const {size,cell}=buildLot;
 const half=size*cell/2;
-export const emptyLot=()=>({tiles:{},edges:{},items:{},roof:false});
+export const emptyLot=()=>({tiles:{},edges:{},items:{},roof:false,grid:16});
 
+// Lots used to be 8 cells wide. Older saves move to the middle of the bigger 16-cell lot.
+function upgradeLayout(layout){
+  if(layout.grid===16)return layout;
+  const shift=4,move=key=>key.split(',').map(Number).map(n=>n+shift).join(',');
+  const next={...layout,grid:16,tiles:{},edges:{},items:{}};
+  for(const [key,value] of Object.entries(layout.tiles))next.tiles[move(key)]=value;
+  for(const [key,value] of Object.entries(layout.items))next.items[move(key)]=value;
+  for(const [key,value] of Object.entries(layout.edges)){
+    const [axis,i,j]=key.split(',');
+    next.edges[axis+','+(+i+shift)+','+(+j+shift)]=value;
+  }
+  return next;
+}
 export function loadBuildLot(){
   try{
     const saved=JSON.parse(localStorage.getItem(storageKey()));
-    if(saved?.version===1&&saved.layout?.tiles&&saved.layout?.edges&&saved.layout?.items)return saved.layout;
+    if(saved?.version===1&&saved.layout?.tiles&&saved.layout?.edges&&saved.layout?.items)return upgradeLayout(saved.layout);
   }catch{}
   return null;
 }

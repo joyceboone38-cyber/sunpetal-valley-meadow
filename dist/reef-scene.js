@@ -1535,10 +1535,11 @@ export function createReef(canvas, places) {
     }
     if(editing){
       const range=Math.max(1,Math.min(1.9,1/Math.max(.45,camera.aspect)));
-      const distance=buildOverhead?.01:9.4*range;
+      const zoom=lotHalf/3;
+      const distance=buildOverhead?.01:9.4*range*zoom;
       const heading=buildAngle+(buildOverhead?0:Math.PI/5);
       aim.set(buildLot.x,buildOverhead?0:1,buildLot.z);
-      camera.position.set(aim.x+Math.sin(heading)*distance,(buildOverhead?13.4:5.8)*range,aim.z+Math.cos(heading)*distance);
+      camera.position.set(aim.x+Math.sin(heading)*distance,(buildOverhead?13.4:5.8)*range*zoom,aim.z+Math.cos(heading)*distance);
     }
     camera.lookAt(aim);
     camera.updateMatrixWorld();

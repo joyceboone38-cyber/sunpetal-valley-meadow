@@ -16,17 +16,17 @@ const areaAction = document.querySelector('#area-action');
 const farmAccess = document.querySelector('#farm-access');
 let villageGo = document.querySelector('#village-go');
 if(!villageGo){villageGo=document.createElement('button');villageGo.type='button';villageGo.id='village-go';villageGo.textContent='Homes Village';const cs=getComputedStyle(farmAccess);['display','width','minHeight','marginTop','padding','border','borderRadius','background','color','fontSize','fontWeight','fontFamily','cursor','boxShadow'].forEach(k=>{villageGo.style[k]=cs[k];});villageGo.style.display='block';farmAccess.after(villageGo);}
-const isBuildLot=house=>Math.cos(house.yaw)>0;
+const isBuildLot=()=>true;
 const ownedBuildLot=()=>villageBuildings.find(house=>isBuildLot(house)&&homeStore.owned(house.id));
 const buildButton=document.querySelector('#build-open');
 let beforeBuilding,appliedBuild;
-const buildArrival=()=>({x:buildLot.x-.375,z:buildLot.z+3.55});
+const buildArrival=()=>({x:buildLot.x-.375,z:buildLot.z+buildLot.toward*(buildLot.size*buildLot.cell/2+.55)});
 const buildMode=createBuildMode({
   world:()=>view,
   onSave(layout){appliedBuild=layout;},
   onClose(){
     view?.endBuild(appliedBuild??loadBuildLot());
-    if(appliedBuild)changeSpace('outdoor',buildArrival(),Math.PI);
+    if(appliedBuild)changeSpace('outdoor',buildArrival(),buildLot.toward>0?Math.PI:0);
     else if(beforeBuilding){
       const {space,heading,room,x,z,forestVisit}=beforeBuilding;
       player.forestVisit=forestVisit;
@@ -47,7 +47,7 @@ function startBuild(){
   view.setBuildHome(ownedBuildLot());
   beforeBuilding={...player};
   player.forestVisit=true;
-  changeSpace('outdoor',buildArrival(),Math.PI);
+  changeSpace('outdoor',buildArrival(),buildLot.toward>0?Math.PI:0);
   view.beginBuild();
   buildMode.open();
 }
@@ -233,11 +233,11 @@ function nearbyAreaAction(now=Date.now()){
   if(distance(player,boutiqueDoor)<2.6)return {label:'Enter Boutique',run:openBoutique};
   for(const house of villageBuildings){
     const toward=Math.sign(Math.cos(house.yaw))||1;
-    const door={x:house.x+seabedFrame.x,z:house.z+seabedFrame.z+toward*2.5};
-    if(distance(player,door)>2.6)continue;
+    const door={x:house.x+seabedFrame.x+1.9,z:house.z+seabedFrame.z+toward*6.4};
+    if(distance(player,door)>3.2)continue;
     if(homeStore.owned(house.id))return isBuildLot(house)?{label:'Build your home',run:startBuild}:{label:'Enter your home',run:()=>enterHome(house)};
     const price=homeStore.priceOf(house);
-    return {label:price?'Buy this home · '+price.toLocaleString()+' shells':'Buy this home · free',run:()=>askHome(house)};
+    return {label:price?'Buy this lot · '+price.toLocaleString()+' shells':'Claim this lot · free',run:()=>askHome(house)};
   }
   if(distance(player,farmDock)<2.05)return {label:'Swim to Farm Island',run:openFarm};
 }
@@ -249,6 +249,7 @@ function enterHome(house){
   homeReturn={x:house.x+seabedFrame.x,z:house.z+seabedFrame.z+toward*3.4,heading:toward>0?0:Math.PI};
 }
 function askHome(house){
+  if(!homeStore.owned(house.id)&&ownedBuildLot()){showHomeDialog({heading:'You already have a lot',text:'One lot is plenty for now. More lots are coming in a later update.',buttons:[{label:'Okay',primary:true}]});return;}
   if(homeStore.owned(house.id)){if(isBuildLot(house))startBuild();else enterHome(house);return;}
   const price=homeStore.priceOf(house),list=homeStore.listPrice(house);
   const enough=life.shells>=price;
@@ -256,7 +257,7 @@ function askHome(house){
   const text=kind+(price===0
     ? 'This one could be yours, and Grandma already covered it. It lists for '+list.toLocaleString()+' shells, but your inheritance pays for your first home.'
     : 'This home costs '+price.toLocaleString()+' shells. You have '+life.shells.toLocaleString()+'.'+(enough?'':'\nGrow and sell a few more crops first.'));
-  showHomeDialog({heading:'Buy this home?',text,buttons:[
+  showHomeDialog({heading:'Claim this lot?',text,buttons:[
     {label:'Not yet'},
     {label:price?'Buy for '+price.toLocaleString()+' shells':'Take the keys',primary:true,disabled:!enough,run:()=>{
       if(homeStore.buy(house,amount=>life.spendShells(amount)))showHomeDialog({heading:'Welcome home',text:'The keys are yours. Hang a lantern by the door and make it feel like you.',buttons:[{label:isBuildLot(house)?'Start building':'Step inside',primary:true,run:()=>isBuildLot(house)?startBuild():enterHome(house)},{label:'Later'}]});
