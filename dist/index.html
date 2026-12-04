@@ -306,6 +306,16 @@ html.glam .build-mode.world-build,.build-mode.world-build{
 #home-dialog button{border:0;border-radius:16px;padding:11px 18px;font:600 14px/1 inherit;background:#fff0f4;color:#7b4655;box-shadow:0 2px 0 #f2c9d4;cursor:pointer}
 #home-dialog button.primary{background:linear-gradient(#ff9fc0,#f06f9b);color:#fff;box-shadow:0 2px 0 #c94d78}
 #home-dialog button:disabled{opacity:.5;cursor:default}
+
+/* [build polish] */
+:is(html,html.glam) .world-build .build-categories{display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;scrollbar-width:none;padding:2px 2px 4px;-webkit-overflow-scrolling:touch}
+:is(html,html.glam) .world-build .build-categories::-webkit-scrollbar,:is(html,html.glam) .world-build .build-tools::-webkit-scrollbar{display:none}
+:is(html,html.glam) .world-build .build-categories button{flex:0 0 auto;white-space:nowrap}
+:is(html,html.glam) .world-build .build-cards{justify-content:safe center;scrollbar-width:none}
+:is(html,html.glam) .world-build .build-card{flex:0 0 auto;width:86px;min-width:86px;white-space:normal;line-height:1.12;font-size:.72rem;overflow-wrap:anywhere}
+:is(html,html.glam) .world-build .build-footer [data-template],:is(html,html.glam) .world-build .build-footer [data-template]+button{display:inline-flex;margin:0}
+:is(html,html.glam) .world-build .build-footer .build-status{font-size:.78rem;max-width:34vw}
+@media(max-width:560px){:is(html,html.glam) .world-build .build-footer .build-status{max-width:none;order:2;flex-basis:100%}}
 </style>
 </head>
 <body>

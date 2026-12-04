@@ -181,6 +181,18 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           }
           segment(0,1.99,cell,.23,'wall');
           segment(0,1.90,cell,.075,'trim',frameDepth);
+          // An open door leaf swung back against the jamb, so a doorway reads as a door.
+          const mount=new T.Group();
+          const leaf=new T.Group();
+          const panel=box(0,0,0,cell*.78,1.86,.045,'planks',leaf);
+          panel.position.set(cell*.39,.93,0);
+          box(cell*.62,.95,.03,.05,.05,.04,'trim',leaf);
+          leaf.position.set(-cell*.43,0,.07);
+          leaf.rotation.y=-1.25;
+          mount.add(leaf);
+          mount.position.set(x,.054,z);
+          mount.rotation.y=rotation;
+          structures.add(mount);
         }else if(kind==='window'){
           segment(0,.39,width,.78,'wall');
           segment(0,1.80,width,.58,'wall');

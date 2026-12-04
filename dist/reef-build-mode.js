@@ -174,7 +174,7 @@ export function createBuildMode({world,onSave,onClose}){
     history.push(before);
     future=[];
     dirty=true;
-    status.textContent='Unsaved changes';
+    status.textContent=(tools[tool]?.[1]||'')+' · Unsaved changes';
     draw();
   }
 
@@ -186,6 +186,7 @@ export function createBuildMode({world,onSave,onClose}){
     }else tool=kind;
     if(kind==='move')status.textContent=tools.move[1];
     dialog.querySelector('.build-instructions').textContent=tools[kind][1];
+    status.textContent=tools[kind][1]+(dirty?' · Unsaved changes':'');
     hoverKey='';draw();
   }
 
@@ -321,7 +322,7 @@ export function createBuildMode({world,onSave,onClose}){
       const dragging=stroke?.id===event.pointerId;
       const point=pointFor(event,dragging);
       if(surface===previewCanvas)highlight(point);
-      if(dragging&&point&&['wall','fence','stone','floor','path','planks','move','door','window','table','planter','shelf'].includes(tool)||tool.startsWith('f:'))paint(point);
+      if(dragging&&point&&(['wall','fence','stone','floor','path','planks','move','door','window','table','planter','shelf'].includes(tool)||tool.startsWith('f:')))paint(point);
       else if(!dragging&&surface===previewCanvas)previewAt(point);
     });
     surface.addEventListener('pointerleave',()=>{if(surface===previewCanvas){highlight(null);clearPreview();}});
@@ -349,7 +350,24 @@ export function createBuildMode({world,onSave,onClose}){
   dialog.addEventListener('keydown',event=>{
     if(event.key.toLowerCase()==='r'&&!rotate.disabled){turnPiece();}
   });
-  dialog.querySelector('[data-template]').addEventListener('click',()=>{
+  const templateButton=dialog.querySelector('[data-template]');
+  templateButton.textContent='Starter cottage';
+  const clearButton=document.createElement('button');
+  clearButton.type='button';clearButton.textContent='Clear lot';
+  dialog.querySelector('.build-history').append(templateButton,clearButton);
+  clearButton.addEventListener('click',()=>{
+    const before=structuredClone(layout);
+    layout=emptyLot();
+    commit(before);
+    status.textContent='Lot cleared. Undo brings it back.';
+  });
+  dialog.addEventListener('keydown',event=>{
+    if(!(event.ctrlKey||event.metaKey))return;
+    const key=event.key.toLowerCase();
+    if(key==='z'&&!event.shiftKey){event.preventDefault();undo.click();}
+    else if(key==='y'||(key==='z'&&event.shiftKey)){event.preventDefault();redo.click();}
+  });
+  templateButton.addEventListener('click',()=>{
     const before=structuredClone(layout);
     layout=emptyLot();
     for(let i=1;i<7;i++)for(let j=1;j<6;j++)layout.tiles[i+','+j]=true;
