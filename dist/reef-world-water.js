@@ -69,9 +69,9 @@ export function bridgeTopAt(x,z){
   return null;
 }
 export function buildWorldWater(T,group,hex){
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:0,transparent:true,opacity:.88,side:T.DoubleSide});
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:0,transparent:true,opacity:.93,side:T.DoubleSide});
   const foamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,side:T.DoubleSide,depthWrite:false});
-  const deep=new T.Color('#3f9fc2'),shallow=new T.Color('#9fe3dc'),white=new T.Color('#ffffff');
+  const deep=new T.Color('#2f88b8'),shallow=new T.Color('#62c4d0'),white=new T.Color('#ffffff');
   const holder=new T.Group();holder.name='World water';
   const fan=(l,rIn,rOut,colorAt,y,material,name)=>{
     const seg=48,pos=[],col=[],idx=[],c=new T.Color();
@@ -99,7 +99,7 @@ export function buildWorldWater(T,group,hex){
       const w=r.half*1.05;
       for(const [side,k] of [[-1,0],[0,1],[1,0]]){
         pos.push(p[i][0]-dz*w*side,waterY,p[i][1]+dx*w*side);
-        c.copy(shallow).lerp(deep,k*.75);col.push(c.r,c.g,c.b);
+        c.copy(shallow).lerp(deep,.25+k*.75);col.push(c.r,c.g,c.b);
       }
       if(i<p.length-1){const k=i*3;idx.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4);}
     }
