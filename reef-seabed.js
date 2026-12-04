@@ -2,6 +2,7 @@ import {relief} from './reef-relief.js';
 import {carveTo,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import {buildEventsArea,snowAt} from './reef-events-area.js';
 import {buildBusStops} from './reef-bus.js';
+import {natureLod} from './reef-world-nature.js';
 import {buildFarmZone} from './reef-farm-zone.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {grassTile} from './reef-grass-tile.js';
@@ -740,6 +741,7 @@ export function buildSeabed(scene) {
     tick(time,px,pz){
       state.water?.userData.update?.(time);
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
+      natureLod.update(px-seabedFrame.x,pz-seabedFrame.z,time);
       state.farmZone?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       if(!state.loaded)return;
       for(const p of state.props)p.update(time);

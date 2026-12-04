@@ -1,4 +1,8 @@
 import {inFarmField} from './reef-farm-plan.js';
+import {createLod} from './reef-lod.js';
+export const natureLod=createLod();
+const isTree=n=>/^(CommonTree|Pine|TwistedTree)/.test(n);
+const isGroundCover=n=>/^(Grass|Flower|Clover|Fern|Petal|Plant|Pebble)/.test(n);
 // Trees, pines, bushes, flowers, rocks and mushrooms from the Stylized Nature MegaKit (CC0, Quaternius),
 // scattered over the island by zone. Every piece is drawn as one InstancedMesh per sub-mesh, so a few hundred plants cost a few dozen draw calls.
 import {loadReefModel} from './reef-model-loader.js';
@@ -99,7 +103,7 @@ export async function buildWorldNature(T,group,groundHeight){
       const {scene}=await loadReefModel('./environment/nature/'+name+'.glb');
       scene.updateMatrixWorld(true);
       const box=new T.Box3().setFromObject(scene),height=Math.max(.001,box.max.y-box.min.y),base=PIECES[name]/height;
-      const list=placements.get(name);
+      const list=placements.get(name),made=[];
       scene.traverse(mesh=>{
         if(!mesh.isMesh)return;
         const geo=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
@@ -114,8 +118,13 @@ export async function buildWorldNature(T,group,groundHeight){
         });
         inst.instanceMatrix.needsUpdate=true;
         inst.frustumCulled=false;
-        holder.add(inst);
+        holder.add(inst);made.push(inst);
       });
+      if(made.length){
+        const mats=made[0].instanceMatrix.array.slice();
+        if(isTree(name))natureLod.addTree({name,meshes:made,mats,box,parent:holder});
+        else if(isGroundCover(name))natureLod.addCull({meshes:made,mats,parent:holder,range:name.startsWith('Pebble')?60:80});
+      }
     }catch(err){/* a missing piece just leaves that plant out */}
   }));
   return holder;
@@ -144,6 +153,7 @@ export async function replaceOldTrees(T,group,groundHeight){
     const {scene}=await loadReefModel('./environment/nature/'+name+'.glb');
     scene.updateMatrixWorld(true);
     const box=new T.Box3().setFromObject(scene),h=Math.max(.001,box.max.y-box.min.y),base=PIECES[name]/h;
+    const made=[];
     scene.traverse(mesh=>{
       if(!mesh.isMesh)return;
       const geo=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
@@ -151,7 +161,8 @@ export async function replaceOldTrees(T,group,groundHeight){
       mesh.material.side=T.DoubleSide;
       const inst=new T.InstancedMesh(geo,mesh.material,list.length);
       list.forEach(([x,z,k],i)=>{e.set(0,rng()*Math.PI*2,0);q.setFromEuler(e);pp.set(x,groundHeight(x,z),z);sc.setScalar(base*k);m4.compose(pp,q,sc);inst.setMatrixAt(i,m4);});
-      inst.frustumCulled=false;holder.add(inst);
+      inst.frustumCulled=false;holder.add(inst);made.push(inst);
     });
+    if(made.length)natureLod.addTree({name,meshes:made,mats:made[0].instanceMatrix.array.slice(),box,parent:holder});
   }
 }
