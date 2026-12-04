@@ -1,4 +1,5 @@
 import {relief} from './reef-relief.js';
+import {waterCarve,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import * as T from './vendor/three.module.min.js';
 import { paintProp } from './reef-paint.js';
 import { editableVillageHome, townBuildings, villageBuildings, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
@@ -50,14 +51,14 @@ export function buildSeabed(scene) {
     const shore=lagoonRadius(x,z);
     const meadow=(dune-.1)*hold*smooth(2,28,Math.hypot(x,z-6)*.7+near*.3)
       *smooth(13,19,Math.hypot(x+75,z-2.2))*smooth(.95,1.4,shore)-.02;
-    return meadow-lagoon.depth*(1-smooth(.72,1.45,shore))+relief(x,z);
+    return meadow-lagoon.depth*(1-smooth(.72,1.45,shore))+relief(x,z)-waterCarve(x,z);
   }
 
   function buildGround(){
     const size=340,seg=420;
     const geo=new T.PlaneGeometry(size,size,seg,seg);
     geo.rotateX(-Math.PI/2);
-    geo.translate(-40,0,6);
+    geo.translate(0,0,0);
     const pos=geo.attributes.position;
     const colors=new Float32Array(pos.count*3);
     const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77');
@@ -70,6 +71,7 @@ export function buildSeabed(scene) {
       c.copy(grass).lerp(grassLight,smooth(0,.8,shade)*.75).lerp(grassDeep,smooth(0,.8,-shade)*.8);
       const shore=lagoonRadius(x,z);
       c.lerp(bank,.85*(1-smooth(1.13,1.42,shore)));
+      c.lerp(bank,.9*waterEdge(x,z));
       const rl=relief(x,z);
       if(rl>.05){
         const slope=Math.hypot(relief(x+1,z)-relief(x-1,z),relief(x,z+1)-relief(x,z-1))*.5;
@@ -238,7 +240,7 @@ export function buildSeabed(scene) {
   }
 
   // The Homebase bridge: a calm lagoon channel crossed by a flat wooden bridge with railings (no steps).
-  const lagoon={x:-44,z:5.5,rx:3.8,rz:7,y:-1.15,depth:2.1};
+  const lagoon={x:-44,z:5.5,rx:3.8,rz:7,y:-1.15,depth:0};
   const lagoonRadius=(x,z)=>Math.hypot((x-lagoon.x)/lagoon.rx,(z-lagoon.z)/lagoon.rz);
   function buildBridge(){
     // The lagoon: a rippling surface. The mesh moves in gentle waves and a ripple pattern drifts across it.
@@ -292,7 +294,7 @@ export function buildSeabed(scene) {
       part.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color?.multiplyScalar(.8);}});
       part.position.set(-(box.min.x+box.max.x)/2,-box.min.y,-(box.min.z+box.max.z)/2);
       const holder=new T.Group();holder.add(part);
-      holder.scale.set(10/1.9,2.0,2.7/1.18);holder.position.set(-44,.02-.296*2.0,5.5);group.add(holder);
+      holder.scale.set(10/1.9,2.0,2.7/1.18);holder.position.set(-44,.02-.296*2.0,5.5);holder.visible=false;group.add(holder);
     }catch(e){/* the lagoon is still crossable */}
   }
 
@@ -435,7 +437,7 @@ export function buildSeabed(scene) {
       while(out.length<count&&tries<count*40){
         tries++;
         const x=(rng()*2-1)*maxR,z=(rng()*2-1)*(maxR*1.05)+6;
-        if(walkDistance(x,z)<minDist||Math.hypot(x-pond.x,(z-pond.z)/.8)<pond.r+3||Math.hypot(x+75,(z-2.2)*1.15)<24||Math.hypot((x-lagoon.x)/(lagoon.rx+3),(z-lagoon.z)/(lagoon.rz+3))<1)continue;
+        if(walkDistance(x,z)<minDist||Math.hypot(x-pond.x,(z-pond.z)/.8)<pond.r+3||Math.hypot(x+75,(z-2.2)*1.15)<24||nearWater(x,z,2)||Math.hypot((x-lagoon.x)/(lagoon.rx+3),(z-lagoon.z)/(lagoon.rz+3))<1)continue;
         out.push([x,z]);
       }
       return out;
@@ -646,7 +648,7 @@ export function buildSeabed(scene) {
       for(let i=0;i<limit/patches.length;i++){
         const angle=rng()*Math.PI*2,d=Math.sqrt(rng())*radius;
         const x=cx+Math.cos(angle)*d,z=cz+Math.sin(angle)*d;
-        if(walkDistance(x,z)<-.35||Math.hypot(x-pond.x,z-pond.z)<pond.r+.8||
+        if(walkDistance(x,z)<-.35||nearWater(x,z,0)||Math.hypot(x-pond.x,z-pond.z)<pond.r+.8||
           Math.hypot((x-lagoon.x)/(lagoon.rx+1.5),(z-lagoon.z)/(lagoon.rz+1.5))<1)continue;
         tuft.position.set(x,groundHeight(x,z)-.028,z);
         tuft.rotation.y=rng()*Math.PI*2;
@@ -668,7 +670,7 @@ export function buildSeabed(scene) {
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildWorldWater(T,group,hex);};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{

@@ -15,28 +15,29 @@ export const worldPlan={
   events:{
     center:{x:-112,z:52},
     flowerField:{x:-108,z:82,rx:22,rz:14},
-    meadowLake:{x:-118,z:22,rx:11,rz:22},
+    meadowLake:{x:-122,z:22,rx:11,rz:22},
     tree:{x:-100,z:58}
   },
   // East farm zone beyond the loop.
-  farm:{radius:108,angles:[-36,-12,12,36]},
+  farm:{radius:100,angles:[-36,-12,12,36]},
   // South coast: fishing village, pier and lighthouse.
   coast:{y:150,village:{x:0,z:132},pier:{x:0,z:150,length:22},lighthouse:{x:30,z:142}},
   // North expansion: mountains and onsen, built after Christmas.
   mountains:{z:-118},
   lakes:[
-    {id:'suburban',x:0,z:-47,rx:26,rz:11},
-    {id:'south',x:12,z:52,rx:26,rz:12},
-    {id:'meadow',x:-118,z:22,rx:11,rz:22},
-    {id:'forest',x:112,z:-30,rx:10,rz:26},
-    {id:'pond-ne',x:54,z:-86,rx:8,rz:5},
-    {id:'pond-sw',x:-38,z:96,rx:8,rz:5},
-    {id:'pond-se',x:88,z:72,rx:8,rz:6}
+    {id:'suburban',x:0,z:-96,rx:30,rz:12},
+    {id:'south',x:52,z:108,rx:24,rz:11},
+    {id:'meadow',x:-122,z:22,rx:11,rz:22},
+    {id:'forest',x:112,z:-96,rx:14,rz:10},
+    {id:'pond-ne',x:60,z:-104,rx:8,rz:5},
+    {id:'pond-sw',x:-44,z:100,rx:8,rz:5},
+    {id:'pond-se',x:104,z:96,rx:8,rz:6}
   ],
   rivers:[
-    {id:'west',pts:[[-52,-104],[-65,-60],[-52,-17],[-74,34],[-60,86],[-78,138]]},
-    {id:'east',pts:[[70,-104],[82,-52],[64,0],[86,52],[76,104],[90,144]]}
+    {id:'west',pts:[[-66,-150],[-84,-85],[-88,-38],[-86,8],[-78,56],[-70,100],[-62,150]]},
+    {id:'east',pts:[[110,-150],[124,-90],[130,-40],[128,10],[130,60],[118,110],[100,150]]}
   ],
+  bridges:[{id:'events',x:-81,z:40,len:13,yaw:0},{id:'north-west',x:-87,z:-60,len:13,yaw:0},{id:'east',x:129,z:35,len:13,yaw:0}],
   busStops:[[0,0],[0,-72],[-72,0],[72,0],[0,72],[0,132],[108,0],[-112,52]]
 };
 
