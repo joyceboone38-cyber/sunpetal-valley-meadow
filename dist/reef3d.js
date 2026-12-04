@@ -9,6 +9,7 @@ import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
 import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
+import { nearestBusStop, busStopWorld } from './reef-bus.js';
 export { useEmbeddedReefAssets } from './reef-model-loader.js';
 
 let canvas = document.querySelector('#world');
@@ -232,6 +233,8 @@ function nearbyAreaAction(now=Date.now()){
   if(inBoutique())return {label:'Browse the Boutique',run:()=>life.show('Boutique')};
   if(player.space==='cottage')return {label:'Decorate',run:()=>decor.enter('')};
   if(player.space!=='outdoor')return;
+  const stop=nearestBusStop(player);
+  if(stop)return {label:'Take the bus',run:()=>worldMap.open({bus:true,from:stop})};
   if(distance(player,cottageDoor)<2.35)return {label:'Enter cottage',run:openCottage};
   if(distance(player,boutiqueDoor)<2.6)return {label:'Enter Boutique',run:openBoutique};
   for(const house of villageBuildings){
@@ -763,7 +766,18 @@ emoteButton.addEventListener('click',()=>{
   if(!view||current||cooking||menuOpen()||buildMode.active||view.isFarming()||player.jump)return;
   emotePanel.hidden=!emotePanel.hidden;
 });
-worldMap=createWorldMap({getPlayer:()=>player,walkTo:point=>walkTo(point),canWalk:()=>!current&&!cooking&&!buildMode.active});
+const fade=document.createElement('div');
+fade.style.cssText='position:fixed;inset:0;background:#0b1226;opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:40';
+document.body.append(fade);
+function rideBus(stop){
+  fade.style.opacity='1';
+  setTimeout(()=>{
+    const w=busStopWorld(stop);
+    changeSpace('outdoor',{x:w.x+(stop.id==='hub'?0:0),z:w.z+2.6},stop.yaw??0);
+    setTimeout(()=>{fade.style.opacity='0';},250);
+  },380);
+}
+worldMap=createWorldMap({getPlayer:()=>player,walkTo:point=>walkTo(point),canWalk:()=>!current&&!cooking&&!buildMode.active,onBus:rideBus});
 document.querySelector('#map-open').addEventListener('click',()=>worldMap.toggle());
 addEventListener('keydown',event=>{
   if(event.key.toLowerCase()==='m'&&!event.repeat&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!buildMode.active&&!event.target.closest?.('input,textarea')&&!guide.open&&!life.panel.open&&!decor.active)worldMap.toggle();
