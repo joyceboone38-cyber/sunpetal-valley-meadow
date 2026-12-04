@@ -69,7 +69,7 @@ export function bridgeTopAt(x,z){
   return null;
 }
 export function buildWorldWater(T,group,hex){
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:0,transparent:true,opacity:.93,side:T.DoubleSide});
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:0,transparent:false,opacity:1,side:T.DoubleSide});
   const foamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,side:T.DoubleSide,depthWrite:false});
   const deep=new T.Color('#2f88b8'),shallow=new T.Color('#62c4d0'),white=new T.Color('#ffffff');
   const holder=new T.Group();holder.name='World water';
@@ -106,7 +106,7 @@ export function buildWorldWater(T,group,hex){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
     const m=new T.Mesh(g,mat);m.name='River '+r.id;m.renderOrder=1;holder.add(m);
   }
-  const seaMat=new T.MeshStandardMaterial({color:0x6fc2d6,roughness:.4,transparent:true,opacity:.9,side:T.DoubleSide});
+  const seaMat=new T.MeshStandardMaterial({color:0x6fc2d6,roughness:.4,transparent:false,opacity:1,side:T.DoubleSide});
   const sea=new T.Mesh(new T.PlaneGeometry(1400,520).rotateX(-Math.PI/2).translate(0,waterY,seaStart-4+260),seaMat);
   sea.name='South sea';holder.add(sea);
   const wood=new T.MeshStandardMaterial({color:0xc99a62,roughness:.8}),rail=new T.MeshStandardMaterial({color:0x8a5a34,roughness:.85});
