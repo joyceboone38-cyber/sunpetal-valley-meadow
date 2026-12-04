@@ -52,7 +52,7 @@ export function carveTo(base,x,z){
     if(r<1.5){const w=1-smooth(.5,1.15,r);h=h*(1-w)+(waterY-1.15)*w;}
   }
   const d=riverDistance(x,z);
-  if(d<7){const w=1-smooth(1.2,3.6,d);h=h*(1-w)+(waterY-.85)*w;}
+  if(d<7){const w=1-smooth(1.2,3.6,d);h=h*(1-w)+(waterY-1.3)*w;}
   const ws=smooth(seaStart,seaStart+22,z);
   return h*(1-ws)+(waterY-3.2)*ws;
 }
@@ -89,13 +89,14 @@ export function bridgeTopAt(x,z){
   if(iceAt(x,z))return iceY;
   return null;
 }
-export function buildWorldWater(T,group,hex){
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:0,transparent:false,opacity:1,side:T.DoubleSide});
+export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
+  const depthAt=(x,z)=>Math.max(0,waterY-groundHeight(x,z));
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:0,transparent:true,depthWrite:false,opacity:1,side:T.DoubleSide});
   const uTime={value:0};
   mat.onBeforeCompile=sh=>{
     sh.uniforms.uTime=uTime;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;\nvarying vec3 vWP;')
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float depth;varying float vDepth;varying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vDepth=depth;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vDepth;varying vec3 vWP;')
       .replace('#include <color_fragment>',`#include <color_fragment>
       float t=uTime;vec2 p=vWP.xz;
       float a=sin(p.x*1.3+t*.9+sin(p.y*.8+t*.5)*1.8);
@@ -103,22 +104,25 @@ export function buildWorldWater(T,group,hex){
       float c=sin((p.x+p.y)*.55+t*.6);
       float rip=a*b;
       float glint=smoothstep(.72,.98,rip)*.22+smoothstep(.85,1.,c*a)*.14;
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.88,smoothstep(-.2,-1.,rip)*.5)+vec3(glint);`);
+      float dk=smoothstep(0.,1.15,vDepth);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.88,smoothstep(-.2,-1.,rip)*.5)+vec3(glint)*(.5+.5*dk);
+      diffuseColor.a=mix(.12,.97,smoothstep(.0,.85,vDepth));`);
   };
   const foamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,side:T.DoubleSide,depthWrite:false});
-  const deep=new T.Color('#3a8fb4'),shallow=new T.Color('#86d2d2'),white=new T.Color('#ffffff');
+  const deep=new T.Color('#276f9c'),shallow=new T.Color('#86d2d2'),white=new T.Color('#ffffff');
   const holder=new T.Group();holder.name='World water';
   const fan=(l,rIn,rOut,colorAt,y,material,name)=>{
-    const seg=48,pos=[],col=[],idx=[],c=new T.Color();
+    const seg=48,pos=[],col=[],idx=[],dep=[],c=new T.Color();
     // rings from the centre out to rOut so each vertex can be coloured by how close it is to the shore
-    const rings=rIn>0?[rIn,rOut]:[0,.35,.65,.85,1].map(k=>k*rOut);
+    const rings=rIn>0?[rIn,rOut]:[0,.25,.45,.6,.72,.82,.9,.96,1].map(k=>k*rOut);
     for(let r=0;r<rings.length;r++)for(let k=0;k<=seg;k++){
       const a=k/seg*Math.PI*2,rr=rings[r];
-      pos.push(l.x+Math.cos(a)*l.rx*rr,y,l.z+Math.sin(a)*l.rz*rr);
-      colorAt(rr/rOut,c);col.push(c.r,c.g,c.b);
+      const vx=l.x+Math.cos(a)*l.rx*rr,vz=l.z+Math.sin(a)*l.rz*rr,dd=depthAt(vx,vz);
+      pos.push(vx,y,vz);dep.push(dd);
+      colorAt(rr/rOut,c,dd);col.push(c.r,c.g,c.b);
     }
     for(let r=0;r<rings.length-1;r++)for(let k=0;k<seg;k++){const i=r*(seg+1)+k,j=(r+1)*(seg+1)+k;idx.push(i,j,i+1,i+1,j,j+1);}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setIndex(idx);g.computeVertexNormals();
     const m=new T.Mesh(g,material);m.name=name;m.renderOrder=material===foamMat?2:1;return m;
   };
   const winter=worldPlan.events.season==='winter';
@@ -131,28 +135,35 @@ export function buildWorldWater(T,group,hex){
       holder.add(fan(l,.93,1.1,(t,c)=>c.set('#ffffff'),iceY+.01,foamMat,'Snow rim meadow'));
       continue;
     }
-    holder.add(fan(l,0,1.1,(t,c)=>c.copy(deep).lerp(shallow,smooth(.2,1,t)),waterY,mat,'Lake '+l.id));
+    holder.add(fan(l,0,1.1,(t,c,d)=>c.copy(shallow).lerp(deep,smooth(.05,1.1,d)),waterY,mat,'Lake '+l.id));
     // foam where the ground meets the water: a soft pale ring, lighter than the water
     holder.add(fan(l,.8,.98,(t,c)=>c.copy(white).lerp(shallow,.25),waterY+.012,foamMat,'Foam '+l.id));
   }
   for(const r of riverLines){
-    const pos=[],col=[],idx=[],p=r.pts,c=new T.Color();
+    const pos=[],col=[],idx=[],dep=[],p=r.pts,c=new T.Color(),COLS=[-1,-.78,-.55,-.3,0,.3,.55,.78,1],N=COLS.length;
     for(let i=0;i<p.length;i++){
       const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];
       let dx=b[0]-a[0],dz=b[1]-a[1];const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
       const w=r.half*1.25;
-      for(const [side,k] of [[-1,0],[0,1],[1,0]]){
-        pos.push(p[i][0]-dz*w*side,waterY,p[i][1]+dx*w*side);
-        c.copy(shallow).lerp(deep,.25+k*.75);col.push(c.r,c.g,c.b);
+      for(const side of COLS){
+        const x=p[i][0]-dz*w*side,z=p[i][1]+dx*w*side,d=depthAt(x,z);
+        pos.push(x,waterY,z);dep.push(d);
+        c.copy(shallow).lerp(deep,smooth(.05,1.3,d));col.push(c.r,c.g,c.b);
       }
-      if(i<p.length-1){const k=i*3;idx.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4);}
+      if(i<p.length-1){for(let k=0;k<N-1;k++){const q=i*N+k;idx.push(q,q+1,q+N,q+1,q+N+1,q+N);}}
     }
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setIndex(idx);g.computeVertexNormals();
     const m=new T.Mesh(g,mat);m.name='River '+r.id;m.renderOrder=1;holder.add(m);
   }
-  const seaMat=new T.MeshStandardMaterial({color:0x6fc2d6,roughness:.4,transparent:false,opacity:1,side:T.DoubleSide});
+  const seaMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,transparent:true,depthWrite:false,opacity:1,side:T.DoubleSide});
   seaMat.onBeforeCompile=mat.onBeforeCompile;
-  const sea=new T.Mesh(new T.PlaneGeometry(1400,520).rotateX(-Math.PI/2).translate(0,waterY,seaStart-4+260),seaMat);
+  const seaGeo=new T.PlaneGeometry(1400,520,2,260).rotateX(-Math.PI/2).translate(0,waterY,seaStart-4+260);
+  {
+    const sp=seaGeo.attributes.position,sd=[],sc=[],cc=new T.Color();
+    for(let i=0;i<sp.count;i++){const d=Math.max(.05,3.2*smooth(seaStart,seaStart+22,sp.getZ(i))+.05);sd.push(d);cc.copy(shallow).lerp(deep,smooth(.05,2.2,d));sc.push(cc.r,cc.g,cc.b);}
+    seaGeo.setAttribute('depth',new T.Float32BufferAttribute(sd,1));seaGeo.setAttribute('color',new T.Float32BufferAttribute(sc,3));
+  }
+  const sea=new T.Mesh(seaGeo,seaMat);sea.renderOrder=1;
   sea.name='South sea';holder.add(sea);
   const wood=new T.MeshStandardMaterial({color:0xc99a62,roughness:.8}),rail=new T.MeshStandardMaterial({color:0x8a5a34,roughness:.85});
   for(const b of worldPlan.bridges||[]){
