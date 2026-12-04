@@ -80,11 +80,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     const distance=offset(x,z)-half(z);
     const slope=T.MathUtils.smoothstep(distance,-1.6,2.4);
     const bridgeApproach=T.MathUtils.smoothstep(Math.abs(z-5.5),1.1,3);
-    const y=distance<2.4?T.MathUtils.lerp(-2.4,-.02,slope):ground.getY(i);
-    ground.setY(i,T.MathUtils.lerp(-.02,y, distance<.15?1:bridgeApproach));
-    groundColor.fromBufferAttribute(grassColors,i);
-    if(x<-53)groundColor.lerp(forestColor,.5);
-    groundColor.lerp(bankColor,(1-T.MathUtils.smoothstep(distance,.35,2.8))*.9);
+        groundColor.fromBufferAttribute(grassColors,i);
     grassColors.setXYZ(i,groundColor.r,groundColor.g,groundColor.b);
   }
   ground.needsUpdate=true;
@@ -130,7 +126,6 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   material.map=waterTexture;
   const riverMesh=new T.Mesh(river,material);
   riverMesh.name='Concept river';
-  town.group.add(riverMesh);
   water.visible=false;
 
   // Understory and canopy surround the village, with small clearings around cottages and crops.

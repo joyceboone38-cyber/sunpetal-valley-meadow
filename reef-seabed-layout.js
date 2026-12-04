@@ -1,3 +1,4 @@
+import {blockedByWater} from './reef-world-water.js';
 // The Sunpetal seabed town: pure layout data and maths (no three.js), so the game, the walking
 // rules and the top-down map all read the same numbers. Local metres: x east, z south (towards
 // the town entrance). The town group sits at `seabedFrame` in the world.
@@ -111,9 +112,7 @@ export const forestHomes=homeLots.map(l=>[l.x,l.z]);
 export const riverCenter=z=>-44+3.4*Math.sin((z-5.5)*.095)+2.3*Math.sin((z-5.5)*.041);
 export const riverHalfWidth=z=>4.85+.72*Math.sin((z-5.5)*.13)**2;
 export function inForestRiver(worldX,worldZ){
-  const x=worldX-seabedFrame.x,z=worldZ-seabedFrame.z;
-  if(Math.abs(z-footbridge.z)<footbridge.halfWidth&&Math.abs(x-footbridge.x)<=footbridge.half+.6)return false;
-  return Math.abs(x-riverCenter(z))<riverHalfWidth(z)-.15;
+  return blockedByWater(worldX-seabedFrame.x,worldZ-seabedFrame.z);
 }
 
 export const seabedSolids=[
