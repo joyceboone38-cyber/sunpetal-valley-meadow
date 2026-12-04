@@ -91,8 +91,22 @@ export function bridgeTopAt(x,z){
 }
 export function buildWorldWater(T,group,hex){
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:0,transparent:false,opacity:1,side:T.DoubleSide});
+  const uTime={value:0};
+  mat.onBeforeCompile=sh=>{
+    sh.uniforms.uTime=uTime;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;\nvarying vec3 vWP;')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+      float t=uTime;vec2 p=vWP.xz;
+      float a=sin(p.x*1.3+t*.9+sin(p.y*.8+t*.5)*1.8);
+      float b=sin(p.y*1.1-t*.7+sin(p.x*.7-t*.4)*1.6);
+      float c=sin((p.x+p.y)*.55+t*.6);
+      float rip=a*b;
+      float glint=smoothstep(.72,.98,rip)*.22+smoothstep(.85,1.,c*a)*.14;
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.88,smoothstep(-.2,-1.,rip)*.5)+vec3(glint);`);
+  };
   const foamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,side:T.DoubleSide,depthWrite:false});
-  const deep=new T.Color('#2f88b8'),shallow=new T.Color('#62c4d0'),white=new T.Color('#ffffff');
+  const deep=new T.Color('#3a8fb4'),shallow=new T.Color('#86d2d2'),white=new T.Color('#ffffff');
   const holder=new T.Group();holder.name='World water';
   const fan=(l,rIn,rOut,colorAt,y,material,name)=>{
     const seg=48,pos=[],col=[],idx=[],c=new T.Color();
@@ -137,6 +151,7 @@ export function buildWorldWater(T,group,hex){
     const m=new T.Mesh(g,mat);m.name='River '+r.id;m.renderOrder=1;holder.add(m);
   }
   const seaMat=new T.MeshStandardMaterial({color:0x6fc2d6,roughness:.4,transparent:false,opacity:1,side:T.DoubleSide});
+  seaMat.onBeforeCompile=mat.onBeforeCompile;
   const sea=new T.Mesh(new T.PlaneGeometry(1400,520).rotateX(-Math.PI/2).translate(0,waterY,seaStart-4+260),seaMat);
   sea.name='South sea';holder.add(sea);
   const wood=new T.MeshStandardMaterial({color:0xc99a62,roughness:.8}),rail=new T.MeshStandardMaterial({color:0x8a5a34,roughness:.85});
@@ -150,5 +165,6 @@ export function buildWorldWater(T,group,hex){
     g.position.set(b.x,0,b.z);g.rotation.y=b.yaw||0;holder.add(g);
   }
   group.add(holder);
+  holder.userData.update=t=>{uTime.value=t;};
   return holder;
 }

@@ -67,7 +67,7 @@ export function buildSeabed(scene) {
     const pos=geo.attributes.position;
     const colors=new Float32Array(pos.count*3);
     const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77');
-    const wet=hex('#a79b72'),bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
+    const wet=hex('#8f8d68'),bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
     const c=new T.Color(),snowWhite=hex('#f4f8fc');
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),z=pos.getZ(i);
@@ -76,7 +76,7 @@ export function buildSeabed(scene) {
       c.copy(grass).lerp(grassLight,smooth(0,.8,shade)*.75).lerp(grassDeep,smooth(0,.8,-shade)*.8);
       const shore=lagoonRadius(x,z);
       c.lerp(bank,.85*(1-smooth(1.13,1.42,shore)));
-      c.lerp(wet,.8*waterEdge(x,z)*(.55+.45*smooth(-.4,.6,noise(x*.9+5,z*.9))));
+      c.lerp(wet,.55*waterEdge(x,z)*(.55+.45*smooth(-.4,.6,noise(x*.9+5,z*.9))));
       c.lerp(snowWhite,snowAt(x,z)*.92);
       const rl=relief(x,z);
       if(rl>.05){
@@ -675,7 +675,7 @@ export function buildSeabed(scene) {
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildWorldWater(T,group,hex);state.events=buildEventsArea(T,group,groundHeight);buildWorldNature(T,group,groundHeight).catch(()=>{});};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();state.water=buildWorldWater(T,group,hex);state.events=buildEventsArea(T,group,groundHeight);buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{
@@ -732,6 +732,7 @@ export function buildSeabed(scene) {
     ensureGround:loadGround,
     group,
     tick(time,px,pz){
+      state.water?.userData.update?.(time);
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       if(!state.loaded)return;
       for(const p of state.props)p.update(time);
