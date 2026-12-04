@@ -1,0 +1,116 @@
+// Trees, pines, bushes, flowers, rocks and mushrooms from the Stylized Nature MegaKit (CC0, Quaternius),
+// scattered over the island by zone. Every piece is drawn as one InstancedMesh per sub-mesh, so a few hundred plants cost a few dozen draw calls.
+import {loadReefModel} from './reef-model-loader.js';
+import {relief} from './reef-relief.js';
+import {worldPlan} from './reef-world-plan.js';
+import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
+
+const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
+const PIECES={
+  CommonTree_1:7.5,CommonTree_2:7,CommonTree_3:6.5,TwistedTree_1:6.5,Pine_1:10,Pine_2:9,Pine_3:11,
+  Bush_Common:1.3,Bush_Common_Flowers:1.4,Fern_1:.9,Plant_1:.8,Plant_7:.8,
+  Flower_3_Group:.55,Flower_4_Group:.55,Flower_3_Single:.5,Flower_4_Single:.5,Clover_1:.35,
+  Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
+  Mushroom_Common:.45,Mushroom_Laetiporus:.5,Rock_Medium_1:1.3,Rock_Medium_2:1.1,Rock_Medium_3:1.5,Pebble_Round_1:.35,Pebble_Round_2:.3
+};
+const dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
+const ringBand=(x,z)=>{const r=Math.hypot(x,z);return r>47&&r<92;};      // hub, loop road and home lots stay clear
+const entrance=(x,z)=>Math.abs(x)<7&&z>40;
+const oldVillage=(x,z)=>x>-126&&x<-46&&z>-14&&z<26;                      // old lots, cleared in the lot move
+const skip=(x,z,pad=0)=>ringBand(x,z)||entrance(x,z)||nearWater(x,z,2+pad)||oldVillage(x,z)||Math.hypot(x,z)>148;
+
+export async function buildWorldNature(T,group,groundHeight){
+  const holder=new T.Group();holder.name='World nature';group.add(holder);
+  const placements=new Map();
+  const put=(name,x,z,scale=1,yaw=null,sink=0)=>{
+    if(!placements.has(name))placements.set(name,[]);
+    placements.get(name).push([x,z,scale,yaw,sink]);
+  };
+  const rng=rngFrom(4242);
+  const pick=(a)=>a[Math.floor(rng()*a.length)];
+  const trees=['CommonTree_1','CommonTree_2','CommonTree_3','TwistedTree_1'],pines=['Pine_1','Pine_2','Pine_3'];
+  const spread=(count,cx,cz,rx,rz,make,gap=0)=>{
+    const placed=[];
+    for(let i=0,tries=0;i<count&&tries<count*14;tries++){
+      const a=rng()*Math.PI*2,d=Math.sqrt(rng()),x=cx+Math.cos(a)*d*rx,z=cz+Math.sin(a)*d*rz;
+      if(skip(x,z))continue;
+      if(gap&&placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<gap))continue;
+      placed.push([x,z]);make(x,z,d);i++;
+    }
+  };
+  // Forests: east (beside the forest lake), north west, and a south east grove. Mixed canopy with ferns and mushrooms underneath.
+  const forest=(cx,cz,rx,rz,count)=>{
+    spread(count,cx,cz,rx,rz,(x,z,d)=>{
+      const pine=rng()<.38+d*.2;
+      put(pine?pick(pines):pick(trees),x,z,.8+rng()*.5);
+    },4.2);
+    spread(Math.floor(count*1.1),cx,cz,rx,rz,(x,z)=>{
+      const r=rng();
+      put(r<.4?'Fern_1':r<.7?'Plant_1':r<.85?'Mushroom_Common':'Mushroom_Laetiporus',x,z,.8+rng()*.7);
+    });
+  };
+  forest(104,-62,26,34,52);
+  forest(-108,-72,26,24,40);
+  forest(100,92,20,22,26);
+  forest(-30,-118,34,12,26);
+  // Pines up the foothills and mountain slopes.
+  for(let i=0,tries=0;i<150&&tries<4000;tries++){
+    const x=(rng()*2-1)*165,z=-165+rng()*250;
+    const h=relief(x,z);
+    if(h<.8||h>7.5||nearWater(x,z,2)||z>70)continue;
+    put(rng()<.8?pick(pines):pick(trees),x,z,.9+rng()*.6,null,.2);i++;
+  }
+  // Single meadow trees, kept off the hub, the loop road and the water.
+  spread(40,0,10,150,140,(x,z)=>put(pick(trees),x,z,.9+rng()*.45),12);
+  // Events area: the flower field and a few bushes around it.
+  const f=worldPlan.events.flowerField;
+  spread(220,f.x,f.z,f.rx,f.rz,(x,z)=>{
+    const r=rng();
+    put(r<.32?'Flower_3_Group':r<.64?'Flower_4_Group':r<.82?'Flower_3_Single':'Flower_4_Single',x,z,.8+rng()*.7);
+  });
+  spread(60,f.x,f.z,f.rx+4,f.rz+4,(x,z)=>put('Clover_1',x,z,1+rng()),0);
+  spread(9,f.x,f.z,f.rx+6,f.rz+6,(x,z)=>put(rng()<.5?'Bush_Common_Flowers':'Bush_Common',x,z,.9+rng()*.5));
+  // Lake and river banks: rocks, pebbles, tall grass.
+  for(let i=0,tries=0;i<260&&tries<9000;tries++){
+    const x=(rng()*2-1)*140,z=(rng()*2-1)*140;
+    if(ringBand(x,z)||entrance(x,z)||oldVillage(x,z)||blockedByWater(x,z))continue;
+    const e=waterEdge(x,z);
+    if(e<.12||e>.75||z>124)continue;
+    const r=rng();
+    if(r<.22)put(pick(['Rock_Medium_1','Rock_Medium_2','Rock_Medium_3']),x,z,.7+rng()*.8,null,.15);
+    else if(r<.5)put(pick(['Pebble_Round_1','Pebble_Round_2']),x,z,.8+rng()*1.2);
+    else put(pick(['Grass_Wispy_Tall','Grass_Common_Tall']),x,z,.9+rng()*.9);
+    i++;
+  }
+  // Meadow grass and wild flowers across open ground.
+  spread(520,0,10,150,140,(x,z)=>put(pick(['Grass_Common_Short','Grass_Common_Tall','Grass_Wispy_Tall']),x,z,.8+rng()*.8));
+  spread(90,0,10,150,140,(x,z)=>put(pick(['Flower_3_Single','Flower_4_Single','Clover_1']),x,z,.9+rng()*.6));
+  spread(26,0,10,150,140,(x,z)=>put(pick(['Bush_Common','Bush_Common_Flowers']),x,z,.8+rng()*.6),6);
+
+  const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),up=new T.Vector3(0,1,0);
+  await Promise.all([...placements.keys()].map(async name=>{
+    try{
+      const {scene}=await loadReefModel('./environment/nature/'+name+'.glb');
+      scene.updateMatrixWorld(true);
+      const box=new T.Box3().setFromObject(scene),height=Math.max(.001,box.max.y-box.min.y),base=PIECES[name]/height;
+      const list=placements.get(name);
+      scene.traverse(mesh=>{
+        if(!mesh.isMesh)return;
+        const geo=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+        geo.translate(-(box.min.x+box.max.x)/2,-box.min.y,-(box.min.z+box.max.z)/2);
+        const mat=mesh.material;mat.side=T.DoubleSide;
+        const inst=new T.InstancedMesh(geo,mat,list.length);
+        inst.name=name;
+        list.forEach(([x,z,k,yaw,sink],i)=>{
+          e.set(0,yaw??rng()*Math.PI*2,0);q.setFromEuler(e);
+          p.set(x,groundHeight(x,z)-sink,z);s.setScalar(base*k);
+          m4.compose(p,q,s);inst.setMatrixAt(i,m4);
+        });
+        inst.instanceMatrix.needsUpdate=true;
+        inst.frustumCulled=false;
+        holder.add(inst);
+      });
+    }catch(err){/* a missing piece just leaves that plant out */}
+  }));
+  return holder;
+}

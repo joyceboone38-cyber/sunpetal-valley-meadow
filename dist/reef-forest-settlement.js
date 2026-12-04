@@ -133,7 +133,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   let seed=119;
   const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
   const existingTrees=town.group.children.filter(o=>['pine_tree','round_tree'].includes(o.name)).map(o=>[o.position.x,o.position.z]);
-  for(let i=0;i<540;i++){
+  for(let i=0;i<0;i++){
     const x=-110+random()*61,z=-38+random()*80;
     if(offset(x,z)<half(z)+2.8||inVillage(x,z,1.5)||clearings.some(([cx,cz,r])=>Math.hypot(cx-x,cz-z)<r)||
        route.some(([cx,cz])=>Math.hypot(cx-x,cz-z)<2.7)||existingTrees.some(([cx,cz])=>Math.hypot(cx-x,cz-z)<3.25))continue;
