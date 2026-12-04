@@ -1,6 +1,7 @@
 import {relief} from './reef-relief.js';
 import {carveTo,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import {buildEventsArea,snowAt} from './reef-events-area.js';
+import {buildBusStops} from './reef-bus.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {grassTile} from './reef-grass-tile.js';
 import {setTerrainHeight} from './reef-plaza-floor.js';
@@ -675,7 +676,7 @@ export function buildSeabed(scene) {
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();state.water=buildWorldWater(T,group,hex);state.events=buildEventsArea(T,group,groundHeight);buildWorldNature(T,group,groundHeight).catch(()=>{});};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();state.water=buildWorldWater(T,group,hex);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{

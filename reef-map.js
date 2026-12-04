@@ -4,6 +4,7 @@ import {worldPlan,lotPosition,ringRoute} from './reef-world-plan.js';
 import {riverPaths,seaStart} from './reef-world-water.js';
 import {relief} from './reef-relief.js';
 import {seabedPads,seabedFrame,homeLots} from './reef-seabed-layout.js';
+import {BUS_STOPS} from './reef-bus.js';
 
 const S=720,HALF=170,K=S/(HALF*2);
 const px=(x,z)=>[(x+HALF)*K,(z+HALF)*K];
@@ -83,7 +84,8 @@ function drawBase(){
   return c;
 }
 
-export function createWorldMap({getPlayer,walkTo,canWalk=()=>true}){
+export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}}){
+  let mode='walk',fromStop=null;
   const style=document.createElement('style');
   style.textContent=`#map-open{}#map-dialog{width:min(780px,calc(100vw - 20px));max-width:none;padding:14px;max-height:calc(100dvh - 20px);overflow:auto}
 #map-dialog h2{margin:0 0 8px;font:italic bold 1.35rem Georgia,serif}#map-wrap{position:relative;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px #fff8}
@@ -91,14 +93,14 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true}){
 #map-close{position:absolute;top:10px;right:12px}`;
   document.head.append(style);
   const dialog=document.createElement('dialog');dialog.id='map-dialog';dialog.className='glass';
-  dialog.innerHTML='<button type="button" id="map-close" aria-label="Close map">Close</button><h2>Sunpetal Island</h2><div id="map-wrap"></div><p id="map-hint">Tap a place to walk there. M or Esc closes the map.</p>';
+  dialog.innerHTML='<button type="button" id="map-close" aria-label="Close map">Close</button><h2 id="map-title">Sunpetal Island</h2><div id="map-wrap"></div><p id="map-hint">Tap a place to walk there. M or Esc closes the map.</p>';
   document.body.append(dialog);
   const wrap=dialog.querySelector('#map-wrap');
   const base=drawBase();
   const layer=document.createElement('canvas');layer.width=layer.height=S;
   wrap.append(base,layer);
   const g=layer.getContext('2d');
-  const hit=[];
+  const hit=[],busHit=[];
   const labels=()=>{
     hit.length=0;
     g.font='700 17px Georgia,serif';g.textAlign='center';g.textBaseline='middle';
@@ -114,7 +116,21 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true}){
   };
   let raf=0,t0=0;
   const frame=t=>{
-    g.clearRect(0,0,S,S);labels();
+    g.clearRect(0,0,S,S);if(mode==='walk')labels();else hit.length=0;
+    busHit.length=0;
+    for(const st of BUS_STOPS){
+      const [a,b]=px(st.x,st.z),here=fromStop&&fromStop.id===st.id,sel=mode==='bus'&&!here;
+      const r=sel?15+Math.sin(t/300)*1.5:11;
+      g.fillStyle=here?'#9aa7b4':'#2f7fc4';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(a,b,r,0,7);g.fill();g.stroke();
+      g.fillStyle='#fff';g.fillRect(a-6,b-5,12,8);g.fillStyle=here?'#9aa7b4':'#2f7fc4';g.fillRect(a-4,b-3,3,3);g.fillRect(a+1,b-3,3,3);
+      g.fillStyle='#fff';g.beginPath();g.arc(a-3.5,b+4.5,1.6,0,7);g.arc(a+3.5,b+4.5,1.6,0,7);g.fill();
+      if(mode==='bus'){
+        g.font='700 15px Georgia,serif';const w=g.measureText(st.name).width+14;
+        g.fillStyle=here?'#e5eaef':'#fff';g.strokeStyle='#2f7fc4';g.lineWidth=2;g.beginPath();g.roundRect(a-w/2,b+r+3,w,22,11);g.fill();g.stroke();
+        g.fillStyle='#1f5f9a';g.fillText(here?st.name+' (you are here)':st.name,a,b+r+15);
+        if(!here)busHit.push({st,x0:a-Math.max(w/2,r),x1:a+Math.max(w/2,r),y0:b-r,y1:b+r+25});
+      }
+    }
     const pl=getPlayer();
     if(pl&&pl.space==='outdoor'){
       const [a,b]=px(pl.x-seabedFrame.x,pl.z-seabedFrame.z),pulse=(Math.sin(t/260)+1)/2;
@@ -124,13 +140,21 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true}){
     }
     raf=requestAnimationFrame(frame);
   };
-  const open=()=>{if(dialog.open)return;dialog.showModal();raf=requestAnimationFrame(frame);};
+  const open=(opts={})=>{
+    if(dialog.open)return;
+    mode=opts.bus?'bus':'walk';fromStop=opts.from||null;
+    dialog.querySelector('#map-title').textContent=mode==='bus'?'Where to? Pick a bus stop':'Sunpetal Island';
+    dialog.querySelector('#map-hint').textContent=mode==='bus'?'Tap a blue stop to ride there. Esc closes the map.':'Tap a place to walk there. Blue dots are bus stops. M or Esc closes the map.';
+    dialog.showModal();raf=requestAnimationFrame(frame);
+  };
   const close=()=>{if(dialog.open)dialog.close();};
   dialog.addEventListener('close',()=>cancelAnimationFrame(raf));
   dialog.querySelector('#map-close').addEventListener('click',close);
   layer.addEventListener('click',event=>{
     const r=layer.getBoundingClientRect(),x=(event.clientX-r.left)/r.width*S,y=(event.clientY-r.top)/r.height*S;
-    const h=hit.find(h=>x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1);
+    const bh=busHit.find(h=>x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1);
+    if(bh&&mode==='bus'){close();onBus(bh.st);return;}
+    const h=mode==='walk'?hit.find(h=>x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1):null;
     if(!h)return;
     const pl=getPlayer();
     if(!canWalk()||!pl||pl.space!=='outdoor'){return;}
