@@ -2,6 +2,7 @@ import {relief} from './reef-relief.js';
 import {carveTo,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import {buildEventsArea,snowAt} from './reef-events-area.js';
 import {buildBusStops} from './reef-bus.js';
+import {buildFarmZone} from './reef-farm-zone.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {grassTile} from './reef-grass-tile.js';
 import {setTerrainHeight} from './reef-plaza-floor.js';
@@ -680,7 +681,7 @@ export function buildSeabed(scene) {
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();state.water=buildWorldWater(T,group,hex,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);buildWorldNature(T,group,groundHeight).catch(()=>{});};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();state.water=buildWorldWater(T,group,hex,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{
@@ -739,6 +740,7 @@ export function buildSeabed(scene) {
     tick(time,px,pz){
       state.water?.userData.update?.(time);
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
+      state.farmZone?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       if(!state.loaded)return;
       for(const p of state.props)p.update(time);
       for(const d of state.drifters){const a=d.phase+time*d.speed*6.28;d.holder.position.set(d.x+Math.cos(a)*d.r,d.y+Math.sin(time*.4+d.phase)*d.bob,d.z+Math.sin(a)*d.r*.7);}

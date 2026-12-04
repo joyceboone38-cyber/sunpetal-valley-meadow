@@ -13,7 +13,7 @@ const PLACES=[
   {id:'entrance',label:'Town Entrance',x:0,z:40,go:{x:0,z:46}},
   {id:'lots',label:'Your Lots',x:0,z:88,go:{x:0,z:68}},
   {id:'events',label:'Events Area',x:-112,z:56,go:{x:-110,z:52}},
-  {id:'farm',label:'Farm Zone',x:108,z:-6,note:'soon',go:{x:104,z:4}},
+  {id:'farm',label:'Farm Zone',x:99,z:-40,go:{x:96,z:-27}},
   {id:'fishing',label:'Fishing Village',x:0,z:126,note:'soon',go:{x:0,z:120}},
   {id:'pier',label:'Farm Island pier',x:52,z:94,go:{x:52,z:93}},
   {id:'mountains',label:'Mountains and Onsen',x:0,z:-136,note:'after Christmas'}

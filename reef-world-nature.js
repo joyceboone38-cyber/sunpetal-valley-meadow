@@ -1,3 +1,4 @@
+import {inFarmField} from './reef-farm-plan.js';
 // Trees, pines, bushes, flowers, rocks and mushrooms from the Stylized Nature MegaKit (CC0, Quaternius),
 // scattered over the island by zone. Every piece is drawn as one InstancedMesh per sub-mesh, so a few hundred plants cost a few dozen draw calls.
 import {loadReefModel} from './reef-model-loader.js';
@@ -22,7 +23,7 @@ const roadPts=[];for(const p of seabedSamples)for(let i=0;i<p.samples.length;i+=
 const spokes=[[[0,50],[0,126]],[[0,-12],[0,-90]],[[-33,6],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]],[[38,7],[66,0],[90,2],[110,4]]];
 const nearSpoke=(x,z)=>spokes.some(s=>s.some((a,i)=>{const b=s[i+1];if(!b)return false;const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(x-(a[0]+dx*t),z-(a[1]+dz*t))<4.5;}));
 const inPlaza=(x,z)=>Math.hypot(x-worldPlan.events.plaza.x,z-worldPlan.events.plaza.z)<worldPlan.events.plaza.r+5;
-const skip=(x,z,pad=0)=>inPlaza(x,z)||ringBand(x,z)||nearSpoke(x,z)||entrance(x,z)||nearWater(x,z,2+pad)||oldVillage(x,z)||Math.hypot(x,z)>148;
+const skip=(x,z,pad=0)=>inFarmField(x,z,pad)||inPlaza(x,z)||ringBand(x,z)||nearSpoke(x,z)||entrance(x,z)||nearWater(x,z,2+pad)||oldVillage(x,z)||Math.hypot(x,z)>148;
 
 export async function buildWorldNature(T,group,groundHeight){
   const holder=new T.Group();holder.name='World nature';group.add(holder);
@@ -78,7 +79,7 @@ export async function buildWorldNature(T,group,groundHeight){
   // Lake and river banks: rocks, pebbles, tall grass.
   for(let i=0,tries=0;i<420&&tries<12000;tries++){
     const x=(rng()*2-1)*140,z=(rng()*2-1)*140;
-    if(inPlaza(x,z)||ringBand(x,z)||entrance(x,z)||oldVillage(x,z)||blockedByWater(x,z))continue;
+    if(inFarmField(x,z)||inPlaza(x,z)||ringBand(x,z)||entrance(x,z)||oldVillage(x,z)||blockedByWater(x,z))continue;
     const e=waterEdge(x,z);
     if(e<.12||e>.75||z>124)continue;
     const r=rng();
