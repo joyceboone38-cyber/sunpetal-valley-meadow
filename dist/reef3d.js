@@ -10,6 +10,7 @@ import { createDecorator } from './reef-decorate.js';
 import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
+import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
 export { useEmbeddedReefAssets } from './reef-model-loader.js';
 
 let canvas = document.querySelector('#world');
@@ -233,6 +234,8 @@ function nearbyAreaAction(now=Date.now()){
   if(inBoutique())return {label:'Browse the Boutique',run:()=>life.show('Boutique')};
   if(player.space==='cottage')return {label:'Decorate',run:()=>decor.enter('')};
   if(player.space!=='outdoor')return;
+  const farmer=nearestFarmer(player.x-seabedFrame.x,player.z-seabedFrame.z);
+  if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};
   const stop=nearestBusStop(player);
   if(stop)return {label:'Take the bus',run:()=>worldMap.open({bus:true,from:stop})};
   if(distance(player,cottageDoor)<2.35)return {label:'Enter cottage',run:openCottage};
