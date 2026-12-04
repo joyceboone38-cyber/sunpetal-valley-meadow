@@ -52,6 +52,9 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   scene.add(group);
   const materials=Object.fromEntries(Object.entries(cottagePalette)
     .map(([key,color])=>[key,new T.MeshStandardMaterial({color,roughness:.91})]));
+  materials.window.transparent=true;
+  materials.window.opacity=.62;
+  materials.window.roughness=.25;
   const cube=new T.BoxGeometry();
   const gableProfile=new T.Shape();
   gableProfile.moveTo(-.5,0);
@@ -132,6 +135,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
 
   function set(next){
     layout=next;
+    materials.wall.color.set(next?.wallColor||cottagePalette.wall);
     structures.clear();
     roofs.clear();
     blockers=[];
@@ -170,41 +174,51 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
         structures.add(section);
         solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
       }else{
-        const width=kind==='door'?cell:cell+.015;
-        const frameDepth=.15;
+        // Heartopia-style walls: smooth painted panels with a white baseboard and crown, white window and door frames.
+        const width=cell+.015;
+        const depth=.14,trimDepth=.18;
+        const finish=()=>{
+          segment(0,.08,width,.16,'base',trimDepth);
+          segment(0,2.08,width,.08,'base',trimDepth+.02);
+        };
         if(kind==='door'){
           const jambWidth=cell*.125;
           for(const side of [-1,1]){
             const offset=side*(cell-jambWidth)/2;
-            segment(offset,1.05,jambWidth,2.1,'trim',frameDepth);
-            solid(x+(horizontal?offset:0),z+(horizontal?0:offset),horizontal?jambWidth:frameDepth,horizontal?frameDepth:jambWidth);
+            segment(offset,1.05,jambWidth,2.1,'base',trimDepth);
+            solid(x+(horizontal?offset:0),z+(horizontal?0:offset),horizontal?jambWidth:trimDepth,horizontal?trimDepth:jambWidth);
           }
-          segment(0,1.99,cell,.23,'wall');
-          segment(0,1.90,cell,.075,'trim',frameDepth);
+          segment(0,1.99,cell,.23,'wall',depth);
+          segment(0,1.90,cell,.075,'base',trimDepth);
+          segment(0,2.08,width,.08,'base',trimDepth+.02);
           // An open door leaf swung back against the jamb, so a doorway reads as a door.
-          const mount=new T.Group();
           const leaf=new T.Group();
           const panel=box(0,0,0,cell*.78,1.86,.045,'planks',leaf);
           panel.position.set(cell*.39,.93,0);
           box(cell*.62,.95,.03,.05,.05,.04,'trim',leaf);
           leaf.position.set(-cell*.43,0,.07);
           leaf.rotation.y=-1.25;
-          mount.add(leaf);
-          mount.position.set(x,.054,z);
-          mount.rotation.y=rotation;
-          structures.add(mount);
+          section.add(leaf);
         }else if(kind==='window'){
-          segment(0,.39,width,.78,'wall');
-          segment(0,1.80,width,.58,'wall');
-          segment(0,1.15,cell*.88,.74,'window');
-          segment(0,1.15,.055,.79,'trim',.14);
-          box(x,1.05,z,horizontal?cell*.42:.018,1.12,horizontal?.018:cell*.42,'window');
+          segment(0,.4,width,.8,'wall',depth);
+          segment(0,1.92,width,.36,'wall',depth);
+          segment(0,1.27,cell*.8,.94,'window',.035);
+          const frameW=.06;
+          for(const side of [-1,1])segment(side*cell*.4,1.27,frameW,.98,'base',.17);
+          segment(0,1.77,cell*.86,frameW,'base',.17);
+          segment(0,.79,cell*.86,frameW,'base',.17);
+          segment(0,1.27,.035,.94,'base',.15);
+          segment(0,1.27,cell*.8,.035,'base',.15);
+          segment(0,.76,cell+.08,.05,'base',.26);
+          finish();
         }else{
-          segment(0,1.05,width,2.1,'wall');
-          segment(0,.09,width,.18,'trim',.14);
+          segment(0,1.05,width,2.1,'wall',depth);
+          finish();
         }
-        if(kind!=='door')solid(x,z,horizontal?cell:frameDepth,horizontal?frameDepth:cell);
-        placeModel(kind,section,x,0,z,width,2.1,frameDepth,rotation);
+        if(kind!=='door')solid(x,z,horizontal?cell:trimDepth,horizontal?trimDepth:cell);
+        section.position.set(x,0,z);
+        section.rotation.y=rotation;
+        structures.add(section);
       }
     }
     for(const [key,item] of Object.entries(next.items)){

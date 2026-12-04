@@ -1,6 +1,7 @@
 // World materials and catalog swatches use the same Forest Cottage palette.
 export const cottagePalette={
-  wall:'#efd9ae',
+  wall:'#f6ead2',
+  base:'#fff6e8',
   trim:'#82563f',
   window:'#a2c5b7',
   roof:'#a05d55',
