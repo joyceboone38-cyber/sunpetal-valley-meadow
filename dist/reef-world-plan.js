@@ -20,8 +20,8 @@ export const worldPlan={
     season:'winter',          // the Christmas event: snow, ice on the meadow lake, the big tree
     plaza:{x:-100,z:58,r:11},
     snowRadius:46,
-    snowmen:[[-90,67],[-112,49],[-94,45]],
-    skateSign:{x:-109,z:48}
+    snowmen:[[-90,67],[-104,77],[-94,45]],
+    skateSign:{x:-104,z:43}
   },
   // East farm zone beyond the loop.
   farm:{radius:100,angles:[-36,-12,12,36]},
