@@ -37,7 +37,10 @@ for(const name of furnitureCategories)if(furnitureTabs[name])catalog[name]=furni
 delete catalog.Furniture;
 catalog.Furniture=['table','shelf'];
 const swatches={...cottagePalette,door:cottagePalette.trim};
-const swatchOf=kind=>swatches[kind]||(kind.startsWith('f:')?(furnitureCatalog.find(i=>'f:'+i.id===kind)?.parts[0].tint||'#c79f76'):'#c79f76');
+const wallPaints=[['Cream','#f6ead2'],['Blush','#f4c9cf'],['Mint','#cfe8d6'],['Sky','#c9dff0'],['Butter','#f7e3a1'],['Lavender','#d9cdee'],['Peach','#f6cfb0'],['Sage','#b7cfa5'],['Clay','#c9806a'],['Oak','#c79a68'],['Slate','#8d9bb0'],['Snow','#fffdf8']];
+catalog.Paint=wallPaints.map(([,hex])=>'paint:'+hex);
+for(const [name,hex] of wallPaints)tools['paint:'+hex]=[name,'Tap to repaint every wall.'];
+const swatchOf=kind=>kind.startsWith('paint:')?kind.slice(6):swatches[kind]||(kind.startsWith('f:')?(furnitureCatalog.find(i=>'f:'+i.id===kind)?.parts[0].tint||'#c79f76'):'#c79f76');
 const isFurnitureKind=kind=>['table','planter','shelf'].includes(kind)||kind.startsWith('f:');
 const sizePx=512;
 const spacing=sizePx/size;
@@ -166,7 +169,7 @@ export function createBuildMode({world,onSave,onClose}){
     }
     undo.disabled=!history.length;redo.disabled=!future.length;
     rotate.disabled=!isFurnitureKind(tool);
-    for(const [kind,button] of buttons)button.setAttribute('aria-pressed',String(kind==='roof'?layout.roof:kind===tool));
+    for(const [kind,button] of buttons)button.setAttribute('aria-pressed',String(kind==='roof'?layout.roof:kind.startsWith('paint:')?(layout.wallColor||cottagePalette.wall)===kind.slice(6):kind===tool));
   }
 
   function commit(before){
@@ -179,7 +182,11 @@ export function createBuildMode({world,onSave,onClose}){
   }
 
   function selectTool(kind){
-    if(kind==='roof'){
+    if(kind.startsWith('paint:')){
+      const before=structuredClone(layout);
+      layout.wallColor=kind.slice(6);
+      commit(before);
+    }else if(kind==='roof'){
       const before=structuredClone(layout);
       layout.roof=!layout.roof;
       commit(before);
@@ -213,7 +220,7 @@ export function createBuildMode({world,onSave,onClose}){
     sections.set(name,{tab,cards});
     tab.addEventListener('click',()=>{
       showCategory(name);
-      if(!kinds.includes(tool))selectTool(kinds[0]);
+      if(!kinds.includes(tool)&&name!=='Paint')selectTool(kinds[0]);
     });
     categories.append(tab);
     selectors.append(cards);
