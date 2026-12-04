@@ -261,7 +261,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     abutment.position.set(x,-.56,5.5);
     town.group.add(abutment);
   }
-  for(const [x,z,height,yaw] of [[-69,2.4,3.6,.4],[-63,10.4,3.5,-.5],[-81,2.2,3.7,1.1],[-87,10.2,3.5,.2]]){
+  for(const [x,z,height,yaw] of [[86,0,3.6,.4],[94,4,3.5,-.5],[86,10,3.7,1.1],[96,12,3.5,.2]]){
     stream.add('farm/Apple_Tree.glb',{x,z,height,yaw,name:'apple-tree',onReady(){
       for(const prop of town.group.children){
         if(['pine_tree','round_tree','apple_bush','bush'].includes(prop.name)&&Math.hypot(prop.position.x-x,prop.position.z-z)<2.5)prop.visible=false;
