@@ -270,16 +270,16 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   }
   for(const [file,x,z,height,yaw] of [
     ['Whimsical_Garden_Well',-57,2.2,2.0,.3],
-    ['Red_Barn',-92,-13,4.6,0],
-    ['Windmill',-106,-12,6,.4],
+    ['Red_Barn',96,-18,4.6,0],
+    ['Windmill',110,-24,6,.4],
     ['Fantasy_Villa',-66,-14,5.2,0],
-    ['Cozy_Stable_Haven',-96,25,3.2,Math.PI],
-    ['Haystack_With_Pitchfork',-99,-12,1.7,.5],
-    ['Hay_Bale',-86,-12,.9,.2],
-    ['Hay_Bale',-85,-11,.9,-.4],
+    ['Cozy_Stable_Haven',102,22,3.2,Math.PI],
+    ['Haystack_With_Pitchfork',103,-17,1.7,.5],
+    ['Hay_Bale',90,-19,.9,.2],
+    ['Hay_Bale',91,-18,.9,-.4],
     ['Giant_Tree_Stump',-56,11.5,1.0,.8],
-    ['Wheat_Sheaf_A',-84,-13.2,1.0,0],
-    ['Wheat_Sheaf_A',-83,-12.4,.95,1]
+    ['Wheat_Sheaf_A',88,-20,1.0,0],
+    ['Wheat_Sheaf_A',89,-19,.95,1]
   ])stream.add('farm/'+file+'.glb',{x,z,height,yaw,name:'farm-'+file,onReady(){for(const prop of town.group.children)if(['pine_tree','round_tree','apple_bush','bush','small_rocks'].includes(prop.name)&&Math.hypot(prop.position.x-x,prop.position.z-z)<(height>3?5:2))prop.visible=false;}});
   const farms=[];
   const plotSoil=mat('#76543b'),ridgeSoil=mat('#a37a50');
