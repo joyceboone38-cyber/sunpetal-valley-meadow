@@ -1,6 +1,7 @@
 import {relief} from './reef-relief.js';
 import {waterCarve,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
-import {buildWorldNature} from './reef-world-nature.js';
+import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
+import {grassTile} from './reef-grass-tile.js';
 import * as T from './vendor/three.module.min.js';
 import { paintProp } from './reef-paint.js';
 import { editableVillageHome, townBuildings, villageBuildings, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
@@ -63,7 +64,7 @@ export function buildSeabed(scene) {
     const pos=geo.attributes.position;
     const colors=new Float32Array(pos.count*3);
     const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77');
-    const bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
+    const wet=hex('#a79b72'),bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
     const c=new T.Color();
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),z=pos.getZ(i);
@@ -72,7 +73,7 @@ export function buildSeabed(scene) {
       c.copy(grass).lerp(grassLight,smooth(0,.8,shade)*.75).lerp(grassDeep,smooth(0,.8,-shade)*.8);
       const shore=lagoonRadius(x,z);
       c.lerp(bank,.85*(1-smooth(1.13,1.42,shore)));
-      c.lerp(bank,.9*waterEdge(x,z));
+      c.lerp(wet,.8*waterEdge(x,z)*(.55+.45*smooth(-.4,.6,noise(x*.9+5,z*.9))));
       const rl=relief(x,z);
       if(rl>.05){
         const slope=Math.hypot(relief(x+1,z)-relief(x-1,z),relief(x,z+1)-relief(x,z-1))*.5;
@@ -83,7 +84,9 @@ export function buildSeabed(scene) {
     }
     geo.setAttribute('color',new T.BufferAttribute(colors,3));
     geo.computeVertexNormals();
-    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.95}));
+    const tile=new T.TextureLoader().load(grassTile);
+    tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.repeat.set(60,60);tile.colorSpace=T.SRGBColorSpace;tile.anisotropy=4;
+    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.95,map:tile,color:new T.Color(1.19,1.09,1.33)}));
     mesh.receiveShadow=true;mesh.name='Seabed';
     group.add(mesh);
   }
@@ -453,7 +456,6 @@ export function buildSeabed(scene) {
       p.set(x,k*.3,z);s.set(k*(1+rng()*.8),k*(.55+rng()*.5),k*(1+rng()*.8));m.compose(p,q,s);rockMesh.setMatrixAt(i,m);
       rockMesh.setColorAt(i,col.copy(rockTones[Math.floor(rng()*rockTones.length)]).multiplyScalar((.9+rng()*.2)*.45));
     });
-    group.add(rockMesh);
     // Branching coral: rounded stems with round tips.
     const coralTones=['#ff8fb4','#ff6fb8','#5fd9cb','#ffaa78','#b790ff'].map(hex);
     const clusters=place(16,6.5,60);
@@ -717,7 +719,7 @@ export function buildSeabed(scene) {
     buildSettlement();
     state.ready=Promise.all([buildBridge(),buildKit()])
       .then(()=>buildForestSettlement(group,stream,groundHeight))
-      .then(forest=>{state.forest=forest;buildSky();return forest;})
+      .then(forest=>{state.forest=forest;buildSky();for(const ms of [0,4000,12000])setTimeout(()=>replaceOldTrees(T,group,groundHeight).catch(()=>{}),ms);return forest;})
       .catch(error=>{console.error('Unable to finish forest settlement',error);});
     return state.ready;
   };
