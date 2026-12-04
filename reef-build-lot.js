@@ -3,6 +3,7 @@ import * as T from './vendor/three.module.min.js';
 import {editableVillageHome,seabedFrame,villageHomeIndex} from './reef-seabed-layout.js';
 import {cottagePalette} from './reef-build-palette.js';
 import {createStaticReefAssets} from './reef-model-loader.js';
+import {furnitureById,furnitureRadius,buildFurniturePiece} from './reef-furniture.js';
 
 const buildModels={
   wall:{file:'kenney/timber-wall',roughness:.91},
@@ -198,6 +199,18 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       const [i,j]=key.split(',').map(Number);
       const x=(i+.5)*cell-half,z=(j+.5)*cell-half;
       const rotated=item.rotation%2===1;
+      if(item.kind.startsWith('f:')){
+        const piece=furnitureById[item.kind.slice(2)];
+        if(piece){
+          const holder=buildFurniturePiece(piece);
+          holder.position.set(x,.054,z);
+          holder.rotation.y=item.rotation*Math.PI/2;
+          structures.add(holder);
+          const half=Math.min(furnitureRadius(piece),1.1)*.85;
+          if(!/^(rug|floor)/i.test(piece.id)&&!piece.parts.some(p=>/rug|floor/i.test(p.file)))solid(x,z,half,half);
+        }
+        continue;
+      }
       if(item.kind==='shelf'){
         const fallback=box(0,.38,0,.66,.76,.25,'table');
         placeModel(item.kind,fallback,x,.054,z,.66,.78,.25,item.rotation*Math.PI/2);
