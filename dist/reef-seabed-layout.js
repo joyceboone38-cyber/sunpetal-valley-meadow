@@ -71,7 +71,7 @@ export const seabedSamples=sampled;
 export function boardwalkAt(worldX,worldZ){
   const x=worldX-seabedFrame.x,z=worldZ-seabedFrame.z;
   // The whole meadow is walkable. Only the lagoon, the pond and the open sea beyond the town are swum.
-  if(x>-132&&x<132&&z>-130&&z<131){
+  if(x>-132&&x<150&&z>-130&&z<131){
     return !inForestRiver(worldX,worldZ);
   }
   for(const pad of seabedPads)if(Math.hypot(x-pad.x,z-pad.z)<=pad.r)return true;

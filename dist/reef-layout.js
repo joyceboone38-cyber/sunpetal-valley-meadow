@@ -35,7 +35,7 @@ const farmIsland = {
 // Joyce's Conch Shell Home sits at the back of the Homebase island. Offsets are metres from the island centre.
 // The Conch Shell Home is retired: the Homebase is meadow now. Set farmHome back to this object to bring it back.
 const farmHome={x:farmWest+2.5,z:4.2-7.6,scale:3.4,radius:2.9,yaw:0};
-const outdoorBounds={left:-128-20,back:-126,front:130,right:128-20};
+const outdoorBounds={left:-128-20,back:-126,front:158,right:130};
 const onFarmIsland=({x,z})=>{
   const {left,right,back,front}=farmIsland.bounds;
   return x>=left&&x<=right&&z>=back&&z<=front;

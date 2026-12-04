@@ -349,7 +349,7 @@ export function createAvatar(scene) {
     const hover=reducedMotion?0:Math.sin(time*2.1)*.038;
     const extra=motion.step(dt,{speed,heading:player.heading,moving,inWater,reduced:reducedMotion});
     const grounded=current.review&&!inWater;
-    actor.position.set(player.x,grounded?ground+(player.jump?.height??0):(inWater?.35:.14)+tilt*.30+hover+extra.lift,player.z);
+    actor.position.set(player.x,grounded?ground+(player.jump?.height??0):(inWater?(player.swimY??.35):.14)+tilt*.30+hover+extra.lift,player.z);
     actor.rotation.y=player.heading;
     body.rotation.x=grounded?0:tilt+extra.pitch;
     body.rotation.z=grounded?0:extra.roll;
