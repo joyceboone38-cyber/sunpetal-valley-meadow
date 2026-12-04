@@ -7,6 +7,7 @@ import { homeStore, createHomeDialog } from './reef-homes.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
+import { createWorldMap } from './reef-map.js';
 export { useEmbeddedReefAssets } from './reef-model-loader.js';
 
 let canvas = document.querySelector('#world');
@@ -134,7 +135,8 @@ const life=connectLife({
 });
 const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
   onChange:()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;}});
-const menuOpen=()=>guide.open||life.panel.open||decor.active;
+let worldMap=null;
+const menuOpen=()=>guide.open||life.panel.open||decor.active||Boolean(worldMap?.isOpen());
 
 function startCooking(finish){
   if(!view||cooking||player.space!=='cottage')return false;
@@ -758,6 +760,11 @@ for(const [label,clip,icon] of emoteList){
 emoteButton.addEventListener('click',()=>{
   if(!view||current||cooking||menuOpen()||buildMode.active||view.isFarming()||player.jump)return;
   emotePanel.hidden=!emotePanel.hidden;
+});
+worldMap=createWorldMap({getPlayer:()=>player,walkTo:point=>walkTo(point),canWalk:()=>!current&&!cooking&&!buildMode.active});
+document.querySelector('#map-open').addEventListener('click',()=>worldMap.toggle());
+addEventListener('keydown',event=>{
+  if(event.key.toLowerCase()==='m'&&!event.repeat&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!buildMode.active&&!event.target.closest?.('input,textarea')&&!guide.open&&!life.panel.open&&!decor.active)worldMap.toggle();
 });
 addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!emotePanel.hidden)emotePanel.hidden=true;
