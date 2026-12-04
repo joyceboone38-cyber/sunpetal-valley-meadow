@@ -8,10 +8,10 @@ import {seabedSamples} from './reef-seabed-layout.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
 const PIECES={
-  CommonTree_1:7.5,CommonTree_2:7,CommonTree_3:6.5,TwistedTree_1:6.5,Pine_1:10,Pine_2:9,Pine_3:11,
+  CommonTree_1:5.6,CommonTree_2:5.2,CommonTree_3:5,TwistedTree_1:5,Pine_1:8,Pine_2:7.2,Pine_3:8.6,
   Bush_Common:1.3,Bush_Common_Flowers:1.4,Fern_1:.9,Plant_1:.8,Plant_7:.8,
   Flower_3_Group:.55,Flower_4_Group:.55,Flower_3_Single:.5,Flower_4_Single:.5,Clover_1:.35,
-  Grass_Common_Tall:1.5,Grass_Common_Short:1,Grass_Wispy_Tall:1.7,
+  Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
   Mushroom_Common:.45,Mushroom_Laetiporus:.5,Rock_Medium_1:1.3,Rock_Medium_2:1.1,Rock_Medium_3:1.5,Pebble_Round_1:.35,Pebble_Round_2:.3
 };
 const dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
@@ -132,7 +132,7 @@ export async function replaceOldTrees(T,group,groundHeight){
     const pine=o.name==='pine_tree';
     const name=pine?['Pine_1','Pine_2','Pine_3'][Math.floor(rng()*3)]:['CommonTree_1','CommonTree_2','CommonTree_3'][Math.floor(rng()*3)];
     if(!want.has(name))want.set(name,[]);
-    want.get(name).push([p.x-group.position.x,p.z-group.position.z,.85+rng()*.3]);
+    want.get(name).push([p.x-group.position.x,p.z-group.position.z,(.85+rng()*.3)*.8]);
     o.visible=false;
   }
   const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),pp=new T.Vector3(),sc=new T.Vector3();
