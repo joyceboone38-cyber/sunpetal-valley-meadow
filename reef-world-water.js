@@ -16,6 +16,7 @@ const smoothPoints=(pts,steps=6)=>{
   return out;
 };
 const riverLines=worldPlan.rivers.map(r=>({id:r.id,pts:smoothPoints(r.pts),half:r.half||2.6}));
+export const riverPaths=riverLines;
 const lakeRadius=(l,x,z)=>Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz);
 // Distance from a point to the nearest river centre line.
 export const riverDistance=(x,z)=>{
