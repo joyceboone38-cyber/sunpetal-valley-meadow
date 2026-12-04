@@ -95,8 +95,8 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
   const uTime={value:0};
   mat.onBeforeCompile=sh=>{
     sh.uniforms.uTime=uTime;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float depth;varying float vDepth;varying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vDepth=depth;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vDepth;varying vec3 vWP;')
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float depth;attribute float flow;varying float vFlow;varying float vDepth;varying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vDepth=depth;vFlow=flow;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vFlow;varying float vDepth;varying vec3 vWP;')
       .replace('#include <color_fragment>',`#include <color_fragment>
       float t=uTime;vec2 p=vWP.xz;
       float a=sin(p.x*1.3+t*.9+sin(p.y*.8+t*.5)*1.8);
@@ -104,6 +104,10 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
       float c=sin((p.x+p.y)*.55+t*.6);
       float rip=a*b;
       float glint=smoothstep(.72,.98,rip)*.22+smoothstep(.85,1.,c*a)*.14;
+      float fl=vFlow;
+      float streak=smoothstep(.55,.95,sin(p.x*2.3+sin(p.y*.45+t*.2)*1.6)*sin((p.y-t*fl*2.6)*1.5+sin(p.x*.8)*1.2));
+      float drift=smoothstep(.6,1.,sin((p.y-t*fl*1.7)*.9+p.x*.35)*sin(p.x*1.1-t*.25));
+      diffuseColor.rgb+=vec3(.55,.8,.85)*(streak*.2+drift*.1)*(.25+.75*fl);
       float dk=smoothstep(0.,1.15,vDepth);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.88,smoothstep(-.2,-1.,rip)*.5)+vec3(glint)*(.5+.5*dk);
       diffuseColor.a=mix(.12,.97,smoothstep(.0,.85,vDepth));`);
@@ -122,7 +126,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
       colorAt(rr/rOut,c,dd);col.push(c.r,c.g,c.b);
     }
     for(let r=0;r<rings.length-1;r++)for(let k=0;k<seg;k++){const i=r*(seg+1)+k,j=(r+1)*(seg+1)+k;idx.push(i,j,i+1,i+1,j,j+1);}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setIndex(idx);g.computeVertexNormals();
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setAttribute('flow',new T.Float32BufferAttribute(dep.map(()=>.12),1));g.setIndex(idx);g.computeVertexNormals();
     const m=new T.Mesh(g,material);m.name=name;m.renderOrder=material===foamMat?2:1;return m;
   };
   const winter=worldPlan.events.season==='winter';
@@ -152,7 +156,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
       }
       if(i<p.length-1){for(let k=0;k<N-1;k++){const q=i*N+k;idx.push(q,q+1,q+N,q+1,q+N+1,q+N);}}
     }
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setIndex(idx);g.computeVertexNormals();
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setAttribute('flow',new T.Float32BufferAttribute(dep.map(()=>1),1));g.setIndex(idx);g.computeVertexNormals();
     const m=new T.Mesh(g,mat);m.name='River '+r.id;m.renderOrder=1;holder.add(m);
   }
   const seaMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,transparent:true,depthWrite:false,opacity:1,side:T.DoubleSide});
@@ -161,7 +165,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
   {
     const sp=seaGeo.attributes.position,sd=[],sc=[],cc=new T.Color();
     for(let i=0;i<sp.count;i++){const d=Math.max(.05,3.2*smooth(seaStart,seaStart+22,sp.getZ(i))+.05);sd.push(d);cc.copy(shallow).lerp(deep,smooth(.05,2.2,d));sc.push(cc.r,cc.g,cc.b);}
-    seaGeo.setAttribute('depth',new T.Float32BufferAttribute(sd,1));seaGeo.setAttribute('color',new T.Float32BufferAttribute(sc,3));
+    seaGeo.setAttribute('depth',new T.Float32BufferAttribute(sd,1));seaGeo.setAttribute('flow',new T.Float32BufferAttribute(sd.map(()=>.3),1));seaGeo.setAttribute('color',new T.Float32BufferAttribute(sc,3));
   }
   const sea=new T.Mesh(seaGeo,seaMat);sea.renderOrder=1;
   sea.name='South sea';holder.add(sea);
