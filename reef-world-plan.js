@@ -7,7 +7,7 @@ export const worldPlan={
   island:{radius:160},
   hub:{x:0,z:0,radius:40},
   // Loop road around the hub. Eight lots sit on it, spaced evenly, 45 degrees apart.
-  ring:{radius:72,width:4,lotSize:12,lotCount:8,firstAngle:22.5},
+  ring:{radius:66,lotRadius:80,width:4,lotSize:12,lotCount:8,firstAngle:22.5},
   // Two player lots flank the south entrance. The other six are NPC homes.
   playerLotAngles:[67.5,112.5],
   entrance:{x:0,z:56},
@@ -37,12 +37,18 @@ export const worldPlan={
     {id:'west',pts:[[-66,-150],[-84,-85],[-88,-38],[-86,8],[-78,56],[-70,100],[-62,150]]},
     {id:'east',pts:[[110,-150],[124,-90],[130,-40],[128,10],[130,60],[118,110],[100,150]]}
   ],
-  bridges:[{id:'events',x:-81,z:40,len:13,yaw:0},{id:'north-west',x:-87,z:-60,len:13,yaw:0},{id:'east',x:129,z:35,len:13,yaw:0}],
+  bridges:[{id:'events',x:-86,z:2,len:13,yaw:0},{id:'north-west',x:-87,z:-60,len:13,yaw:0},{id:'east',x:129,z:35,len:13,yaw:0}],
   busStops:[[0,0],[0,-72],[-72,0],[72,0],[0,72],[0,132],[108,0],[-112,52]]
 };
 
 export const lotPosition=(index)=>{
-  const {radius,firstAngle}=worldPlan.ring,deg=firstAngle+45*index,a=deg*Math.PI/180;
-  return {x:+(radius*Math.cos(a)).toFixed(2),z:+(radius*Math.sin(a)).toFixed(2),angle:deg,
-    player:worldPlan.playerLotAngles.includes(deg),yaw:Math.atan2(-radius*Math.cos(a),-radius*Math.sin(a))};
+  const {lotRadius,firstAngle}=worldPlan.ring,deg=firstAngle+45*index,a=deg*Math.PI/180;
+  const x=+(lotRadius*Math.cos(a)).toFixed(2),z=+(lotRadius*Math.sin(a)).toFixed(2);
+  // Lots are axis aligned, so each one faces the town centre along z: north lots face south, south lots face north.
+  return {x,z,angle:deg,player:worldPlan.playerLotAngles.includes(deg),yaw:z<0?0:Math.PI};
+};
+// The loop road as a closed polyline of points.
+export const ringRoute=(n=48)=>{
+  const out=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;out.push([+(worldPlan.ring.radius*Math.cos(a)).toFixed(2),+(worldPlan.ring.radius*Math.sin(a)).toFixed(2)]);}
+  return out;
 };

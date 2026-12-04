@@ -4,6 +4,7 @@ import {loadReefModel} from './reef-model-loader.js';
 import {relief} from './reef-relief.js';
 import {worldPlan} from './reef-world-plan.js';
 import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
+import {seabedSamples} from './reef-seabed-layout.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
 const PIECES={
@@ -15,9 +16,12 @@ const PIECES={
 };
 const dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
 const ringBand=(x,z)=>{const r=Math.hypot(x,z);return r>47&&r<92;};      // hub, loop road and home lots stay clear
-const entrance=(x,z)=>Math.abs(x)<7&&z>40;
-const oldVillage=(x,z)=>x>-126&&x<-46&&z>-14&&z<26;                      // old lots, cleared in the lot move
-const skip=(x,z,pad=0)=>ringBand(x,z)||entrance(x,z)||nearWater(x,z,2+pad)||oldVillage(x,z)||Math.hypot(x,z)>148;
+const entrance=(x,z)=>false;
+const oldVillage=()=>false;
+const roadPts=[];for(const p of seabedSamples)for(let i=0;i<p.samples.length;i+=4)roadPts.push([p.samples[i].x,p.samples[i].z]);
+const spokes=[[[0,50],[0,126]],[[0,-12],[0,-90]],[[-33,6],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]],[[38,7],[66,0],[90,2],[110,4]]];
+const nearSpoke=(x,z)=>spokes.some(s=>s.some((a,i)=>{const b=s[i+1];if(!b)return false;const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(x-(a[0]+dx*t),z-(a[1]+dz*t))<4.5;}));
+const skip=(x,z,pad=0)=>ringBand(x,z)||nearSpoke(x,z)||entrance(x,z)||nearWater(x,z,2+pad)||oldVillage(x,z)||Math.hypot(x,z)>148;
 
 export async function buildWorldNature(T,group,groundHeight){
   const holder=new T.Group();holder.name='World nature';group.add(holder);

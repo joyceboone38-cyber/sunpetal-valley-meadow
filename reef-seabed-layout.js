@@ -1,4 +1,5 @@
 import {blockedByWater} from './reef-world-water.js';
+import {lotPosition,ringRoute} from './reef-world-plan.js';
 // The Sunpetal seabed town: pure layout data and maths (no three.js), so the game, the walking
 // rules and the top-down map all read the same numbers. Local metres: x east, z south (towards
 // the town entrance). The town group sits at `seabedFrame` in the world.
@@ -17,14 +18,13 @@ export const seabedPads=[
 
 // The Homes Village: two rows of cottage lots facing a dirt lane that runs west from the bridge.
 // North row faces south (yaw 0), south row faces north (yaw PI). Index 2 is the player's buildable lot.
-const northZ=-3,southZ=15;
-export const homeLots=[
-  [-62,northZ,0],[-62,southZ,Math.PI],[-78,northZ,0],[-78,southZ,Math.PI],
-  [-94,northZ,0],[-94,southZ,Math.PI],[-110,northZ,0],[-110,southZ,Math.PI]
-].map(([x,z,yaw],i)=>({id:'lot'+(i+1),x,z,r:8.5,yaw,kind:'lot'}));
-// Each lot is a 12 m square (16 cells of .75 m), spaced 16 m apart along the lane.
-export const lotSize=12;
-export const villageLane=[[-49.2,5.5],[-56,5.9],[-66,6.2],[-80,6.2],[-96,6.4],[-112,6.5],[-120,6.5]];
+// The eight lots sit in a ring around the town (two player lots beside the south entrance, six neighbours).
+export const homeLots=Array.from({length:8},(_,i)=>{
+  const {x,z,yaw,player}=lotPosition(i);
+  return {id:'lot'+(i+1),x,z,r:8.5,yaw,kind:'lot',player};
+});
+export const playerLotIds=homeLots.filter(l=>l.player).map(l=>'house-'+l.id);
+export const villageLane=ringRoute(48);
 
 // Boardwalks as control points. Width is the full width in metres.
 export const seabedPaths=[
@@ -33,11 +33,7 @@ export const seabedPaths=[
   {id:'crafting',w:3.4,pts:[[-2,-10],[-4,-16],[-5,-21],[-6,-25]]},
   {id:'kitchen',w:3.4,pts:[[8,-7],[14,-9],[18,-12],[21,-14]]},
   {id:'potion',w:3.4,pts:[[10,2],[20,4],[26,6],[31,7]]},
-  {id:'townhall',w:3.6,pts:[[6,9],[10,16],[13,23],[15,29]]},
-  // The bridge boardwalk ends at the west bank, where the dirt village lane begins.
-  {id:'homebase',w:3.4,pts:[[-26,8],[-34,7],[-44,5.5],[-50,5.5]]},
-  // The Dock: a boardwalk from the entrance to the pier on the south east pond.
-  {id:'dock',w:3.2,pts:[[4,48],[12,47.5],[22,47.5],[33,47.5]]}
+  {id:'townhall',w:3.6,pts:[[6,9],[10,16],[13,23],[15,29]]}
 ];
 
 // Catmull-Rom through the control points, returned as evenly spaced samples with their heading.
@@ -75,7 +71,7 @@ export const seabedSamples=sampled;
 export function boardwalkAt(worldX,worldZ){
   const x=worldX-seabedFrame.x,z=worldZ-seabedFrame.z;
   // The whole meadow is walkable. Only the lagoon, the pond and the open sea beyond the town are swum.
-  if(x>-104&&x<76&&z>-72&&z<74){
+  if(x>-132&&x<132&&z>-130&&z<131){
     return !inForestRiver(worldX,worldZ);
   }
   for(const pad of seabedPads)if(Math.hypot(x-pad.x,z-pad.z)<=pad.r)return true;
@@ -115,13 +111,14 @@ export function inForestRiver(worldX,worldZ){
   return blockedByWater(worldX-seabedFrame.x,worldZ-seabedFrame.z);
 }
 
+export const npcCottageSolids=homeLots.filter(l=>!l.player).map(l=>({id:'cottage-'+l.id,x:l.x,z:l.z,r:3.4}));
 export const seabedSolids=[
   {id:'fountain',x:-16,z:5,r:4.5},
   {id:'boutique',x:-25,z:-1,r:3.1},
   {id:'inn',x:-5,z:-1,r:3.6},
   {id:'bakery',x:-17,z:-6,r:2.1},
-  {id:'village-stall',x:-52,z:9,r:1.5},
-  {id:'market-stall',x:-14,z:14,r:1.5}
+  {id:'market-stall',x:-14,z:14,r:1.5},
+  ...npcCottageSolids
 ];
 export const seabedSolidsWorld=seabedSolids.map(o=>({...o,x:seabedFrame.x+o.x,z:seabedFrame.z+o.z}));
 
@@ -129,6 +126,7 @@ export const seabedSolidsWorld=seabedSolids.map(o=>({...o,x:seabedFrame.x+o.x,z:
 export const footbridge={x:-44,z:5.5,half:5,halfWidth:1.15,scaleY:2.0,drop:.296,lift:.02};
 const bridgeProfile=[.296,.326,.356,.38,.419,.431,.45,.462,.472,.474,.472,.463,.45,.433,.406,.378,.357,.326,.296];
 export function bridgeDeckAt(worldX,worldZ){
+  return 0; // the old footbridge is gone; the island bridges are flat
   const dx=worldX-seabedFrame.x-footbridge.x,dz=worldZ-seabedFrame.z-footbridge.z;
   if(Math.abs(dx)>footbridge.half||Math.abs(dz)>footbridge.halfWidth)return 0;
   const f=(dx/footbridge.half*.5+.5)*(bridgeProfile.length-1),i=Math.min(bridgeProfile.length-2,Math.floor(f)),t=f-i;

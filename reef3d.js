@@ -2,7 +2,7 @@ import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
-import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame } from './reef-seabed-layout.js';
+import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 import { homeStore, createHomeDialog } from './reef-homes.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -16,7 +16,7 @@ const areaAction = document.querySelector('#area-action');
 const farmAccess = document.querySelector('#farm-access');
 let villageGo = document.querySelector('#village-go');
 if(!villageGo){villageGo=document.createElement('button');villageGo.type='button';villageGo.id='village-go';villageGo.textContent='Homes Village';const cs=getComputedStyle(farmAccess);['display','width','minHeight','marginTop','padding','border','borderRadius','background','color','fontSize','fontWeight','fontFamily','cursor','boxShadow'].forEach(k=>{villageGo.style[k]=cs[k];});villageGo.style.display='block';farmAccess.after(villageGo);}
-const isBuildLot=()=>true;
+const isBuildLot=house=>playerLotIds.includes(house.id);
 const ownedBuildLot=()=>villageBuildings.find(house=>isBuildLot(house)&&homeStore.owned(house.id));
 const buildButton=document.querySelector('#build-open');
 let beforeBuilding,appliedBuild;
@@ -235,6 +235,7 @@ function nearbyAreaAction(now=Date.now()){
     const toward=Math.sign(Math.cos(house.yaw))||1;
     const door={x:house.x+seabedFrame.x+1.9,z:house.z+seabedFrame.z+toward*6.4};
     if(distance(player,door)>3.2)continue;
+    if(!isBuildLot(house))return {label:'Knock on the door',run:()=>showHomeDialog({heading:'A neighbor lives here',text:'Nobody answers yet. Say hello when you see them around town.',buttons:[{label:'Okay',primary:true}]})};
     if(homeStore.owned(house.id))return isBuildLot(house)?{label:'Build your home',run:startBuild}:{label:'Enter your home',run:()=>enterHome(house)};
     const price=homeStore.priceOf(house);
     return {label:price?'Buy this lot · '+price.toLocaleString()+' shells':'Claim this lot · free',run:()=>askHome(house)};
