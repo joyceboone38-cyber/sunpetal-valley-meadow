@@ -49,10 +49,10 @@ export function carveTo(base,x,z){
   let h=base;
   for(const l of worldPlan.lakes){
     const r=lakeRadius(l,x,z);
-    if(r<1.5){const w=1-smooth(.5,1.35,r);h=h*(1-w)+(waterY-1.15)*w;}
+    if(r<1.5){const w=1-smooth(.5,1.15,r);h=h*(1-w)+(waterY-1.15)*w;}
   }
   const d=riverDistance(x,z);
-  if(d<7){const w=1-smooth(1.2,5.2,d);h=h*(1-w)+(waterY-.85)*w;}
+  if(d<7){const w=1-smooth(1.2,3.6,d);h=h*(1-w)+(waterY-.85)*w;}
   const ws=smooth(seaStart,seaStart+22,z);
   return h*(1-ws)+(waterY-3.2)*ws;
 }
@@ -131,7 +131,7 @@ export function buildWorldWater(T,group,hex){
       holder.add(fan(l,.93,1.1,(t,c)=>c.set('#ffffff'),iceY+.01,foamMat,'Snow rim meadow'));
       continue;
     }
-    holder.add(fan(l,0,1.04,(t,c)=>c.copy(deep).lerp(shallow,smooth(.2,1,t)),waterY,mat,'Lake '+l.id));
+    holder.add(fan(l,0,1.1,(t,c)=>c.copy(deep).lerp(shallow,smooth(.2,1,t)),waterY,mat,'Lake '+l.id));
     // foam where the ground meets the water: a soft pale ring, lighter than the water
     holder.add(fan(l,.8,.98,(t,c)=>c.copy(white).lerp(shallow,.25),waterY+.012,foamMat,'Foam '+l.id));
   }
@@ -140,7 +140,7 @@ export function buildWorldWater(T,group,hex){
     for(let i=0;i<p.length;i++){
       const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];
       let dx=b[0]-a[0],dz=b[1]-a[1];const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
-      const w=r.half*1.05;
+      const w=r.half*1.25;
       for(const [side,k] of [[-1,0],[0,1],[1,0]]){
         pos.push(p[i][0]-dz*w*side,waterY,p[i][1]+dx*w*side);
         c.copy(shallow).lerp(deep,.25+k*.75);col.push(c.r,c.g,c.b);
