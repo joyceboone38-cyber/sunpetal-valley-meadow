@@ -3,12 +3,12 @@ import {seabedFrame} from './reef-seabed-layout.js';
 
 export const BUS_STOPS=[
   {id:'hub',name:'Town Center',x:5,z:9,yaw:Math.PI},
-  {id:'north',name:'North Road',x:0,z:-72,yaw:0},
-  {id:'west',name:'West Bridge',x:-72,z:0,yaw:Math.PI/2},
-  {id:'east',name:'East Road',x:72,z:0,yaw:-Math.PI/2},
-  {id:'lots',name:'Home Lots',x:0,z:72,yaw:Math.PI},
-  {id:'coast',name:'Fishing Village',x:0,z:124,yaw:Math.PI},
-  {id:'farm',name:'Farm Zone',x:108,z:0,yaw:-Math.PI/2},
+  {id:'north',name:'North Road',x:5,z:-72,yaw:-Math.PI/2},
+  {id:'west',name:'West Bridge',x:-72,z:5,yaw:Math.PI},
+  {id:'east',name:'East Road',x:76,z:5,yaw:Math.PI},
+  {id:'lots',name:'Home Lots',x:5,z:76,yaw:-Math.PI/2},
+  {id:'coast',name:'Fishing Village',x:5,z:122,yaw:-Math.PI/2},
+  {id:'farm',name:'Farm Zone',x:104,z:9,yaw:Math.PI},
   {id:'events',name:'Events Area',x:-114,z:66,yaw:Math.PI/2}
 ];
 export const busStopWorld=s=>({x:s.x+seabedFrame.x,z:s.z+seabedFrame.z});

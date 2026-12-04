@@ -14,6 +14,16 @@ export function snowAt(x,z){
 }
 export const inEventsArea=(x,z)=>Math.hypot(x-E.center.x,z-E.center.z)<E.snowRadius+8;
 
+const ROAD=[[-86,2],[-100,10],[-108,30],[-112,52],[-106,56]];
+export function roadDistance(x,z){
+  let best=1e9;
+  for(let i=0;i<ROAD.length-1;i++){
+    const [ax,az]=ROAD[i],[bx,bz]=ROAD[i+1],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
+    best=Math.min(best,Math.hypot(x-ax-dx*t,z-az-dz*t));
+  }
+  return best;
+}
+
 function labelSprite(T,text,w=5,h=1.4){
   const c=document.createElement('canvas');c.width=512;c.height=140;const g=c.getContext('2d');
   g.fillStyle='#fff8ec';g.beginPath();g.roundRect(4,4,504,132,34);g.fill();
@@ -100,7 +110,7 @@ export function buildEventsArea(T,group,groundHeight){
   const poleMat=std('#6b4a35'),polePts=[];
   const poleCount=8,poleR=P.r+1.5;
   for(let i=0;i<poleCount;i++){
-    const a=i/poleCount*Math.PI*2+.2,x=P.x+Math.cos(a)*poleR,z=P.z+Math.sin(a)*poleR,y=gy(x,z);
+    const a=i/poleCount*Math.PI*2+.08,x=P.x+Math.cos(a)*poleR,z=P.z+Math.sin(a)*poleR,y=gy(x,z);
     const pole=new T.Mesh(new T.CylinderGeometry(.12,.17,4.2,8),poleMat);pole.position.set(x,y+2.1,z);root.add(pole);
     const cap=new T.Mesh(new T.ConeGeometry(.4,.4,8),snowMat);cap.position.set(x,y+4.35,z);root.add(cap);
     polePts.push(new T.Vector3(x,y+4,z));
@@ -128,7 +138,7 @@ export function buildEventsArea(T,group,groundHeight){
   for(let i=0;i<26;i++){
     const a=i*2.399,d=P.r+4+((i*53)%17)*1.1,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d*.9;
     const lx=(x-worldPlan.lakes[2].x)/worldPlan.lakes[2].rx,lz=(z-worldPlan.lakes[2].z)/worldPlan.lakes[2].rz;
-    if(Math.hypot(lx,lz)<1.5||Math.hypot(x-P.x,z-P.z)<P.r+2.5||x>-92)continue;
+    if(roadDistance(x,z)<4||Math.hypot(lx,lz)<1.5||Math.hypot(x-P.x,z-P.z)<P.r+2.5||x>-92)continue;
     fir(x,z,.9+((i*7)%5)*.14);
   }
 
