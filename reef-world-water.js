@@ -44,6 +44,25 @@ export function waterCarve(x,z){
   cut=Math.max(cut,3.2*smooth(seaStart,seaStart+22,z));
   return cut;
 }
+// Pull the ground toward the bed of whatever water is here, so water never floats above or hides under the land.
+export function carveTo(base,x,z){
+  let h=base;
+  for(const l of worldPlan.lakes){
+    const r=lakeRadius(l,x,z);
+    if(r<1.5){const w=1-smooth(.5,1.35,r);h=h*(1-w)+(waterY-1.15)*w;}
+  }
+  const d=riverDistance(x,z);
+  if(d<7){const w=1-smooth(1.2,5.2,d);h=h*(1-w)+(waterY-.85)*w;}
+  const ws=smooth(seaStart,seaStart+22,z);
+  return h*(1-ws)+(waterY-3.2)*ws;
+}
+// Frozen meadow lake: the ice is a walkable sheet a hair above the old water line.
+export const iceY=waterY+.05;
+export function iceAt(x,z){
+  if(worldPlan.events.season!=='winter')return false;
+  const l=worldPlan.lakes.find(k=>k.id==='meadow');
+  return lakeRadius(l,x,z)<.97;
+}
 // 1 right at the water line, fading to 0 a few metres inland: used to tint banks and to keep props out.
 export function waterEdge(x,z){
   let e=0;
@@ -60,12 +79,14 @@ export const nearWater=(x,z,margin=0)=>{
 // True where a walker would be standing in water: deep lake, river channel or the sea. Bridges are the gaps.
 export function blockedByWater(x,z){
   for(const b of worldPlan.bridges||[])if(Math.abs(z-b.z)<2&&Math.abs(x-b.x)<b.len/2)return false;
+  if(iceAt(x,z))return false;
   for(const l of worldPlan.lakes)if(lakeRadius(l,x,z)<.96)return true;
   return riverDistance(x,z)<2.3||z>seaStart;
 }
 // Deck height when the point is on one of the island bridges, else null.
 export function bridgeTopAt(x,z){
   for(const b of worldPlan.bridges||[])if(Math.abs(z-b.z)<1.7&&Math.abs(x-b.x)<b.len/2)return .24;
+  if(iceAt(x,z))return iceY;
   return null;
 }
 export function buildWorldWater(T,group,hex){
@@ -86,7 +107,16 @@ export function buildWorldWater(T,group,hex){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
     const m=new T.Mesh(g,material);m.name=name;m.renderOrder=material===foamMat?2:1;return m;
   };
+  const winter=worldPlan.events.season==='winter';
   for(const l of worldPlan.lakes){
+    if(winter&&l.id==='meadow'){
+      const ice=new T.MeshStandardMaterial({vertexColors:true,roughness:.12,metalness:.05,side:T.DoubleSide});
+      const sheet=fan(l,0,.99,(t,c)=>c.set('#b9ecf7').lerp(new T.Color('#eaf9ff'),smooth(.55,1,t)),iceY,ice,'Ice meadow');
+      sheet.renderOrder=1;holder.add(sheet);
+      // snowy rim where the bank meets the ice
+      holder.add(fan(l,.93,1.1,(t,c)=>c.set('#ffffff'),iceY+.01,foamMat,'Snow rim meadow'));
+      continue;
+    }
     holder.add(fan(l,0,1.04,(t,c)=>c.copy(deep).lerp(shallow,smooth(.2,1,t)),waterY,mat,'Lake '+l.id));
     // foam where the ground meets the water: a soft pale ring, lighter than the water
     holder.add(fan(l,.8,.98,(t,c)=>c.copy(white).lerp(shallow,.25),waterY+.012,foamMat,'Foam '+l.id));
