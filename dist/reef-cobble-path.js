@@ -14,7 +14,7 @@ function pathFrames(points,step){
   return out;
 }
 
-export function buildCobblePath(parent,{lane,doors=[],avoid=()=>false,seed=11,heightAt=()=>0}){
+export function buildCobblePath(parent,{lane,doors=[],roads=[],laneHalf=1.05,avoid=()=>false,seed=11,heightAt=()=>0}){
   const rand=rng(seed);
   const root=new T.Group();root.name='Layered cobble path';parent.add(root);
   const stoneGeo=new T.SphereGeometry(1,9,5);stoneGeo.scale(1,.2,1);
@@ -56,7 +56,8 @@ export function buildCobblePath(parent,{lane,doors=[],avoid=()=>false,seed=11,he
       }
     }
   }
-  lay(lane,1.05,.62);
+  lay(lane,laneHalf,.62);
+  for(const r of roads)lay(r.pts,r.half||1.4,.62);
   for(const d of doors)lay(d,.5,.62);
 
   function mesh(list,geo,material,scaleY){

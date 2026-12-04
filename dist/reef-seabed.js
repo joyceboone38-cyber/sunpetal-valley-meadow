@@ -4,7 +4,7 @@ import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {grassTile} from './reef-grass-tile.js';
 import * as T from './vendor/three.module.min.js';
 import { paintProp } from './reef-paint.js';
-import { editableVillageHome, townBuildings, villageBuildings, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
+import { editableVillageHome, townBuildings, villageBuildings, playerLotIds, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
 import { loadReefModel, createStaticReefAssets } from './reef-model-loader.js';
 import { animateProps } from './prop-motion.js';
 import { createBerryBush } from './reef-berry-bush.js';
@@ -95,8 +95,6 @@ export function buildSeabed(scene) {
     const rng=rngFrom(31);
     const colors=['#b6b2a5','#c7bca7','#b5a9a5'];
     const entries=[
-      [-49.7,4.8,-1,0],[-38.3,6.2,1,.12],
-      [-63,2.8,-1,-.6],[-66,-12,.06,1],[-66,-27,-.12,1],
       [-19,7,1,-.28],[-9,4,1,-.10]
     ];
     for(const pad of seabedPads.filter(p=>p.kind==='plaza'||p.kind==='gate')){
@@ -523,7 +521,7 @@ export function buildSeabed(scene) {
     }catch(e){/* a missing prop is skipped */}
   }
   function buildSettlement(){
-    for(const building of townBuildings){
+    for(const building of [...townBuildings,...villageBuildings.filter(b=>!playerLotIds.includes(b.id))]){
       const {x,z}=building;
       const holder=stream.add(building.file,{
         ...building,y:groundHeight(x,z),

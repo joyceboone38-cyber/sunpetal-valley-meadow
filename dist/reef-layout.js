@@ -22,7 +22,7 @@ const cottageExit = { x: cottageDoor.x, z: cottageDoor.z + 1.27 };
 const boutiqueDoor = { x: -43.6, z: 4.2 };
 const boutiqueExit = { x: -43.2, z: 5.1 };
 const boutiqueRoom = { x: -112, z: 40, arrival:{x:-112,z:42.45}, bounds:{left:-115.4,right:-108.6,back:38.72,front:42.85} };
-const farmDock = {x:14,z:49.5}; // the pier on the south east pond, where Farm Island is reached
+const farmDock = {x:32,z:98.3}; // end of the south lake pier, world coordinates // the pier on the south east pond, where Farm Island is reached
 const farmWest = -95; // the Homebase sits well away from the plaza, reached by the long bridge path
 // The Pearl Reef Sanctuary: one Meshy island, scaled by `scale`. Model coordinates times the
 // scale give metres from the island centre (x,z). Plots follow its 4 + 4 + 3 brown tiles.

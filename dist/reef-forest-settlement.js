@@ -2,7 +2,8 @@ import * as T from './vendor/three.module.min.js';
 import { buildCobblePath } from './reef-cobble-path.js';
 import { buildGardenBorders } from './reef-garden-border.js';
 import { homeStore } from './reef-homes.js';
-import { riverCenter, riverHalfWidth, villageBuildings, villageLane } from './reef-seabed-layout.js';
+import { riverCenter, riverHalfWidth, villageBuildings, villageLane, playerLotIds } from './reef-seabed-layout.js';
+import { worldPlan } from './reef-world-plan.js';
 
 export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   const town={group};
@@ -64,7 +65,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     }
   }
   const route=[...villageLane,...villageBuildings.flatMap(b=>[[b.x,b.z+Math.sign(Math.cos(b.yaw))*3],[b.x,b.z+Math.sign(Math.cos(b.yaw))*5.5]])];
-  const inVillage=(x,z,pad=0)=>x>-123-pad&&x<-49+pad&&z>-10-pad&&z<23+pad;
+  const inVillage=()=>false;
   const water=town.group.getObjectByName('Bridge lagoon water');
   const center=riverCenter;
   const half=riverHalfWidth;
@@ -280,7 +281,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     ['Wheat_Sheaf_A',-84,-13.2,1.0,0],
     ['Wheat_Sheaf_A',-83,-12.4,.95,1]
   ])stream.add('farm/'+file+'.glb',{x,z,height,yaw,name:'farm-'+file,onReady(){for(const prop of town.group.children)if(['pine_tree','round_tree','apple_bush','bush','small_rocks'].includes(prop.name)&&Math.hypot(prop.position.x-x,prop.position.z-z)<(height>3?5:2))prop.visible=false;}});
-  const farms=villageBuildings.map(b=>({home:[b.x,b.z],garden:[b.x+5.2,b.z]}));
+  const farms=[];
   const plotSoil=mat('#76543b'),ridgeSoil=mat('#a37a50');
   const stakes=mat('#bf9a70');
   const cropMaterials=[mat('#74a558'),mat('#9aba65'),mat('#c78f51')];
@@ -358,19 +359,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   }
   const laneAt=x=>{const i=Math.max(0,villageLane.findIndex(p=>p[0]<x)-1);const [a,b]=[villageLane[i],villageLane[Math.min(i+1,villageLane.length-1)]];return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,(x-a[0])/(b[0]-a[0]||1)));};
   const lane=villageLane.map(([x,z])=>[x,z]);
-  const trailRoutes=[
-    {width:2.7,points:lane},
-    {width:1.8,points:[[-39,5.5],[-34,6.6],[-29,7.4],[-24,6.8],[-21,5.9]]},
-    {width:1.18,points:[[-21,5.9],[-22,2],[-20,-2],[-17,-3.4]]},
-    {width:1.15,points:[[-21,5.9],[-21,9],[-18,11],[-14,11],[-10,8],[-8,4]]},
-    {width:1.05,points:[[-56,6],[-54,7.6],[-52.4,8.2]]},
-  ];
-  // Every cottage gets its own dirt path from the lane to the front door.
-  for(const b of villageBuildings){
-    const toward=Math.sign(Math.cos(b.yaw));
-    const laneZ=laneAt(b.x);
-    trailRoutes.push({width:1.35,points:[[b.x,laneZ-toward*.4],[b.x,b.z+toward*6.9]]});
-  }
+  const trailRoutes=[];
   // Flowerpots and planters never stand in the walkway: nudge any that do onto the border beside it.
   for(const prop of [...decor.children,...planters.children]){
     const {x,z}=prop.position;
@@ -379,19 +368,23 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
       prop.position.z=laneAt(x)+side*2.7;
     }
   }
+  // The loop road, the four roads out to the coast, the mountains, the Events area and the farms, and a path from every front door to the loop.
+  const ringR=worldPlan.ring.radius;
+  const toRing=(x,z)=>{const d=Math.hypot(x,z)||1;return [x/d*ringR,z/d*ringR];};
   buildCobblePath(town.group,{
     heightAt:groundHeight,
     lane:villageLane.map(([x,z])=>[x,z]),
+    laneHalf:1.9,
+    roads:[
+      {half:1.5,pts:[[0,50],[0,66],[0,92],[0,126]]},
+      {half:1.5,pts:[[0,-12],[0,-40],[0,-66],[0,-90]]},
+      {half:1.5,pts:[[-33,6],[-50,4],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]]},
+      {half:1.5,pts:[[38,7],[52,3],[66,0],[90,2],[110,4]]}
+    ],
     doors:villageBuildings.map(b=>{
-      const toward=Math.sign(Math.cos(b.yaw)),laneZ=laneAt(b.x);
-      return [[b.x,laneZ+toward*1.2],[b.x,b.z+toward*6.4]];
+      const toward=Math.sign(Math.cos(b.yaw))||1,door=[b.x,b.z+toward*6.4];
+      return [toRing(door[0],door[1]),door];
     })
-  });
-  buildGardenBorders(town.group,{
-    heightAt:groundHeight,
-    lane:villageLane.map(([x,z])=>[x,z]),
-    houses:villageBuildings,
-    obstacles:[[-69,2.4,2.2],[-63,10.4,2.2],[-81,2.2,2.2],[-87,10.2,2.2],[-57,2.2,2.2],[-70,8,1.8],[-60,8,1.8],[-56,11.5,1.6],[-52,9,2.4]]
   });
   // A For Sale sign beside every front path. It turns to SOLD with a heart once the home is bought.
   for(const house of villageBuildings){
@@ -408,7 +401,9 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
       g.font='700 52px Georgia,serif';g.fillText(owned?'SWEET':'LOT',128,122);
       texture.needsUpdate=true;
     };
-    homeStore.subscribe(()=>draw(homeStore.owned(house.id)));
+    const npc=!playerLotIds.includes(house.id);
+    if(npc){g.clearRect(0,0,256,160);g.fillStyle='#eef7e6';g.fillRect(0,0,256,160);g.strokeStyle='#7fae6a';g.lineWidth=10;g.strokeRect(5,5,246,150);g.fillStyle='#5b8a48';g.textAlign='center';g.font='700 36px Georgia,serif';g.fillText('NEIGHBOR',128,66);g.font='700 52px Georgia,serif';g.fillText('HOME',128,122);texture.needsUpdate=true;}
+    else homeStore.subscribe(()=>draw(homeStore.owned(house.id)));
     const sign=new T.Group();sign.name='Home sign '+house.id;
     const postMat=new T.MeshStandardMaterial({color:'#7a4f33',roughness:.85});
     const post=new T.Mesh(new T.BoxGeometry(.12,1.25,.12),postMat);post.position.y=.62;
@@ -420,39 +415,34 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     sign.rotation.y=toward>0?0:Math.PI;
     town.group.add(sign);
   }
-  // The Dock: a sandy pond with a pier near the entrance. Farm Island is reached from the end of the boardwalk.
+  // A small pier into the south lake: the way to Farm Island until the real fishing village dock is built.
   {
-    const cx=44,cz=48;
-    const sand=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshStandardMaterial({color:'#ead9a6',roughness:1,polygonOffsetFactor:-1,polygonOffset:true}));
-    sand.rotation.x=-Math.PI/2;sand.scale.set(10.5,8.2,1);sand.position.set(cx,groundHeight(cx,cz)+.03,cz);sand.name='Dock shore';
-    const water=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshStandardMaterial({color:'#6fc7ea',roughness:.12,metalness:0,transparent:true,opacity:.93,polygonOffset:true,polygonOffsetFactor:-2}));
-    water.rotation.x=-Math.PI/2;water.scale.set(8.8,6.6,1);water.position.set(cx,groundHeight(cx,cz)+.05,cz);water.name='Dock pond';
-    town.group.add(sand,water);
+    const px=52,z0=88.5;
     const wood=new T.MeshStandardMaterial({color:'#b98757',roughness:.9}),post=new T.MeshStandardMaterial({color:'#7a4f33',roughness:.9});
     const glow=new T.MeshBasicMaterial({color:'#ffe6a3'});
-    const y0=groundHeight(34,cz)+.12;
-    for(let i=0;i<12;i++){
-      const plank=new T.Mesh(new T.BoxGeometry(.5,.08,1.8),wood);
-      plank.position.set(34+i*.55,y0,cz);plank.name='Dock plank';town.group.add(plank);
+    for(let i=0;i<16;i++){
+      const plank=new T.Mesh(new T.BoxGeometry(1.8,.08,.5),wood);
+      const z=z0+i*.5;plank.position.set(px,groundHeight(px,z)+.12,z);plank.name='Dock plank';town.group.add(plank);
     }
-    for(const [px,side] of [[34.2,-1],[34.2,1],[37.5,-1],[37.5,1],[40.8,-1],[40.8,1]]){
+    for(const [pz,side] of [[z0,-1],[z0,1],[z0+3.5,-1],[z0+3.5,1],[z0+7,-1],[z0+7,1]]){
       const stake=new T.Mesh(new T.BoxGeometry(.13,.7,.13),post);
-      stake.position.set(px,y0+.35,cz+side*.95);town.group.add(stake);
-      if(px<35){const lamp=new T.Mesh(new T.SphereGeometry(.14,10,8),glow);lamp.position.set(px,y0+.82,cz+side*.95);town.group.add(lamp);}
+      stake.position.set(px+side*.95,groundHeight(px,pz)+.47,pz);town.group.add(stake);
+      if(pz<z0+4){const lamp=new T.Mesh(new T.SphereGeometry(.14,10,8),glow);lamp.position.set(px+side*.95,groundHeight(px,pz)+.94,pz);town.group.add(lamp);}
     }
     const canvas=document.createElement('canvas');canvas.width=256;canvas.height=160;
     const g=canvas.getContext('2d');
     g.fillStyle='#e8f6ff';g.fillRect(0,0,256,160);g.strokeStyle='#4f9cc2';g.lineWidth=10;g.strokeRect(5,5,246,150);
     g.fillStyle='#2f7aa0';g.textAlign='center';g.font='700 40px Georgia,serif';g.fillText('FARM',128,66);g.font='700 44px Georgia,serif';g.fillText('ISLAND',128,122);
     const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
-    const signPost=new T.Mesh(new T.BoxGeometry(.12,1.3,.12),post);signPost.position.set(32.6,groundHeight(32.6,cz-1.8)+.65,cz-1.8);
-    const board=new T.Mesh(new T.BoxGeometry(1.0,.62,.07),new T.MeshStandardMaterial({map:tex,roughness:.6}));board.position.set(32.6,signPost.position.y+.62,cz-1.8);
+    const sx=px-2.2,sz=z0-1.2;
+    const signPost=new T.Mesh(new T.BoxGeometry(.12,1.3,.12),post);signPost.position.set(sx,groundHeight(sx,sz)+.65,sz);
+    const board=new T.Mesh(new T.BoxGeometry(1.0,.62,.07),new T.MeshStandardMaterial({map:tex,roughness:.6}));board.position.set(sx,signPost.position.y+.62,sz);
     town.group.add(signPost,board);
   }
   // Lot corners get a wooden stake so the plot reads as land you can claim. Everything else the old cottages left inside a lot is cleared.
   const lotHalfM=6;
   const stakeMat=new T.MeshStandardMaterial({color:'#9a6a43',roughness:.9});
-  for(const house of villageBuildings)for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+  for(const house of villageBuildings.filter(h=>playerLotIds.includes(h.id)))for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
     const x=house.x+sx*lotHalfM,z=house.z+sz*lotHalfM;
     const stake=new T.Mesh(new T.BoxGeometry(.16,.7,.16),stakeMat);
     stake.name='Lot stake';
@@ -461,11 +451,11 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   }
   const clearLots=()=>{
     town.group.updateMatrixWorld(true);
-    const rects=villageBuildings.map(b=>[b.x-lotHalfM-.4,b.x+lotHalfM+.4,b.z-lotHalfM-.4,b.z+lotHalfM+.4]);
+    const rects=villageBuildings.filter(h=>playerLotIds.includes(h.id)).map(b=>[b.x-lotHalfM-.4,b.x+lotHalfM+.4,b.z-lotHalfM-.4,b.z+lotHalfM+.4]);
     const box=new T.Box3(),size=new T.Vector3(),center=new T.Vector3();
     const walk=obj=>{
       for(const child of [...obj.children]){
-        if(child.isLight||child.isInstancedMesh||/^(Seabed|Bridge lagoon water|Lot stake|Home sign)/.test(child.name))continue;
+        if(child.isLight||child.isInstancedMesh||child.userData.propertyId||/^(Seabed|Bridge lagoon water|Lot stake|Home sign|World)/.test(child.name))continue;
         box.setFromObject(child);
         if(box.isEmpty())continue;
         box.getSize(size);box.getCenter(center);
