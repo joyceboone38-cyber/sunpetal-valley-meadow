@@ -59,6 +59,7 @@ const SPEC=[
 // Animals were drawn for a 1.7 tall person; the player here is about 1.3, and a cozy world keeps critters small.
 const ANIMAL_SCALE=.6;
 let zone=null;
+import {HUNT} from './reef-cook-data.js';
 export async function buildAnimals(T,group,groundHeight){
   const root=new T.Group();root.name='Animals';group.add(root);
   const cache=new Map();
@@ -100,6 +101,9 @@ export async function buildAnimals(T,group,groundHeight){
   zone={
     root,
     nearest(lx,lz,range=2.6){let best=null,bd=range;for(const a of animals){if(!a.pet||!a.g.visible)continue;const d=Math.hypot(a.x-lx,a.z-lz);if(d<bd){bd=d;best=a;}}return best;},
+    nearestHunt(lx,lz,range=9){let best=null,bd=range;for(const a of animals){if(!HUNT[a.spec.label]||!a.g.visible||a.hiddenUntil>last||a.petUntil>0)continue;const d=Math.hypot(a.x-lx,a.z-lz);if(d<bd){bd=d;best=a;}}return best;},
+    hunted(a){a.hiddenUntil=last+150;a.g.visible=false;return HUNT[a.spec.label];},
+    scare(a,lx,lz){const aw=Math.atan2(a.x-lx,a.z-lz);if(a.spec.kind==='swim'){a.until=0;return;}a.state='walk';a.tx=a.x+Math.sin(aw)*16;a.tz=a.z+Math.cos(aw)*16;if(!okSpot(a.tx,a.tz,a.spec)){a.tx=a.home.x;a.tz=a.home.z;}a.hop=1;},
     pet(a,lx,lz){
       a.hop=1;a.state='idle';a.until=1e9;a.petUntil=2.2;a.faceX=lx;a.faceZ=lz;
       for(let k=0;k<3;k++){
@@ -112,6 +116,7 @@ export async function buildAnimals(T,group,groundHeight){
       const dt=Math.min(.1,Math.max(0,time-last));last=time;
       for(let h=hearts.length-1;h>=0;h--){const o=hearts[h];o.t+=dt;if(o.t<0){o.s.visible=false;continue;}o.s.visible=true;o.s.position.y+=o.vy*dt;o.s.material.opacity=Math.max(0,1-o.t/1.4);if(o.t>1.4){root.remove(o.s);hearts.splice(h,1);}}
       for(const a of animals){
+        if(a.hiddenUntil){if(time<a.hiddenUntil){a.g.visible=false;continue;}a.hiddenUntil=0;a.x=a.home.x;a.z=a.home.z;a.state='idle';a.until=time+2;}
         const dx=a.x-lx,dz=a.z-lz,dist=Math.hypot(dx,dz);
         if(dist>95){a.g.visible=false;continue;}
         a.g.visible=true;
@@ -174,3 +179,7 @@ export async function buildAnimals(T,group,groundHeight){
 }
 export const nearestAnimal=(lx,lz,range)=>zone?.nearest(lx,lz,range)||null;
 export const petAnimal=(a,lx,lz)=>zone.pet(a,lx,lz);
+
+export const nearestHuntable=(lx,lz,range)=>zone?.nearestHunt(lx,lz,range)||null;
+export const huntAnimal=a=>zone.hunted(a);
+export const scareAnimal=(a,lx,lz)=>zone.scare(a,lx,lz);

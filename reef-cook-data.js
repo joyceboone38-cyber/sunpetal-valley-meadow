@@ -1,0 +1,128 @@
+// Everything about food: ingredients (foraged, fished, hunted, farmed or bought), the cookbook, and cooking skill.
+// Pure data and small helpers, so the world, the market, the stove and the saves all read the same numbers.
+export const KINDS={berry:'Berries',herb:'Herbs',mushroom:'Mushrooms',nut:'Nuts',fish:'Fish',shellfish:'Shellfish',game:'Game',veg:'Vegetables',dairy:'Dairy and eggs',pantry:'Pantry',sweet:'Sweet things',spice:'Spices',holiday:'Holiday'};
+const I=(id,name,icon,kind,sell,buy=0,extra={})=>({id,name,icon,kind,sell,buy,...extra});
+export const INGREDIENTS=[
+  // foraged in the woods
+  I('strawberry','Wild strawberries','🍓','berry',9),I('blueberry','Blueberries','🫐','berry',10),I('blackberry','Blackberries','🍇','berry',10),
+  I('raspberry','Raspberries','🍒','berry',11),I('cranberry','Cranberries','🍒','berry',12,10),
+  I('mint','Mint','🌿','herb',7),I('basil','Basil','🌿','herb',7),I('thyme','Thyme','🌿','herb',7),I('rosemary','Rosemary','🌿','herb',8),
+  I('chives','Chives','🌱','herb',6),I('lavender','Lavender','💜','herb',9),I('wildgarlic','Wild garlic','🧄','herb',8),
+  I('chanterelle','Chanterelles','🍄','mushroom',16),I('porcini','Porcini','🍄','mushroom',20),I('truffle','Black truffle','🍄','mushroom',120),
+  I('hazelnut','Hazelnuts','🌰','nut',8),I('chestnut','Chestnuts','🌰','nut',9),
+  // fished
+  I('perch','Perch','🐟','fish',18),I('trout','River trout','🐟','fish',26),I('carp','Carp','🐟','fish',22),I('catfish','Catfish','🐟','fish',34),I('goldkoi','Golden koi','🎏','fish',240),
+  I('sardine','Sardines','🐟','fish',14),I('seabass','Sea bass','🐟','fish',40),I('shrimp','Shrimp','🦐','shellfish',22),I('crab','Crab','🦀','shellfish',48),I('squid','Squid','🦑','shellfish',36),I('lobster','Lobster','🦞','shellfish',210),
+  // hunted
+  I('rabbitmeat','Rabbit meat','🍗','game',40),I('haremeat','Hare meat','🍗','game',48),I('venison','Venison','🥩','game',90),I('duckbreast','Duck breast','🍗','game',70),
+  // bought at the market
+  I('flour','Flour','🌾','pantry',3,6),I('sugar','Sugar','🍬','sweet',3,6),I('butter','Butter','🧈','dairy',5,10),I('milk','Milk','🥛','dairy',4,8),I('eggs','Eggs','🥚','dairy',3,7),
+  I('cheese','Cheese','🧀','dairy',7,14),I('rice','Rice','🍚','pantry',4,8),I('oil','Olive oil','🫒','pantry',4,9),I('bread','Bread','🍞','pantry',5,10),I('pasta','Pasta','🍝','pantry',4,9),
+  I('tomato','Tomatoes','🍅','veg',3,6),I('potato','Potatoes','🥔','veg',2,5),I('onion','Onions','🧅','veg',2,5),I('carrot','Carrots','🥕','veg',2,5),I('garlic','Garlic','🧄','veg',3,6),
+  I('lettuce','Lettuce','🥬','veg',3,6),I('lemon','Lemons','🍋','veg',4,8),
+  I('salt','Salt','🧂','spice',1,3),I('pepper','Pepper','🌶️','spice',3,7),I('honey','Honey','🍯','sweet',11,22),I('cocoa','Cocoa','🍫','sweet',7,14),
+  I('nutmeg','Nutmeg','🟤','holiday',6,12),I('gingerspice','Gingerbread spice','🫚','holiday',6,12),I('peppermint','Peppermint','🍬','holiday',5,10)
+];
+export const ING=Object.fromEntries(INGREDIENTS.map(i=>[i.id,i]));
+// Crops from the Sanctuary garden also cook. They already live in state.pantry.
+export const CROP_ING=[
+  {id:'moonlace',name:'Moonlace blossoms',icon:'🌸',kind:'herb',sell:10,buy:0,crop:true},
+  {id:'starkelp',name:'Starkelp fronds',icon:'🌿',kind:'veg',sell:16,buy:0,crop:true},
+  {id:'coralberry',name:'Coralberries',icon:'🍓',kind:'berry',sell:30,buy:0,crop:true},
+  {id:'pearlbean',name:'Pearlbeans',icon:'🫘',kind:'veg',sell:70,buy:0,crop:true},
+  {id:'sunbloom',name:'Sunblooms',icon:'🌻',kind:'sweet',sell:160,buy:0,crop:true},
+  {id:'glimmermelon',name:'Glimmermelons',icon:'🍈',kind:'sweet',sell:400,buy:0,crop:true}
+];
+for(const c of CROP_ING)ING[c.id]=c;
+export const GROUPS={'g:berry':{label:'any berry',kinds:['berry'],icon:'🫐'},'g:herb':{label:'any herb',kinds:['herb'],icon:'🌿'},'g:mushroom':{label:'any mushroom',kinds:['mushroom'],icon:'🍄'},
+  'g:fish':{label:'any fish',kinds:['fish','shellfish'],icon:'🐟'}};
+export const isGroup=id=>id in GROUPS;
+// group members that are really edible ingredients (crops count as berries and herbs too, but never the truffle for plain dishes)
+export const groupMembers=id=>Object.values(ING).filter(i=>GROUPS[id].kinds.includes(i.kind)&&i.id!=='truffle'&&i.id!=='goldkoi'&&i.id!=='lobster'&&i.id!=='lavender');
+
+export const CATEGORIES=['Breakfast','Soups and stews','Fish and shellfish','Game','Sides and salads','Baking and sweets','Drinks','Holiday'];
+// method: how the stove scene plays (pan, pot, oven, board, kettle). lvl: cooking level needed. secs: scene length.
+const R=(id,name,icon,cat,method,lvl,price,secs,needs,desc)=>({id,name,icon,cat,method,lvl,price,secs,needs,desc});
+export const RECIPES=[
+  R('scrambledEggs','Buttery scrambled eggs','🍳','Breakfast','pan',1,30,8,{eggs:2,butter:1,salt:1},'Soft, golden and quick. The first dish every cook learns.'),
+  R('herbOmelette','Herb omelette','🍳','Breakfast','pan',1,58,9,{eggs:2,'g:herb':1,butter:1,cheese:1},'A folded omelette with whatever herbs you picked this morning.'),
+  R('berryPancakes','Berry pancakes','🥞','Breakfast','pan',1,84,10,{flour:2,eggs:1,milk:1,'g:berry':2,butter:1},'Fluffy stacks with warm berries on top.'),
+  R('jamToast','Wild berry jam toast','🍞','Breakfast','pot',1,52,9,{'g:berry':3,sugar:1,bread:1},'Berries simmered down into jam, spread thick.'),
+  R('gardenSalad','Garden salad','🥗','Sides and salads','board',1,50,8,{lettuce:1,tomato:1,carrot:1,'g:herb':1,oil:1},'Crisp and bright. Chopped fresh at the board.'),
+  R('garlicBread','Garlic bread','🥖','Sides and salads','oven',1,46,8,{bread:1,garlic:1,butter:1},'Golden and a little too easy to eat.'),
+  R('tomatoSoup','Tomato soup','🍅','Soups and stews','pot',1,72,10,{tomato:3,onion:1,'g:herb':1,butter:1},'Slow and silky with a swirl of herbs.'),
+  R('moonlaceTea','Moonlace tea','🍵','Drinks','kettle',1,60,8,{moonlace:2},'The reef classic. Floral, calm and good for a swim.'),
+  R('hotCocoa','Hot cocoa','☕','Drinks','kettle',1,55,7,{cocoa:1,milk:1,sugar:1},'Warm hands, warm heart.'),
+  R('lavenderLemonade','Lavender lemonade','🍋','Drinks','kettle',1,64,7,{lavender:1,lemon:2,sugar:1},'Pale purple and very refreshing.'),
+  R('mintBerryTea','Mint berry tea','🫖','Drinks','kettle',1,58,7,{mint:1,'g:berry':1,honey:1},'Cool mint with a berry blush.'),
+  R('mushroomSoup','Mushroom soup','🍲','Soups and stews','pot',2,96,11,{'g:mushroom':2,onion:1,butter:1,milk:1},'Earthy, creamy forest comfort.'),
+  R('pastaPomodoro','Tomato pasta','🍝','Sides and salads','pan',2,112,10,{pasta:1,tomato:2,'g:herb':1,oil:1},'Fresh sauce, a handful of basil, done.'),
+  R('potatoGratin','Cheesy potato gratin','🥘','Sides and salads','oven',2,124,11,{potato:3,cheese:1,milk:1,butter:1},'Bubbling cheese over tender potato slices.'),
+  R('blueberryMuffins','Blueberry muffins','🧁','Baking and sweets','oven',2,126,11,{blueberry:3,flour:2,eggs:1,sugar:1,butter:1},'Domed tops and purple-streaked crumb.'),
+  R('perchGrill','Lemon grilled perch','🐟','Fish and shellfish','pan',2,104,10,{perch:1,lemon:1,oil:1},'Crispy skin, lemon, nothing else needed.'),
+  R('troutPan','Butter-fried trout','🐟','Fish and shellfish','pan',2,146,11,{trout:1,butter:1,lemon:1,'g:herb':1},'A river classic: butter, lemon and a herb sprig.'),
+  R('kelpChowder','Starkelp chowder','🥣','Soups and stews','pot',2,134,11,{starkelp:2,potato:1,milk:1,butter:1},'A creamy chowder with a little sea-garden sparkle.'),
+  R('chestnutSoup','Roasted chestnut soup','🥣','Soups and stews','pot',2,118,11,{chestnut:3,onion:1,milk:1,butter:1},'Smoky, sweet and velvety. Best on a cold day.'),
+  R('hazelnutBrownies','Hazelnut brownies','🍫','Baking and sweets','oven',3,176,12,{hazelnut:3,cocoa:1,flour:1,eggs:2,sugar:1,butter:1},'Fudgy squares with crunchy toasted nuts.'),
+  R('berryCrumble','Berry crumble','🥧','Baking and sweets','oven',3,152,12,{'g:berry':4,flour:1,butter:1,sugar:1},'Whatever berries you have, under a golden crumble.'),
+  R('coralTart','Coralberry tart','🥧','Baking and sweets','oven',3,196,12,{coralberry:3,flour:2,butter:1,sugar:1},'Glossy pink filling in a crisp shell.'),
+  R('garlicShrimp','Garlic butter shrimp','🍤','Fish and shellfish','pan',3,204,10,{shrimp:3,garlic:1,butter:1,lemon:1},'Sizzling and fragrant. Serve with bread.'),
+  R('fishChips','Fish and chips','🍟','Fish and shellfish','pan',3,168,12,{'g:fish':1,potato:2,flour:1,oil:1},'Battered fish and crunchy chips.'),
+  R('bassPapillote','Sea bass en papillote','🐠','Fish and shellfish','oven',3,196,12,{seabass:1,lemon:1,'g:herb':1,butter:1},'Steamed in paper with lemon and herbs.'),
+  R('gingerCookies','Gingerbread cookies','🍪','Holiday','oven',3,164,11,{flour:2,sugar:1,butter:1,gingerspice:1,eggs:1},'Cut into stars, hearts and little houses.'),
+  R('eggnog','Eggnog','🥛','Holiday','kettle',3,144,8,{milk:2,eggs:2,sugar:1,nutmeg:1},'Thick and spiced. A winter treat.'),
+  R('pepperminCocoa','Peppermint hot chocolate','☕','Holiday','kettle',3,116,8,{cocoa:1,milk:1,peppermint:1,sugar:1},'Cocoa with a cool candy-cane swirl.'),
+  R('roastRabbit','Herb roast rabbit','🍗','Game','oven',4,262,13,{rabbitmeat:1,potato:2,carrot:1,'g:herb':1,butter:1},'Roasted with root vegetables and thyme.'),
+  R('risotto','Wild mushroom risotto','🍚','Sides and salads','pan',4,286,13,{rice:2,'g:mushroom':2,butter:1,cheese:1},'Stirred slowly until it turns creamy.'),
+  R('crabCakes','Crab cakes','🦀','Fish and shellfish','pan',4,216,11,{crab:1,eggs:1,flour:1,butter:1},'Sweet crab, crisp edges.'),
+  R('pearlCurry','Pearlbean curry','🍛','Soups and stews','pot',4,268,13,{pearlbean:2,rice:1,onion:1,pepper:1},'Gentle spice over fluffy rice.'),
+  R('strawberryShortcake','Strawberry shortcake','🍰','Baking and sweets','oven',4,236,13,{strawberry:3,flour:2,eggs:2,sugar:1,milk:1},'Layers of cream and ripe wild strawberries.'),
+  R('harePie','Hare and onion pie','🥧','Game','oven',5,308,14,{haremeat:1,flour:2,butter:1,onion:1},'A flaky pie, the sort the village bakes in winter.'),
+  R('venisonStew','Venison stew','🍲','Game','pot',5,430,15,{venison:1,potato:2,carrot:1,onion:1,'g:herb':1},'Slow cooked until it falls apart.'),
+  R('paella','Seafood paella','🥘','Fish and shellfish','pan',5,388,14,{rice:2,shrimp:2,squid:1,tomato:1,pepper:1},'A wide golden pan of rice and the sea.'),
+  R('yuleLog','Yule log cake','🎂','Holiday','oven',5,346,14,{flour:2,eggs:2,cocoa:2,sugar:1,butter:1},'A chocolate roll with a sugar-dusted bark.'),
+  R('honeyDuck','Honey glazed duck','🍗','Game','oven',6,486,15,{duckbreast:1,honey:1,'g:berry':2,pepper:1},'Sticky, sweet, a little tart.'),
+  R('truffleBigoli','Truffle pasta','🍝','Sides and salads','pan',6,610,13,{pasta:1,truffle:1,butter:1,cheese:1},'Shaved black truffle over buttered pasta.'),
+  R('sunCake','Sunbloom honey cake','🎂','Baking and sweets','oven',6,528,15,{sunbloom:2,flour:2,eggs:2,honey:1,sugar:1},'Sunny, soft and glazed with honey.'),
+  R('christmasDuck','Christmas roast duck','🦆','Holiday','oven',6,566,16,{duckbreast:1,cranberry:2,potato:2,'g:herb':1},'The centrepiece of a Sunpetal winter table.'),
+  R('lobsterBisque','Lobster bisque','🦞','Fish and shellfish','pot',7,640,16,{lobster:1,milk:1,butter:1,onion:1,tomato:1},'Silky, rich and worth the wait.'),
+  R('melonSorbet','Glimmermelon sorbet','🍧','Baking and sweets','pot',7,660,13,{glimmermelon:1,sugar:1,lemon:1},'Ice-cold and glowing faintly.'),
+  R('koiHotpot','Golden koi hot pot','🍲','Fish and shellfish','pot',8,760,17,{goldkoi:1,'g:mushroom':2,carrot:1,onion:1},'The rarest catch in the valley, cooked gently.')
+];
+export const RECIPE_BY_ID=Object.fromEntries(RECIPES.map(r=>[r.id,r]));
+
+// ---- cooking skill ----
+export const LEVEL_XP=[0,0,40,120,260,460,740,1120,1600,2200];
+export const MAX_LEVEL=LEVEL_XP.length-1;
+export const levelFor=xp=>{let l=1;for(let i=2;i<=MAX_LEVEL;i++)if(xp>=LEVEL_XP[i])l=i;return l;};
+export const starMultiplier=stars=>stars>=3?1.6:stars===2?1.25:1;
+export const recipeXp=(recipe,stars)=>Math.round((8+recipe.lvl*6)*(stars+1)/2);
+
+// ---- fishing ----
+export const FISH={
+  fresh:[{id:'perch',w:40,diff:.25},{id:'carp',w:28,diff:.32},{id:'trout',w:22,diff:.42},{id:'catfish',w:9,diff:.6},{id:'goldkoi',w:1,diff:.9}],
+  sea:[{id:'sardine',w:34,diff:.25},{id:'shrimp',w:24,diff:.22},{id:'seabass',w:18,diff:.45},{id:'squid',w:12,diff:.5},{id:'crab',w:10,diff:.4},{id:'lobster',w:2,diff:.85}]
+};
+// ---- hunting ----
+export const HUNT={rabbit:'rabbitmeat','arctic hare':'haremeat',deer:'venison',duck:'duckbreast'};
+// ---- foraging ----
+export const FORAGE={
+  berry:{label:'wild berry bush',verb:'Pick',variants:[{id:'strawberry',color:'#e83e5f'},{id:'blueberry',color:'#4a5fd8'},{id:'blackberry',color:'#3b2a66'},{id:'raspberry',color:'#d93a72'},{id:'cranberry',color:'#c0192f'}],yield:[2,4],respawn:80},
+  herb:{label:'herbs',verb:'Pick',variants:[{id:'mint',color:'#7fe0a0'},{id:'basil',color:'#4fa24c'},{id:'thyme',color:'#8cae5a'},{id:'rosemary',color:'#6c9c78'},{id:'chives',color:'#a9d86a'},{id:'lavender',color:'#a98bf0'},{id:'wildgarlic',color:'#f4f0e0'}],yield:[2,3],respawn:70},
+  mushroom:{label:'mushrooms',verb:'Gather',variants:[{id:'chanterelle',color:'#f4a93a'},{id:'porcini',color:'#9a6a3c'},{id:'truffle',color:'#3a2a24'}],yield:[1,2],respawn:100},
+  nut:{label:'fallen nuts',verb:'Gather',variants:[{id:'hazelnut',color:'#c08a4c'},{id:'chestnut',color:'#7a4a2a'}],yield:[2,4],respawn:90}
+};
+
+// ---- saving ----
+const whole=v=>Number.isSafeInteger(v)&&v>=0;
+export function sanitizeCooking(saved,start){
+  start.larder={};start.dishes={};start.cookXp=0;start.dex=[];start.cooked=0;
+  if(!saved||typeof saved!=='object')return;
+  if(saved.larder&&typeof saved.larder==='object')for(const [id,n] of Object.entries(saved.larder))if(ING[id]&&!ING[id].crop&&whole(n)&&n>0)start.larder[id]=Math.min(9999,n);
+  if(saved.dishes&&typeof saved.dishes==='object')for(const [key,n] of Object.entries(saved.dishes)){
+    const m=/^([A-Za-z]+):([123])$/.exec(key);if(m&&RECIPE_BY_ID[m[1]]&&whole(n)&&n>0)start.dishes[key]=Math.min(999,n);
+  }
+  if(whole(saved.cookXp))start.cookXp=Math.min(1e7,saved.cookXp);
+  if(whole(saved.cooked))start.cooked=Math.min(1e7,saved.cooked);
+  if(Array.isArray(saved.dex))start.dex=saved.dex.filter(id=>typeof id==='string'&&ING[id]).slice(0,200);
+}
