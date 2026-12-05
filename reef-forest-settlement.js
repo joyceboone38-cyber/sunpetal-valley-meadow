@@ -62,7 +62,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   for(const [x,z] of [[-63,4],[-72,8],[-54,5],[-51,-2],[-47,12],[-41,12],[-40,-1],[-48,-2],[-24,5],[-16,8],[-16,1],[-21,-4],[-12,-5],[-13,-12]]){
     for(let i=0;i<9;i++){
       const a=i*2.4,r=.3+i*.13;
-      put(sprout,[ivory,rose,gold][i%3],x+Math.cos(a)*r,.18,z+Math.sin(a)*r,.13,.18,.13);
+      put(sprout,[ivory,rose,gold][i%3],x+Math.cos(a)*r,.1,z+Math.sin(a)*r,.065,.09,.065);
     }
   }
   const route=[...villageLane,...villageBuildings.flatMap(b=>[[b.x,b.z+Math.sign(Math.cos(b.yaw))*3],[b.x,b.z+Math.sign(Math.cos(b.yaw))*5.5]])];

@@ -321,7 +321,7 @@ export function buildSeabed(scene) {
     const bush=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:.9,flatShading:true}),bushPts.length);
     const greens=['#3fa84a','#56bd4c','#2f9a5a','#6fcd55'].map(hex);
     bushPts.forEach(([x,z],i)=>{
-      const k=.5+rng()*.9;e.set(0,rng()*6,0);q.setFromEuler(e);
+      const k=.3+rng()*.5;e.set(0,rng()*6,0);q.setFromEuler(e);
       p.set(x,k*.3,z);sc.set(k*.7,k*.5,k*.65);m.compose(p,q,sc);bush.setMatrixAt(i,m);
       bush.setColorAt(i,col.copy(greens[Math.floor(rng()*greens.length)]).multiplyScalar(.3));
     });
@@ -404,7 +404,7 @@ export function buildSeabed(scene) {
   }
 
   function buildFountain(){
-    const f=new T.Group();f.name='Shell Fountain';f.position.set(0,groundHeight(0,0),0);f.scale.setScalar(.8);
+    const f=new T.Group();f.name='Shell Fountain';f.position.set(0,groundHeight(0,0),0);f.scale.setScalar(.62);
     const pearl=new T.MeshStandardMaterial({color:hex('#fdeaf3'),roughness:.35});
     const lilac=new T.MeshStandardMaterial({color:hex('#c9b0f0'),roughness:.45});
     const wall=new T.Mesh(new T.LatheGeometry([[4.1,0],[4.7,0],[4.85,.45],[4.7,.95],[4.25,1.0],[4.1,.7],[4.1,0]].map(([r,y])=>new T.Vector2(r,y)),64),pearl);
@@ -522,7 +522,7 @@ export function buildSeabed(scene) {
       const {scene:source}=await settlementAssets.load('./environment/props/'+file);
       const model=source.clone(true);
       const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
-      const fit=/tree/.test(name)?.7:name==='apple_bush'||name==='bush'?.8:name==='small_rocks'?.7:1;
+      const fit=/tree/.test(name)?.7:name==='apple_bush'||name==='bush'?.55:name==='small_rocks'?.7:1;
         const k=height*fit/Math.max(size.y,1e-6);
       const holder=new T.Group();
       model.scale.setScalar(k);
@@ -560,7 +560,7 @@ export function buildSeabed(scene) {
       for(let i=0;i<8;i++){
         const plant=new T.Mesh(pebble,i%3===0?blossom:foliage);
         plant.position.set(x+(i%4-1.5)*.51,y+.43,z+(i<4?-.26:.26));
-        plant.scale.set(.22,.25,.22);gardens.add(plant);
+        plant.scale.set(.14,.16,.14);gardens.add(plant);
       }
     }
     group.add(gardens);
@@ -636,7 +636,7 @@ export function buildSeabed(scene) {
         ['small_rocks',-47,11,1],['small_rocks',-41,0,1],
         ['round_tree',-11,-12,4.5],['round_tree',12,-7,4.1],['round_tree',12,11,4.8],
         ['apple_bush',-12,9,1.3],['apple_bush',9,-11,1.25],
-        ['bench',-6,8,.95,2.5],['bench',6,8,.95,-2.5],['signpost',-54,1.5,1.45,1.2]
+        ['bench',-6,8,.6,2.5],['bench',6,8,.6,-2.5],['signpost',-54,1.5,1.45,1.2]
       ];
       for(const prop of props)put(...prop);
     }catch(e){/* the kit is optional */}
