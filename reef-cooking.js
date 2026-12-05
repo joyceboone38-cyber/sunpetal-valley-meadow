@@ -2,7 +2,7 @@
 // itself plays a little animated stove scene (chopping, sizzling, simmering, baking) with a timing mini-game that
 // decides how many stars the dish earns. Ingredients come from foraging, fishing, hunting, the garden or the market.
 import {ING,INGREDIENTS,KINDS,GROUPS,isGroup,groupMembers,RECIPES,RECIPE_BY_ID,CATEGORIES,LEVEL_XP,MAX_LEVEL,levelFor,starMultiplier,recipeXp} from './reef-cook-data.js';
-import {setBusy} from './reef-busy.js';
+import {setBusy,cookFx} from './reef-busy.js';
 
 const CSS=`
 .cook{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(70,40,60,.45);backdrop-filter:blur(3px);font-family:inherit}
@@ -131,7 +131,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
     const fn=afterClose;afterClose=null;fn?.();
   }
   function open(opts={}){
-    station=opts.station??null;tab=opts.tab??'Cook';showDetail=false;stage=null;afterClose=opts.onClose??null;
+    station=opts.station??null;cookFx.station=station;tab=opts.tab??'Cook';showDetail=false;stage=null;afterClose=opts.onClose??null;
     if(opts.recipe&&RECIPE_BY_ID[opts.recipe])selected=opts.recipe;
     root.hidden=false;setBusy('cooking');document.addEventListener('keydown',onKey);render();
   }
