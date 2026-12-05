@@ -1,6 +1,7 @@
 import {blockedByWater} from './reef-world-water.js';
 import {lotPosition,ringRoute,worldPlan} from './reef-world-plan.js';
 import {farmSolids} from './reef-farm-plan.js';
+import {PARK_FOUNTAIN_SOLID} from './reef-park-plan.js';
 // The Sunpetal seabed town: pure layout data and maths (no three.js), so the game, the walking
 // rules and the top-down map all read the same numbers. Local metres: x east, z south (towards
 // the town entrance). The town group sits at `seabedFrame` in the world.
@@ -116,6 +117,7 @@ export const npcCottageSolids=homeLots.filter(l=>!l.player).map(l=>({id:'cottage
 export const eventSolids=[{id:'xmas-tree',x:worldPlan.events.tree.x,z:worldPlan.events.tree.z,r:1.9},...worldPlan.events.snowmen.map(([x,z],i)=>({id:'snowman-'+i,x,z,r:.8}))];
 export const seabedSolids=[
   {id:'fountain',x:-16,z:5,r:4.5},
+  PARK_FOUNTAIN_SOLID,
   {id:'boutique',x:-25,z:-1,r:3.1},
   {id:'inn',x:-5,z:-1,r:3.6},
   {id:'bakery',x:-17,z:-6,r:2.1},

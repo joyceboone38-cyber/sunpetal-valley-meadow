@@ -5,6 +5,7 @@ import {buildBusStops} from './reef-bus.js';
 import {natureLod} from './reef-world-nature.js';
 import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
+import {buildPark} from './reef-park.js';
 import {buildPaths,onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {buildHouse,HOUSE_STYLES} from './reef-house-kit.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
@@ -736,6 +737,7 @@ export function buildSeabed(scene) {
     state.loaded=true;
     loadGround();
     buildFountain();
+    state.park=buildPark(group,groundHeight);
     buildGrassTufts();
     buildSettlement();
     state.ready=Promise.all([buildBridge(),buildKit()])
@@ -756,6 +758,7 @@ export function buildSeabed(scene) {
       natureLod.update(px-seabedFrame.x,pz-seabedFrame.z,time);
       state.animals?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.farmZone?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
+      state.park?.update(time);
       if(!state.loaded)return;
       for(const p of state.props)p.update(time);
       for(const d of state.drifters){const a=d.phase+time*d.speed*6.28;d.holder.position.set(d.x+Math.cos(a)*d.r,d.y+Math.sin(time*.4+d.phase)*d.bob,d.z+Math.sin(a)*d.r*.7);}
