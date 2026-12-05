@@ -1449,7 +1449,7 @@ export function createReef(canvas, places) {
     const overPlaza=player.x>=plazaLeft-1&&player.x<24;
     // The town is a walkable meadow: she only swims over the lagoon, the pond, the open sea beyond it, or on Luma's current.
     const inWater=space==='outdoor'&&!places.onPlazaFloor(player.x,player.z)||Boolean(current);
-    player.swimY=space==='outdoor'&&!current?-.04:undefined;
+    player.swimY=space==="outdoor"&&!current?-.78:undefined;
     if(current||cooking||Math.hypot(player.vx,player.vz)>.34) fitting=false;
     fittingBlend+=((fitting?1:0)-fittingBlend)*(1-Math.exp(-dt*(reduceMotion?18:5.6)));
     if(avatar){
