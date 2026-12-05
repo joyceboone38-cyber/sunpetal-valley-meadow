@@ -310,6 +310,15 @@ html.glam .build-mode.world-build,.build-mode.world-build{
 @media(max-width:700px) and (orientation:portrait){:is(html,html.glam) .build-mode.world-build .build-sidebar{left:6px;right:6px;width:auto}}
 :is(html,html.glam) .world-build .build-footer [data-save]{order:-1;margin-left:0;flex:0 0 auto;background:linear-gradient(#ffb36b,#ff8f5a);color:#fff;text-shadow:none}
 :is(html,html.glam) .world-build .build-footer .build-history{overflow-x:auto;flex:1 1 auto;min-width:0}
+/* [compact menu] small top-left card: title, thin progress, three small pills in one row */
+@media(max-width:720px),(pointer:coarse){
+ header{display:flex;flex-wrap:wrap;align-items:center;gap:5px;top:8px;left:8px;padding:7px 9px;max-width:min(215px,52vw);width:max-content;border-radius:14px}
+ header h1{font-size:.95rem;flex:1 1 100%}
+ header span,.progress-label{display:none}
+ .progress-track{flex:1 1 100%;height:4px;margin:0 0 2px}
+ header button,#farm-access,#village-go,#build-open{display:inline-block!important;width:auto!important;flex:1 1 auto;margin:0!important;min-height:30px!important;padding:.2rem .5rem!important;font-size:.7rem!important;line-height:1.1;white-space:nowrap;border-radius:999px!important;box-shadow:0 2px 0 #86c8a4!important}
+ #farm-access[hidden],#village-go[hidden],#build-open[hidden]{display:none!important}
+}
 /* [heartopia emotes] */
 #emote-panel{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:30;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px;border-radius:22px;max-width:min(94vw,520px)}
 #emote-panel[hidden]{display:none}

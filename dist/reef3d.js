@@ -621,7 +621,7 @@ function frame(now) {
   travelButton.disabled = !canTravel;
   farmAccess.hidden=player.space==='farm';
   farmAccess.disabled=Boolean(current);
-  villageGo.hidden=player.space==='cottage';villageGo.disabled=Boolean(current);
+  villageGo.hidden=player.space==='cottage'||(player.space==='outdoor'&&player.x<-69);villageGo.disabled=Boolean(current);
   buildButton.hidden=player.space==='cottage';
   buildButton.disabled=Boolean(current||cooking);
   document.querySelector('#life-open').disabled=Boolean(current);
@@ -846,7 +846,7 @@ villageGo.addEventListener('click',()=>{
   player.forestVisit=true;
   changeSpace('outdoor',{x:-81,z:8.4},Math.PI);
 });
-farmAccess.addEventListener('click',()=>{if(!current&&!menuOpen())openFarm();});
+farmAccess.addEventListener('click',()=>{if(current||menuOpen()||player.space==='farm')return;player.forestVisit=false;changeSpace('farm',farmIsland.arrival,-Math.PI/2);});
 for (const button of spotButtons) button.addEventListener('click', () => chooseSpot(Number(button.dataset.fountainSpot)));
 document.querySelector('#burst').addEventListener('click', () => { if(!cooking)boostUntil = performance.now()+1200; });
 document.querySelector('#help').addEventListener('click', () => { if(!cooking){keys.clear();guide.showModal();} });
