@@ -5,6 +5,7 @@ import {buildBusStops} from './reef-bus.js';
 import {natureLod} from './reef-world-nature.js';
 import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
+import {buildPaths,onPathOrPlaza} from './reef-paths.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {grassTile} from './reef-grass-tile.js';
 import {setTerrainHeight} from './reef-plaza-floor.js';
@@ -451,7 +452,7 @@ export function buildSeabed(scene) {
       while(out.length<count&&tries<count*40){
         tries++;
         const x=(rng()*2-1)*maxR,z=(rng()*2-1)*(maxR*1.05)+6;
-        if(walkDistance(x,z)<minDist||Math.hypot(x-pond.x,(z-pond.z)/.8)<pond.r+3||Math.hypot(x+75,(z-2.2)*1.15)<24||nearWater(x,z,2)||Math.hypot((x-lagoon.x)/(lagoon.rx+3),(z-lagoon.z)/(lagoon.rz+3))<1)continue;
+        if(onPathOrPlaza(x,z,.4)||walkDistance(x,z)<minDist||Math.hypot(x-pond.x,(z-pond.z)/.8)<pond.r+3||Math.hypot(x+75,(z-2.2)*1.15)<24||nearWater(x,z,2)||Math.hypot((x-lagoon.x)/(lagoon.rx+3),(z-lagoon.z)/(lagoon.rz+3))<1)continue;
         out.push([x,z]);
       }
       return out;
@@ -661,7 +662,7 @@ export function buildSeabed(scene) {
       for(let i=0;i<limit/patches.length;i++){
         const angle=rng()*Math.PI*2,d=Math.sqrt(rng())*radius;
         const x=cx+Math.cos(angle)*d,z=cz+Math.sin(angle)*d;
-        if(walkDistance(x,z)<-.35||nearWater(x,z,0)||Math.hypot(x-pond.x,z-pond.z)<pond.r+.8||
+        if(onPathOrPlaza(x,z,.4)||walkDistance(x,z)<-.35||nearWater(x,z,0)||Math.hypot(x-pond.x,z-pond.z)<pond.r+.8||
           Math.hypot((x-lagoon.x)/(lagoon.rx+1.5),(z-lagoon.z)/(lagoon.rz+1.5))<1)continue;
         tuft.position.set(x,groundHeight(x,z)-.028,z);
         tuft.rotation.y=rng()*Math.PI*2;
@@ -683,7 +684,7 @@ export function buildSeabed(scene) {
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();state.water=buildWorldWater(T,group,hex,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();state.water=buildWorldWater(T,group,hex,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{

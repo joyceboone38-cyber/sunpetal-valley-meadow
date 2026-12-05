@@ -9,6 +9,7 @@ import {loadReefModel} from './reef-model-loader.js';
 import {relief} from './reef-relief.js';
 import {worldPlan} from './reef-world-plan.js';
 import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
+import {onPathOrPlaza} from './reef-paths.js';
 import {seabedSamples} from './reef-seabed-layout.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
@@ -27,7 +28,7 @@ const roadPts=[];for(const p of seabedSamples)for(let i=0;i<p.samples.length;i+=
 const spokes=[[[0,50],[0,126]],[[0,-12],[0,-90]],[[-33,6],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]],[[38,7],[66,0],[90,2],[110,4]]];
 const nearSpoke=(x,z)=>spokes.some(s=>s.some((a,i)=>{const b=s[i+1];if(!b)return false;const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(x-(a[0]+dx*t),z-(a[1]+dz*t))<4.5;}));
 const inPlaza=(x,z)=>Math.hypot(x-worldPlan.events.plaza.x,z-worldPlan.events.plaza.z)<worldPlan.events.plaza.r+5;
-const skip=(x,z,pad=0)=>inFarmField(x,z,pad)||inPlaza(x,z)||ringBand(x,z)||nearSpoke(x,z)||entrance(x,z)||nearWater(x,z,2+pad)||oldVillage(x,z)||Math.hypot(x,z)>148;
+const skip=(x,z,pad=0)=>onPathOrPlaza(x,z,1+pad)||inFarmField(x,z,pad)||inPlaza(x,z)||ringBand(x,z)||nearSpoke(x,z)||entrance(x,z)||nearWater(x,z,2+pad)||oldVillage(x,z)||Math.hypot(x,z)>148;
 
 export async function buildWorldNature(T,group,groundHeight){
   const holder=new T.Group();holder.name='World nature';group.add(holder);
