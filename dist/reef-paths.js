@@ -79,14 +79,15 @@ export function buildPaths(T,group,groundHeight){
 
   // plaza mortar floor: a polar ellipse with a feathered rim
   const rings=8,segs=72,ppos=[],pcol=[],pidx=[];
-  const mortar=new T.Color('#9d968c');
-  ppos.push(PLAZA.x,groundHeight(PLAZA.x,PLAZA.z)+.04,PLAZA.z);pcol.push(mortar.r,mortar.g,mortar.b,1);
+  const mortarA=new T.Color('#a49a88'),mortarB=new T.Color('#c0b39c'),mortar=new T.Color();
+  mortar.copy(mortarA);ppos.push(PLAZA.x,groundHeight(PLAZA.x,PLAZA.z)+.04,PLAZA.z);pcol.push(mortar.r,mortar.g,mortar.b,1);
   for(let r=1;r<=rings;r++){
-    const q=r/rings*1.1;
+    const q=r/rings*1.04;
     for(let s=0;s<segs;s++){
       const a=s/segs*Math.PI*2,x=PLAZA.x+Math.cos(a)*PLAZA.rx*q,z=PLAZA.z+Math.sin(a)*PLAZA.rz*q;
       ppos.push(x,groundHeight(x,z)+.04,z);
-      pcol.push(mortar.r,mortar.g,mortar.b,(q<=.97?1:Math.max(0,1-(q-.97)/.13))*(dry(x,z,groundHeight)?1:0));
+      mortar.copy(mortarA).lerp(mortarB,Math.min(1,Math.max(0,.5+(Math.sin(x*.6)+Math.sin(z*.8+x*.3))*.3)));
+      pcol.push(mortar.r,mortar.g,mortar.b,(q<=.97?1:Math.max(0,1-(q-.97)/.07))*(dry(x,z,groundHeight)?1:0));
     }
   }
   for(let s=0;s<segs;s++)pidx.push(0,1+s,1+(s+1)%segs);
@@ -109,8 +110,15 @@ export function buildPaths(T,group,groundHeight){
       const jx=x+(rand()-.5)*.1,jz=z+(rand()-.5)*.1;
       if(plazaWeight(jx,jz)<.35||!dry(jx,jz,groundHeight))continue;
       if(solids.some(s=>Math.hypot(jx-s.x,jz-s.z)<(s.id==='fountain'?3.4:s.r*.8)))continue;
-      list.push([jx,jz,.17+rand()*.06,rand()*Math.PI]);
+      list.push([jx,jz,.18+rand()*.06,rand()*Math.PI]);
     }
+  }
+  const edgeN=Math.round(2*Math.PI*Math.sqrt((PLAZA.rx**2+PLAZA.rz**2)/2)/.5);
+  const edges=[];
+  for(let i=0;i<edgeN;i++){
+    const a=i/edgeN*Math.PI*2,j=(rand()-.5)*.12,x=PLAZA.x+Math.cos(a)*(PLAZA.rx*(1.0+j*.15)),z=PLAZA.z+Math.sin(a)*(PLAZA.rz*(1.0+j*.15));
+    if(!dry(x,z,groundHeight)||pathWeight(x,z)>.15)continue;
+    edges.push([x,z,.26+rand()*.09,rand()*Math.PI]);
   }
   const palette=['#cfc6b6','#bdb3a3','#d8cfc0','#aea697','#c9bca8','#b7aea2','#d3c4b0'].map(v=>new T.Color(v));
   const geoS=new T.SphereGeometry(1,7,4);
@@ -121,5 +129,9 @@ export function buildPaths(T,group,groundHeight){
     stones.setMatrixAt(i,o.matrix);stones.setColorAt(i,palette[(rand()*palette.length)|0]);
   });
   stones.receiveShadow=true;root.add(stones);
+  const edgeStones=new T.InstancedMesh(geoS,new T.MeshStandardMaterial({roughness:.9,flatShading:true}),edges.length);
+  const edgeCols=['#8f877a','#9b9183','#857d70'].map(v=>new T.Color(v));
+  edges.forEach(([x,z,sc,yaw],i)=>{o.position.set(x,groundHeight(x,z)+.06,z);o.rotation.set(0,yaw,0);o.scale.set(sc*1.3,sc*.7,sc);o.updateMatrix();edgeStones.setMatrixAt(i,o.matrix);edgeStones.setColorAt(i,edgeCols[(rand()*3)|0]);});
+  edgeStones.receiveShadow=true;root.add(edgeStones);
   return root;
 }
