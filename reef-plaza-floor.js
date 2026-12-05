@@ -42,12 +42,18 @@ function modelFloor(mx,mz){
 // off an island eases back down instead of snapping.
 const hubFloor=.047;
 // True where there is a floor under the point (an island, bridge or stair), false over open water.
-export function onPlazaFloor(x,z){return boardwalkAt(x,z);}
-const smooth=(value,low,high)=>{const t=Math.min(1,Math.max(0,(value-low)/(high-low)));return t*t*(3-2*t);};
+// Walking vs swimming follows the real terrain: dry banks, snow and shallows are walked, only ground that is truly under the water is swum.
 let terrainHeight=null;
+export function onPlazaFloor(x,z){
+  if(boardwalkAt(x,z))return true;
+  if(!terrainHeight)return false;
+  const lx=x-seabedFrame.x,lz=z-seabedFrame.z;
+  return lx>-132&&lx<150&&lz>-130&&lz<131&&terrainHeight(lx,lz)>-.34;
+}
+const smooth=(value,low,high)=>{const t=Math.min(1,Math.max(0,(value-low)/(high-low)));return t*t*(3-2*t);};
 export function setTerrainHeight(fn){terrainHeight=fn;}
 export function floorAt(x,z){
-  if(!boardwalkAt(x,z))return 0;
+  if(!onPlazaFloor(x,z))return 0;
   const lx=x-seabedFrame.x,lz=z-seabedFrame.z;
   const bridge=bridgeTopAt(lx,lz);
   if(bridge!==null)return bridge;
