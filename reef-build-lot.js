@@ -31,6 +31,8 @@ export function retargetBuildLot(house){
   buildLot.z=seabedFrame.z+house.z;
   buildLot.original='forest-home-'+villageHomeIndex(house.id);
 }
+// World spots of placed kitchen pieces, so the game can offer Cook and Larder at them.
+export const homeKitchen={stoves:[],fridges:[]};
 const {size,cell}=buildLot;
 // The avatar is small, so house furniture is drawn a little smaller than its catalog size.
 const FURNITURE_SCALE=.7;
@@ -154,6 +156,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     layout=next;
     materials.wall.color.set(next?.wallColor||cottagePalette.wall);
     structures.clear();
+    homeKitchen.stoves.length=0;homeKitchen.fridges.length=0;
     roofs.clear();
     blockers=[];
     group.visible=!!next;
@@ -250,6 +253,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           holder.scale.setScalar(FURNITURE_SCALE);
           holder.rotation.y=item.rotation*Math.PI/2;
           structures.add(holder);
+          if(/stove/i.test(piece.id))homeKitchen.stoves.push({x:buildLot.x+x,z:buildLot.z+z});
+          else if(/fridge/i.test(piece.id))homeKitchen.fridges.push({x:buildLot.x+x,z:buildLot.z+z});
           const half=Math.min(furnitureRadius(piece),1.1)*.85*FURNITURE_SCALE;
           if(!/^(rug|floor)/i.test(piece.id)&&!piece.parts.some(p=>/rug|floor/i.test(p.file)))solid(x,z,half,half);
         }
