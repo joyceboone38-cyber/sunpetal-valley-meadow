@@ -31,7 +31,7 @@ export function buildBusStops(T,group,groundHeight){
   const std=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.75,flatShading:true,...o});
   const wood=std('#8a5a38'),roof=std('#c0394f'),blue=std('#2f7fc4'),cream=std('#fff3dc');
   for(const s of BUS_STOPS){
-    const g=new T.Group();g.position.set(s.x,groundHeight(s.x,s.z),s.z);g.rotation.y=s.yaw;
+    const g=new T.Group();g.position.set(s.x,groundHeight(s.x,s.z),s.z);g.rotation.y=s.yaw;g.scale.setScalar(.85);
     const pad=new T.Mesh(new T.CylinderGeometry(2.7,2.9,.12,20),std('#e8dcc4'));pad.position.y=.06;g.add(pad);
     for(const sx of [-1.4,1.4]){const post=new T.Mesh(new T.BoxGeometry(.18,2.5,.18),wood);post.position.set(sx,1.3,-.6);g.add(post);}
     const top=new T.Mesh(new T.BoxGeometry(3.4,.18,1.8),roof);top.position.set(0,2.62,-.2);top.rotation.x=-.12;g.add(top);

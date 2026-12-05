@@ -56,6 +56,8 @@ const SPEC=[
   {model:'Unicorn',label:'unicorn',at:[-118,92,3],n:1,speed:.5,kind:'walk',graze:true}
 ];
 
+// Animals were drawn for a 1.7 tall person; the player here is about 1.3, and a cozy world keeps critters small.
+const ANIMAL_SCALE=.6;
 let zone=null;
 export async function buildAnimals(T,group,groundHeight){
   const root=new T.Group();root.name='Animals';group.add(root);
@@ -75,7 +77,7 @@ export async function buildAnimals(T,group,groundHeight){
     for(let k=0;k<spec.n;k++){
       const i=idx++;
       const g=new T.Group(),mesh=proto.clone(true);mesh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.roughness=.85;m.castShadow=false;}});
-      g.add(mesh);root.add(g);
+      mesh.scale.setScalar(ANIMAL_SCALE);g.add(mesh);root.add(g);
       let home;
       if(spec.lake){const l=lakeOf(spec.lake);home={x:l.x,z:l.z,rx:l.rx*(spec.ice?.55:.7),rz:l.rz*(spec.ice?.55:.7),ell:true};}
       else if(spec.pole){const x=P.x+Math.cos(.08)*(P.r+1.5),z=P.z+Math.sin(.08)*(P.r+1.5);home={x,z,r:0};}
@@ -102,7 +104,7 @@ export async function buildAnimals(T,group,groundHeight){
       a.hop=1;a.state='idle';a.until=1e9;a.petUntil=2.2;a.faceX=lx;a.faceZ=lz;
       for(let k=0;k<3;k++){
         const s=new T.Sprite(new T.SpriteMaterial({map:heartTex,transparent:true,depthTest:false}));s.scale.set(.6,.6,1);s.renderOrder=6;
-        s.position.set(a.x+(k-1)*.35,a.g.position.y+(a.spec.kind==='fly'?.6:1.1),a.z);root.add(s);hearts.push({s,t:-k*.18,vy:1.1});
+        s.position.set(a.x+(k-1)*.35,a.g.position.y+(a.spec.kind==='fly'?.4:.8),a.z);root.add(s);hearts.push({s,t:-k*.18,vy:1.1});
       }
       return a.spec.label;
     },
@@ -128,7 +130,7 @@ export async function buildAnimals(T,group,groundHeight){
           if(time>a.until){const h=a.home,ang=rnd(time*3+a.i,11)*6.28,rr=Math.sqrt(rnd(time*3+a.i,12));a.tx=h.x+Math.cos(ang)*h.rx*rr;a.tz=h.z+Math.sin(ang)*h.rz*rr;a.until=time+8+rnd(a.i+time,13)*8;}
           const ddx=a.tx-a.x,ddz=a.tz-a.z,d=Math.hypot(ddx,ddz);
           if(d>.4){const sp=spec.speed*dt;a.x+=ddx/d*sp;a.z+=ddz/d*sp;a.heading=Math.atan2(ddx,ddz);moving=true;}
-          y=waterY-.03-(spec.label==='swan'?.36:.17)+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;
+          y=waterY-.03-(spec.label==='swan'?.22:.1)+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;
         }else{
           // walkers
           const talk=a.petUntil>0;

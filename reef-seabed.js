@@ -522,7 +522,8 @@ export function buildSeabed(scene) {
       const {scene:source}=await settlementAssets.load('./environment/props/'+file);
       const model=source.clone(true);
       const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
-      const k=height/Math.max(size.y,1e-6);
+      const fit=/tree/.test(name)?.7:name==='apple_bush'||name==='bush'?.8:name==='small_rocks'?.7:1;
+        const k=height*fit/Math.max(size.y,1e-6);
       const holder=new T.Group();
       model.scale.setScalar(k);
       model.position.set(-(box.min.x+box.max.x)/2*k,-box.min.y*k,-(box.min.z+box.max.z)/2*k);

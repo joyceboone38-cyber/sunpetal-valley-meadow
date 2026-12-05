@@ -13,6 +13,7 @@ import {onPathOrPlaza} from './reef-paths.js';
 import {seabedSamples} from './reef-seabed-layout.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
+// Everything here is sized against the player, who stands about 1.3 tall: trees ~3 to 5, bushes under one, rocks knee high.
 const PIECES={
   CommonTree_1:5.6,CommonTree_2:5.2,CommonTree_3:5,TwistedTree_1:5,Pine_1:8,Pine_2:7.2,Pine_3:8.6,
   Bush_Common:1.3,Bush_Common_Flowers:1.4,Fern_1:.9,Plant_1:.8,Plant_7:.8,
@@ -20,6 +21,7 @@ const PIECES={
   Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
   Mushroom_Common:.45,Mushroom_Laetiporus:.5,Rock_Medium_1:1.3,Rock_Medium_2:1.1,Rock_Medium_3:1.5,Pebble_Round_1:.35,Pebble_Round_2:.3
 };
+for(const k of Object.keys(PIECES))PIECES[k]*=/Pine/.test(k)?.6:/Tree/.test(k)?.62:/Bush/.test(k)?.75:/Rock/.test(k)?.62:/Pebble/.test(k)?.8:.78;
 const dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
 const ringBand=(x,z)=>{const r=Math.hypot(x,z);return r>47&&r<92;};      // hub, loop road and home lots stay clear
 const entrance=(x,z)=>false;
