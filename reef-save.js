@@ -87,7 +87,7 @@ function build(){
   <div class="row"><button data-copy>Copy save code</button><button data-paste>Load from code</button></div>
   <textarea data-code placeholder="Save code appears here. Paste a code here, then press Load from code." spellcheck="false"></textarea>
   <div class="msg" data-msg></div>
-  <div class="row"><button data-prev>Restore previous backup</button><button data-close>Close</button></div>
+  <div class="row"><button data-prev>Restore previous backup</button><button data-cheat>Unlimited shells: off</button><button data-close>Close</button></div>
   <input type="file" accept=".json,application/json" data-file hidden></div>`;
   document.body.appendChild(box);
   const $=q=>box.querySelector(q),msg=(t,bad)=>{const m=$('[data-msg]');m.textContent=t;m.classList.toggle('bad',!!bad);};
@@ -129,6 +129,10 @@ function build(){
     if(!p||!validSave(p)){msg('No older backup yet. They build up as you play.',true);return;}
     if(confirm('Go back to the backup from '+fmt(p.savedAt)+'?'))confirmReload(p,'Backup restored.');
   };
+  const cheatBtn=$('[data-cheat]');
+  const cheatOn=()=>localStorage.getItem('sunpetal-cheat-v1')==='1';
+  const cheatLabel=()=>{cheatBtn.textContent='Unlimited shells: '+(cheatOn()?'on':'off');};cheatLabel();
+  cheatBtn.onclick=()=>{localStorage.setItem('sunpetal-cheat-v1',cheatOn()?'0':'1');cheatLabel();dispatchEvent(new Event('sunpetal-cheat'));msg(cheatOn()?'Testing mode on. Shells never run out.':'Testing mode off.');};
   $('[data-close]').onclick=hide;
   const actions=document.querySelector('#life-open')?.parentElement;
   const btn=document.createElement('button');btn.type='button';btn.id='save-open';btn.textContent='Save';

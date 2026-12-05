@@ -166,16 +166,19 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   seedChip.className='seedchip';
   seedChip.hidden=true;
   actions?.insertBefore(seedChip,pill);
-  function refreshShells(){pill.textContent=state.shells.toLocaleString()+' shells';}
+  const testingMode=()=>{try{return localStorage.getItem('sunpetal-cheat-v1')==='1';}catch{return false;}};
+  function refreshShells(){pill.textContent=testingMode()?'Unlimited shells':state.shells.toLocaleString()+' shells';}
   function refreshSeedChip(){
     const id=currentSeed();
     seedChip.textContent=id?cropById[id].label+' seeds x'+state.seeds[id]:'No seeds';
   }
   function store() {
+    if(testingMode())state.shells=Math.max(state.shells,500000000);
     try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{}
     refreshShells();
     refreshSeedChip();
   }
+  addEventListener('sunpetal-cheat',()=>store());
   const near=point=>destination(player,point)<1.7;
   const farmAt=()=>player.space==='farm';
 
