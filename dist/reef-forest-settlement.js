@@ -1,6 +1,7 @@
 import {blockedByWater} from './reef-world-water.js';
 import * as T from './vendor/three.module.min.js';
 import { buildCobblePath } from './reef-cobble-path.js';
+import { HOUSE_DOOR_Z } from './reef-house-kit.js';
 import { buildGardenBorders } from './reef-garden-border.js';
 import { homeStore } from './reef-homes.js';
 import { riverCenter, riverHalfWidth, villageBuildings, villageLane, playerLotIds } from './reef-seabed-layout.js';
@@ -385,7 +386,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
       {half:1.5,pts:[[38,7],[52,3],[66,0],[90,2],[110,4]]}
     ],
     doors:villageBuildings.map(b=>{
-      const toward=Math.sign(Math.cos(b.yaw))||1,door=[b.x,b.z+toward*6.4];
+      const toward=Math.sign(Math.cos(b.yaw))||1,door=[b.x,b.z+toward*HOUSE_DOOR_Z];
       return [toRing(door[0],door[1]),door];
     })
   });
