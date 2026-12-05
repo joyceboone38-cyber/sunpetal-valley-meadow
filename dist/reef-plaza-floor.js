@@ -48,7 +48,7 @@ export function onPlazaFloor(x,z){
   if(boardwalkAt(x,z))return true;
   if(!terrainHeight)return false;
   const lx=x-seabedFrame.x,lz=z-seabedFrame.z;
-  return lx>-132&&lx<150&&lz>-130&&lz<131&&terrainHeight(lx,lz)>-.34;
+  return lx>-132&&lx<150&&lz>-130&&lz<131&&terrainHeight(lx,lz)>-.62;
 }
 const smooth=(value,low,high)=>{const t=Math.min(1,Math.max(0,(value-low)/(high-low)));return t*t*(3-2*t);};
 export function setTerrainHeight(fn){terrainHeight=fn;}
