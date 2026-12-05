@@ -128,7 +128,7 @@ export async function buildAnimals(T,group,groundHeight){
           if(time>a.until){const h=a.home,ang=rnd(time*3+a.i,11)*6.28,rr=Math.sqrt(rnd(time*3+a.i,12));a.tx=h.x+Math.cos(ang)*h.rx*rr;a.tz=h.z+Math.sin(ang)*h.rz*rr;a.until=time+8+rnd(a.i+time,13)*8;}
           const ddx=a.tx-a.x,ddz=a.tz-a.z,d=Math.hypot(ddx,ddz);
           if(d>.4){const sp=spec.speed*dt;a.x+=ddx/d*sp;a.z+=ddz/d*sp;a.heading=Math.atan2(ddx,ddz);moving=true;}
-          y=waterY-.03+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;
+          y=waterY-.03-(spec.label==='swan'?.36:.17)+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;
         }else{
           // walkers
           const talk=a.petUntil>0;
