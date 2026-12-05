@@ -1,6 +1,7 @@
 // Events area, Christmas edition: a snowy plaza with the big decorated tree, string lights, presents, snowmen,
 // snowy firs, a skating pond (the ice sheet itself lives in reef-world-water.js) and falling snow near the player.
 import {worldPlan} from './reef-world-plan.js';
+import {loadReefModel} from './reef-model-loader.js';
 
 const E=worldPlan.events;
 const smooth=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
@@ -143,8 +144,9 @@ export function buildEventsArea(T,group,groundHeight){
   }
 
   // snowmen
+  const snowmanShapes=[];
   E.snowmen.forEach(([x,z],i)=>{
-    const g=new T.Group();g.position.set(x,gy(x,z),z);g.rotation.y=Math.atan2(P.x-x,P.z-z);
+    const g=new T.Group();snowmanShapes.push(g);g.position.set(x,gy(x,z),z);g.rotation.y=Math.atan2(P.x-x,P.z-z);
     const mk=(r,y)=>{const m=new T.Mesh(new T.SphereGeometry(r,14,10),snowMat);m.position.y=y;g.add(m);};
     mk(.78,.7);mk(.58,1.75);mk(.4,2.55);
     const coal=std('#222');for(const sx of [-.14,.14]){const e=new T.Mesh(new T.SphereGeometry(.05,6,5),coal);e.position.set(sx,2.62,.36);g.add(e);}
@@ -154,6 +156,71 @@ export function buildEventsArea(T,group,groundHeight){
     const brim=new T.Mesh(new T.CylinderGeometry(.44,.44,.05,12),coal);brim.position.y=2.82;g.add(brim);
     root.add(g);
   });
+
+
+  // The Holiday Pack models dress the plaza. The simple shapes stay until the models arrive, then step aside.
+  {
+    const cache=new Map(),base='./environment/holiday/';
+    const get=async file=>{
+      if(!cache.has(file))cache.set(file,loadReefModel(base+file+'.glb').then(g=>g.scene).catch(()=>null));
+      const scene=await cache.get(file);
+      return scene?scene.clone(true):null;
+    };
+    const put=async(parent,file,x,z,{s=1,ry=0,y=0,ground=true}={})=>{
+      const m=await get(file);if(!m)return null;
+      m.scale.setScalar(s);m.rotation.y=ry;
+      m.position.set(x,ground?gy(x,z)+y:y,z);
+      parent.add(m);return m;
+    };
+    const free=(x,z,r=2)=>roadDistance(x,z)>4&&Math.hypot(x-P.x,z-P.z)>5.5&&(()=>{const l=worldPlan.lakes[2];return Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz)>1.5;})();
+    (async()=>{
+      // the tree
+      const model=await get('christmas_tree_decorated');
+      if(model){
+        model.scale.setScalar(1.5);
+        for(const child of [...tree.children])if(!child.isLight)child.visible=false;
+        tree.add(model);
+      }
+      // presents around the base
+      const kinds=['A','B','C','D','E','F'],colors=['red','green','blue','yellow','white'];
+      for(let i=0;i<15;i++){
+        const a=i/15*Math.PI*2+.2,d=3.5+((i*37)%7)*.22,k=kinds[i%6],c=colors[(i*2+(i>>2))%5];
+        const x=E.tree.x+Math.cos(a)*d,z=E.tree.z+Math.sin(a)*d;
+        put(root,'present_'+k+'_'+c,x,z,{s:.65,ry:a*2.7});
+      }
+      for(let i=0;i<5;i++){
+        const a=i/5*Math.PI*2+.9,d=5.4,x=E.tree.x+Math.cos(a)*d,z=E.tree.z+Math.sin(a)*d;
+        put(root,'present_sphere_'+(i%2?'A':'B')+'_'+colors[i],x,z,{s:.8,ry:a,y:.2});
+      }
+      // snowmen
+      let any=false;
+      E.snowmen.forEach(async([x,z],i)=>{
+        const m=await put(root,i%2?'snowman_B':'snowman_A',x,z,{s:.95,ry:Math.atan2(P.x-x,P.z-z)});
+        if(m&&!any){any=true;}
+        if(m)snowmanShapes[i].visible=false;
+      });
+      // lanterns, gingerbread houses, candy canes, a snowball fight corner
+      for(let i=0;i<6;i++){
+        const a=(i+.5)/6*Math.PI*2+.4,x=P.x+Math.cos(a)*(P.r-1),z=P.z+Math.sin(a)*(P.r-1);
+        if(roadDistance(x,z)>3)put(root,i%2?'lantern_decorated':'lantern',x,z,{s:.7});
+      }
+      [[-8,9,.5],[7,10,-.6]].forEach(([dx,dz,r],i)=>{const x=P.x+dx,z=P.z+dz;if(free(x,z))put(root,i?'gingerbread_house':'gingerbread_house_decorated',x,z,{s:1.7,ry:r});});
+      for(let i=0;i<12;i++){
+        const a=i/12*Math.PI*2+.1,x=P.x+Math.cos(a)*7.6,z=P.z+Math.sin(a)*7.6;
+        if(roadDistance(x,z)>3.5)put(root,'candycane_small',x,z,{s:2.2,ry:a+1.2});
+      }
+      const sx=P.x-10,sz=P.z-8;
+      if(free(sx,sz)){put(root,'snowball_pile',sx,sz,{s:1.2,ry:.6});put(root,'snowball_cannon',sx+2,sz-1,{s:1.3,ry:2.4});}
+      // a cosy corner: carpet, three armchairs, footstool and a mug of hot chocolate
+      const cx=P.x+9,cz=P.z-8;
+      if(free(cx,cz)){
+        const rug=await put(root,'carpet_round_large',cx,cz,{s:1.1,y:.04});
+        ['red','green','blue'].forEach((c,i)=>{const a=i/3*Math.PI*2+.5;put(root,'chair_large_'+c,cx+Math.cos(a)*1.5,cz+Math.sin(a)*1.5,{s:.62,ry:-a-Math.PI/2+Math.PI,y:.04});});
+        put(root,'stool',cx,cz,{s:.55,y:.04});
+        put(root,'hot_chocolate_decorated',cx,cz,{s:.9,y:.04+.7*.55});
+      }
+    })();
+  }
 
   // signs
   const signAt=(x,z,text,w)=>{
