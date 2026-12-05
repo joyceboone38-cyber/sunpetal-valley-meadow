@@ -2,7 +2,7 @@
 // a market counter with crates, hanging herbs, bunting and string lights. Its stove puffs steam while you cook.
 import * as T from './vendor/three.module.min.js';
 import {KITCHEN} from './reef-kitchen-plan.js';
-import {busy} from './reef-busy.js';
+import {busy,cookFx} from './reef-busy.js';
 
 const hex=c=>new T.Color(c);
 const mat=(color,extra={})=>new T.MeshStandardMaterial({color:hex(color),roughness:.85,...extra});
@@ -73,11 +73,11 @@ export function buildKitchen(group,groundHeight){
   return {
     root,
     update(time){
-      const cooking=busy.active&&busy.why==='cooking';
+      const cooking=(busy.active&&busy.why==='cooking')||(cookFx.station==='pavilion'&&time<cookFx.until);
       flames.forEach((f,i)=>{const k=cooking?1.2:.55;f.scale.set(1,(.7+Math.sin(time*11+i*2)*.2+Math.sin(time*23+i)*.1)*k,1);f.material.opacity=.5+k*.3;});
       puffs.forEach((p,i)=>{
         const t=(time*(cooking?.55:.22)+p.ph)%1;
-        p.s.position.set(-.32+Math.sin(t*5+i)*.08,1.5+t*1.1,-.05);p.s.scale.setScalar(.22+t*.5);p.s.material.opacity=(cooking?.55:.16)*(1-t)*Math.min(1,t*6);
+        p.s.position.set(-.32+Math.sin(t*5+i)*.1,1.45+t*1.0,-.05);p.s.scale.setScalar(cooking?.34+t*.75:.22+t*.5);p.s.material.opacity=(cooking?1:.16)*(1-t*.9)*Math.min(1,t*5);
       });
       flags.forEach((f,i)=>{f.rotation.z=Math.sin(time*2+i)*.12;});
       bulbs.forEach((b,i)=>{b.material.emissiveIntensity=.8+Math.sin(time*2.4+i*.7)*.25;});

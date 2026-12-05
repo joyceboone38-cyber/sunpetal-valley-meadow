@@ -29,7 +29,7 @@ export function buildStoveFx(group,seabedFrame){
   let strength=0,spot=null;
   return {
     update(time,px,pz){
-      const on=markCooking(time,null);
+      const on=markCooking(time,null)&&cookFx.station==='home';
       if(on&&!spot){
         // pick the stove closest to the player when cooking starts
         let best=null,bd=1e9;
