@@ -32,6 +32,8 @@ export function retargetBuildLot(house){
   buildLot.original='forest-home-'+villageHomeIndex(house.id);
 }
 const {size,cell}=buildLot;
+// The avatar is small, so house furniture is drawn a little smaller than its catalog size.
+const FURNITURE_SCALE=.7;
 const half=size*cell/2;
 export const emptyLot=()=>({tiles:{},edges:{},items:{},roof:false,grid:16});
 
@@ -245,9 +247,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
         if(piece){
           const holder=buildFurniturePiece(piece);
           holder.position.set(x,.054,z);
+          holder.scale.setScalar(FURNITURE_SCALE);
           holder.rotation.y=item.rotation*Math.PI/2;
           structures.add(holder);
-          const half=Math.min(furnitureRadius(piece),1.1)*.85;
+          const half=Math.min(furnitureRadius(piece),1.1)*.85*FURNITURE_SCALE;
           if(!/^(rug|floor)/i.test(piece.id)&&!piece.parts.some(p=>/rug|floor/i.test(p.file)))solid(x,z,half,half);
         }
         continue;
