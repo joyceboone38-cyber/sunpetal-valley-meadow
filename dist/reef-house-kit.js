@@ -150,8 +150,8 @@ export function buildHouse(style){
         g.push([key,geo]);
       }
     }
-    for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])g.push(['timber',place(boxG(.26,H+.1,.26),sx*bw/2,H/2,sz*bd/2)]);
-    g.push(['stone',place(boxG(bw+.18,plinth+.4,bd+.18,.9),0,(plinth-.4)/2+.2-.0,0)]);
+    for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])g.push(['timber',place(boxG(.32,H+.1,.32),sx*bw/2,H/2,sz*bd/2)]);
+    g.push(['stone',place(boxG(bw+.42,plinth+.4,bd+.42,.9),0,(plinth-.4)/2+.2-.0,0)]);
     // timber frame band under the eaves and gable triangles with a round window
     g.push(['timber',place(boxG(bw+.3,.16,.34),0,H+.02,bd/2-.02)]);g.push(['timber',place(boxG(bw+.3,.16,.34),0,H+.02,-bd/2+.02)]);
     for(const sx of [-1,1]){
@@ -174,7 +174,7 @@ export function buildHouse(style){
   if(style.wing){
     const ww=style.wing,wing=ww.w,wd=ww.d;
     // cross gable: ridge pointing to the front, set against the main front wall
-    body(wd+1.1,wing+.4,ww.side*(w/2-wing/2-.2),d/2+(wd+1.1)/2-1.1,-Math.PI/2,false);
+    body(wd+1.1,wing+.4,ww.side*(w/2-wing/2-.2-.07),d/2+(wd+1.1)/2-1.1,-Math.PI/2,false);
   }
   // chimney (stone) against a gable end, rising through the roof
   {

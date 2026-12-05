@@ -73,7 +73,7 @@ export function createReef(canvas, places) {
   if(renderer.supportsHDR!==false) scene.environment=makeUnderwaterProbe();
   scene.environmentIntensity=.55+.15*glam;
   const materials=makeReefMaterials();
-  const camera = new T.PerspectiveCamera(44,1,.1,115);
+  const camera = new T.PerspectiveCamera(44,1,.2,115);
   const focus = new T.Vector3(-7,.7,2);
   const gold = materials.gold;
   const amber = glow('#ffc078');

@@ -9,7 +9,7 @@ import {loadReefModel} from './reef-model-loader.js';
 import {relief} from './reef-relief.js';
 import {worldPlan} from './reef-world-plan.js';
 import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
-import {onPathOrPlaza} from './reef-paths.js';
+import {onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {seabedSamples} from './reef-seabed-layout.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
@@ -143,7 +143,7 @@ export async function replaceOldTrees(T,group,groundHeight){
   for(const o of old){
     o.userData.swapped=true;
     const p=new T.Vector3();o.getWorldPosition(p);
-    if(nearWater(p.x-group.position.x,p.z-group.position.z,1.2)){o.visible=false;continue;}
+    if(nearWater(p.x-group.position.x,p.z-group.position.z,1.2)||nearHouse(p.x-group.position.x,p.z-group.position.z,.6)){o.visible=false;continue;}
     const pine=o.name==='pine_tree';
     const name=pine?['Pine_1','Pine_2','Pine_3'][Math.floor(rng()*3)]:['CommonTree_1','CommonTree_2','CommonTree_3'][Math.floor(rng()*3)];
     if(!want.has(name))want.set(name,[]);
