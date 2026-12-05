@@ -532,11 +532,7 @@ function move(now, dt) {
     else if(!view.buildLotBlocked(player.x,startZ)){player.z=startZ;player.vz=0;}
     else{player.x=startX;player.z=startZ;player.vx=player.vz=0;}
   }
-  if(player.space==='outdoor'&&inForestRiver(player.x,player.z)&&!inForestRiver(startX,startZ)){
-    if(!inForestRiver(startX,player.z)){player.x=startX;player.vx=0;}
-    else if(!inForestRiver(player.x,startZ)){player.z=startZ;player.vz=0;}
-    else{player.x=startX;player.z=startZ;player.vx=player.vz=0;}
-  }
+  // Rivers, lakes and the sea are swum, not walls.
   if(player.space!=='cottage'&&reefLayout.farmHome){
     // The home is solid: slide around it instead of walking through.
     const fh=reefLayout.farmHome,dx=player.x-fh.x,dz=player.z-fh.z,d=Math.hypot(dx,dz);
