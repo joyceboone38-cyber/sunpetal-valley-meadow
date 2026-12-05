@@ -14,7 +14,7 @@ let zone=null;
 
 const PEOPLE=[
   {id:'marigold',name:'Marigold',hat:'#f4d35e',shirt:'#e86f8a',skin:'#c68a64',hair:'#4a2f22',speed:1.6,dwell:[5,9],liking:[1,0,5,3],
-    lines:['The carrots love a morning drink. Slow and steady, that is my motto.','If you bring me a tomato seed I will plant it by the wheat. Deal?','Come to the Winter Festival! I am knitting something for the big tree.']},
+    lines:['The pumpkins love a morning drink. Slow and steady, that is my motto.','If you bring me a bean seed I will plant it by the corn. Deal?','Come to the Winter Festival! I am knitting something for the big tree.']},
   {id:'bram',name:'Bram',hat:'#8d6e4c',shirt:'#5d8aa8',skin:'#e0b08a',hair:'#8b8b8b',speed:1.05,dwell:[9,15],liking:[0,3,2,4],
     lines:['Hmph. Pumpkins do not grow faster because you stare at them.','Back in my day the river was a trickle. Now look at it, swimming and everything.','Fine, fine. Pull up a crate and rest your feet. Everyone needs a sit.']},
   {id:'pip',name:'Pip',hat:'#7fb069',shirt:'#f08a2a',skin:'#8d5a3b',hair:'#1f1a17',speed:2.7,dwell:[2,4],liking:[4,5,0,1],
@@ -30,13 +30,13 @@ function mkCrop(T,id,gy,beds,group){
     pumpkin:[[new T.SphereGeometry(.38,10,8),std('#f08a2a'),.3,.75,1],[new T.CylinderGeometry(.05,.06,.18,5),std('#4d7a3a'),.62,1,1]],
     tomato:[[new T.SphereGeometry(.36,8,6),std('#4f8f45'),.4,1,1],[new T.SphereGeometry(.1,6,5),std('#e0334a'),.5,1,3]],
     sunflower:[[new T.CylinderGeometry(.04,.05,1.5,5),std('#4d7a3a'),.75,1,1],[new T.CylinderGeometry(.34,.34,.07,10),std('#f6c026'),1.55,1,1],[new T.CylinderGeometry(.18,.18,.09,8),std('#5a3a22'),1.56,1,1]]
-  }[id];
+  }[{corn:'wheat',onion:'carrot',bean:'tomato'}[id]||id];
   const items=[];
   for(const b of beds)for(let x=b.x0+.7;x<=b.x1-.4;x+=.85)for(const dz of (id==='wheat'||id==='tomato')?[-.6,0,.6]:[-.45,.45])items.push({x:x+(rnd(x*7+dz,1)-.5)*.2,z:b.z+dz+(rnd(x*3+dz,2)-.5)*.2,s:.85+rnd(x+dz*5,3)*.3,y:gy(x,b.z)});
   const meshes=parts.map(([geo,mat,oy,sy,per])=>{const m=new T.InstancedMesh(geo,mat,items.length*per);m.frustumCulled=false;group.add(m);return {m,oy,sy,per};});
   const dummy=new T.Object3D();
   const sway=id==='wheat'||id==='sunflower'||id==='tomato';
-  return {update(t){
+  return {items,hide(){meshes.forEach(({m})=>{m.visible=false;});},update(t){
     items.forEach((it,i)=>{
       const lean=sway?Math.sin(t*1.3+it.x*.8+it.z)*.06:0;
       meshes.forEach(({m,oy,sy,per})=>{
@@ -49,6 +49,42 @@ function mkCrop(T,id,gy,beds,group){
     });
     meshes.forEach(({m})=>{m.instanceMatrix.needsUpdate=true;});
   }};
+}
+
+// Real crop models from the Food Farm pack, drawn as instances over each bed. The simple shapes show until the models arrive.
+const CROP_MODELS={
+  corn:{file:'Corn_Plant',scale:3.3,step:1.0,rows:[-.6,.6],sway:true},
+  onion:{file:'Onion_Crop_Mature',scale:.86,step:1.0,rows:[-.6,.6]},
+  cabbage:{file:'Cabbage',scale:3.1,step:.95,rows:[-.6,.6]},
+  pumpkin:{file:'Pumpkin',scale:3.3,step:1.25,rows:[-.55,.55]},
+  bean:{file:'Bean_Crop_Mature',scale:.82,step:1.0,rows:[-.6,.6],sway:true},
+  sunflower:{file:'Sunflower',scale:3.3,step:1.05,rows:[-.55,.55],sway:true}
+};
+async function upgradeCrop(T,id,gy,beds,group,crop){
+  const spec=CROP_MODELS[id];if(!spec)return;
+  try{
+    const {scene:model}=await loadReefModel('./environment/food_farm/'+spec.file+'.glb');
+    model.updateMatrixWorld(true);
+    const bounds=new T.Box3().setFromObject(model,true),lift=-bounds.min.y;
+    const items=[];
+    for(const b of beds)for(let x=b.x0+.8;x<=b.x1-.5;x+=spec.step)for(const dz of spec.rows)items.push({x:x+(rnd(x*7+dz,1)-.5)*.18,z:b.z+dz+(rnd(x*3+dz,2)-.5)*.15,s:.88+rnd(x*5+dz,3)*.26,r:rnd(x+dz*9,4)*Math.PI*2});
+    for(const it of items)it.y=gy(it.x,it.z);
+    const parts=[];
+    model.traverse(o=>{
+      if(!o.isMesh)return;
+      const m=new T.InstancedMesh(o.geometry,o.material,items.length);m.frustumCulled=false;group.add(m);
+      parts.push({m,base:o.matrixWorld.clone()});
+    });
+    const dummy=new T.Object3D(),mat=new T.Matrix4(),lifted=new T.Matrix4().makeTranslation(0,lift,0);
+    crop.hide();crop.update=t=>{
+      items.forEach((it,i)=>{
+        const lean=spec.sway?Math.sin(t*1.3+it.x*.8+it.z)*.05:0;
+        dummy.position.set(it.x,it.y,it.z);dummy.rotation.set(lean,it.r,lean*.6);dummy.scale.setScalar(it.s*spec.scale);dummy.updateMatrix();
+        for(const {m,base} of parts){mat.copy(dummy.matrix).multiply(lifted).multiply(base);m.setMatrixAt(i,mat);}
+      });
+      for(const {m} of parts)m.instanceMatrix.needsUpdate=true;
+    };
+  }catch(error){console.warn('Crop model unavailable',id,error);}
 }
 
 function mkPerson(T,p){
@@ -117,7 +153,11 @@ export function buildFarmZone(T,group,groundHeight){
     for(const s of [-1,1]){const p=new T.Mesh(new T.BoxGeometry(len+.5,.3,.14),wood);p.position.set(cx,base+.26,b.z+s*(b.w/2+.12));root.add(p);}
     for(const s of [-1,1]){const p=new T.Mesh(new T.BoxGeometry(.14,.3,b.w+.4),wood);p.position.set(cx+s*(len/2+.2),base+.26,b.z);root.add(p);}
   }
-  const crops=FARM.crops.map((id,i)=>mkCrop(T,id,(x,z)=>Math.min(gy(x,z),gy(x,z))+.28,[FARM_BEDS[i]],root));
+  const crops=FARM.crops.map((id,i)=>{
+    const crop=mkCrop(T,id,(x,z)=>Math.min(gy(x,z),gy(x,z))+.28,[FARM_BEDS[i]],root);
+    upgradeCrop(T,id,(x,z)=>gy(x,z)+.3,[FARM_BEDS[i]],root,crop);
+    return crop;
+  });
   // low fence on three sides, open toward the road on the south
   {
     const post=new T.BoxGeometry(.14,.9,.14),rail=new T.BoxGeometry(1,.1,.08);
