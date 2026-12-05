@@ -10,7 +10,7 @@ export const FARM={
   aisleX:[88,100,110],          // walking columns
   well:{x:113,z:-36},
   scarecrow:{x:99,z:-51},
-  crops:['wheat','carrot','cabbage','pumpkin','tomato','sunflower']
+  crops:['corn','onion','cabbage','pumpkin','bean','sunflower']
 };
 export const FARM_BEDS=[];
 FARM.rows.forEach((z,r)=>FARM.bedX.forEach(([a,b],c)=>FARM_BEDS.push({id:r*2+c,crop:FARM.crops[r*2+c],x0:a,x1:b,z,w:FARM.bedW})));
