@@ -5,7 +5,7 @@ import {buildBusStops} from './reef-bus.js';
 import {natureLod} from './reef-world-nature.js';
 import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
-import {buildPaths,onPathOrPlaza} from './reef-paths.js';
+import {buildPaths,onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {buildHouse,HOUSE_STYLES} from './reef-house-kit.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {grassTile} from './reef-grass-tile.js';
@@ -628,6 +628,7 @@ export function buildSeabed(scene) {
       const byName={};kit.traverse(o=>{if(o.name&&!byName[o.name])byName[o.name]=o;});
       const berryBush=createBerryBush();
       const put=(name,x,z,height,yaw=0)=>{
+        if(/tree|bush|rocks/.test(name)&&nearHouse(x,z,.6))return;
         const src=name==='apple_bush'?berryBush:byName[name];if(!src)return;
         const m=src.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.updateMatrixWorld(true);
         const box=new T.Box3().setFromObject(m),size=box.getSize(new T.Vector3());

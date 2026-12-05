@@ -32,7 +32,15 @@ export function plazaWeight(x,z){
   const q=Math.hypot((x-PLAZA.x)/PLAZA.rx,(z-PLAZA.z)/PLAZA.rz);
   return Math.max(0,Math.min(1,(1.0-q)/.1));
 }
-export const onPathOrPlaza=(x,z,margin=0)=>plazaWeight(x,z)>0||pathWeight(x,z)>0||(margin>0&&(plazaWeight(x+margin,z)>0||plazaWeight(x-margin,z)>0||plazaWeight(x,z+margin)>0||plazaWeight(x,z-margin)>0));
+// A house with its porch, wing and tower: a box 9 wide, reaching 3.6 behind and 5 in front of its centre.
+export function nearHouse(x,z,pad=0){
+  for(const b of villageBuildings){
+    const f=Math.sign(Math.cos(b.yaw))||1,dx=Math.abs(x-b.x),dz=(z-b.z)*f;
+    if(dx<4.6+pad&&dz>-3.8-pad&&dz<5+pad)return true;
+  }
+  return false;
+}
+export const onPathOrPlaza=(x,z,margin=0)=>nearHouse(x,z,margin)||plazaWeight(x,z)>0||pathWeight(x,z)>0||(margin>0&&(plazaWeight(x+margin,z)>0||plazaWeight(x-margin,z)>0||plazaWeight(x,z+margin)>0||plazaWeight(x,z-margin)>0));
 
 const rng=seed=>{let s=seed>>>0;return()=>((s=Math.imul(s^s>>>15,2246822519)+1013904223>>>0)/4294967296);};
 const dry=(x,z,gh)=>!blockedByWater(x,z)&&bridgeTopAt(x,z)===null&&gh(x,z)>waterY+.06;
@@ -59,7 +67,7 @@ export function buildPaths(T,group,groundHeight){
         const u=c/(cols-1)*2-1,off=u*(r.half+.55);
         const px=x+nx*off,pz=z+nz*off,wob=(Math.sin(px*.9+pz*.7)+Math.sin(px*.31-pz*.53))*.04;
         const gh=groundHeight(px,pz);
-        pos.push(px,gh+.035+wob*0,pz);
+        pos.push(px,gh+.06,pz);
         const edge=Math.abs(u)*(r.half+.55);
         const a=edge<r.half-.1?1:Math.max(0,1-(edge-(r.half-.1))/.65);
         tmp.copy(dirtA).lerp(dirtB,Math.min(1,Math.max(0,.5+(Math.sin(px*1.7)+Math.sin(pz*1.3+px*.4))*.25)));
@@ -75,18 +83,18 @@ export function buildPaths(T,group,groundHeight){
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(col,4));
   geo.setIndex(idx);geo.computeVertexNormals();
-  const dirtMat=new T.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const dirtMat=new T.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
   const dirt=new T.Mesh(geo,dirtMat);dirt.receiveShadow=true;dirt.renderOrder=1;root.add(dirt);
 
   // plaza mortar floor: a polar ellipse with a feathered rim
   const rings=8,segs=72,ppos=[],pcol=[],pidx=[];
   const mortarA=new T.Color('#a49a88'),mortarB=new T.Color('#c0b39c'),mortar=new T.Color();
-  mortar.copy(mortarA);ppos.push(PLAZA.x,groundHeight(PLAZA.x,PLAZA.z)+.04,PLAZA.z);pcol.push(mortar.r,mortar.g,mortar.b,1);
+  mortar.copy(mortarA);ppos.push(PLAZA.x,groundHeight(PLAZA.x,PLAZA.z)+.06,PLAZA.z);pcol.push(mortar.r,mortar.g,mortar.b,1);
   for(let r=1;r<=rings;r++){
     const q=r/rings*1.04;
     for(let s=0;s<segs;s++){
       const a=s/segs*Math.PI*2,x=PLAZA.x+Math.cos(a)*PLAZA.rx*q,z=PLAZA.z+Math.sin(a)*PLAZA.rz*q;
-      ppos.push(x,groundHeight(x,z)+.04,z);
+      ppos.push(x,groundHeight(x,z)+.06,z);
       mortar.copy(mortarA).lerp(mortarB,Math.min(1,Math.max(0,.5+(Math.sin(x*.6)+Math.sin(z*.8+x*.3))*.3)));
       pcol.push(mortar.r,mortar.g,mortar.b,(q<=.97?1:Math.max(0,1-(q-.97)/.07))*(dry(x,z,groundHeight)?1:0));
     }
@@ -100,7 +108,7 @@ export function buildPaths(T,group,groundHeight){
   pg.setAttribute('position',new T.Float32BufferAttribute(ppos,3));
   pg.setAttribute('color',new T.Float32BufferAttribute(pcol,4));
   pg.setIndex(pidx);pg.computeVertexNormals();
-  const floor=new T.Mesh(pg,new T.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+  const floor=new T.Mesh(pg,new T.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));
   floor.receiveShadow=true;floor.renderOrder=2;root.add(floor);
 
   // cobbles: staggered rows, jittered, skipping water and anything solid standing on the plaza
@@ -126,13 +134,13 @@ export function buildPaths(T,group,groundHeight){
   const stones=new T.InstancedMesh(geoS,new T.MeshStandardMaterial({roughness:.85,flatShading:true}),list.length);
   const o=new T.Object3D();
   list.forEach(([x,z,s,yaw],i)=>{
-    o.position.set(x,groundHeight(x,z)+.045,z);o.rotation.set(0,yaw,0);o.scale.set(s*(1+rand()*.3),s*.34,s*(.95+rand()*.25));o.updateMatrix();
+    o.position.set(x,groundHeight(x,z)+.075,z);o.rotation.set(0,yaw,0);o.scale.set(s*(1+rand()*.3),s*.34,s*(.95+rand()*.25));o.updateMatrix();
     stones.setMatrixAt(i,o.matrix);stones.setColorAt(i,palette[(rand()*palette.length)|0]);
   });
   stones.receiveShadow=true;root.add(stones);
   const edgeStones=new T.InstancedMesh(geoS,new T.MeshStandardMaterial({roughness:.9,flatShading:true}),edges.length);
   const edgeCols=['#8f877a','#9b9183','#857d70'].map(v=>new T.Color(v));
-  edges.forEach(([x,z,sc,yaw],i)=>{o.position.set(x,groundHeight(x,z)+.06,z);o.rotation.set(0,yaw,0);o.scale.set(sc*1.3,sc*.7,sc);o.updateMatrix();edgeStones.setMatrixAt(i,o.matrix);edgeStones.setColorAt(i,edgeCols[(rand()*3)|0]);});
+  edges.forEach(([x,z,sc,yaw],i)=>{o.position.set(x,groundHeight(x,z)+.09,z);o.rotation.set(0,yaw,0);o.scale.set(sc*1.3,sc*.7,sc);o.updateMatrix();edgeStones.setMatrixAt(i,o.matrix);edgeStones.setColorAt(i,edgeCols[(rand()*3)|0]);});
   edgeStones.receiveShadow=true;root.add(edgeStones);
   return root;
 }
