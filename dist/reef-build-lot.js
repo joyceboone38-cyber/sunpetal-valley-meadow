@@ -1,3 +1,4 @@
+import "./reef-save.js";
 import * as T from './vendor/three.module.min.js';
 
 import {editableVillageHome,seabedFrame,villageHomeIndex} from './reef-seabed-layout.js';
