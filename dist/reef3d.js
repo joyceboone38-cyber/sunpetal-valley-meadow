@@ -583,6 +583,7 @@ function frame(now) {
   const travelLabel = inBoutique()?'Leave Boutique':player.space==='cottage'?'Leave cottage':player.space==='farm'?'Return to the Plaza'
     :current?'Traveling…':player.x<4.5?'Travel to Moonlace':'Return to Sunpetal';
   if (travelButton.textContent !== travelLabel) travelButton.textContent = travelLabel;
+  travelButton.style.display=(player.space==='outdoor'&&!current&&window.innerWidth<720)?'none':'';
   // Doors open by themselves: step up to one and it swings open, then she goes inside.
   {
     const doors=[{p:cottageDoor,spaces:['outdoor','farm'],r:1.15,run:openCottage},{p:boutiqueDoor,spaces:['outdoor'],r:1.3,run:openBoutique}];
