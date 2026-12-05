@@ -538,9 +538,10 @@ export function buildSeabed(scene) {
   }
   function buildSettlement(){
     // The neighbours' homes are built from pieces by the house kit, one style card per lot.
+    let npc=0;
     villageBuildings.forEach((building,i)=>{
       if(playerLotIds.includes(building.id))return;
-      const house=buildHouse(HOUSE_STYLES[i%HOUSE_STYLES.length]);
+      const house=buildHouse(HOUSE_STYLES[npc++%HOUSE_STYLES.length]);
       house.position.set(building.x,groundHeight(building.x,building.z)-.05,building.z);house.rotation.y=building.yaw;
       house.userData.propertyId=building.id;group.add(house);
     });
