@@ -11,7 +11,9 @@ const actions={
   Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',
   Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1'
 };
-export const outfits=[{id:'Elf_Girl',name:'Elf Girl'}];
+export const outfits=[{id:'Elf_Girl',name:'Elf Girl'},{id:'Elf_Girl_V2',name:'Elf Girl V2 (test)'},{id:'Farm_NPC_V7',name:'Farm NPC V7 (test)'}];
+// Same skeleton as Elf Girl. V2 and V7 carry the whole animation library inside the file, so they use their own clips.
+const elfRigs=new Set(['Elf_Girl','Elf_Girl_V2','Farm_NPC_V7']);
 
 function swimClip(model){
   const times=[0,.275,.55,.825,1.1],tracks=[];
@@ -58,7 +60,8 @@ async function prepareOutfit(id) {
   const own=animations.find(clip=>clip.name==='Swim');
   const clips=new Map(gaits.concat(animations,swim).map(clip=>[clip.name,clip]));
   if(own){const channel=own.clone();channel.name='Channel Swim';clips.set('Channel Swim',channel);}
-  if(id==='Elf_Girl'){
+  const native=id!=='Elf_Girl';
+  if(elfRigs.has(id)){
     // Her authored Walk and Run carry the body forward, so she slid and snapped back each step; keep the steps, drop the travel.
     // Her authored Idle is a throwing pose: the calm look-around replaces it.
     const hipsName=model.getObjectByName('Hips')?.name;
@@ -76,7 +79,14 @@ async function prepareOutfit(id) {
     };
     own('Idle','Idle_Look_Around');own('Walk');own('Run');
     // The Sea Fairy animation library (swim, cooking, farming, jumps, dances) retargeted onto her skeleton, for every clip she lacks.
-    try{
+    if(native){
+      for(const [state,name] of Object.entries({'Channel Swim':'Swim_Forward','Water Idle':'Swim_Idle',Cooking:'mage_soell_cast_3',...actions})){
+        const source=clips.get(name);
+        if(!source)continue;
+        const clip=source.clone();clip.name=state;clips.set(state,lock(clip));
+      }
+      for(const [name,clip] of [...clips])if(/^(Jump_|Farm_|Swim_|Fairy_)/.test(name))lock(clip);
+    }else try{
       const library=(await loadReefModel('./animations/Sea_Fairy_Animations.glb')).animations;
       const bones=new Set();
       model.traverse(object=>{if(object.isBone)bones.add(object.name);});
@@ -116,7 +126,7 @@ async function prepareOutfit(id) {
   return {
     pivot,clips,expression,height:height*factor,mixer:new T.AnimationMixer(pivot),
     wrist:model.getObjectByName('HandL')??model.getObjectByName('Hand.L')??model.getObjectByName('hand.L')??model.getObjectByName('LeftHand'),
-    review:id==='Elf_Girl',hasOwnRun:id==='Elf_Girl'
+    review:elfRigs.has(id),hasOwnRun:elfRigs.has(id)
   };
 }
 
