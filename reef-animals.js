@@ -1,0 +1,174 @@
+// Living animals for the island: farm animals in the east pasture, woodland and meadow wildlife, pets, water birds,
+// pollinators, and a winter crew on the frozen lake. They wander, graze, flutter and swim in code (the models are static),
+// and can be petted. All of them are drawn only near the player.
+import {loadReefModel} from './reef-model-loader.js';
+import {worldPlan} from './reef-world-plan.js';
+import {nearWater,iceAt,iceY,waterY} from './reef-world-water.js';
+import {inFarmField} from './reef-farm-plan.js';
+
+const rnd=(i,k=0)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x);};
+const AVOID=[{x:102,z:22,r:6.5},{x:96,z:-18,r:7},{x:110,z:-24,r:5},{x:104,z:9,r:3.8},{x:5,z:9,r:3.8},{x:-100,z:58,r:3},{x:-66,z:-14,r:6}];
+const lakeOf=id=>worldPlan.lakes.find(l=>l.id===id);
+
+// name, model, label, zone, count, speed, kind ('walk' | 'fly' | 'swim' | 'perch'), extras
+const P=worldPlan.events.plaza;
+const SPEC=[
+  // farm
+  {model:'Chicken',label:'chicken',at:[90,-10,4.5],n:4,speed:.9,kind:'walk',peck:true},
+  {model:'BrownCow',label:'cow',at:[94,29,8],n:1,speed:.55,kind:'walk',graze:true},
+  {model:'HolsteinCow',label:'cow',at:[94,29,8],n:1,speed:.55,kind:'walk',graze:true},
+  {model:'Sheep',label:'sheep',at:[94,29,8],n:3,speed:.65,kind:'walk',graze:true},
+  {model:'Goat',label:'goat',at:[94,29,8],n:1,speed:1.0,kind:'walk',graze:true},
+  {model:'Pig',label:'pig',at:[94,29,8],n:1,speed:.7,kind:'walk',graze:true},
+  {model:'Alpaca',label:'alpaca',at:[94,29,8],n:1,speed:.7,kind:'walk',graze:true},
+  {model:'Donkey',label:'donkey',at:[110,16,4],n:1,speed:.6,kind:'walk',graze:true},
+  {model:'ChestnutHorse',label:'horse',at:[110,16,4],n:1,speed:.9,kind:'walk',graze:true},
+  // woodland and meadow
+  {model:'Deer',label:'deer',at:[-100,-66,10],n:3,speed:.9,kind:'walk',graze:true,shy:true},
+  {model:'RedFox',label:'fox',at:[100,-70,8],n:1,speed:1.2,kind:'walk'},
+  {model:'Raccoon',label:'raccoon',at:[-30,-112,6],n:1,speed:.8,kind:'walk'},
+  {model:'Rabbit',label:'rabbit',at:[-40,50,12],n:4,speed:1.5,kind:'walk',graze:true,hop:true,shy:true},
+  {model:'Rabbit',label:'rabbit',at:[60,-40,10],n:3,speed:1.5,kind:'walk',graze:true,hop:true,shy:true},
+  {model:'Hedgehog',label:'hedgehog',at:[-60,-30,6],n:2,speed:.5,kind:'walk',graze:true},
+  {model:'RedSquirrel',label:'squirrel',at:[110,-60,7],n:2,speed:1.6,kind:'walk',hop:true},
+  // pets around town
+  {model:'Cat',label:'cat',at:[7,14,2.6],n:1,speed:.7,kind:'walk'},
+  {model:'LabradorPuppy',label:'puppy',at:[12,58,6],n:1,speed:1.6,kind:'walk'},
+  {model:'Poodle',label:'poodle',at:[-30,12,3],n:1,speed:1.2,kind:'walk'},
+  // water birds
+  {model:'Mallard',label:'duck',lake:'south',n:3,speed:.45,kind:'swim'},
+  {model:'Swan',label:'swan',lake:'south',n:2,speed:.35,kind:'swim'},
+  {model:'PekinDuck',label:'duck',lake:'suburban',n:3,speed:.45,kind:'swim'},
+  {model:'Swan',label:'swan',lake:'forest',n:1,speed:.35,kind:'swim'},
+  // pollinators and birds in the air
+  {model:'Bee',label:'bee',at:[-108,82,14],n:5,speed:2.2,kind:'fly',alt:[1.1,2.6],jitter:true},
+  {model:'MonarchButterfly',label:'butterfly',at:[-108,82,18],n:3,speed:1.1,kind:'fly',alt:[1.2,3.2]},
+  {model:'BlueMorphoButterfly',label:'butterfly',at:[-50,40,18],n:3,speed:1.1,kind:'fly',alt:[1.2,3.2]},
+  {model:'MonarchButterfly',label:'butterfly',at:[60,40,14],n:2,speed:1.1,kind:'fly',alt:[1.2,3.2]},
+  {model:'Hummingbird',label:'hummingbird',at:[-108,82,12],n:1,speed:2.6,kind:'fly',alt:[1.4,2.4],jitter:true},
+  {model:'Dove',label:'dove',at:[0,0,20],n:4,speed:3.2,kind:'fly',alt:[9,13],circle:true},
+  // winter crew
+  {model:'Penguin',label:'penguin',lake:'meadow',n:3,speed:.7,kind:'walk',ice:true,waddle:true},
+  {model:'BabyPenguin',label:'baby penguin',lake:'meadow',n:2,speed:.8,kind:'walk',ice:true,waddle:true},
+  {model:'ArcticFox',label:'arctic fox',at:[-92,50,5],n:1,speed:1.1,kind:'walk'},
+  {model:'ArcticHare',label:'arctic hare',at:[-125,75,6],n:2,speed:1.5,kind:'walk',hop:true,graze:true,shy:true},
+  {model:'SnowyOwl',label:'snowy owl',pole:true,n:1,kind:'perch'},
+  {model:'Unicorn',label:'unicorn',at:[-118,92,3],n:1,speed:.5,kind:'walk',graze:true}
+];
+
+let zone=null;
+export async function buildAnimals(T,group,groundHeight){
+  const root=new T.Group();root.name='Animals';group.add(root);
+  const cache=new Map();
+  const load=async m=>{if(!cache.has(m))cache.set(m,loadReefModel('./environment/animals/'+m+'.glb').then(g=>g.scene).catch(()=>null));return cache.get(m);};
+  await Promise.all([...new Set(SPEC.map(x=>x.model))].map(load));
+  const animals=[];let idx=0;
+  const okSpot=(x,z,a)=>{
+    if(a.ice)return iceAt(x,z);
+    if(a.kind==='swim')return true;
+    if(nearWater(x,z,1.2)||inFarmField(x,z,1.5))return false;
+    for(const c of AVOID)if(Math.hypot(x-c.x,z-c.z)<c.r)return false;
+    return true;
+  };
+  for(const spec of SPEC){
+    const proto=await load(spec.model);if(!proto)continue;
+    for(let k=0;k<spec.n;k++){
+      const i=idx++;
+      const g=new T.Group(),mesh=proto.clone(true);mesh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.roughness=.85;m.castShadow=false;}});
+      g.add(mesh);root.add(g);
+      let home;
+      if(spec.lake){const l=lakeOf(spec.lake);home={x:l.x,z:l.z,rx:l.rx*(spec.ice?.55:.7),rz:l.rz*(spec.ice?.55:.7),ell:true};}
+      else if(spec.pole){const x=P.x+Math.cos(.08)*(P.r+1.5),z=P.z+Math.sin(.08)*(P.r+1.5);home={x,z,r:0};}
+      else home={x:spec.at[0],z:spec.at[1],r:spec.at[2]};
+      const a={i,spec,g,mesh,home,x:home.x,z:home.z,heading:rnd(i,1)*6.28,state:'idle',until:rnd(i,2)*4,tx:0,tz:0,hop:0,phase:rnd(i,3)*6.28,hearts:[],scaleBase:1,
+        alt:spec.alt?spec.alt[0]+rnd(i,4)*(spec.alt[1]-spec.alt[0]):0,ang:rnd(i,5)*6.28,rad:spec.kind==='fly'?(.35+rnd(i,6)*.65)*(home.r||8):0,pet:spec.kind==='walk'&&!spec.pole};
+      // start at a valid spot
+      for(let t=0;t<30;t++){
+        const ang=rnd(i*7+t,7)*6.28,rr=Math.sqrt(rnd(i*7+t,8));
+        const x=home.ell?home.x+Math.cos(ang)*home.rx*rr:home.x+Math.cos(ang)*(home.r||0)*rr,z=home.ell?home.z+Math.sin(ang)*home.rz*rr:home.z+Math.sin(ang)*(home.r||0)*rr;
+        if(spec.kind==='fly'||okSpot(x,z,spec)){a.x=x;a.z=z;break;}
+      }
+      if(spec.pole){a.y0=groundHeight(home.x,home.z)+4.5;}
+      animals.push(a);
+    }
+  }
+  const heartTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#ff4f8b';g.font='bold 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('♥',32,36);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;})();
+  const hearts=[];
+  let last=0;
+  zone={
+    root,
+    nearest(lx,lz,range=2.6){let best=null,bd=range;for(const a of animals){if(!a.pet||!a.g.visible)continue;const d=Math.hypot(a.x-lx,a.z-lz);if(d<bd){bd=d;best=a;}}return best;},
+    pet(a,lx,lz){
+      a.hop=1;a.state='idle';a.until=1e9;a.petUntil=2.2;a.faceX=lx;a.faceZ=lz;
+      for(let k=0;k<3;k++){
+        const s=new T.Sprite(new T.SpriteMaterial({map:heartTex,transparent:true,depthTest:false}));s.scale.set(.6,.6,1);s.renderOrder=6;
+        s.position.set(a.x+(k-1)*.35,a.g.position.y+(a.spec.kind==='fly'?.6:1.1),a.z);root.add(s);hearts.push({s,t:-k*.18,vy:1.1});
+      }
+      return a.spec.label;
+    },
+    update(time,lx,lz){
+      const dt=Math.min(.1,Math.max(0,time-last));last=time;
+      for(let h=hearts.length-1;h>=0;h--){const o=hearts[h];o.t+=dt;if(o.t<0){o.s.visible=false;continue;}o.s.visible=true;o.s.position.y+=o.vy*dt;o.s.material.opacity=Math.max(0,1-o.t/1.4);if(o.t>1.4){root.remove(o.s);hearts.splice(h,1);}}
+      for(const a of animals){
+        const dx=a.x-lx,dz=a.z-lz,dist=Math.hypot(dx,dz);
+        if(dist>95){a.g.visible=false;continue;}
+        a.g.visible=true;
+        const {spec}=a;let y,bob=0,pitch=0,roll=0,moving=false;
+        if(spec.kind==='perch'){
+          a.heading=Math.sin(time*.25+a.phase)*.9+1.2;y=a.y0;
+        }else if(spec.kind==='fly'){
+          const home=a.home;
+          a.ang+=dt*spec.speed/Math.max(2,a.rad)*(spec.jitter?(1+.6*Math.sin(time*3+a.phase)):1);
+          const wob=spec.circle?0:Math.sin(time*.6+a.phase)*2;
+          const nx=home.x+Math.cos(a.ang)*(a.rad+wob),nz=home.z+Math.sin(a.ang*(spec.circle?1:1.3))*(a.rad+wob)*.8;
+          a.heading=Math.atan2(nx-a.x,nz-a.z);a.x=nx;a.z=nz;
+          y=groundHeight(a.x,a.z)+a.alt+Math.sin(time*(spec.jitter?9:2.2)+a.phase)*(spec.jitter?.12:.35);
+          roll=Math.sin(time*(spec.jitter?40:7)+a.phase)*.18;pitch=-.1;moving=true;
+        }else if(spec.kind==='swim'){
+          if(time>a.until){const h=a.home,ang=rnd(time*3+a.i,11)*6.28,rr=Math.sqrt(rnd(time*3+a.i,12));a.tx=h.x+Math.cos(ang)*h.rx*rr;a.tz=h.z+Math.sin(ang)*h.rz*rr;a.until=time+8+rnd(a.i+time,13)*8;}
+          const ddx=a.tx-a.x,ddz=a.tz-a.z,d=Math.hypot(ddx,ddz);
+          if(d>.4){const sp=spec.speed*dt;a.x+=ddx/d*sp;a.z+=ddz/d*sp;a.heading=Math.atan2(ddx,ddz);moving=true;}
+          y=waterY-.03+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;
+        }else{
+          // walkers
+          const talk=a.petUntil>0;
+          if(talk){a.petUntil-=dt;a.heading=Math.atan2((a.faceX??lx)-a.x,(a.faceZ??lz)-a.z);if(a.petUntil<=0){a.until=time+1;}}
+          else if(a.state==='idle'&&time>a.until){
+            // pick a new spot inside the home area
+            const h=a.home;let ok=false;
+            for(let t=0;t<14&&!ok;t++){
+              const ang=rnd(time*5+a.i+t,21)*6.28,rr=Math.sqrt(rnd(time*7+a.i+t,22));
+              const tx=h.ell?h.x+Math.cos(ang)*h.rx*rr:h.x+Math.cos(ang)*h.r*rr,tz=h.ell?h.z+Math.sin(ang)*h.rz*rr:h.z+Math.sin(ang)*h.r*rr;
+              if(okSpot(tx,tz,spec)){a.tx=tx;a.tz=tz;ok=true;}
+            }
+            if(ok)a.state='walk';else a.until=time+3;
+          }
+          if(spec.shy&&dist<5&&!talk&&a.state!=='flee'){a.state='walk';const aw=Math.atan2(dx,dz);a.tx=a.x+Math.sin(aw)*6;a.tz=a.z+Math.cos(aw)*6;if(!okSpot(a.tx,a.tz,spec)){a.tx=a.home.x;a.tz=a.home.z;}}
+          if(!talk&&a.state==='walk'){
+            const ddx=a.tx-a.x,ddz=a.tz-a.z,d=Math.hypot(ddx,ddz);
+            if(d<.25){a.state='idle';a.until=time+2+rnd(a.i+time,23)*6;}
+            else{
+              const sp=spec.speed*(spec.shy&&dist<5?2.2:1)*dt,nx=a.x+ddx/d*sp,nz=a.z+ddz/d*sp;
+              if(okSpot(nx,nz,spec)){a.x=nx;a.z=nz;}else{a.state='idle';a.until=time+1.5;}
+              a.heading=Math.atan2(ddx,ddz);moving=true;
+            }
+          }
+          y=spec.ice?iceY:groundHeight(a.x,a.z);
+          const ph=time*spec.speed*(spec.hop?6:4.5)+a.phase;
+          if(moving){
+            if(spec.hop)bob=Math.abs(Math.sin(ph))*.22;else bob=Math.abs(Math.sin(ph))*.04;
+            roll=spec.waddle?Math.sin(ph)*.22:Math.sin(ph)*.025;pitch=spec.hop?-Math.sin(ph)*.12:Math.sin(ph*2)*.02;
+          }else if(spec.graze&&!talk&&a.state==='idle'){pitch=.22+Math.sin(time*1.8+a.phase)*.04;}
+          else if(spec.peck&&!talk&&a.state==='idle'){pitch=.1+Math.max(0,Math.sin(time*5+a.phase))*.35;}
+          if(a.hop>0){a.hop=Math.max(0,a.hop-dt*1.6);bob+=Math.sin((1-a.hop)*Math.PI)*.5;}
+        }
+        a.g.position.set(a.x,y+bob,a.z);
+        let dh=a.heading-a.g.rotation.y;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.g.rotation.y+=dh*Math.min(1,dt*6);
+        a.mesh.rotation.x=pitch;a.mesh.rotation.z=roll;
+      }
+    }
+  };
+  return zone;
+}
+export const nearestAnimal=(lx,lz,range)=>zone?.nearest(lx,lz,range)||null;
+export const petAnimal=(a,lx,lz)=>zone.pet(a,lx,lz);
