@@ -11,7 +11,7 @@ const actions={
   Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',
   Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1'
 };
-export const outfits=[{id:'Elf_Girl',name:'Elf Girl'}];
+export const outfits=[{id:'Elf_Girl',name:'Elf Girl'},{id:'Elf_V6',name:'Elf V6 (test)'}];
 
 function swimClip(model){
   const times=[0,.275,.55,.825,1.1],tracks=[];
@@ -35,14 +35,17 @@ function swimClip(model){
 
 async function prepareOutfit(id) {
   const {scene:model,animations}=await loadReefModel('./characters/'+id+'.glb');
+  const v6=id==='Elf_V6';
+  if(v6){const drop=[];model.traverse(o=>{if(o.name==='Elf_Male_Horns')drop.push(o);});drop.forEach(o=>o.removeFromParent());}
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true);
   const center=bounds.getCenter(new T.Vector3());
   const height=bounds.max.y-bounds.min.y;
-  const gaits=makeReefGaits(model,height,id==='Tideglass-Witch'||id==='Starwing-Fairy');
-  const expression=prepareCharacterExpression(model,id);
-  const swim=swimClip(model);
-  const cooking=makeCookingClip(model);
+  let gaits=[],expression={update(){},eyeHeight:undefined},swim,cooking;
+  try{gaits=v6?[]:makeReefGaits(model,height,id==='Tideglass-Witch'||id==='Starwing-Fairy');}catch(error){console.warn('gaits',error);}
+  try{expression=prepareCharacterExpression(model,id);}catch(error){console.warn('expression',error);}
+  swim=v6?undefined:swimClip(model);
+  cooking=v6?undefined:makeCookingClip(model);
   model.position.set(-center.x,-bounds.min.y,-center.z);
   const pivot=new T.Group();
   pivot.add(model);
@@ -56,7 +59,17 @@ async function prepareOutfit(id) {
   // The model's own Idle, Walk and Run win over the generated gaits.
   // Rigs with their own Swim and no leg bones for the generated swim: use the model's Swim as the channel swim.
   const own=animations.find(clip=>clip.name==='Swim');
-  const clips=new Map(gaits.concat(animations,swim).map(clip=>[clip.name,clip]));
+  const clips=new Map(gaits.concat(animations,swim?[swim]:[]).map(clip=>[clip.name,clip]));
+  if(v6){
+    // Unreal-style rig with its own clips: map them onto the game's states and keep the body from sliding.
+    const lock=clip=>{for(const track of clip.tracks){if(!/^(root|pelvis)\.position$/.test(track.name))continue;for(let i=0;i<track.values.length;i+=3){track.values[i]=track.values[0];track.values[i+2]=track.values[2];}}return clip;};
+    const alias=(name,from)=>{const source=clips.get(from);if(!source)return;const clip=source.clone();clip.name=name;clips.set(name,lock(clip));};
+    alias('Idle','Idle_Loop');alias('Walk','Walk_Loop');alias('Run','Jog_Fwd_Loop');
+    alias('Jump_Air','Jump_Loop');
+    alias('Dig','Interact');alias('Plant','PickUp_Table');alias('Water','Interact');alias('Harvest','PickUp_Table');
+    alias('Cooking','Interact');alias('Channel Swim','Walk_Loop');alias('Water Idle','Idle_Loop');
+    for(const name of ['Jump_Start','Jump_Land'])if(clips.has(name))lock(clips.get(name));
+  }
   if(own){const channel=own.clone();channel.name='Channel Swim';clips.set('Channel Swim',channel);}
   if(id==='Elf_Girl'){
     // Her authored Walk and Run carry the body forward, so she slid and snapped back each step; keep the steps, drop the travel.
@@ -116,7 +129,7 @@ async function prepareOutfit(id) {
   return {
     pivot,clips,expression,height:height*factor,mixer:new T.AnimationMixer(pivot),
     wrist:model.getObjectByName('HandL')??model.getObjectByName('Hand.L')??model.getObjectByName('hand.L')??model.getObjectByName('LeftHand'),
-    review:id==='Elf_Girl',hasOwnRun:id==='Elf_Girl'
+    review:id==='Elf_Girl'||v6,hasOwnRun:id==='Elf_Girl'||v6
   };
 }
 
