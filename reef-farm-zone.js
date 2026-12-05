@@ -1,6 +1,13 @@
 // The east farm zone: six crop beds, a fence, a scarecrow, a well and three villagers who tend the beds.
 // Each farmer has a personality that changes where they work, how long they stay and how they move.
 import {FARM,FARM_BEDS} from './reef-farm-plan.js';
+import {loadReefModel} from './reef-model-loader.js';
+import {prepareCharacterFinish} from './character-finish.js';
+
+// Marigold is the Farm NPC model. The other farmers are still simple figures, drawn at the avatar's size.
+const NPC_FILE='./characters/Farm_NPC_V7.glb';
+const FARM_WORK=['Farm_Dig_Trowel_V2','Farm_Water_Can_V1','Farm_Plant_Seed_V1','Farm_Harvest_Pull_V1'];
+const SIMPLE_SCALE=.55;
 
 const rnd=(i,k=0)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x);};
 let zone=null;
@@ -70,6 +77,35 @@ function mkPerson(T,p){
   return {g,body,armL,armR,legL,legR,tag,tool};
 }
 
+async function attachNpc(T,f){
+  try{
+    const {scene:model,animations}=await loadReefModel(NPC_FILE);
+    model.updateMatrixWorld(true);
+    const bounds=new T.Box3().setFromObject(model,true);
+    const head=model.getObjectByName('Head');
+    const eye=(head?head.getWorldPosition(new T.Vector3()).y+(bounds.max.y-bounds.min.y)*.035:bounds.min.y+(bounds.max.y-bounds.min.y)*.86)-bounds.min.y;
+    const pivot=new T.Group();model.position.y=-bounds.min.y;pivot.add(model);pivot.scale.setScalar(1.12/eye);
+    prepareCharacterFinish(pivot)(true);
+    const hips=model.getObjectByName('Hips')?.name,clips=new Map();
+    for(const clip of animations){
+      const travel=clip.tracks.find(t=>t.name===hips+'.position');
+      if(travel)for(let i=0;i<travel.values.length;i+=3){travel.values[i]=travel.values[0];travel.values[i+2]=travel.values[2];}
+      clips.set(clip.name,clip);
+    }
+    f.rig={pivot,mixer:new T.AnimationMixer(pivot),clips,active:null,name:''};
+    f.g.add(pivot);f.g.userData.rigged=true;
+    for(const part of [f.body,f.legL,f.legR,f.armL,f.armR])part.visible=false;
+    f.tag.position.y=1.6;f.tag.scale.set(1.15,.33,1);
+  }catch(error){console.warn('Farm NPC model unavailable',error);}
+}
+function playRig(f,name,fade=.3){
+  const r=f.rig;if(!r||r.name===name||!r.clips.has(name))return;
+  const next=r.mixer.clipAction(r.clips.get(name));
+  next.reset().setEffectiveWeight(1).play();
+  if(r.active)next.crossFadeFrom(r.active,fade,false);
+  r.active=next;r.name=name;
+}
+
 export function buildFarmZone(T,group,groundHeight){
   const root=new T.Group();root.name='Farm zone';group.add(root);
   const gy=groundHeight,std=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.85,flatShading:true,...o});
@@ -131,7 +167,10 @@ export function buildFarmZone(T,group,groundHeight){
   const folks=PEOPLE.map((p,k)=>{
     const m=mkPerson(T,p),start=nodes[(k*5+2)%nodes.length];
     m.g.position.set(start.x,gy(start.x,start.z),start.z);root.add(m.g);
-    return {p,...m,node:start,target:null,state:'work',until:k*1.5,face:0,x:start.x,z:start.z,talkLeft:0,phase:k*2};
+    if(p.id!=='marigold'){m.g.scale.setScalar(SIMPLE_SCALE);}
+    const out={p,...m,node:start,target:null,state:'work',until:k*1.5,face:0,x:start.x,z:start.z,talkLeft:0,phase:k*2};
+    if(p.id==='marigold')attachNpc(T,out);
+    return out;
   });
   const bedFacing=n=>{let best=Math.PI/2,bd=9;for(const b of FARM_BEDS){const dz=b.z-n.z;if(Math.abs(dz)<bd&&n.x>=b.x0-3&&n.x<=b.x1+3){bd=Math.abs(dz);best=dz>0?0:Math.PI;}}return best;};
   let last=0,tNow=0;
@@ -166,6 +205,7 @@ export function buildFarmZone(T,group,groundHeight){
         f.armR.rotation.x=walking?sw*.8:working?-.6+Math.sin(time*2.4+f.phase)*.5:-.1;
         f.body.rotation.x=working?.45+Math.sin(time*2.4+f.phase)*.08:0;
         f.body.position.y=walking?Math.abs(Math.sin(ph))*.06:0;
+        if(f.rig){playRig(f,talking?'Idle_Talk':walking?'Walk':working?FARM_WORK[(f.node.i*3+f.node.j)%FARM_WORK.length]:'Idle');f.rig.mixer.update(dt);}
         f.tool.rotation.z=working&&f.p.id==='marigold'?.7+Math.sin(time*2.4)*.15:0;
       }
     }
