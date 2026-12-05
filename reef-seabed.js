@@ -7,6 +7,7 @@ import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
 import {buildPark} from './reef-park.js';
 import {buildGather} from './reef-gather.js';
+import {buildStoveFx} from './reef-stove-fx.js';
 import {buildKitchen} from './reef-kitchen-prop.js';
 import {buildPaths,onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {buildHouse,HOUSE_STYLES} from './reef-house-kit.js';
@@ -743,6 +744,7 @@ export function buildSeabed(scene) {
     state.park=buildPark(group,groundHeight);
     state.kitchen=buildKitchen(group,groundHeight);
     state.gather=buildGather(group,groundHeight);
+    state.stoveFx=buildStoveFx(group,seabedFrame);
     buildGrassTufts();
     buildSettlement();
     state.ready=Promise.all([buildBridge(),buildKit()])
@@ -765,6 +767,7 @@ export function buildSeabed(scene) {
       state.farmZone?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.park?.update(time);
       state.kitchen?.update(time);
+      state.stoveFx?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.gather?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       if(!state.loaded)return;
       for(const p of state.props)p.update(time);
