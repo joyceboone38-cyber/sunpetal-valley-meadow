@@ -1,7 +1,7 @@
 // The Sunpetal Market Kitchen, built from simple pieces: a striped canopy on four posts, a teal stove with a pot and a pan,
 // a market counter with crates, hanging herbs, bunting and string lights. Its stove puffs steam while you cook.
 import * as T from './vendor/three.module.min.js';
-import {KITCHEN} from './reef-kitchen-plan.js';
+import {KITCHEN,KITCHEN_SCALE} from './reef-kitchen-plan.js';
 import {busy,cookFx} from './reef-busy.js';
 
 const hex=c=>new T.Color(c);
@@ -10,7 +10,7 @@ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;
 
 export function buildKitchen(group,groundHeight){
   const root=new T.Group();root.name='Sunpetal Market Kitchen';
-  const gy=groundHeight(KITCHEN.x,KITCHEN.z);root.position.set(KITCHEN.x,gy,KITCHEN.z);root.rotation.y=KITCHEN.yaw;group.add(root);
+  const gy=groundHeight(KITCHEN.x,KITCHEN.z);root.position.set(KITCHEN.x,gy,KITCHEN.z);root.rotation.y=KITCHEN.yaw;root.scale.setScalar(KITCHEN_SCALE);group.add(root);
   const box=(w,h,d,color,x,y,z,parent=root,extra)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(color,extra));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;};
   const cyl=(rt,rb,h,color,x,y,z,parent=root,seg=14)=>{const m=new T.Mesh(new T.CylinderGeometry(rt,rb,h,seg),mat(color));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;};
   const ball=(r,color,x,y,z,parent=root,sy=1)=>{const m=new T.Mesh(new T.SphereGeometry(r,10,8),mat(color));m.position.set(x,y,z);m.scale.y=sy;parent.add(m);return m;};
