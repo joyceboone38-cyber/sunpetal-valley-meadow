@@ -289,6 +289,25 @@ html.glam .build-mode.world-build,.build-mode.world-build{
 :is(html,html.glam) .world-build .build-cards[hidden]{display:none}
 @media(max-width:560px){:is(html,html.glam) .build-mode.world-build .build-sidebar{bottom:100px}:is(html,html.glam) .world-build .build-categories{gap:4px}:is(html,html.glam) .world-build .build-categories button{padding:3px 8px;font-size:.78rem}:is(html,html.glam) .world-build .build-card{min-width:66px;min-height:60px}}
 
+
+/* [build mode compact] phones and short landscape screens: slim bars so the lot stays visible */
+@media(max-height:520px),(max-width:700px){
+ :is(html,html.glam) .world-build .build-heading{top:4px;left:6px;right:6px;padding:3px 8px;border-radius:16px;display:flex;align-items:center;justify-content:space-between}
+ :is(html,html.glam) .world-build .build-heading h2{font-size:.95rem;margin:0}
+ :is(html,html.glam) .world-build .build-heading-actions{display:flex;gap:4px;flex-wrap:nowrap}
+ :is(html,html.glam) .world-build .build-heading button,:is(html,html.glam) .world-build .build-views button,:is(html,html.glam) .world-build .build-footer button{min-height:26px;padding:2px 9px;font-size:.72rem;border-radius:999px;white-space:nowrap}
+ :is(html,html.glam) .world-build .build-views{top:40px;left:6px;right:auto;display:flex;flex-wrap:nowrap;gap:4px;padding:3px 6px;border-radius:16px;max-width:calc(100vw - 12px);overflow-x:auto}
+ :is(html,html.glam) .world-build .build-footer{bottom:4px;left:6px;right:6px;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;padding:3px 6px;border-radius:16px;overflow-x:auto}
+ :is(html,html.glam) .world-build .build-footer .build-status{font-size:.66rem;flex:1 0 auto;min-width:0;max-width:30%;white-space:normal;line-height:1.1;order:0;margin:0}
+ :is(html,html.glam) .world-build .build-history{display:flex;gap:4px;flex-wrap:nowrap}
+ :is(html,html.glam) .build-mode.world-build .build-sidebar{left:auto;right:6px;bottom:42px;width:min(46vw,380px);padding:4px 6px 2px;border-radius:16px;max-height:34dvh;overflow:auto}
+ :is(html,html.glam) .world-build .build-categories{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:4px}
+ :is(html,html.glam) .world-build .build-categories button{min-height:24px;padding:2px 9px;font-size:.7rem;flex:0 0 auto}
+ :is(html,html.glam) .world-build .build-cards{justify-content:flex-start;overflow-x:auto;gap:5px;padding:2px 0 4px}
+ :is(html,html.glam) .world-build .build-card{min-width:58px;min-height:46px;padding:3px 5px;font-size:.66rem;border-radius:14px}
+ :is(html,html.glam) .world-build .build-swatch{width:20px;height:20px;border-radius:7px}
+}
+@media(max-width:700px) and (orientation:portrait){:is(html,html.glam) .build-mode.world-build .build-sidebar{left:6px;right:6px;width:auto}}
 /* [heartopia emotes] */
 #emote-panel{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:30;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px;border-radius:22px;max-width:min(94vw,520px)}
 #emote-panel[hidden]{display:none}
