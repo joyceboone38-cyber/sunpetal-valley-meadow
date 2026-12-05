@@ -1,3 +1,4 @@
+import "./reef-save.js";
 import { onPlaza } from './reef-plaza-floor.js';
 import { outfits } from './reef-avatar.js';
 import { reefPosterUrl } from './reef-model-loader.js';

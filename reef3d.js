@@ -1,3 +1,4 @@
+import "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';

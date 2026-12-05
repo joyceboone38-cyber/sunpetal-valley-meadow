@@ -1,3 +1,4 @@
+import "./reef-save.js";
 // Buying a home: every village home is for sale. The first one is free (Grandma's inheritance), the rest cost shells.
 const KEY='sunpetal-homes-v1';
 const prices={'Green_Leaf_Cottage.glb':450,'Pink_Mushroom_Cottage.glb':650,'Purple_Flower_Cottage.glb':550};
