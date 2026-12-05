@@ -11,6 +11,9 @@ function canvasTex(draw,size=256,repeat=1){
   const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);
   const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
+function awningTex(color){
+  return canvasTex((g,sz)=>{const n=4,w=sz/n;for(let i=0;i<n;i++){g.fillStyle=i%2?'#fff8f2':color;g.fillRect(i*w,0,w,sz);}},128);
+}
 let textures=null;
 function getTextures(){
   if(textures)return textures;
@@ -78,33 +81,39 @@ function slopeG(len,half,H,R,oh,side,thick=.13){
 }
 
 export const HOUSE_STYLES=[
-  {name:'Sage cottage',w:5.6,d:4.4,plaster:'#f3e8d0',roof:'#6f9d58',timber:'#8a5a3c',shutter:'#7fae6d',door:'#8d5b3a',flowers:['#ff9fc4','#fff2f6'],chimney:'left',porch:true,vines:true,wing:null,seed:1},
-  {name:'Rose mushroom',w:5.2,d:4.6,plaster:'#f8e6e0',roof:'#d0607b',timber:'#9a6652',shutter:'#e88fa5',door:'#b0626b',flowers:['#ffd36e','#ffffff'],chimney:'right',porch:true,vines:false,wing:{side:1,w:2.6,d:2.6},mushrooms:true,seed:2},
-  {name:'Lilac cottage',w:5.6,d:4.4,plaster:'#f0e6f4',roof:'#8e62b4',timber:'#7d5a70',shutter:'#b898d8',door:'#7a5aa0',flowers:['#c9a6ff','#ffffff'],chimney:'left',porch:true,vines:true,turret:{x:-3.0,z:-.6},seed:3},
-  {name:'Butter house',w:6.0,d:4.4,plaster:'#fbf0cc',roof:'#cc8c4e',timber:'#8f6040',shutter:'#5b97b8',door:'#4f7f9c',flowers:['#ff8fa8','#ffd36e'],chimney:'right',porch:true,vines:false,wing:{side:-1,w:2.4,d:2.4},seed:4},
-  {name:'Sky cottage',w:5.4,d:4.4,plaster:'#e4f0f6',roof:'#5483b2',timber:'#7a6048',shutter:'#f3c56f',door:'#c98a4a',flowers:['#ffffff','#c9e6ff'],chimney:'left',porch:true,vines:true,mushrooms:true,seed:5},
-  {name:'Mint house',w:5.8,d:4.6,plaster:'#e6f4e6',roof:'#da9460',timber:'#86644a',shutter:'#6eaaa2',door:'#58908a',flowers:['#ff9fc4','#ffd36e'],chimney:'right',porch:true,vines:true,turret:{x:3.1,z:-.5},seed:6}
+  {name:'Pink manor',w:6.0,d:4.6,plaster:'#fde7ec',roof:'#ee8fa6',timber:'#a8666c',shutter:'#f7c1cf',door:'#c06a80',flowers:['#ff9fc4','#ffffff'],chimney:'left',porch:false,floors:2,balcony:true,bay:true,vines:true,roofFlowers:true,seed:7},
+  {name:'Lakeside A-frame',aframe:true,w:5.2,d:4.8,plaster:'#f6eedc',roof:'#e0a24c',timber:'#8b5a36',shutter:'#8cc1a0',door:'#6e9a86',flowers:['#ff9fc4','#fff2f6'],chimney:'right',roofFlowers:true,seed:8},
+  {name:'Rose mushroom',w:5.2,d:4.6,plaster:'#f8e6e0',roof:'#d0607b',timber:'#9a6652',shutter:'#e88fa5',door:'#b0626b',flowers:['#ffd36e','#ffffff'],chimney:'right',porch:true,vines:false,wing:{side:-1,w:2.0,d:2.6},mushrooms:true,roofFlowers:true,seed:2},
+  {name:'Lilac cottage',w:5.6,d:4.4,plaster:'#f0e6f4',roof:'#8e62b4',timber:'#7d5a70',shutter:'#b898d8',door:'#7a5aa0',flowers:['#c9a6ff','#ffffff'],chimney:'left',porch:true,vines:true,turret:{x:-3.0,z:-.6},halfTimber:true,roofFlowers:true,seed:3},
+  {name:'Butter house',w:6.0,d:4.4,plaster:'#fbf0cc',roof:'#cc8c4e',timber:'#8f6040',shutter:'#5b97b8',door:'#4f7f9c',flowers:['#ff8fa8','#ffd36e'],chimney:'right',porch:true,vines:false,wing:{side:-1,w:2.4,d:2.4},halfTimber:true,awning:'#5b97b8',seed:4},
+  {name:'Sage cottage',w:5.6,d:4.4,plaster:'#f3e8d0',roof:'#6f9d58',timber:'#8a5a3c',shutter:'#7fae6d',door:'#8d5b3a',flowers:['#ff9fc4','#fff2f6'],chimney:'left',porch:true,vines:true,roofFlowers:true,wing:null,seed:1},
+  {name:'Mint house',w:5.8,d:4.6,plaster:'#e6f4e6',roof:'#da9460',timber:'#86644a',shutter:'#6eaaa2',door:'#58908a',flowers:['#ff9fc4','#ffd36e'],chimney:'right',porch:true,vines:true,turret:{x:3.1,z:-.5},awning:'#58a89a',seed:6},
+  {name:'Sky cottage',w:5.4,d:4.4,plaster:'#e4f0f6',roof:'#5483b2',timber:'#7a6048',shutter:'#f3c56f',door:'#c98a4a',flowers:['#ffffff','#c9e6ff'],chimney:'left',porch:true,vines:true,mushrooms:true,bay:true,roofFlowers:true,seed:5}
 ];
 
 export function buildHouse(style){
   const tx=getTextures(),H=2.35,plinth=.4,seed=style.seed;
   const lists={};const add=(key,g)=>{(lists[key]||(lists[key]=[])).push(g);};
   const {w,d}=style;
-  const oh=.42,Rmain=d/2*.82;
+  const oh=.42,Rmain=d/2*.82,Hm=style.floors===2?H+2.05:H;
   // --- one body (walls, gable, roof) in its own frame: ridge along x, front is +z ---
-  function body(bw,bd,cx,cz,ry,withDoor){
+  function body(bw,bd,cx,cz,ry,withDoor,Hb=H){
     const g=[];const wallBoxes=(len,openings,thickness=.26)=>{
-      // columns and strips around openings along a wall of length len, centred; y from 0 to H
-      let cursor=-len/2;const list=[...openings].sort((a,b)=>a.x-b.x);
-      for(const o of list){
-        const x0=o.x-o.w/2,x1=o.x+o.w/2;
-        if(x0>cursor+.001)add2('plaster',boxG(x0-cursor,H,thickness),(cursor+x0)/2,H/2,0);
-        if(o.y0>0)add2('plaster',boxG(o.w,o.y0,thickness),o.x,o.y0/2,0);
-        add2('plaster',boxG(o.w,H-(o.y0+o.h),thickness),o.x,(o.y0+o.h+H)/2,0);
+      // columns and strips around openings along a wall of length len, centred; openings in one column may be stacked
+      const cols=new Map();
+      for(const o of openings){const k=o.x.toFixed(3)+'|'+o.w;if(!cols.has(k))cols.set(k,[]);cols.get(k).push(o);}
+      let cursor=-len/2;
+      for(const col of [...cols.values()].sort((p,q)=>p[0].x-q[0].x)){
+        const x=col[0].x,ow=col[0].w,x0=x-ow/2,x1=x+ow/2;
+        if(x0>cursor+.001)add2('plaster',boxG(x0-cursor,Hb,thickness),(cursor+x0)/2,Hb/2,0);
+        col.sort((p,q)=>p.y0-q.y0);let y=0;
+        for(const o of col){if(o.y0>y+.001)add2('plaster',boxG(ow,o.y0-y,thickness),x,(y+o.y0)/2,0);y=o.y0+o.h;}
+        if(Hb>y+.001)add2('plaster',boxG(ow,Hb-y,thickness),x,(y+Hb)/2,0);
         cursor=x1;
       }
-      if(len/2>cursor+.001)add2('plaster',boxG(len/2-cursor,H,thickness),(cursor+len/2)/2,H/2,0);
+      if(len/2>cursor+.001)add2('plaster',boxG(len/2-cursor,Hb,thickness),(cursor+len/2)/2,Hb/2,0);
     };
+    const upper=Hb>H*1.5&&withDoor;
     let ctx=null;const add2=(key,geo,x,y,z)=>{place(geo,x,y,z);ctx.push([key,geo]);};
     const R=bd/2*.82;
     const sides=[
@@ -114,11 +123,17 @@ export function buildHouse(style){
     for(const s of sides){
       ctx=[];
       const ops=[];
-      if(s.front&&withDoor){ops.push({x:bw*.12,w:1.0,y0:0,h:1.85,kind:'door'});ops.push({x:-bw*.3,w:.95,y0:.8,h:1.0,kind:'win'});if(bw>5.7)ops.push({x:bw*.38,w:.8,y0:.8,h:1.0,kind:'win'});}
+      if(s.front&&withDoor){ops.push({x:bw*.12,w:1.0,y0:0,h:1.6,kind:'door'});ops.push({x:-bw*.3,w:.95,y0:.8,h:1.0,kind:'win',bayed:!!style.bay});if(bw>5.7)ops.push({x:bw*.38,w:.8,y0:.8,h:1.0,kind:'win'});
+        if(upper){ops.push({x:bw*.12,w:1.0,y0:H+.1,h:1.8,kind:'win',french:true});ops.push({x:-bw*.3,w:.95,y0:H+.6,h:1.0,kind:'win'});if(bw>5.7)ops.push({x:bw*.38,w:.8,y0:H+.6,h:1.0,kind:'win'});}}
       else if(s.front)ops.push({x:0,w:1.0,y0:.8,h:1.0,kind:'win'});
-      else if(!s.end)ops.push({x:-bw*.22,w:.9,y0:.8,h:1.0,kind:'win'},{x:bw*.22,w:.9,y0:.8,h:1.0,kind:'win'});
-      else ops.push({x:0,w:.8,y0:.8,h:1.0,kind:'win'});
+      else if(!s.end){ops.push({x:-bw*.22,w:.9,y0:.8,h:1.0,kind:'win'},{x:bw*.22,w:.9,y0:.8,h:1.0,kind:'win'});if(upper)ops.push({x:-bw*.22,w:.9,y0:H+.6,h:1.0,kind:'win'},{x:bw*.22,w:.9,y0:H+.6,h:1.0,kind:'win'});}
+      else{ops.push({x:0,w:.8,y0:.8,h:1.0,kind:'win'});if(upper)ops.push({x:0,w:.8,y0:H+.6,h:1.0,kind:'win'});}
       wallBoxes(s.len,ops);
+      if(style.halfTimber&&s.front&&withDoor){
+        for(let x=-s.len/2+.9;x<s.len/2-.5;x+=1.15)if(!ops.some(o=>Math.abs(x-o.x)<o.w/2+.24))add2('timber',boxG(.1,Hb-.05,.06),x,Hb/2,.15);
+        add2('timber',boxG(s.len-.1,.09,.06),0,2.12,.15);
+        for(const o of ops)if(o.kind==='win'&&o.y0<1&&!o.bayed&&!style.awning){add2('timber',boxG(.07,.3,.06),o.x-o.w/2-.25,2.0,.15);}
+      }
       // furniture of the openings
       for(const o of ops){
         if(o.kind==='win'){
@@ -128,15 +143,22 @@ export function buildHouse(style){
           add2('trim',boxG(o.w+.3,.09,.46),o.x,o.y0-.02,.06);
           add2('glass',boxG(o.w,o.h,.05),o.x,cy,0);
           add2('trim',boxG(.04,o.h,.07),o.x,cy,0);add2('trim',boxG(o.w,.04,.07),o.x,cy,0);
-          if(s.front||!s.end){
+          if(o.bayed){/* the bay window stands in front of this opening */}
+          else if(s.front||!s.end){
             for(const sx of [-1,1])add2('shutter',boxG(o.w*.42,o.h+.04,.07),o.x+sx*(o.w/2+o.w*.23),cy,.17);
             add2('timber',boxG(o.w+.1,.2,.2),o.x,o.y0-.2,.2);
             for(let k=0;k<5;k++){const gx=o.x+(k-2)*o.w*.22;add2(k%2?'bloomA':'bloomB',new T.IcosahedronGeometry(.075+rnd(k+o.x,11)*.03,0),gx,o.y0-.04+rnd(k,12)*.04,.2);}
             for(let k=0;k<3;k++)add2('leaf',new T.IcosahedronGeometry(.11,0),o.x+(k-1)*o.w*.3,o.y0-.14,.2);
+            if(style.awning&&s.front&&o.y0<1&&withDoor){
+              const aw=boxG(o.w+.55,.05,.75);aw.applyMatrix4(new T.Matrix4().makeRotationX(.5));add2('awning',aw,o.x,o.y0+o.h+.45,.5);
+              const val=boxG(o.w+.55,.15,.03);add2('awning',val,o.x,o.y0+o.h+.45-.36*Math.sin(.5)-.07,.5+.36*Math.cos(.5)+.01);
+            }
           }
         }else{
-          add2('trim',boxG(.1,o.h+.1,.34),o.x-o.w/2-.03,o.h/2,0);add2('trim',boxG(.1,o.h+.1,.34),o.x+o.w/2+.03,o.h/2,0);
-          add2('trim',boxG(o.w+.3,.12,.36),o.x,o.h+.06,0);
+          add2('trim',boxG(.1,o.h,.34),o.x-o.w/2-.03,o.h/2,0);add2('trim',boxG(.1,o.h,.34),o.x+o.w/2+.03,o.h/2,0);
+          // rounded top: a half disc of door and a trim arch laid on the wall above the opening
+          const fan=new T.CircleGeometry(o.w/2+.01,16,0,Math.PI);add2('door',fan,o.x,o.h,.145);
+          const arch=new T.TorusGeometry(o.w/2+.06,.055,6,16,Math.PI);add2('trim',arch,o.x,o.h,.15);
           add2('door',boxG(o.w,o.h,.1),o.x,o.h/2,-.04);
           for(let k=-1;k<=1;k++)add2('timber',boxG(.035,o.h*.94,.12),o.x+k*o.w*.3,o.h/2,-.0);
           add2('timber',boxG(o.w*.94,.07,.12),o.x,o.h*.35,0);add2('timber',boxG(o.w*.94,.07,.12),o.x,o.h*.72,0);
@@ -150,41 +172,106 @@ export function buildHouse(style){
         g.push([key,geo]);
       }
     }
-    for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])g.push(['timber',place(boxG(.32,H+.1,.32),sx*bw/2,H/2,sz*bd/2)]);
+    for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])g.push(['timber',place(boxG(.32,Hb+.1,.32),sx*bw/2,Hb/2,sz*bd/2)]);
     g.push(['stone',place(boxG(bw+.42,plinth+.4,bd+.42,.9),0,(plinth-.4)/2+.2-.0,0)]);
+    if(upper){g.push(['timber',place(boxG(bw+.3,.14,.34),0,H,bd/2-.02)]);g.push(['timber',place(boxG(bw+.3,.14,.34),0,H,-bd/2+.02)]);}
+    if(style.bay&&withDoor){
+      const bx=-bw*.3,bz=.13;
+      g.push(['stone',place(boxG(1.9,.62,.8,.9),bx,.31,bz+.36)]);
+      g.push(['glass',place(boxG(1.55,1.05,.05),bx,1.32,bz+.74)]);
+      for(const sx of [-1,1]){g.push(['glass',place(boxG(.05,1.05,.5),bx+sx*.78,1.32,bz+.42)]);}
+      for(const sx of [-1,1])for(const zz of [.12,.74])g.push(['trim',place(boxG(.09,1.2,.09),bx+sx*.8,1.28,bz+zz)]);
+      g.push(['trim',place(boxG(1.95,.07,.85),bx,.65,bz+.36)]);g.push(['trim',place(boxG(1.95,.09,.85),bx,1.9,bz+.36)]);
+      g.push(['trim',place(boxG(.05,1.05,.05),bx,1.32,bz+.77)]);
+      const cap=boxG(2.1,.08,1.0);cap.applyMatrix4(new T.Matrix4().makeRotationX(.14));g.push(['roof',place(cap,bx,2.0,bz+.4)]);
+      for(let k=0;k<6;k++)g.push([k%2?'bloomA':'bloomB',place(new T.IcosahedronGeometry(.07,0),bx-.7+k*.28,.72,bz+.76)]);
+    }
+    if(style.balcony&&withDoor){
+      const bxc=bw*.12,bwid=3.4,bdep=1.3,zf=bd/2+.13+bdep;
+      g.push(['timber',place(boxG(bwid,.14,bdep+.02),bxc,H-.07,bd/2+.13+bdep/2)]);
+      for(let k=0;k<=13;k++)g.push(['trim',place(boxG(.04,.62,.04),bxc-bwid/2+.05+k*(bwid-.1)/13,H+.38,zf-.03)]);
+      g.push(['trim',place(boxG(bwid,.06,.08),bxc,H+.72,zf-.03)]);
+      for(const sx of [-1,1]){
+        g.push(['trim',place(boxG(.08,.06,bdep),bxc+sx*(bwid/2-.05),H+.72,bd/2+.13+bdep/2)]);
+        for(let k=0;k<5;k++)g.push(['trim',place(boxG(.04,.62,.04),bxc+sx*(bwid/2-.05),H+.38,bd/2+.2+k*(bdep-.15)/4)]);
+        g.push(['timber',place(boxG(.14,H-.14,.14),bxc+sx*(bwid/2-.12),(H-.14)/2,zf-.1)]);
+      }
+      for(let k=0;k<9;k++)g.push([k%2?'bloomA':'bloomB',place(new T.IcosahedronGeometry(.08,0),bxc-bwid/2+.3+k*(bwid-.6)/8,H+.78,zf+.02)]);
+      for(let k=0;k<5;k++)g.push(['leaf',place(new T.IcosahedronGeometry(.12,0),bxc-bwid/2+.4+k*(bwid-.8)/4,H+.74,zf+.02)]);
+    }
     // timber frame band under the eaves and gable triangles with a round window
-    g.push(['timber',place(boxG(bw+.3,.16,.34),0,H+.02,bd/2-.02)]);g.push(['timber',place(boxG(bw+.3,.16,.34),0,H+.02,-bd/2+.02)]);
+    g.push(['timber',place(boxG(bw+.3,.16,.34),0,Hb+.02,bd/2-.02)]);g.push(['timber',place(boxG(bw+.3,.16,.34),0,Hb+.02,-bd/2+.02)]);
     for(const sx of [-1,1]){
       const sh=new T.Shape();sh.moveTo(-bd/2,0);sh.lineTo(bd/2,0);sh.lineTo(0,R*.9);sh.closePath();
       const tri=new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false});tri.translate(0,0,-.1);
-      tri.applyMatrix4(new T.Matrix4().makeRotationY(Math.PI/2));place(tri,sx*bw/2,H,0);
+      tri.applyMatrix4(new T.Matrix4().makeRotationY(Math.PI/2));place(tri,sx*bw/2,Hb,0);
       uvFix(tri);g.push(['plaster',tri]);
-      const ring=new T.TorusGeometry(.28,.05,6,14);ring.applyMatrix4(new T.Matrix4().makeRotationY(Math.PI/2));place(ring,sx*(bw/2+.1),H+R*.38,0);g.push(['trim',ring]);
-      const gl=new T.CircleGeometry(.26,12);gl.applyMatrix4(new T.Matrix4().makeRotationY(sx*Math.PI/2));place(gl,sx*(bw/2+.1),H+R*.38,0);g.push(['glass',gl]);
+      if(style.halfTimber)for(const zz of [-1,1]){
+        const ph=R*.9*(1-bd*.3/(bd/2))-.06;
+        g.push(['timber',place(boxG(.07,ph,.1),sx*(bw/2+.1),Hb+ph/2,zz*bd*.3)]);
+        const dl=Math.hypot(bd*.3,R*.5),ang=Math.atan2(bd*.3,R*.5);
+        g.push(['timber',place(boxG(.07,dl,.09),sx*(bw/2+.1),Hb+R*.25,zz*bd*.15,0,zz*0+(-zz)*ang)]);
+      }
+      const ring=new T.TorusGeometry(.28,.05,6,14);ring.applyMatrix4(new T.Matrix4().makeRotationY(Math.PI/2));place(ring,sx*(bw/2+.1),Hb+R*.38,0);g.push(['trim',ring]);
+      const gl=new T.CircleGeometry(.26,12);gl.applyMatrix4(new T.Matrix4().makeRotationY(sx*Math.PI/2));place(gl,sx*(bw/2+.1),Hb+R*.38,0);g.push(['glass',gl]);
     }
     // roof: two bowed slopes, a ridge cap and little barge boards
-    for(const side of [-1,1])g.push(['roof',slopeG(bw+oh*2,bd/2,H,R,oh,side)]);
-    g.push(['ridge',place(boxG(bw+oh*2+.05,.12,.2),0,H+R+.0,0)]);
+    for(const side of [-1,1])g.push(['roof',slopeG(bw+oh*2,bd/2,Hb,R,oh,side)]);
+    g.push(['ridge',place(boxG(bw+oh*2+.05,.12,.2),0,Hb+R+.0,0)]);
     // push the body into the house frame
     const m=new T.Matrix4().compose(new T.Vector3(cx,0,cz),new T.Quaternion().setFromEuler(new T.Euler(0,ry,0)),new T.Vector3(1,1,1));
     for(const [k,geo] of g){geo.applyMatrix4(m);add(k,geo);}
   }
+  function aFrame(){
+    const Ra=3.5,H0=.3,ad=d,aw=w,zf=ad/2;
+    add('stone',place(boxG(aw+.7,.3,ad+.7,.9),0,.15,0));
+    for(const side of [-1,1])add('roof',place(slopeG(ad+oh*2,aw/2,H0,Ra,.3,side,.16),0,0,0,Math.PI/2));
+    add('ridge',place(boxG(.2,.12,ad+oh*2+.05),0,H0+Ra+.02,0));
+    for(const zs of [-1,1]){
+      const sh=new T.Shape();sh.moveTo(-aw/2*.97,.3);sh.lineTo(aw/2*.97,.3);sh.lineTo(0,3.45);sh.closePath();
+      const tri=new T.ExtrudeGeometry(sh,{depth:.22,bevelEnabled:false});tri.translate(0,0,-.11);uvFix(tri);place(tri,0,0,zs*(zf-.1));add('plaster',tri);
+      const z0=zs*(zf+.03);
+      const tg=new T.Shape();tg.moveTo(-.62,2.35);tg.lineTo(.62,2.35);tg.lineTo(0,3.12);tg.closePath();
+      const gl=new T.ShapeGeometry(tg);if(zs<0)gl.applyMatrix4(new T.Matrix4().makeRotationY(Math.PI));place(gl,0,0,z0+zs*.02);add('glass',gl);
+      for(const [x1,y1,x2,y2] of [[-.62,2.35,.62,2.35],[-.62,2.35,0,3.12],[.62,2.35,0,3.12],[0,2.35,0,3.1]]){
+        const len=Math.hypot(x2-x1,y2-y1),bm=boxG(.07,len,.08);bm.applyMatrix4(new T.Matrix4().makeRotationZ(-Math.atan2(x2-x1,y2-y1)));place(bm,(x1+x2)/2,(y1+y2)/2,z0+zs*.04);add('timber',bm);
+      }
+      for(const sx of [-1,1]){
+        const wx=sx*1.05;
+        add('glass',place(boxG(.7,.8,.05),wx,1.45,z0+zs*.02));
+        add('trim',place(boxG(.82,.07,.1),wx,1.88,z0+zs*.03));add('trim',place(boxG(.86,.08,.16),wx,1.02,z0+zs*.06));
+        add('trim',place(boxG(.05,.8,.09),wx,1.45,z0+zs*.04));add('trim',place(boxG(.7,.05,.09),wx,1.45,z0+zs*.04));
+        for(let k=0;k<5;k++)add(k%2?'bloomA':'bloomB',place(new T.IcosahedronGeometry(.07,0),wx-.28+k*.14,1.0,z0+zs*.14));
+      }
+      if(zs>0){
+        add('door',place(boxG(1.0,1.55,.1),0,1.075,z0+.03));
+        const fan=new T.CircleGeometry(.5,16,0,Math.PI);place(fan,0,1.85,z0+.085);add('door',fan);
+        const arch=new T.TorusGeometry(.56,.055,6,16,Math.PI);place(arch,0,1.85,z0+.09);add('trim',arch);
+        for(const sx of [-1,1])add('trim',place(boxG(.09,1.6,.12),sx*.57,1.1,z0+.07));
+        for(let k=-1;k<=1;k++)add('timber',place(boxG(.035,1.45,.12),k*.3,1.075,z0+.1));
+        add('knob',place(new T.SphereGeometry(.045,6,5),.34,1.05,z0+.13));
+        add('stone',place(boxG(2.4,.16,1.1),0,.08,z0+.65));
+      }
+    }
+    const cx=(style.chimney==='left'?-1:1)*1.15;
+    add('stone',place(boxG(.7,4.5,.7,.8),cx,2.25,-.6));add('stone',place(boxG(.88,.16,.88,.8),cx,4.55,-.6));add('timber',place(boxG(.46,.3,.46),cx,4.8,-.6));
+  }
   function uvFix(geo){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1.5,uv.getY(i)*1.5);}
-  body(w,d,0,0,0,true);
-  if(style.wing){
+  if(style.aframe)aFrame();else body(w,d,0,0,0,true,Hm);
+  if(style.wing&&!style.aframe){
     const ww=style.wing,wing=ww.w,wd=ww.d;
     // cross gable: ridge pointing to the front, set against the main front wall
     body(wd+1.1,wing+.4,ww.side*(w/2-wing/2-.2-.07),d/2+(wd+1.1)/2-1.1,-Math.PI/2,false);
   }
   // chimney (stone) against a gable end, rising through the roof
-  {
-    const cxp=(style.chimney==='left'?-1:1)*(w/2-.1),h=Rmain+H+.9;
+  if(!style.aframe){
+    const cxp=(style.chimney==='left'?-1:1)*(w/2-.1),h=Rmain+Hm+.9;
     add('stone',place(boxG(.62,h,.62,.8),cxp+(style.chimney==='left'?-.18:.18),h/2,-.2));
     add('stone',place(boxG(.78,.16,.78,.8),cxp+(style.chimney==='left'?-.18:.18),h+.08,-.2));
     add('timber',place(boxG(.4,.3,.4),cxp+(style.chimney==='left'?-.18:.18),h+.26,-.2));
   }
   // lean-to porch roof over the door, two posts
-  if(style.porch){
+  if(style.porch&&!style.aframe&&style.floors!==2){
     const px=w*.12;
     const lean=slopeG(2.5,.9,2.0,.5,.25,1);lean.translate(px,0,d/2+.05);
     add('roof',lean);
@@ -194,7 +281,7 @@ export function buildHouse(style){
   }
   // turret: a round tower with a pointed roof tucked on the back corner
   if(style.turret){
-    const {x,z}=style.turret,tr=1.0,th=H+1.3;
+    const {x,z}=style.turret,tr=1.0,th=Hm+1.3;
     add('plaster',place(new T.CylinderGeometry(tr,tr,th,10),x,th/2,z));
     add('stone',place(new T.CylinderGeometry(tr+.1,tr+.1,.8,10),x,.4-.15,z));
     add('roof',place(new T.ConeGeometry(tr+.5,1.9,10),x,th+.95-.05,z));
@@ -202,11 +289,39 @@ export function buildHouse(style){
     const win=new T.CircleGeometry(.24,10);place(win,x+(x<0?-.0:0),th*.55,z+tr+.01);add('glass',win);
     add('trim',place(new T.TorusGeometry(.24,.05,5,10),x,th*.55,z+tr+.01));
   }
+  // flower-topped eaves, like the thatched cottages in the pictures
+  if(style.roofFlowers){
+    const roofY=(t,Hh,Rr)=>Hh-.12+(Rr+.12)*t-.22*Math.sin(Math.PI*t)*.55+.24*Math.pow(1-t,5);
+    if(style.aframe){
+      for(let k=0;k<9;k++){const zz=-d/2+.3+k*(d-.6)/8;for(const sx of [-1,1]){const x=sx*(w/2*.93);
+        add('leaf',place(new T.IcosahedronGeometry(.13,0),x,.78,zz));add(k%2?'bloomA':'bloomB',place(new T.IcosahedronGeometry(.085,0),x,.9,zz+.05));}}
+    }else{
+      for(const side of [-1,1]){
+        const zz=side*(d/2+oh)*.9,y=roofY(.1,Hm,Rmain);
+        for(let x=-w/2-.1,k=0;x<=w/2+.1;x+=.46,k++){
+          add('leaf',place(new T.IcosahedronGeometry(.13,0),x,y+.07,zz));
+          add(k%2?'bloomA':'bloomB',place(new T.IcosahedronGeometry(.085,0),x+.04,y+.2,zz+.03));
+          if(k%3===0)add(k%2?'bloomB':'bloomA',place(new T.IcosahedronGeometry(.07,0),x-.1,y+.16,zz-.05));
+        }
+      }
+    }
+  }
+  // lanterns by the door, a mailbox on the path
+  if(!style.aframe){
+    const dx=w*.12+.78;
+    add('timber',place(boxG(.05,.05,.28),dx,1.55,d/2+.26));
+    add('glow',place(new T.SphereGeometry(.09,8,6),dx,1.45,d/2+.38));
+  }
+  {
+    const mx=(style.aframe?1.9:w*.12+1.9),mz=d/2+2.6;
+    add('timber',place(boxG(.08,.9,.08),mx,.45,mz));
+    add('door',place(boxG(.3,.2,.46),mx,.98,mz));
+  }
   // climbing vines and mushrooms
-  if(style.vines)for(let k=0;k<26;k++){
-    const side=rnd(seed*9+k,20)<.5?-1:1,y=.5+rnd(seed*9+k,21)*H*.9;
+  if(style.vines&&!style.aframe)for(let k=0;k<26;k++){
+    const side=rnd(seed*9+k,20)<.5?-1:1,y=.5+rnd(seed*9+k,21)*Hm*.9;
     const zz=d/2+.17,xx=side*(w/2-.1-rnd(seed*9+k,22)*1.1);
-    add('vine',place(new T.IcosahedronGeometry(.1+rnd(k,23)*.09,0),xx,y,zz));
+    add('vine',place(new T.IcosahedronGeometry(.07+rnd(k,23)*.06,0),xx,y,zz));
     if(k%5===0)add('bloomA',place(new T.IcosahedronGeometry(.07,0),xx+.07,y+.05,zz+.07));
   }
   if(style.mushrooms)for(const [mx,mz,s] of [[-w/2-.5,d/2+.5,1],[w/2+.45,d/2+.2,.8],[-w/2-.2,-d/2+.8,.7]]){
@@ -218,8 +333,9 @@ export function buildHouse(style){
   const mats={
     plaster:std(new T.Color(style.plaster).multiplyScalar(1.12),{map:tx.plaster,emissive:style.plaster,emissiveIntensity:.08}),roof:std(style.roof,{map:tx.shingle,side:T.DoubleSide}),ridge:std(new T.Color(style.roof).multiplyScalar(.8)),
     timber:std(style.timber,{map:tx.wood}),trim:std('#fff8ec'),stone:std('#b9b1a2',{map:tx.stone}),door:std(style.door,{map:tx.wood}),
-    glass:std('#bfe3f5',{transparent:true,opacity:.6,roughness:.15,side:T.DoubleSide}),shutter:std(style.shutter),knob:std('#f0c75a'),
+    glass:std('#bfe3f5',{transparent:true,opacity:.6,roughness:.15,side:T.DoubleSide,emissive:'#ffdc9a',emissiveIntensity:.2}),shutter:std(style.shutter),knob:std('#f0c75a'),
     bloomA:std(style.flowers[0],{emissive:style.flowers[0],emissiveIntensity:.12}),bloomB:std(style.flowers[1],{emissive:style.flowers[1],emissiveIntensity:.1}),
+    awning:std('#ffffff',{map:style.awning?awningTex(style.awning):null,side:T.DoubleSide}),glow:std('#fff2c4',{emissive:'#ffd98a',emissiveIntensity:1}),
     leaf:std('#6fa656'),vine:std('#5f9a4e'),capR:std('#d9506a')
   };
   const group=new T.Group();group.name='House: '+style.name;
