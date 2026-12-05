@@ -6,6 +6,7 @@ import {natureLod} from './reef-world-nature.js';
 import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
 import {buildPaths,onPathOrPlaza} from './reef-paths.js';
+import {buildHouse,HOUSE_STYLES} from './reef-house-kit.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {grassTile} from './reef-grass-tile.js';
 import {setTerrainHeight} from './reef-plaza-floor.js';
@@ -535,7 +536,14 @@ export function buildSeabed(scene) {
     }catch(e){/* a missing prop is skipped */}
   }
   function buildSettlement(){
-    for(const building of [...townBuildings,...villageBuildings.filter(b=>!playerLotIds.includes(b.id))]){
+    // The neighbours' homes are built from pieces by the house kit, one style card per lot.
+    villageBuildings.forEach((building,i)=>{
+      if(playerLotIds.includes(building.id))return;
+      const house=buildHouse(HOUSE_STYLES[i%HOUSE_STYLES.length]);
+      house.position.set(building.x,groundHeight(building.x,building.z)-.05,building.z);house.rotation.y=building.yaw;
+      house.userData.propertyId=building.id;group.add(house);
+    });
+    for(const building of townBuildings){
       const {x,z}=building;
       const holder=stream.add(building.file,{
         ...building,y:groundHeight(x,z),

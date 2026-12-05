@@ -1,6 +1,7 @@
 // Dirt roads and paths everywhere, a cobblestone plaza at the hub. Dirt is a soft ribbon laid on the ground
 // (feathered edges, no stones), the plaza is a mortar floor with thousands of instanced cobbles.
 import {worldPlan} from './reef-world-plan.js';
+import {HOUSE_DOOR_Z} from './reef-house-kit.js';
 import {villageLane,villageBuildings,seabedSolids} from './reef-seabed-layout.js';
 import {blockedByWater,bridgeTopAt,waterY} from './reef-world-water.js';
 
@@ -13,7 +14,7 @@ export const ROUTES=[
   {pts:[[0,-12],[0,-40],[0,-66],[0,-90]],half:1.5},
   {pts:[[-33,6],[-50,4],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]],half:1.5},
   {pts:[[38,7],[52,3],[66,0],[90,2],[110,4]],half:1.5},
-  ...villageBuildings.map(b=>{const toward=Math.sign(Math.cos(b.yaw))||1,door=[b.x,b.z+toward*6.4];return {pts:[toRing(door[0],door[1]),door],half:.55};})
+  ...villageBuildings.map(b=>{const toward=Math.sign(Math.cos(b.yaw))||1,door=[b.x,b.z+toward*HOUSE_DOOR_Z];return {pts:[toRing(door[0],door[1]),door],half:.55};})
 ];
 const segDist=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-(ax+dx*t),z-(az+dz*t));};
 // How far inside a path the point is: 1 on the dirt, 0 beyond the feathered edge.
