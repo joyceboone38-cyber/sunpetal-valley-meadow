@@ -373,6 +373,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   const ringR=worldPlan.ring.radius;
   const toRing=(x,z)=>{const d=Math.hypot(x,z)||1;return [x/d*ringR,z/d*ringR];};
   buildCobblePath(town.group,{
+    stones:false,
     heightAt:groundHeight,
     avoid:(x,z)=>blockedByWater(x,z),
     lane:villageLane.map(([x,z])=>[x,z]),

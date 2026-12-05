@@ -14,7 +14,7 @@ function pathFrames(points,step){
   return out;
 }
 
-export function buildCobblePath(parent,{lane,doors=[],roads=[],laneHalf=1.05,avoid=()=>false,seed=11,heightAt=()=>0}){
+export function buildCobblePath(parent,{stones=true,lane,doors=[],roads=[],laneHalf=1.05,avoid=()=>false,seed=11,heightAt=()=>0}){
   const rand=rng(seed);
   const root=new T.Group();root.name='Layered cobble path';parent.add(root);
   const stoneGeo=new T.SphereGeometry(1,9,5);stoneGeo.scale(1,.2,1);
@@ -70,8 +70,7 @@ export function buildCobblePath(parent,{lane,doors=[],roads=[],laneHalf=1.05,avo
     });
     m.receiveShadow=true;root.add(m);
   }
-  mesh(flag,stoneGeo,mat,.55);
-  mesh(edge,stoneGeo,mat,.8);
+  if(stones){mesh(flag,stoneGeo,mat,.55);mesh(edge,stoneGeo,mat,.8);}
   mesh(moss,stoneGeo,new T.MeshStandardMaterial({roughness:.95}),.35);
   mesh(pebble,stoneGeo,mat,.5);
   const petal=new T.IcosahedronGeometry(1,0);
