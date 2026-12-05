@@ -1,6 +1,6 @@
 import "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
-import {buildLot,loadBuildLot} from './reef-build-lot.js';
+import {buildLot,loadBuildLot,homeKitchen} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
@@ -268,6 +268,9 @@ function nearbyAreaAction(now=Date.now()){
   if(critter)return {label:'Pet the '+critter.spec.label,run:()=>petAnimal(critter,player.x-seabedFrame.x,player.z-seabedFrame.z)};
   {
     const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
+    const near=list=>list.some(o=>Math.hypot(player.x-o.x,player.z-o.z)<1.7);
+    if(near(homeKitchen.stoves))return {label:'Cook at the stove',run:()=>{stopForAction();life.cooking.open({station:'home'});}};
+    if(near(homeKitchen.fridges))return {label:'Open the fridge',run:()=>{stopForAction();life.cooking.open({station:'home',tab:'Larder'});}};
     if(Math.hypot(lx-STOVE_AT.x,lz-STOVE_AT.z)<2.6)return {label:'Cook at the stove',run:()=>{stopForAction();life.cooking.open({station:'pavilion'});}};
     if(Math.hypot(lx-SHOP_AT.x,lz-SHOP_AT.z)<2.6)return {label:'Shop at the market',run:()=>{stopForAction();life.cooking.open({station:'pavilion',tab:'Market'});}};
     const node=nearestForage(lx,lz,1.9);
