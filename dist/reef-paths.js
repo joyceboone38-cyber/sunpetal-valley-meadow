@@ -5,6 +5,7 @@ import {HOUSE_DOOR_Z} from './reef-house-kit.js';
 import {villageLane,villageBuildings,seabedSolids} from './reef-seabed-layout.js';
 import {blockedByWater,bridgeTopAt,waterY} from './reef-world-water.js';
 import {inPark} from './reef-park-plan.js';
+import {inKitchen} from './reef-kitchen-plan.js';
 
 export const PLAZA={x:-8,z:4,rx:17,rz:13};
 const ringR=worldPlan.ring.radius;
@@ -41,7 +42,7 @@ export function nearHouse(x,z,pad=0){
   }
   return false;
 }
-export const onPathOrPlaza=(x,z,margin=0)=>nearHouse(x,z,margin)||inPark(x,z,margin)||plazaWeight(x,z)>0||pathWeight(x,z)>0||(margin>0&&(plazaWeight(x+margin,z)>0||plazaWeight(x-margin,z)>0||plazaWeight(x,z+margin)>0||plazaWeight(x,z-margin)>0));
+export const onPathOrPlaza=(x,z,margin=0)=>nearHouse(x,z,margin)||inPark(x,z,margin)||inKitchen(x,z,margin)||plazaWeight(x,z)>0||pathWeight(x,z)>0||(margin>0&&(plazaWeight(x+margin,z)>0||plazaWeight(x-margin,z)>0||plazaWeight(x,z+margin)>0||plazaWeight(x,z-margin)>0));
 
 const rng=seed=>{let s=seed>>>0;return()=>((s=Math.imul(s^s>>>15,2246822519)+1013904223>>>0)/4294967296);};
 const dry=(x,z,gh)=>!blockedByWater(x,z)&&bridgeTopAt(x,z)===null&&gh(x,z)>waterY+.06;

@@ -11,7 +11,12 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { nearestAnimal, petAnimal } from './reef-animals.js';
+import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
+import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
+import { startFishing, startHunt } from './reef-minigames.js';
+import { busy } from './reef-busy.js';
+import { STOVE_AT, SHOP_AT } from './reef-kitchen-plan.js';
+import { ING, HUNT } from './reef-cook-data.js';
 export { useEmbeddedReefAssets } from './reef-model-loader.js';
 
 let canvas = document.querySelector('#world');
@@ -140,7 +145,7 @@ const life=connectLife({
 const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
   onChange:()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;}});
 let worldMap=null;
-const menuOpen=()=>guide.open||life.panel.open||decor.active||Boolean(worldMap?.isOpen());
+const menuOpen=()=>guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
 
 function startCooking(finish){
   if(!view||cooking||player.space!=='cottage')return false;
@@ -223,6 +228,27 @@ function mirrorNearby(){
   return distanceToMirror<1.7&&distanceToMirror<distance(player,cookingPoint);
 }
 
+const HUNT_ICON={rabbit:'🐇','arctic hare':'🐇',deer:'🦌',duck:'🦆'};
+const stopForAction=()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;player.vx=player.vz=0;};
+function pickForage(node){
+  stopForAction();
+  const got=harvestForage(node);life.cooking.add(got.id,got.count);
+  let extra='';if(Math.random()<.06){life.cooking.add('honey',1);extra=' and a bit of honeycomb!';}
+  life.report('Picked '+got.count+' '+ING[got.id].name.toLowerCase()+extra);view?.celebrate?.('harvest');
+}
+function castLine(spot){
+  stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
+  player.heading=Math.atan2(spot.x-lx,spot.z-lz);
+  startFishing({kind:spot.kind,target:spot,from:{x:lx,z:lz},onCatch:(id,size)=>{life.cooking.add(id,1);life.report('Caught '+ING[id].name.toLowerCase().replace(/s$/,'')+' ('+size+' kg)');view?.celebrate?.('harvest');}});
+}
+function huntAt(prey){
+  stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
+  player.heading=Math.atan2(prey.x-lx,prey.z-lz);
+  startHunt({label:prey.spec.label,icon:HUNT_ICON[prey.spec.label]||'🐇',onResult:ok=>{
+    if(ok){const id=huntAnimal(prey),n=1+(Math.random()<.3?1:0);life.cooking.add(id,n);life.report('Got '+n+' '+ING[id].name.toLowerCase());view?.celebrate?.('harvest');}
+    else scareAnimal(prey,lx,lz);
+  }});
+}
 function nearbyAreaAction(now=Date.now()){
   if(current)return;
   if(view?.isFarming())return {label:'Cancel farm action',run:()=>view.cancelFarm()};
@@ -239,6 +265,13 @@ function nearbyAreaAction(now=Date.now()){
   if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};
   const critter=nearestAnimal(player.x-seabedFrame.x,player.z-seabedFrame.z);
   if(critter)return {label:'Pet the '+critter.spec.label,run:()=>petAnimal(critter,player.x-seabedFrame.x,player.z-seabedFrame.z)};
+  {
+    const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
+    if(Math.hypot(lx-STOVE_AT.x,lz-STOVE_AT.z)<2.6)return {label:'Cook at the stove',run:()=>{stopForAction();life.cooking.open({station:'pavilion'});}};
+    if(Math.hypot(lx-SHOP_AT.x,lz-SHOP_AT.z)<2.6)return {label:'Shop at the market',run:()=>{stopForAction();life.cooking.open({station:'pavilion',tab:'Market'});}};
+    const node=nearestForage(lx,lz,1.9);
+    if(node)return {label:forageLabel(node),run:()=>pickForage(node)};
+  }
   const stop=nearestBusStop(player);
   if(stop)return {label:'Take the bus',run:()=>worldMap.open({bus:true,from:stop})};
   if(distance(player,cottageDoor)<2.35)return {label:'Enter cottage',run:openCottage};
@@ -253,6 +286,13 @@ function nearbyAreaAction(now=Date.now()){
     return {label:price?'Buy this lot · '+price.toLocaleString()+' shells':'Claim this lot · free',run:()=>askHome(house)};
   }
   if(distance(player,farmDock)<2.05)return {label:'Swim to Farm Island',run:openFarm};
+  {
+    const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
+    const spot=fishingTarget(lx,lz,player.heading);
+    if(spot)return {label:'Cast a line',run:()=>castLine(spot)};
+    const prey=nearestHuntable(lx,lz,9);
+    if(prey)return {label:'Hunt the '+prey.spec.label,run:()=>huntAt(prey)};
+  }
 }
 
 const showHomeDialog=createHomeDialog();
@@ -366,6 +406,10 @@ function chooseSpot(index) {
 }
 
 function interact() {
+  if(view&&!menuOpen()&&!current&&!cooking&&player.space==='outdoor'&&!player.jump){
+    const q=activeQuest();
+    if(!q||distance(player,q)>1.5){const h=nearbyAreaAction();if(h&&!h.disabled&&h.run){h.run();return;}}
+  }
   const quest = activeQuest();
   if (!view || !quest || menuOpen() || current || cooking || view.isFarming() || player.jump) return;
   if(player.space==='farm'){

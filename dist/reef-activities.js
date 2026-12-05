@@ -3,6 +3,8 @@ import { outfits } from './reef-avatar.js';
 import { reefPosterUrl } from './reef-model-loader.js';
 import { reefLayout } from './reef-layout.js';
 import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
+import { sanitizeCooking } from './reef-cook-data.js';
+import { createCooking } from './reef-cooking.js';
 import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost } from './reef-crops.js';
 
 const makeButton=(label,action)=>{
@@ -127,6 +129,7 @@ export function loadLife() {
       }
     }
   }catch{}
+  {let raw=null;try{raw=JSON.parse(localStorage.getItem(storageKey));}catch{}sanitizeCooking(raw,start);}
   setGrowthBoost(start.fastGrow?20:1);
   return start;
 }
@@ -631,6 +634,16 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
 
   const canCook=recipe=>Object.entries(recipe.needs).every(([name,count])=>state.pantry[name]>=count);
   const atStove=()=>player.space==='cottage'&&near(cookingPoint);
+  const cooking=createCooking({state,store,report,getView,
+    spendShells:a=>{if(state.shells<a)return false;state.shells-=a;store();return true;},
+    addShells:a=>{state.shells=Math.min(shellCap,state.shells+a);store();}});
+  window.sunpetalCooking=cooking;
+  function cookbookRow(station,tab){
+    const row=give(tab==='Market'?'Pantry market':'Cookbook and pantry',tab==='Market'?'Buy flour, butter, eggs, spices and more. Sell what you gather and cook.':'44 recipes · cook level '+cooking.level()+' · forage, fish, hunt or shop for ingredients');
+    const g=document.createElement('div');g.className='life-row-actions';
+    g.append(makeButton(tab==='Market'?'Open':'Open cookbook',()=>{panel.close();cooking.open({station,tab});}));
+    row.append(g);content.append(row);
+  }
   function visitKitchen(){
     panel.close();
     goToKitchen(()=>show('Kitchen'));
@@ -667,6 +680,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   }
 
   function kitchen(){
+    cookbookRow(atStove()?'home':null,'Cook');
     infoLine(pantryLine());
     for(const recipe of recipes){
       const packed=state.packed[recipe.id];
@@ -799,6 +813,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   }
 
   function market() {
+    cookbookRow(null,'Market');
     infoLine('You have '+state.shells.toLocaleString()+' shells. Seeds cost shells, and everything you grow sells for more.');
     const seeds=atStall('seeds'),selling=atStall('sell');
     heading('Magic growth');
@@ -1053,7 +1068,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   document.querySelector('#life-open').addEventListener('click',()=>show());
   panel.querySelector('#life-close').addEventListener('click',()=>panel.close());
   return {
-    panel,show,tick,visitWardrobe,findPearl,closestBed,worldBedAction,useBed,farmAction,lumaWork,lumaTending,askLuma,
+    panel,show,tick,cooking,report,visitWardrobe,findPearl,closestBed,worldBedAction,useBed,farmAction,lumaWork,lumaTending,askLuma,
     goToStall,placeItem,moveItem,rotateItem,storeItem,selectItem,refreshHome,
     get crops(){
       const now=Date.now();
