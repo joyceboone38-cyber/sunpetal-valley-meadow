@@ -143,6 +143,7 @@ function start(){
   setInterval(()=>{if(!document.hidden)backupNow();},20000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)backupNow();});
   addEventListener('pagehide',()=>{backupNow();});
+  document.addEventListener('close',e=>{if(e.target?.tagName==='DIALOG')setTimeout(backupNow,400);},true);
   setTimeout(backupNow,4000);
   try{navigator.storage?.persist?.();}catch{}
 }
