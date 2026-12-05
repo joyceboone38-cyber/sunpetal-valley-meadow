@@ -44,12 +44,12 @@ export function buildCobblePath(parent,{stones=true,lane,doors=[],roads=[],laneH
         const s=.17+rand()*.08;
         place(edge,x,z,s*1.25,s,rand()*Math.PI,-.08,['#bdb3a2','#c9bba6','#b5ab9c'][(rand()*3)|0]);
         // moss tucked against the edge stones
-        if(rand()<.7)place(moss,x+nx*side*.22,z+nz*side*.22,.2+rand()*.2,.14+rand()*.14,rand()*Math.PI,.004,['#7fa95a','#8bb561','#6f9a52'][(rand()*3)|0]);
+        if(rand()<.7)place(moss,x+nx*side*.22,z+nz*side*.22,.1+rand()*.1,.07+rand()*.07,rand()*Math.PI,.004,['#7fa95a','#8bb561','#6f9a52'][(rand()*3)|0]);
         // pebbles and tiny flowers just outside, like a builder's scatter pass
         if(rand()<.55)place(pebble,x+nx*side*(.55+rand()*.5),z+nz*side*(.55+rand()*.5),.05+rand()*.04,.05+rand()*.04,rand()*6,-.05,['#e6dccb','#cfc5b5','#e8d3cf'][(rand()*3)|0]);
         if(rand()<.4){
           const bx=x+nx*side*(.55+rand()*.8),bz=z+nz*side*(.55+rand()*.8);
-          place(leaf,bx,bz,.2+rand()*.12,.2+rand()*.1,rand()*6,.02,['#6fa14e','#86b85a','#5f9447'][(rand()*3)|0]);
+          place(leaf,bx,bz,.11+rand()*.07,.11+rand()*.06,rand()*6,.02,['#6fa14e','#86b85a','#5f9447'][(rand()*3)|0]);
           const tone=['#ff9fc4','#ffd36e','#c9a6ff','#fff2f6','#ff8fa8'][(rand()*5)|0];
           for(let k=0;k<3;k++)place(bloom,bx+(rand()-.5)*.26,bz+(rand()-.5)*.26,.06+rand()*.03,.06+rand()*.03,rand()*6,.1+rand()*.05,tone);
         }
