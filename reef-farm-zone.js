@@ -53,13 +53,12 @@ function mkCrop(T,id,gy,beds,group){
 
 // Real crop models from the Food Farm pack, drawn as instances over each bed. The simple shapes show until the models arrive.
 const CROP_MODELS={
-  corn:{file:'Corn_Plant',scale:3.3,step:1.0,rows:[-.6,.6],sway:true},
-  onion:{file:'Onion_Crop_Mature',scale:.86,step:1.0,rows:[-.6,.6]},
-  cabbage:{file:'Cabbage',scale:3.1,step:.95,rows:[-.6,.6]},
-  pumpkin:{file:'Pumpkin',scale:3.3,step:1.25,rows:[-.55,.55]},
-  bean:{file:'Bean_Crop_Mature',scale:.82,step:1.0,rows:[-.6,.6],sway:true},
-  sunflower:{file:'Sunflower',scale:3.3,step:1.05,rows:[-.55,.55],sway:true}
-};
+  corn:{file:'Corn_Plant',scale:1.7,step:.9,rows:[-.6,.6],sway:true},
+  onion:{file:'Onion_Crop_Mature',scale:.5,step:.9,rows:[-.6,.6]},
+  cabbage:{file:'Cabbage',scale:1.5,step:.85,rows:[-.6,.6]},
+  pumpkin:{file:'Pumpkin',scale:1.6,step:1.1,rows:[-.55,.55]},
+  bean:{file:'Bean_Crop_Mature',scale:.5,step:.9,rows:[-.6,.6],sway:true},
+  sunflower:{file:'Sunflower',scale:1.7,step:.95,rows:[-.55,.55],sway:true}};
 async function upgradeCrop(T,id,gy,beds,group,crop){
   const spec=CROP_MODELS[id];if(!spec)return;
   try{
