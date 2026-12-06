@@ -8,6 +8,8 @@ import { riverCenter, riverHalfWidth, villageBuildings, villageLane, playerLotId
 import { worldPlan } from './reef-world-plan.js';
 
 export async function buildForestSettlement(group,stream,groundHeight=()=>0){
+  // Props without an explicit height sit on the terrain instead of floating above or sinking into it.
+  {const addProp=stream.add;stream.add=(file,placement)=>addProp(file,{...placement,y:placement.y??groundHeight(placement.x,placement.z)});}
   const town={group};
   const yards=villageBuildings.map(b=>[b.x,b.z]);
   const planters=town.group.getObjectByName('Cottage kitchen gardens and plaza planters');
