@@ -14,46 +14,46 @@ const lakeOf=id=>worldPlan.lakes.find(l=>l.id===id);
 const P=worldPlan.events.plaza;
 const SPEC=[
   // farm
-  {model:'Chicken',label:'chicken',at:[90,-10,4.5],n:4,speed:.9,kind:'walk',peck:true},
-  {model:'BrownCow',label:'cow',at:[94,29,8],n:1,speed:.55,kind:'walk',graze:true},
-  {model:'HolsteinCow',label:'cow',at:[94,29,8],n:1,speed:.55,kind:'walk',graze:true},
-  {model:'Sheep',label:'sheep',at:[94,29,8],n:3,speed:.65,kind:'walk',graze:true},
-  {model:'Goat',label:'goat',at:[94,29,8],n:1,speed:1.0,kind:'walk',graze:true},
-  {model:'Pig',label:'pig',at:[94,29,8],n:1,speed:.7,kind:'walk',graze:true},
-  {model:'Alpaca',label:'alpaca',at:[94,29,8],n:1,speed:.7,kind:'walk',graze:true},
-  {model:'Donkey',label:'donkey',at:[110,16,4],n:1,speed:.6,kind:'walk',graze:true},
-  {model:'ChestnutHorse',label:'horse',at:[110,16,4],n:1,speed:.9,kind:'walk',graze:true},
+  {model:'cp-chick',s:.38,label:'chicken',at:[90,-10,4.5],n:4,speed:.9,kind:'walk',peck:true},
+  {model:'cp-cow',s:.72,label:'cow',tint:'#d9a67c',at:[94,29,8],n:1,speed:.55,kind:'walk',graze:true},
+  {model:'cp-cow',s:.72,label:'cow',at:[94,29,8],n:1,speed:.55,kind:'walk',graze:true},
+  {model:'cp-polar',s:.5,label:'sheep',tint:'#f6efe2',at:[94,29,8],n:3,speed:.65,kind:'walk',graze:true},
+  {model:'cp-koala',s:.46,label:'goat',tint:'#c9b79b',at:[94,29,8],n:1,speed:1.0,kind:'walk',graze:true},
+  {model:'cp-pig',s:.5,label:'pig',at:[94,29,8],n:1,speed:.7,kind:'walk',graze:true},
+  {model:'cp-giraffe',s:.5,label:'alpaca',tint:'#f3e3c6',at:[94,29,8],n:1,speed:.7,kind:'walk',graze:true},
+  {model:'cp-hog',s:.5,label:'donkey',tint:'#b9b2ad',at:[110,16,4],n:1,speed:.6,kind:'walk',graze:true},
+  {model:'cp-lion',s:.46,label:'horse',tint:'#d79a68',at:[110,16,4],n:1,speed:.9,kind:'walk',graze:true},
   // woodland and meadow
-  {model:'Deer',label:'deer',at:[-100,-66,10],n:3,speed:.9,kind:'walk',graze:true,shy:true},
-  {model:'RedFox',label:'fox',at:[100,-70,8],n:1,speed:1.2,kind:'walk'},
-  {model:'Raccoon',label:'raccoon',at:[-30,-112,6],n:1,speed:.8,kind:'walk'},
-  {model:'Rabbit',label:'rabbit',at:[-40,50,12],n:4,speed:1.5,kind:'walk',graze:true,hop:true,shy:true},
-  {model:'Rabbit',label:'rabbit',at:[60,-40,10],n:3,speed:1.5,kind:'walk',graze:true,hop:true,shy:true},
-  {model:'Hedgehog',label:'hedgehog',at:[-60,-30,6],n:2,speed:.5,kind:'walk',graze:true},
-  {model:'RedSquirrel',label:'squirrel',at:[110,-60,7],n:2,speed:1.6,kind:'walk',hop:true},
+  {model:'cp-deer',s:.55,label:'deer',at:[-100,-66,10],n:3,speed:.9,kind:'walk',graze:true,shy:true},
+  {model:'cp-fox',s:.42,label:'fox',at:[100,-70,8],n:1,speed:1.2,kind:'walk'},
+  {model:'cp-monkey',s:.4,label:'raccoon',tint:'#a7a7b2',at:[-30,-112,6],n:1,speed:.8,kind:'walk'},
+  {model:'cp-bunny',s:.3,label:'rabbit',at:[-40,50,12],n:4,speed:1.5,kind:'walk',graze:true,hop:true,shy:true},
+  {model:'cp-bunny',s:.3,label:'rabbit',at:[60,-40,10],n:3,speed:1.5,kind:'walk',graze:true,hop:true,shy:true},
+  {model:'cp-beaver',s:.4,label:'hedgehog',tint:'#b8a58c',at:[-60,-30,6],n:2,speed:.5,kind:'walk',graze:true},
+  {model:'cp-monkey',s:.34,label:'squirrel',tint:'#e08a58',at:[110,-60,7],n:2,speed:1.6,kind:'walk',hop:true},
   // pets around town
-  {model:'Cat',label:'cat',at:[7,14,2.6],n:1,speed:.7,kind:'walk'},
-  {model:'LabradorPuppy',label:'puppy',at:[12,58,6],n:1,speed:1.6,kind:'walk'},
-  {model:'Poodle',label:'poodle',at:[-30,12,3],n:1,speed:1.2,kind:'walk'},
+  {model:'cp-cat',s:.38,label:'cat',at:[7,14,2.6],n:1,speed:.7,kind:'walk'},
+  {model:'cp-dog',s:.42,label:'puppy',at:[12,58,6],n:1,speed:1.6,kind:'walk'},
+  {model:'cp-dog',s:.4,label:'poodle',tint:'#f4e4cf',at:[-30,12,3],n:1,speed:1.2,kind:'walk'},
   // water birds
-  {model:'Mallard',label:'duck',lake:'south',n:3,speed:.45,kind:'swim'},
-  {model:'Swan',label:'swan',lake:'south',n:2,speed:.35,kind:'swim'},
-  {model:'PekinDuck',label:'duck',lake:'suburban',n:3,speed:.45,kind:'swim'},
-  {model:'Swan',label:'swan',lake:'forest',n:1,speed:.35,kind:'swim'},
+  {model:'cp-chick',s:.4,label:'duck',tint:'#ffe27a',lake:'south',n:3,speed:.45,kind:'swim'},
+  {model:'cp-panda',s:.45,label:'swan',lake:'south',n:2,speed:.35,kind:'swim'},
+  {model:'cp-chick',s:.4,label:'duck',tint:'#ffd0a0',lake:'suburban',n:3,speed:.45,kind:'swim'},
+  {model:'cp-panda',s:.45,label:'swan',lake:'forest',n:1,speed:.35,kind:'swim'},
   // pollinators and birds in the air
-  {model:'Bee',label:'bee',at:[-108,82,14],n:5,speed:2.2,kind:'fly',alt:[1.1,2.6],jitter:true},
-  {model:'MonarchButterfly',label:'butterfly',at:[-108,82,18],n:3,speed:1.1,kind:'fly',alt:[1.2,3.2]},
-  {model:'BlueMorphoButterfly',label:'butterfly',at:[-50,40,18],n:3,speed:1.1,kind:'fly',alt:[1.2,3.2]},
-  {model:'MonarchButterfly',label:'butterfly',at:[60,40,14],n:2,speed:1.1,kind:'fly',alt:[1.2,3.2]},
-  {model:'Hummingbird',label:'hummingbird',at:[-108,82,12],n:1,speed:2.6,kind:'fly',alt:[1.4,2.4],jitter:true},
-  {model:'Dove',label:'dove',at:[0,0,20],n:4,speed:3.2,kind:'fly',alt:[9,13],circle:true},
+  {model:'cp-bee',s:.2,label:'bee',at:[-108,82,14],n:5,speed:2.2,kind:'fly',alt:[1.1,2.6],jitter:true},
+  {model:'cp-bee',s:.24,label:'butterfly',tint:'#ffb36b',at:[-108,82,18],n:3,speed:1.1,kind:'fly',alt:[1.2,3.2]},
+  {model:'cp-bee',s:.24,label:'butterfly',tint:'#8fc4ff',at:[-50,40,18],n:3,speed:1.1,kind:'fly',alt:[1.2,3.2]},
+  {model:'cp-bee',s:.24,label:'butterfly',tint:'#ff9fd0',at:[60,40,14],n:2,speed:1.1,kind:'fly',alt:[1.2,3.2]},
+  {model:'cp-parrot',s:.3,label:'hummingbird',at:[-108,82,12],n:1,speed:2.6,kind:'fly',alt:[1.4,2.4],jitter:true},
+  {model:'cp-parrot',s:.36,label:'dove',tint:'#f4f4f8',at:[0,0,20],n:4,speed:3.2,kind:'fly',alt:[9,13],circle:true},
   // winter crew
-  {model:'Penguin',label:'penguin',lake:'meadow',n:3,speed:.7,kind:'walk',ice:true,waddle:true},
-  {model:'BabyPenguin',label:'baby penguin',lake:'meadow',n:2,speed:.8,kind:'walk',ice:true,waddle:true},
-  {model:'ArcticFox',label:'arctic fox',at:[-92,50,5],n:1,speed:1.1,kind:'walk'},
-  {model:'ArcticHare',label:'arctic hare',at:[-125,75,6],n:2,speed:1.5,kind:'walk',hop:true,graze:true,shy:true},
-  {model:'SnowyOwl',label:'snowy owl',pole:true,n:1,kind:'perch'},
-  {model:'Unicorn',label:'unicorn',at:[-118,92,3],n:1,speed:.5,kind:'walk',graze:true}
+  {model:'cp-penguin',s:.45,label:'penguin',lake:'meadow',n:3,speed:.7,kind:'walk',ice:true,waddle:true},
+  {model:'cp-penguin',s:.28,label:'baby penguin',lake:'meadow',n:2,speed:.8,kind:'walk',ice:true,waddle:true},
+  {model:'cp-fox',s:.42,label:'arctic fox',tint:'#eaf1fa',at:[-92,50,5],n:1,speed:1.1,kind:'walk'},
+  {model:'cp-bunny',s:.3,label:'arctic hare',tint:'#f2f5fa',at:[-125,75,6],n:2,speed:1.5,kind:'walk',hop:true,graze:true,shy:true},
+  {model:'cp-parrot',s:.42,label:'snowy owl',tint:'#fafafa',pole:true,n:1,kind:'perch'},
+  {model:'cp-elephant',s:.5,label:'unicorn',tint:'#f6c9e8',at:[-118,92,3],n:1,speed:.5,kind:'walk',graze:true}
 ];
 
 // Animals were drawn for a 1.7 tall person; the player here is about 1.3, and a cozy world keeps critters small.
@@ -77,8 +77,8 @@ export async function buildAnimals(T,group,groundHeight){
     const proto=await load(spec.model);if(!proto)continue;
     for(let k=0;k<spec.n;k++){
       const i=idx++;
-      const g=new T.Group(),mesh=proto.clone(true);mesh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.roughness=.85;m.castShadow=false;}});
-      mesh.scale.setScalar(ANIMAL_SCALE);g.add(mesh);root.add(g);
+      const g=new T.Group(),mesh=proto.clone(true);mesh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.roughness=.85;m.castShadow=false;if(spec.tint)m.material.color.set(spec.tint);}});
+      mesh.scale.setScalar(spec.s??ANIMAL_SCALE);g.add(mesh);root.add(g);
       let home;
       if(spec.lake){const l=lakeOf(spec.lake);home={x:l.x,z:l.z,rx:l.rx*(spec.ice?.55:.7),rz:l.rz*(spec.ice?.55:.7),ell:true};}
       else if(spec.pole){const x=P.x+Math.cos(.08)*(P.r+1.5),z=P.z+Math.sin(.08)*(P.r+1.5);home={x,z,r:0};}
