@@ -3,6 +3,7 @@
 // Pieces are bought at the Pearl Boutique and then placed anywhere in the room.
 import * as T from './vendor/three.module.min.js';
 import { loadReefModel, hasReefModel } from './reef-model-loader.js';
+import { packFurniture } from './reef-furniture-packs.js';
 
 const dir='./environment/props/kk-';
 const pink=(file,tint,width,extra={})=>({parts:[{file,tint,solid:true,width,...extra}]});
@@ -198,12 +199,16 @@ export const furnitureCatalog=[
   {id:'floorRose',name:'Rose Floor',price:30,about:'A rose-pink floor tile.',parts:[{file:'kn:floorFull',tint:'#f0b9b4',width:1.5}]},
   {id:'floorMint',name:'Mint Floor',price:30,about:'A mint green floor tile.',parts:[{file:'kn:floorFull',tint:'#bfe0c8',width:1.5}]}
 ];
+furnitureCatalog.push(...packFurniture);   // plants, bath and cafe pieces from the optimized asset packs
 export const furnitureCategories=['Build','Living','Bedroom','Kitchen','Bath','Treats','Decor','Garden'];
 export function furnitureCategory(item){
   const file=item.parts[0].file,pre=/^([a-z]{2}):/.exec(file)?.[1],name=file.replace(/^[a-z]{2}:/,'');
   if(/^(wall|floor)/.test(name)&&pre==='kn')return 'Build';
   if(pre==='tg')return 'Treats';
   if(pre==='tp')return 'Garden';
+  if(pre==='gb')return 'Bath';
+  if(pre==='gc')return /cake|croissant|cookie|cupcake|donut|baguette|bread|cinnamon|milkshake|latte|tea|coffee-cup|pour-over|pastry|layer/.test(name)?'Treats':'Kitchen';
+  if(pre==='tn')return /^(pot_|pots_|saucer|watering|shovel)/.test(name)?'Garden':'Decor';
   if(pre==='tb'||/bath|toilet|shower|washer/i.test(name))return 'Bath';
   if(pre==='tk'||pre==='kr'||/kitchen|stool_bar|stoolBar/i.test(name)||/^(table_medium_long|tableRound|chair_B_wood|chair_A_wood|chair_C|chair_stool|chair_stool_wood|chair_B)$/.test(name))return 'Kitchen';
   if(/bed|nightstand|cabinetBedDrawer/i.test(name))return 'Bedroom';

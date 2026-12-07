@@ -1,0 +1,72 @@
+Grab3D: free 3D models (https://grab3d.com)
+
+LICENSE: CC0 1.0 Universal (Public Domain Dedication)
+All models in this archive are dedicated to the public domain. You may copy, modify,
+distribute and use them, even for commercial purposes, without asking permission
+and without attribution.
+Legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Downloaded: 2026-12-07
+Included files:
+- Toothbrush Holder: toothbrush-holder/toothbrush-holder.glb  (https://grab3d.com/models/props/toothbrush-holder/)
+- Bath Mat: bath-mat/bath-mat.glb  (https://grab3d.com/models/furniture/bath-mat/)
+- Bath Towel Stack: bath-towel/bath-towel.glb  (https://grab3d.com/models/props/bath-towel/)
+- Bathroom Faucet: faucet/faucet.glb  (https://grab3d.com/models/furniture/faucet/)
+- Bathroom Scale: bathroom-scale/bathroom-scale.glb  (https://grab3d.com/models/props/bathroom-scale/)
+- Comb: comb/comb.glb  (https://grab3d.com/models/props/comb/)
+- Cosmetic Jar: cosmetic-jar/cosmetic-jar.glb  (https://grab3d.com/models/props/cosmetic-jar/)
+- Hair Dryer: hair-dryer/hair-dryer.glb  (https://grab3d.com/models/electronics/hair-dryer/)
+- Hairbrush: hairbrush/hairbrush.glb  (https://grab3d.com/models/props/hairbrush/)
+- Hand Dryer: hand-dryer/hand-dryer.glb  (https://grab3d.com/models/electronics/hand-dryer/)
+- Lipstick: lipstick/lipstick.glb  (https://grab3d.com/models/props/lipstick/)
+- Makeup Brush Set: makeup-brush/makeup-brush.glb  (https://grab3d.com/models/props/makeup-brush/)
+- Nail Polish: nail-polish/nail-polish.glb  (https://grab3d.com/models/props/nail-polish/)
+- Perfume Bottle: perfume-bottle/perfume-bottle.glb  (https://grab3d.com/models/props/perfume-bottle/)
+- Plunger: plunger/plunger.glb  (https://grab3d.com/models/props/plunger/)
+- Pump Bottle: pump-bottle/pump-bottle.glb  (https://grab3d.com/models/props/pump-bottle/)
+- Razor: razor/razor.glb  (https://grab3d.com/models/props/razor/)
+- Shampoo Bottle: shampoo-bottle/shampoo-bottle.glb  (https://grab3d.com/models/props/shampoo-bottle/)
+- Shower Curtain: shower-curtain/shower-curtain.glb  (https://grab3d.com/models/furniture/shower-curtain/)
+- Shower Head with Slide Rail: shower-head/shower-head.glb  (https://grab3d.com/models/furniture/shower-head/)
+- Soap Bar: soap-bar/soap-bar.glb  (https://grab3d.com/models/props/soap-bar/)
+- Soap Dispenser: soap-dispenser/soap-dispenser.glb  (https://grab3d.com/models/props/soap-dispenser/)
+- Tissue Box: tissue-box/tissue-box.glb  (https://grab3d.com/models/props/tissue-box/)
+- Toothbrush: toothbrush/toothbrush.glb  (https://grab3d.com/models/props/toothbrush/)
+- Toothpaste: toothpaste/toothpaste.glb  (https://grab3d.com/models/props/toothpaste/)
+- Wall Urinal: urinal/urinal.glb  (https://grab3d.com/models/furniture/urinal/)
+- Wall-Hung Bidet: bidet/bidet.glb  (https://grab3d.com/models/furniture/bidet/)
+- Sauna Cabin: sauna/sauna.glb  (https://grab3d.com/models/furniture/sauna/)
+
+ORIGIN / AI DISCLOSURE
+Procedural (built with Blender scripts, no AI model produced the geometry or textures directly).
+The generator scripts were written with the help of an AI coding assistant:
+- Toothbrush Holder (toothbrush-holder)
+- Bath Mat (bath-mat)
+- Bath Towel Stack (bath-towel)
+- Bathroom Faucet (faucet)
+- Bathroom Scale (bathroom-scale)
+- Comb (comb)
+- Cosmetic Jar (cosmetic-jar)
+- Hair Dryer (hair-dryer)
+- Hairbrush (hairbrush)
+- Hand Dryer (hand-dryer)
+- Lipstick (lipstick)
+- Makeup Brush Set (makeup-brush)
+- Nail Polish (nail-polish)
+- Perfume Bottle (perfume-bottle)
+- Plunger (plunger)
+- Pump Bottle (pump-bottle)
+- Razor (razor)
+- Shampoo Bottle (shampoo-bottle)
+- Shower Curtain (shower-curtain)
+- Shower Head with Slide Rail (shower-head)
+- Soap Bar (soap-bar)
+- Soap Dispenser (soap-dispenser)
+- Tissue Box (tissue-box)
+- Toothbrush (toothbrush)
+- Toothpaste (toothpaste)
+- Wall Urinal (urinal)
+- Wall-Hung Bidet (bidet)
+- Sauna Cabin (sauna)
+
+Details per model: https://grab3d.com/dl/<slug>/LICENSE.txt and https://grab3d.com/dl/<slug>/manifest.json
