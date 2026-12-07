@@ -14,6 +14,9 @@ import { createStaticReefAssets, hasReefModel } from './reef-model-loader.js';
 import { createRegionalArt } from './reef-region-art.js';
 import { buildFarmIsland,buildCottageRoom } from './reef-homestead.js';
 import { buildSeabed as buildPlaza } from './reef-seabed.js';
+import { buildTownKit } from './reef-town-kit.js';
+import { seabedFrame } from './reef-seabed-layout.js';
+import { setTownSolids } from './reef-town-solids.js';
 import { plazaLeft } from './reef-plaza-floor.js';
 import { createUnderwaterEnvironment } from './underwater-environment.js';
 import { loadSeaLife } from './sea-life.js';
@@ -1132,6 +1135,27 @@ export function createReef(canvas, places) {
   const farmArea=buildFarmIsland(scene,places,materials,bed);
   const plaza=buildPlaza(scene);
   plaza.ensureGround();
+  // The new kit-built town (fountain plaza, ring of homes and shops, market road). Preview units are 2.3 per metre.
+  const townKitScale=1/2.3,townKitGroup=new T.Group();
+  townKitGroup.name='Sunpetal Town Kit';townKitGroup.position.set(seabedFrame.x,.12,seabedFrame.z);townKitGroup.scale.setScalar(townKitScale);
+  scene.add(townKitGroup);
+  // The new town replaces the old seabed-town buildings, cobbles, park and planters inside its footprint.
+  const retireOldTown=()=>{
+    const seabed=scene.getObjectByName('Sunpetal Seabed Town');if(!seabed)return;
+    const gone=new Set(['Dirt paths and plaza cobbles','Shell Fountain','Sunpetal Park','Sunpetal Market Kitchen','Cottage kitchen gardens and plaza planters','Small settlement decorations','Layered cobble path','Foraging','Rosewood_Boutique.glb','Mosslight_Tavern.glb','Market_Stall.glb','creek-bakery','cloud-jelly.glb','Forest floor leaf litter']);
+    const wp=new T.Vector3(),R=36;
+    for(const c of seabed.children){
+      if(gone.has(c.name)){c.visible=false;continue;}
+      if(c.name==='Meadow grass tufts'&&c.isInstancedMesh){
+        if(c.userData.townClear)continue;c.userData.townClear=true;
+        const m=new T.Matrix4(),p=new T.Vector3(),zero=new T.Matrix4().makeScale(0,0,0);
+        for(let i=0;i<c.count;i++){c.getMatrixAt(i,m);p.setFromMatrixPosition(m);if(Math.hypot(p.x+seabed.position.x-seabedFrame.x,p.z+seabed.position.z-seabedFrame.z)<R-2)c.setMatrixAt(i,zero);}
+        c.instanceMatrix.needsUpdate=true;continue;
+      }
+      if(!c.name||/^(bench|apple_bush|signpost|round_tree|pine_tree)$/.test(c.name)){c.getWorldPosition(wp);if(Math.hypot(wp.x-seabedFrame.x,wp.z-seabedFrame.z)<R)c.visible=false;}
+    }
+  };
+  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>12)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
   const lotHalf=buildLot.size*buildLot.cell/2;
   const clearBuildLot=hidden=>plaza.hideBuildLotCottage(buildLot.propertyId,buildLot.x,buildLot.z,lotHalf,hidden);

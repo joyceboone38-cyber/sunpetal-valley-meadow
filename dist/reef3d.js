@@ -5,6 +5,7 @@ import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 import { homeStore, createHomeDialog } from './reef-homes.js';
+import { townSolids } from './reef-town-solids.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
@@ -114,6 +115,7 @@ try {
 } catch {}
 
 const player = { x: farmIsland.arrival.x, z: farmIsland.arrival.z, vx: 0, vz: 0, heading: -Math.PI/2, space:'farm' };
+
 const cookingPoint={x:kitchen.x-.22,z:kitchen.z+1.02,space:'cottage'};
 const wardrobePoint={x:wardrobe.x+.18,z:wardrobe.z+1.08,space:'cottage'};
 const keys = new Set();
@@ -560,6 +562,17 @@ function move(now, dt) {
     if(solid.id===buildLot.original&&view.isBuildLotActive())continue;
     const dx=player.x-solid.x,dz=player.z-solid.z,d=Math.hypot(dx,dz);
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
+  }
+  if(player.space==='outdoor'){
+    for(const c of townSolids.circles){const dx=player.x-c.x,dz=player.z-c.z,d=Math.hypot(dx,dz);if(d<c.r+.3){const k=(c.r+.3)/(d||.001);player.x=c.x+dx*k;player.z=c.z+dz*k;}}
+    for(const b of townSolids.boxes){
+      const dx=player.x-b.x,dz=player.z-b.z,lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,m=.3;
+      if(lx>b.x0-m&&lx<b.x1+m&&lz>b.z0-m&&lz<b.z1+m){
+        const push=[[lx-(b.x0-m),-1,0],[(b.x1+m)-lx,1,0],[lz-(b.z0-m),0,-1],[(b.z1+m)-lz,0,1]].sort((p,q)=>p[0]-q[0])[0];
+        const nlx=push[1]?(push[1]<0?b.x0-m:b.x1+m):lx,nlz=push[2]?(push[2]<0?b.z0-m:b.z1+m):lz;
+        player.x=b.x+nlx*b.c+nlz*b.s;player.z=b.z-nlx*b.s+nlz*b.c;
+      }
+    }
   }
   if(player.space==='cottage'&&!decor.active){
     // Walk around walls and furniture: push out of any box we have stepped into.
