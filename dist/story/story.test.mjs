@@ -19,7 +19,7 @@ ok(q.questStatus('home-sweet-home')==='active','same room twice does not count t
 ev.emit('enter-location',{place:'cottage-bedroom'});
 ok(q.questStatus('home-sweet-home')==='completed'&&q.questStatus('a-little-tlc')==='active','001 done, 002 auto active');
 ok(granted.filter(g=>g.type==='shells').length===1,'one reward');
-for(let i=0;i<5;i++)ev.emit('clear-resource',{kind:'weed'});
+for(let i=0;i<5;i++)ev.emit('clear-resource',{kind:'weed',source:'yard'});
 ok(q.questStatus('planting-new-roots')==='active','002 done by 5 clears');
 // 003: planting same plot twice must not count
 for(const p of ['a','a','b','c'])ev.emit('plant-crop',{crop:'moonlace',plotId:p});
@@ -30,9 +30,9 @@ ev.emit('craft-item',{item:'lantern',station:'crafting'});ok(q.questStatus('some
 ev.emit('enter-location',{place:'crafting-station'});ok(q.questStatus('something-homemade')==='completed','objectives are order-free: craft plus visit completes');
 ok(q.questStatus('a-taste-of-sunpetal')==='active','004 done');
 ev.emit('enter-location',{place:'cottage-kitchen'});ev.emit('cook-meal',{recipe:'x'});ok(q.questStatus('meet-the-neighbors')==='active','005 done');
-for(const n of ['bakery','bakery','market','farmer'])ev.emit('talk-npc',{npc:n});
-ok(q.questStatus('meet-the-neighbors')==='active','non-listed npc and repeats ignored');
-ev.emit('talk-npc',{npc:'tavern'});
+for(const n of ['bakery','bakery','market'])ev.emit('talk-npc',{npc:n,kind:'shopkeeper'});ev.emit('talk-npc',{npc:'farmer'});for(let i=0;i<3;i++)ev.emit('clear-resource',{kind:'weed'});
+ok(q.questStatus('meet-the-neighbors')==='active','non-shopkeepers and repeats ignored');
+ev.emit('talk-npc',{npc:'tavern',kind:'shopkeeper'});
 ok(q.questStatus('meet-the-neighbors')==='completed','006 done');
 ok(q.questStatus('better-together')==='available'&&q.questStatus('something-unexpected')==='available','007 and event both available');
 // solo path without 007
