@@ -14,7 +14,7 @@ export function initStory(api){
   loadStory();
   const grant=r=>{
     if(r.type==='shells')game.addShells(r.amount);
-    else if(r.type==='flag')setFlag(r.flag);
+    else if(r.type==='flag'){setFlag(r.flag);if(r.flag==='chapterOneComplete')setTimeout(()=>showBanner('MAIN STORYLINE UNLOCKED','THE FORGOTTEN BLOOM'),900);}
     else if(r.item){if(!game.grantItem(r.item,r.count||1)){const it=story().items;it[r.item]=(it[r.item]||0)+(r.count||1);}}   // items the game has no system for yet wait in the story pouch
   };
   registerQuests(CHAPTER_ONE,{grant,notify:n=>{
@@ -24,7 +24,6 @@ export function initStory(api){
   }});
   registerDialogue(CARETAKER,{grant,assign:assignCottage});
   startQuestEngine();
-  if(flag('chapterOneComplete'))game.notice('MAIN STORYLINE UNLOCKED: THE FORGOTTEN BLOOM');
   return api;
 }
 // Each resident gets their own player lot. Assigned once; the starter kit is granted once per player.
@@ -39,5 +38,7 @@ export function assignCottage(slot=STORY_CONFIG.playerLotSlots[0]){
 }
 export {buildYard} from './yard.js';
 export {STARTER_RECIPE,DEBRIS} from './quest-data.js';
-export {runPrologue,createJournal} from './ui.js';
+import {showBanner} from './ui.js';
+export {createEvening} from './evening.js';
+export {runPrologue,createJournal,showBanner} from './ui.js';
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};

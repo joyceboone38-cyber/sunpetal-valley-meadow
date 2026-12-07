@@ -46,11 +46,22 @@ function css(){
   #sv-track{position:fixed;top:14px;right:16px;z-index:5;max-width:min(300px,46vw);background:#fffaf0ee;color:#5b3a46;border:2px solid #fff;border-radius:18px;padding:7px 12px;font:600 .8rem/1.3 system-ui,sans-serif;box-shadow:0 3px 0 #f3d3d6;cursor:pointer}
   #sv-track small{display:block;font-weight:500;color:#9a6b7c}
   #sv-track[hidden]{display:none}
+  .sv-banner{position:fixed;inset:0;z-index:75;display:grid;place-content:center;text-align:center;background:radial-gradient(circle,#2a145088,#12081fcc);color:#fff3f8;pointer-events:none;opacity:0;transition:opacity 1.1s}
+  .sv-banner.on{opacity:1}
+  .sv-banner .kicker{font:700 clamp(.8rem,2vw,1.1rem) system-ui,sans-serif;letter-spacing:.35em;color:#ffd9e8}
+  .sv-banner .big{font:italic 700 clamp(1.8rem,6vw,3.6rem) Georgia,serif;margin-top:10px;color:#ffe9a8;text-shadow:0 0 24px #ffcf4acc,0 3px 0 #7a3b00}
   @media(max-height:520px){.sv-pro .txt{min-height:6em}.sv-j .card{padding:10px 12px}}
   `;
   document.head.appendChild(s);
 }
 
+// ---------- Story banner ----------
+export function showBanner(title,sub){
+  css();
+  const b=el('div','sv-banner');b.append(el('div','kicker',title),el('div','big',sub));document.body.append(b);
+  requestAnimationFrame(()=>b.classList.add('on'));
+  setTimeout(()=>{b.classList.remove('on');setTimeout(()=>b.remove(),1200);},5200);
+}
 // ---------- Prologue ----------
 const SPEEDS={slow:60,normal:30,fast:12,instant:0};
 export function runPrologue({onDone,replay=false}={}){

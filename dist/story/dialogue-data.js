@@ -14,7 +14,7 @@ export const CARETAKER=[
   {id:'care-seed2',npc:'caretaker',speaker:'You',text:'Near our garden. A little creature left it behind.',next:'care-seed3'},
   {id:'care-seed3',npc:'caretaker',speaker:'Caretaker',text:"That's impossible. These haven't bloomed in decades...",next:'care-seed4'},
   {id:'care-seed4',npc:'caretaker',speaker:'Caretaker',
-   text:"Perhaps those letters weren't sent by chance after all.",actions:[{emit:{type:'talk-npc',npc:'caretaker',topic:'golden-seed'}}]},
+   text:"Perhaps those letters weren't sent by chance after all.",actions:[{emit:{type:'talk-npc',npc:'caretaker',topic:'golden-seed'}},{turnIn:'the-forgotten-bloom'}]},
   // shopkeepers: one repeatable greeting each. Names are configurable placeholders until the cast is approved.
   ...[['bakery','Baker','Fresh bread at dawn, always. Come by whenever you are hungry.'],
       ['cafe','Cafe Keeper','Sit anywhere you like. The kettle is always on.'],
