@@ -1,0 +1,157 @@
+// Story interface: the full-screen prologue, the magical journal and the small tracked-objective pill.
+// Plain DOM in the same cream and pink style as the Save and Life panels.
+import {NARRATION,LETTER} from './prologue-text.js';
+import {story,flag,setFlag,subscribe} from './state.js';
+import {allQuests,questStatus,trackQuest,trackedSummary} from './quests.js';
+
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+function css(){
+  if(document.getElementById('story-css'))return;
+  const s=el('style');s.id='story-css';
+  s.textContent=`
+  .sv-pro{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#3c2150,#1a0f2b 70%);color:#fff3f8;font-family:Georgia,serif;opacity:0;transition:opacity .9s}
+  .sv-pro.on{opacity:1}
+  .sv-pro .stage{width:min(640px,calc(100vw - 36px));text-align:center}
+  .sv-pro .txt{font-size:clamp(1.05rem,2.6vw,1.45rem);line-height:1.65;white-space:pre-line;min-height:9.5em;display:flex;align-items:center;justify-content:center}
+  .sv-pro .bar{position:absolute;left:0;right:0;bottom:22px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;font-family:system-ui,sans-serif}
+  .sv-pro button,.sv-j button{font:inherit;font-weight:700;font-size:.86rem;padding:9px 18px;border-radius:999px;border:0;background:#fff;color:#5b3a46;box-shadow:0 3px 0 #f0cdd6;cursor:pointer}
+  .sv-pro button.main,.sv-j button.main{background:linear-gradient(#ffb36b,#ff8f5a);color:#fff;box-shadow:0 3px 0 #d96e3e}
+  .sv-pro .skip{position:absolute;top:16px;right:18px;background:#ffffff22;color:#ffe9f1;box-shadow:none}
+  .sv-pro .speed{color:#e9cfe0;font-size:.8rem}
+  .sv-pro .speed button{padding:5px 11px;font-size:.78rem;background:#ffffff1c;color:#ffe9f1;box-shadow:none}
+  .sv-pro .speed button.sel{background:#ffd9e8;color:#5b3a46}
+  .sv-env{width:220px;height:150px;margin:0 auto 18px;background:#fff3dc;border-radius:12px;position:relative;box-shadow:0 12px 30px #0006;cursor:pointer;transition:transform .5s}
+  .sv-env:hover{transform:scale(1.04) rotate(-1deg)}
+  .sv-env:before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,transparent 49%,#f1d9b0 50%) top/100% 60% no-repeat;border-radius:12px}
+  .sv-seal{position:absolute;left:50%;top:44%;width:46px;height:46px;margin:-23px;border-radius:50%;background:radial-gradient(#ffd45a,#e0a21c);box-shadow:0 2px 6px #0005;display:grid;place-items:center;font-size:24px}
+  .sv-letter{background:#fffaf0;color:#5b3a46;border-radius:22px;padding:22px 26px;text-align:left;box-shadow:0 18px 40px #0007;max-height:calc(100dvh - 120px);overflow:auto;font-family:Georgia,serif}
+  .sv-letter h2{margin:0 0 10px;color:#d86a8f;font-size:1.3rem;text-align:center}
+  .sv-letter p{margin:0 0 .8em;line-height:1.55;font-size:.98rem}
+  .sv-letter .sig{text-align:right;font-style:italic}
+  .sv-letter .enc{font-size:.84rem;color:#9a6b7c;border-top:1px dashed #e6c5cf;padding-top:8px}
+  .sv-j{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#3a1b2c55;backdrop-filter:blur(3px);font-family:system-ui,sans-serif}
+  .sv-j[hidden]{display:none}
+  .sv-j .card{width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:#fffaf0;color:#5b3a46;border:3px solid #fff;border-radius:26px;box-shadow:0 5px 0 #f3d3d6,0 18px 40px #b98a9a55;padding:14px 16px}
+  .sv-j h2{margin:0;font:700 1.3rem Georgia,serif;color:#d86a8f}
+  .sv-j .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .sv-j .tabs button{padding:6px 12px;font-size:.78rem;background:#fff0f4}
+  .sv-j .tabs button.sel{background:#d86a8f;color:#fff;box-shadow:0 3px 0 #b04870}
+  .sv-j .body{overflow:auto;flex:1;padding-right:4px}
+  .sv-j .q{background:#fff;border-radius:16px;padding:9px 12px;margin:0 0 8px;box-shadow:0 2px 0 #f3d3d6}
+  .sv-j .q b{font-weight:700}.sv-j .q .st{float:right;font-size:.74rem;color:#9a6b7c}
+  .sv-j .q p{margin:3px 0 5px;font-size:.84rem;line-height:1.35}
+  .sv-j .ob{font-size:.82rem;margin:2px 0}.sv-j .ob.done{color:#2f8f68;text-decoration:line-through}
+  .sv-j .note{font-size:.82rem;color:#9a6b7c;margin:4px 0 8px}
+  .sv-j .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+  #sv-track{position:fixed;top:14px;right:16px;z-index:5;max-width:min(300px,46vw);background:#fffaf0ee;color:#5b3a46;border:2px solid #fff;border-radius:18px;padding:7px 12px;font:600 .8rem/1.3 system-ui,sans-serif;box-shadow:0 3px 0 #f3d3d6;cursor:pointer}
+  #sv-track small{display:block;font-weight:500;color:#9a6b7c}
+  #sv-track[hidden]{display:none}
+  @media(max-height:520px){.sv-pro .txt{min-height:6em}.sv-j .card{padding:10px 12px}}
+  `;
+  document.head.appendChild(s);
+}
+
+// ---------- Prologue ----------
+const SPEEDS={slow:60,normal:30,fast:12,instant:0};
+export function runPrologue({onDone,replay=false}={}){
+  css();
+  const root=el('div','sv-pro');document.body.append(root);requestAnimationFrame(()=>root.classList.add('on'));
+  const stage=el('div','stage'),bar=el('div','bar'),skip=el('button','skip','Skip');
+  root.append(stage,bar,skip);
+  let i=0,timer=0,typing=false,fullText='';
+  const speedKey=()=>flag('textSpeed')||'normal';
+  const finish=()=>{clearInterval(timer);root.classList.remove('on');setTimeout(()=>root.remove(),700);removeEventListener('keydown',key,true);
+    if(!replay){setFlag('prologueDone');onDone?.();}};
+  const speedBar=()=>{const w=el('span','speed','Text speed ');for(const k of Object.keys(SPEEDS)){const b=el('button',k===speedKey()?'sel':'',k);b.onclick=()=>{setFlag('textSpeed',k);for(const x of w.querySelectorAll('button'))x.classList.toggle('sel',x.textContent===k);};w.append(b);}return w;};
+  function type(node,text){
+    clearInterval(timer);fullText=text;const ms=SPEEDS[speedKey()];
+    if(!ms){node.textContent=text;typing=false;return;}
+    let n=0;typing=true;node.textContent='';
+    timer=setInterval(()=>{n++;node.textContent=text.slice(0,n);if(n>=text.length){clearInterval(timer);typing=false;}},ms);
+  }
+  function slide(){
+    stage.replaceChildren();bar.replaceChildren();
+    const t=el('div','txt');stage.append(t);type(t,NARRATION[i]);
+    const next=el('button','main',i===NARRATION.length-1?'Open the letter':'Continue');
+    next.onclick=()=>{if(typing){clearInterval(timer);t.textContent=fullText;typing=false;return;}if(++i<NARRATION.length)slide();else envelope();};
+    bar.append(speedBar(),next);
+  }
+  function envelope(){
+    stage.replaceChildren();bar.replaceChildren();
+    const env=el('div','sv-env');env.append(el('div','sv-seal','❀'));
+    stage.append(env,el('div','txt','A letter sealed with a golden flower.'));
+    stage.lastChild.style.minHeight='3em';
+    env.onclick=letter;bar.append(el('span','speed','Tap the envelope to open it'));
+  }
+  function letter(){
+    stage.replaceChildren();bar.replaceChildren();
+    const card=el('div','sv-letter');card.append(el('h2','',LETTER.title),el('p','',LETTER.greeting));
+    for(const p of LETTER.body)card.append(el('p','',p));
+    card.append(el('p','sig','— '+LETTER.signoff),el('p','enc',LETTER.enclosed));
+    stage.append(card);
+    const go=el('button','main',replay?'Close':'Begin');go.onclick=finish;bar.append(go);
+  }
+  const key=e=>{if(e.key==='Escape'){e.stopPropagation();finish();}};
+  addEventListener('keydown',key,true);
+  skip.onclick=finish;
+  slide();
+}
+
+// ---------- Journal ----------
+const ICON={locked:'locked',available:'new',active:'in progress',ready:'ready to turn in',completed:'done'};
+export function createJournal({onReplay}={}){
+  css();
+  const box=el('div','sv-j');box.hidden=true;
+  const card=el('div','card');box.append(card);
+  const head=el('h2','','Magical Journal'),tabs=el('div','tabs'),body=el('div','body'),foot=el('div','row');
+  const close=el('button','','Close');foot.append(close);card.append(head,tabs,body,foot);document.body.append(box);
+  const TABS=['Story','Active','Completed','Together','Letters','People'];
+  let tab='Story';
+  const questCard=(q,{track}={})=>{
+    const r=story().quests[q.id]||{status:'locked',progress:{}},c=el('div','q');
+    const st=el('span','st',ICON[r.status]||r.status);const b=el('b','',q.title);c.append(st,b,el('p','',q.description));
+    if(r.status==='active'||r.status==='ready'||r.status==='completed')for(const o of q.objectives){
+      const have=r.status==='completed'?(o.count||1):(r.progress?.[o.id]||0),need=o.count||1;
+      c.append(el('div','ob'+(have>=need?' done':''),o.label+(need>1?`  (${have}/${need})`:'')));
+    }
+    if(track&&r.status==='active'){const t=el('button','main',story().tracked===q.id?'Tracking':'Track this');t.style.marginTop='6px';t.disabled=story().tracked===q.id;t.onclick=()=>{trackQuest(q.id);render();};c.append(t);}
+    return c;
+  };
+  const list=(filter,opts)=>{const qs=allQuests().filter(filter);if(!qs.length)body.append(el('div','note','Nothing here yet.'));for(const q of qs)body.append(questCard(q,opts));};
+  function render(){
+    tabs.replaceChildren();body.replaceChildren();
+    for(const t of TABS){const b=el('button',t===tab?'sel':'',t);b.onclick=()=>{tab=t;render();};tabs.append(b);}
+    const vis=q=>questStatus(q.id)!=='locked';
+    if(tab==='Story'){
+      body.append(el('div','note','Chapter One: A New Beginning'));
+      const done=flag('chapterOneComplete');
+      if(done)body.append(el('div','q',null)).lastChild.append(el('b','','THE FORGOTTEN BLOOM'),el('p','','The main storyline is unlocked. More of the valley’s story is on its way.'));
+      list(q=>q.category==='main'&&vis(q),{track:true});
+    }
+    if(tab==='Active')list(q=>['active','ready'].includes(questStatus(q.id)),{track:true});
+    if(tab==='Completed')list(q=>questStatus(q.id)==='completed');
+    if(tab==='Together'){
+      body.append(el('div','note','Optional. These are for the two of you, and the main story never waits on them.'));
+      list(q=>q.category==='cooperative'&&vis(q),{track:true});
+    }
+    if(tab==='Letters'){
+      const c=el('div','q');c.append(el('b','',LETTER.title),el('p','',LETTER.greeting+' '+LETTER.body[0]+' ...'));
+      const b=el('button','main','Read the invitation again');b.onclick=()=>{hide();onReplay?.();};c.append(b);body.append(c);
+    }
+    if(tab==='People'){
+      const c=el('div','q');c.append(el('b','','The Village Caretaker'),el('p','',flag('caretakerMet')?'Welcomed you to Sunpetal Valley and showed you to your cottage.':'You have not met yet.'));body.append(c);
+      if(flag('goldenSeedFound')){const d=el('div','q');d.append(el('b','','Discovery: the Golden Seed'),el('p','','A glowing seed left behind by a small, shy visitor.'));body.append(d);}
+    }
+  }
+  const show=()=>{render();box.hidden=false;};
+  const hide=()=>{box.hidden=true;};
+  close.onclick=hide;box.addEventListener('click',e=>{if(e.target===box)hide();});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden){hide();e.stopPropagation();}},true);
+  // Journal button next to Save and Life, and the tracked-objective pill
+  const open=document.querySelector('#life-open'),btn=el('button','','Journal');btn.type='button';btn.id='journal-open';
+  open?.parentElement?.insertBefore(btn,open);btn.onclick=show;
+  const pill=el('div');pill.id='sv-track';pill.hidden=true;document.body.append(pill);pill.onclick=show;
+  const refresh=()=>{const t=trackedSummary();if(!t){pill.hidden=true;return;}pill.hidden=false;pill.replaceChildren(document.createTextNode(t.title),Object.assign(el('small'),{textContent:t.hint+(t.count>1?`  (${t.progress}/${t.count})`:'')}));if(!box.hidden)render();};
+  subscribe(refresh);refresh();
+  return {show,hide};
+}
