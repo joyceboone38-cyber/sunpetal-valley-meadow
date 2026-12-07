@@ -13,6 +13,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
+import { initStory, emit as storyEmit } from './story/index.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
 import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
 import { startFishing, startHunt } from './reef-minigames.js';
@@ -145,6 +146,16 @@ const life=connectLife({
   goToKitchen:onArrival=>goToCottagePoint(cookingPoint,onArrival),
   goToWardrobe:onArrival=>goToCottagePoint(wardrobePoint,onArrival)
 });
+// Story hooks: tell the quest system where the player is, only when it changes.
+initStory({addShells:n=>life.addShells(n),grantItem:(id,n)=>life.grantItem(id,n),notice:text=>life.report(text)});
+let lastPlace='',lastKitchen=false;
+function trackPlace(){
+  const place=player.space==='cottage'?(inBoutique()?'boutique':'cottage-inside'):player.space;
+  if(place!==lastPlace){lastPlace=place;storyEmit('enter-location',{place});}
+  const atKitchen=player.space==='cottage'&&!inBoutique()&&Math.hypot(player.x-kitchen.x,player.z-kitchen.z)<2.2;
+  if(atKitchen&&!lastKitchen)storyEmit('enter-location',{place:'cottage-kitchen'});
+  lastKitchen=atKitchen;
+}
 const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
   onChange:()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;}});
 let worldMap=null;
@@ -235,14 +246,14 @@ const HUNT_ICON={rabbit:'🐇','arctic hare':'🐇',deer:'🦌',duck:'🦆'};
 const stopForAction=()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;player.vx=player.vz=0;};
 function pickForage(node){
   stopForAction();
-  const got=harvestForage(node);life.cooking.add(got.id,got.count);
+  const got=harvestForage(node);life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});storyEmit('clear-resource',{kind:node.type,count:1});
   let extra='';if(Math.random()<.06){life.cooking.add('honey',1);extra=' and a bit of honeycomb!';}
   life.report('Picked '+got.count+' '+ING[got.id].name.toLowerCase()+extra);view?.celebrate?.('harvest');
 }
 function castLine(spot){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
   player.heading=Math.atan2(spot.x-lx,spot.z-lz);
-  startFishing({kind:spot.kind,target:spot,from:{x:lx,z:lz},onCatch:(id,size)=>{life.cooking.add(id,1);life.report('Caught '+ING[id].name.toLowerCase().replace(/s$/,'')+' ('+size+' kg)');view?.celebrate?.('harvest');}});
+  startFishing({kind:spot.kind,target:spot,from:{x:lx,z:lz},onCatch:(id,size)=>{life.cooking.add(id,1);storyEmit('catch-fish',{fish:id});storyEmit('collect-item',{item:id,count:1});life.report('Caught '+ING[id].name.toLowerCase().replace(/s$/,'')+' ('+size+' kg)');view?.celebrate?.('harvest');}});
 }
 function huntAt(prey){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
@@ -265,7 +276,7 @@ function nearbyAreaAction(now=Date.now()){
   if(player.space==='cottage')return {label:'Decorate',run:()=>decor.enter('')};
   if(player.space!=='outdoor')return;
   const farmer=nearestFarmer(player.x-seabedFrame.x,player.z-seabedFrame.z);
-  if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};
+  if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);storyEmit('talk-npc',{npc:farmer.p.id});showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};
   const critter=nearestAnimal(player.x-seabedFrame.x,player.z-seabedFrame.z);
   if(critter)return {label:'Pet the '+critter.spec.label,run:()=>petAnimal(critter,player.x-seabedFrame.x,player.z-seabedFrame.z)};
   {
@@ -615,6 +626,7 @@ function frame(now) {
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
+  trackPlace();
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
   life.tick(wallTime);
