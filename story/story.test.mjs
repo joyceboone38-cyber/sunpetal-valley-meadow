@@ -16,7 +16,7 @@ ok(dl.startDialogue('caretaker',{byNpc:true}).current().id==='care-hello','intro
 ev.emit('enter-location',{place:'cottage-yard'});ev.emit('enter-location',{place:'cottage-inside'});
 ev.emit('enter-location',{place:'cottage-kitchen'});ev.emit('enter-location',{place:'cottage-kitchen'});
 ok(q.questStatus('home-sweet-home')==='active','same room twice does not count twice');
-ev.emit('enter-location',{place:'cottage-bedroom'});
+ev.emit('enter-location',{place:'cottage-wardrobe'});
 ok(q.questStatus('home-sweet-home')==='completed'&&q.questStatus('a-little-tlc')==='active','001 done, 002 auto active');
 ok(granted.filter(g=>g.type==='shells').length===1,'one reward');
 for(let i=0;i<5;i++)ev.emit('clear-resource',{kind:'weed',source:'yard'});

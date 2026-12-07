@@ -6,7 +6,7 @@ export const CHAPTER_ONE=[
    objectives:[
      {id:'visit',event:'enter-location',match:{place:'cottage-yard'},label:'Visit your cottage',hint:'Follow the path to your cottage.'},
      {id:'enter',event:'enter-location',match:{place:'cottage-inside'},label:'Go inside',hint:'Open the front door.'},
-     {id:'explore',event:'enter-location',match:{place:['cottage-kitchen','cottage-bedroom','cottage-living']},distinct:'place',count:2,label:'Explore the home',hint:'Look in a couple of rooms.'}],
+     {id:'explore',event:'enter-location',match:{place:['cottage-kitchen','cottage-wardrobe']},distinct:'place',count:2,label:'Explore the home',hint:'Visit the kitchen and the wardrobe mirror.'}],
    rewards:[{type:'shells',amount:20}],followUps:['a-little-tlc'],autoAccept:['a-little-tlc']},
   {id:'a-little-tlc',title:'A Little TLC',category:'main',giver:'caretaker',scope:'individual',
    description:'The garden has been left untended. Clear some debris and gather what you find.',
