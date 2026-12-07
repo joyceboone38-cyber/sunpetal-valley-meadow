@@ -178,13 +178,16 @@ function talkShopkeeper(s){
   stopForAction();const session=startDialogue('shop-'+s.id);if(!session)return;
   storyEmit('talk-npc',{npc:s.id,kind:'shopkeeper'});showLine(session,s.name);
 }
-let lastPlace='',lastKitchen=false,lastYard=false;
+let lastPlace='',lastKitchen=false,lastYard=false,lastMirror=false;
 function trackPlace(){
   const place=player.space==='cottage'?(inBoutique()?'boutique':'cottage-inside'):player.space;
   if(place!==lastPlace){lastPlace=place;storyEmit('enter-location',{place});}
   const atKitchen=player.space==='cottage'&&!inBoutique()&&Math.hypot(player.x-kitchen.x,player.z-kitchen.z)<2.2;
   if(atKitchen&&!lastKitchen)storyEmit('enter-location',{place:'cottage-kitchen'});
   lastKitchen=atKitchen;
+  const atMirror=player.space==='cottage'&&!inBoutique()&&Math.hypot(player.x-wardrobe.x,player.z-wardrobe.z)<2.2;
+  if(atMirror&&!lastMirror)storyEmit('enter-location',{place:'cottage-wardrobe'});
+  lastMirror=atMirror;
   const lot=assignedLot();
   if(lot){const inYard=player.space==='outdoor'&&Math.hypot(player.x-seabedFrame.x-lot.x,player.z-seabedFrame.z-lot.z)<7;if(inYard&&!lastYard)storyEmit('enter-location',{place:'cottage-yard'});lastYard=inYard;}
 }
