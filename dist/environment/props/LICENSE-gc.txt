@@ -1,0 +1,76 @@
+Grab3D: free 3D models (https://grab3d.com)
+
+LICENSE: CC0 1.0 Universal (Public Domain Dedication)
+All models in this archive are dedicated to the public domain. You may copy, modify,
+distribute and use them, even for commercial purposes, without asking permission
+and without attribution.
+Legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Downloaded: 2026-12-07
+Included files:
+- Baguette Basket: baguette-basket/baguette-basket.glb  (https://grab3d.com/models/food/baguette-basket/)
+- Bakery Bread Shelf: bread-shelf-bakery/bread-shelf-bakery.glb  (https://grab3d.com/models/furniture/bread-shelf-bakery/)
+- Bakery Cookie Jar: bakery-cookie-jar/bakery-cookie-jar.glb  (https://grab3d.com/models/food/bakery-cookie-jar/)
+- Bakery Deck Oven: bakery-oven-deck/bakery-oven-deck.glb  (https://grab3d.com/models/food/bakery-oven-deck/)
+- Bentwood Cafe Chair: cafe-chair-bentwood/cafe-chair-bentwood.glb  (https://grab3d.com/models/furniture/cafe-chair-bentwood/)
+- Cafe Armchair: cafe-armchair/cafe-armchair.glb  (https://grab3d.com/models/furniture/cafe-armchair/)
+- Cafe Awning: cafe-awning-front/cafe-awning-front.glb  (https://grab3d.com/models/buildings/cafe-awning-front/)
+- Cafe Building: cafe-building/cafe-building.glb  (https://grab3d.com/models/buildings/cafe-building/)
+- Cafe Cash Register: cash-register-cafe/cash-register-cafe.glb  (https://grab3d.com/models/props/cash-register-cafe/)
+- Cafe Chalkboard Sign: cafe-menu-chalkboard-blank/cafe-menu-chalkboard-blank.glb  (https://grab3d.com/models/props/cafe-menu-chalkboard-blank/)
+- Cafe Coffee Grinder: cafe-coffee-grinder/cafe-coffee-grinder.glb  (https://grab3d.com/models/food/cafe-coffee-grinder/)
+- Cafe Counter: cafe-counter/cafe-counter.glb  (https://grab3d.com/models/furniture/cafe-counter/)
+- Cappuccino Cup and Saucer: coffee-cup-saucer/coffee-cup-saucer.glb  (https://grab3d.com/models/food/coffee-cup-saucer/)
+- Cinnamon Roll Plate: cinnamon-roll-plate/cinnamon-roll-plate.glb  (https://grab3d.com/models/food/cinnamon-roll-plate/)
+- Coffee Bean Sack: coffee-bean-sack/coffee-bean-sack.glb  (https://grab3d.com/models/food/coffee-bean-sack/)
+- Copper Espresso Machine: espresso-machine/espresso-machine.glb  (https://grab3d.com/models/food/espresso-machine/)
+- Copper Pendant Lamp: cafe-pendant-lamp/cafe-pendant-lamp.glb  (https://grab3d.com/models/furniture/cafe-pendant-lamp/)
+- Croissant Plate: croissant-plate/croissant-plate.glb  (https://grab3d.com/models/food/croissant-plate/)
+- Cupcake Stand: cupcake-stand/cupcake-stand.glb  (https://grab3d.com/models/food/cupcake-stand/)
+- Donut Display: donut-display/donut-display.glb  (https://grab3d.com/models/food/donut-display/)
+- Dough Mixer: dough-mixer/dough-mixer.glb  (https://grab3d.com/models/food/dough-mixer/)
+- Latte Macchiato Glass: latte-glass/latte-glass.glb  (https://grab3d.com/models/food/latte-glass/)
+- Marble Bistro Table: bistro-table/bistro-table.glb  (https://grab3d.com/models/furniture/bistro-table/)
+- Milkshake Glass: milkshake-glass/milkshake-glass.glb  (https://grab3d.com/models/food/milkshake-glass/)
+- Mocha Layer Cake Slice: layer-cake-slice/layer-cake-slice.glb  (https://grab3d.com/models/food/layer-cake-slice/)
+- Pastry Display Case: pastry-display-case/pastry-display-case.glb  (https://grab3d.com/models/furniture/pastry-display-case/)
+- Pour Over Coffee Set: pour-over-coffee-set/pour-over-coffee-set.glb  (https://grab3d.com/models/food/pour-over-coffee-set/)
+- Sidewalk Cafe Table Set: cafe-sidewalk-table-set/cafe-sidewalk-table-set.glb  (https://grab3d.com/models/furniture/cafe-sidewalk-table-set/)
+- Tea Set on a Tray: tea-pot-set/tea-pot-set.glb  (https://grab3d.com/models/food/tea-pot-set/)
+- Tip Jar: tip-jar/tip-jar.glb  (https://grab3d.com/models/props/tip-jar/)
+
+ORIGIN / AI DISCLOSURE
+Procedural (built with Blender scripts, no AI model produced the geometry or textures directly).
+The generator scripts were written with the help of an AI coding assistant:
+- Baguette Basket (baguette-basket)
+- Bakery Bread Shelf (bread-shelf-bakery)
+- Bakery Cookie Jar (bakery-cookie-jar)
+- Bakery Deck Oven (bakery-oven-deck)
+- Bentwood Cafe Chair (cafe-chair-bentwood)
+- Cafe Armchair (cafe-armchair)
+- Cafe Awning (cafe-awning-front)
+- Cafe Building (cafe-building)
+- Cafe Cash Register (cash-register-cafe)
+- Cafe Chalkboard Sign (cafe-menu-chalkboard-blank)
+- Cafe Coffee Grinder (cafe-coffee-grinder)
+- Cafe Counter (cafe-counter)
+- Cappuccino Cup and Saucer (coffee-cup-saucer)
+- Cinnamon Roll Plate (cinnamon-roll-plate)
+- Coffee Bean Sack (coffee-bean-sack)
+- Copper Espresso Machine (espresso-machine)
+- Copper Pendant Lamp (cafe-pendant-lamp)
+- Croissant Plate (croissant-plate)
+- Cupcake Stand (cupcake-stand)
+- Donut Display (donut-display)
+- Dough Mixer (dough-mixer)
+- Latte Macchiato Glass (latte-glass)
+- Marble Bistro Table (bistro-table)
+- Milkshake Glass (milkshake-glass)
+- Mocha Layer Cake Slice (layer-cake-slice)
+- Pastry Display Case (pastry-display-case)
+- Pour Over Coffee Set (pour-over-coffee-set)
+- Sidewalk Cafe Table Set (cafe-sidewalk-table-set)
+- Tea Set on a Tray (tea-pot-set)
+- Tip Jar (tip-jar)
+
+Details per model: https://grab3d.com/dl/<slug>/LICENSE.txt and https://grab3d.com/dl/<slug>/manifest.json

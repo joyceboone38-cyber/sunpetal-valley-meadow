@@ -5,6 +5,7 @@ import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 import { homeStore, createHomeDialog } from './reef-homes.js';
+import { townSolids } from './reef-town-solids.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
@@ -12,6 +13,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag } from './story/index.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
 import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
 import { startFishing, startHunt } from './reef-minigames.js';
@@ -114,6 +116,7 @@ try {
 } catch {}
 
 const player = { x: farmIsland.arrival.x, z: farmIsland.arrival.z, vx: 0, vz: 0, heading: -Math.PI/2, space:'farm' };
+
 const cookingPoint={x:kitchen.x-.22,z:kitchen.z+1.02,space:'cottage'};
 const wardrobePoint={x:wardrobe.x+.18,z:wardrobe.z+1.08,space:'cottage'};
 const keys = new Set();
@@ -143,6 +146,51 @@ const life=connectLife({
   goToKitchen:onArrival=>goToCottagePoint(cookingPoint,onArrival),
   goToWardrobe:onArrival=>goToCottagePoint(wardrobePoint,onArrival)
 });
+// Story hooks: tell the quest system where the player is, only when it changes.
+initStory({addShells:n=>life.addShells(n),grantItem:(id,n)=>life.grantItem(id,n),notice:text=>life.report(text)});
+function showLine(session,heading){
+  const line=session.current();if(!line)return;
+  const speaker=line.speaker==='You'?'You':heading;
+  if(line.choices.length){showHomeDialog({heading:speaker,text:line.text,buttons:line.choices.map((c,i)=>({label:c.text,primary:i===0,run:()=>{session.choose(i);showLine(session,heading);}}))});return;}
+  showHomeDialog({heading:speaker,text:line.text,buttons:[{label:line.last?'Goodbye':'Next',primary:true,run:()=>{const nxt=session.advance();if(nxt)showLine(session,heading);}}]});
+}
+function talkCaretaker(){
+  stopForAction();
+  const session=startDialogue('caretaker',{byNpc:true});if(!session)return;
+  storyEmit('talk-npc',{npc:'caretaker'});
+  showLine(session,view.caretaker.name);
+}
+let yard=null,evening=null;
+function ensureYard(){if(yard||!view?.scene)return;const lot=assignedLot();if(!lot)return;const frame={x:seabedFrame.x,z:seabedFrame.z};yard=buildYard(view.scene,lot,frame,storyState().items);evening=createEvening(view.scene,lot,frame,{notice:text=>life.report(text)});}
+function clearDebris(d){
+  stopForAction();const got=yard.clear(d);if(!got)return;
+  life.report('Cleared a '+got.label+' and found 1 '+got.gives);storyEmit('clear-resource',{kind:got.type,source:'yard',count:1});view?.celebrate?.('harvest');
+}
+function openStation(){
+  stopForAction();storyEmit('enter-location',{place:'crafting-station'});
+  const it=storyState().items,r=STARTER_RECIPE,have=k=>it[k]||0;
+  const need=Object.entries(r.needs).map(([k,v])=>v+' '+k+' ('+have(k)+')').join(', ');
+  showHomeDialog({heading:'Crafting Station',text:r.name+'\nNeeds '+need+'.\nSticks and stones turn up when you clear the garden.',buttons:[
+    {label:'Craft '+r.name,primary:true,disabled:!yard.canCraft(),run:()=>{if(yard.craft()){life.report(r.name+' crafted');storyEmit('craft-item',{item:r.makes,station:'crafting',count:1});}}},
+    {label:'Close'}]});
+}
+function talkShopkeeper(s){
+  stopForAction();const session=startDialogue('shop-'+s.id);if(!session)return;
+  storyEmit('talk-npc',{npc:s.id,kind:'shopkeeper'});showLine(session,s.name);
+}
+let lastPlace='',lastKitchen=false,lastYard=false,lastMirror=false;
+function trackPlace(){
+  const place=player.space==='cottage'?(inBoutique()?'boutique':'cottage-inside'):player.space;
+  if(place!==lastPlace){lastPlace=place;storyEmit('enter-location',{place});}
+  const atKitchen=player.space==='cottage'&&!inBoutique()&&Math.hypot(player.x-kitchen.x,player.z-kitchen.z)<2.2;
+  if(atKitchen&&!lastKitchen)storyEmit('enter-location',{place:'cottage-kitchen'});
+  lastKitchen=atKitchen;
+  const atMirror=player.space==='cottage'&&!inBoutique()&&Math.hypot(player.x-wardrobe.x,player.z-wardrobe.z)<2.2;
+  if(atMirror&&!lastMirror)storyEmit('enter-location',{place:'cottage-wardrobe'});
+  lastMirror=atMirror;
+  const lot=assignedLot();
+  if(lot){const inYard=player.space==='outdoor'&&Math.hypot(player.x-seabedFrame.x-lot.x,player.z-seabedFrame.z-lot.z)<7;if(inYard&&!lastYard)storyEmit('enter-location',{place:'cottage-yard'});lastYard=inYard;}
+}
 const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
   onChange:()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;}});
 let worldMap=null;
@@ -233,14 +281,14 @@ const HUNT_ICON={rabbit:'🐇','arctic hare':'🐇',deer:'🦌',duck:'🦆'};
 const stopForAction=()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;player.vx=player.vz=0;};
 function pickForage(node){
   stopForAction();
-  const got=harvestForage(node);life.cooking.add(got.id,got.count);
+  const got=harvestForage(node);life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});storyEmit('clear-resource',{kind:node.type,count:1});
   let extra='';if(Math.random()<.06){life.cooking.add('honey',1);extra=' and a bit of honeycomb!';}
   life.report('Picked '+got.count+' '+ING[got.id].name.toLowerCase()+extra);view?.celebrate?.('harvest');
 }
 function castLine(spot){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
   player.heading=Math.atan2(spot.x-lx,spot.z-lz);
-  startFishing({kind:spot.kind,target:spot,from:{x:lx,z:lz},onCatch:(id,size)=>{life.cooking.add(id,1);life.report('Caught '+ING[id].name.toLowerCase().replace(/s$/,'')+' ('+size+' kg)');view?.celebrate?.('harvest');}});
+  startFishing({kind:spot.kind,target:spot,from:{x:lx,z:lz},onCatch:(id,size)=>{life.cooking.add(id,1);storyEmit('catch-fish',{fish:id});storyEmit('collect-item',{item:id,count:1});life.report('Caught '+ING[id].name.toLowerCase().replace(/s$/,'')+' ('+size+' kg)');view?.celebrate?.('harvest');}});
 }
 function huntAt(prey){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
@@ -262,8 +310,13 @@ function nearbyAreaAction(now=Date.now()){
   if(inBoutique())return {label:'Browse the Boutique',run:()=>life.show('Boutique')};
   if(player.space==='cottage')return {label:'Decorate',run:()=>decor.enter('')};
   if(player.space!=='outdoor')return;
+  if(evening?.nearSeed(player.x,player.z))return {label:'Pick up the golden seed',run:()=>{stopForAction();evening.pickSeed();view?.celebrate?.('harvest');}};
+  if(yard){const d=yard.nearestDebris(player.x,player.z);if(d)return {label:'Clear the '+({branch:'fallen branch',rock:'loose rock',weed:'weeds'}[d.type]),run:()=>clearDebris(d)};if(yard.nearStation(player.x,player.z))return {label:'Use crafting station',run:openStation};}
+  const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
+  if(shopper)return {label:'Talk to the '+shopper.name,run:()=>talkShopkeeper(shopper)};
+  if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:talkCaretaker};
   const farmer=nearestFarmer(player.x-seabedFrame.x,player.z-seabedFrame.z);
-  if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};
+  if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);storyEmit('talk-npc',{npc:farmer.p.id});showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};
   const critter=nearestAnimal(player.x-seabedFrame.x,player.z-seabedFrame.z);
   if(critter)return {label:'Pet the '+critter.spec.label,run:()=>petAnimal(critter,player.x-seabedFrame.x,player.z-seabedFrame.z)};
   {
@@ -324,6 +377,9 @@ function askHome(house){
 homeStore.subscribe(()=>{const house=ownedBuildLot();if(house)view?.setBuildHome(house);});
 document.addEventListener('sunpetal-ready',()=>{
   const house=ownedBuildLot();if(house)view?.setBuildHome(house);
+  const journal=createJournal({onReplay:()=>runPrologue({replay:true})});window.sunpetalJournal=journal;
+  // New opening: the invitation replaces Grandma's letter. Finishing or skipping it saves, and opens the wardrobe for character creation.
+  if(!storyFlag('prologueDone')){runPrologue({onDone:()=>{homeStore.markLetterSeen();setTimeout(()=>life.show('Wardrobe'),600);}});return;}
   if(homeStore.letterSeen)return;
   setTimeout(()=>{
     if(homeStore.letterSeen)return;
@@ -561,6 +617,17 @@ function move(now, dt) {
     const dx=player.x-solid.x,dz=player.z-solid.z,d=Math.hypot(dx,dz);
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
   }
+  if(player.space==='outdoor'){
+    for(const c of townSolids.circles){const dx=player.x-c.x,dz=player.z-c.z,d=Math.hypot(dx,dz);if(d<c.r+.3){const k=(c.r+.3)/(d||.001);player.x=c.x+dx*k;player.z=c.z+dz*k;}}
+    for(const b of townSolids.boxes){
+      const dx=player.x-b.x,dz=player.z-b.z,lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,m=.3;
+      if(lx>b.x0-m&&lx<b.x1+m&&lz>b.z0-m&&lz<b.z1+m){
+        const push=[[lx-(b.x0-m),-1,0],[(b.x1+m)-lx,1,0],[lz-(b.z0-m),0,-1],[(b.z1+m)-lz,0,1]].sort((p,q)=>p[0]-q[0])[0];
+        const nlx=push[1]?(push[1]<0?b.x0-m:b.x1+m):lx,nlz=push[2]?(push[2]<0?b.z0-m:b.z1+m):lz;
+        player.x=b.x+nlx*b.c+nlz*b.s;player.z=b.z-nlx*b.s+nlz*b.c;
+      }
+    }
+  }
   if(player.space==='cottage'&&!decor.active){
     // Walk around walls and furniture: push out of any box we have stepped into.
     const radius=.26;
@@ -602,6 +669,7 @@ function frame(now) {
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
+  trackPlace();ensureYard();evening?.update(dt,player);
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
   life.tick(wallTime);

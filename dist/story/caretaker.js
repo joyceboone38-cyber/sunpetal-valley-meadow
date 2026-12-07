@@ -1,0 +1,39 @@
+// The village caretaker: a standing NPC who greets the player and hands out the opening quests.
+// Name, model and position are configuration (story-config.js) because the final design is not approved.
+import {loadReefModel} from '../reef-model-loader.js';
+import {prepareCharacterFinish} from '../character-finish.js';
+
+export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Caretaker',scale=1.12,range=2.6}){
+  const root=new T.Group();root.name='Village Caretaker';root.position.set(x,y,z);parent.add(root);
+  let mixer=null,idle=null,spin=0;
+  try{
+    const {scene:m,animations}=await loadReefModel(model);
+    m.updateMatrixWorld(true);
+    const b=new T.Box3().setFromObject(m,true),head=m.getObjectByName('Head');
+    const eye=(head?head.getWorldPosition(new T.Vector3()).y+(b.max.y-b.min.y)*.035:b.min.y+(b.max.y-b.min.y)*.86)-b.min.y;
+    const pivot=new T.Group();m.position.y=-b.min.y;pivot.add(m);pivot.scale.setScalar(scale/eye);
+    prepareCharacterFinish(pivot)(true);
+    const hips=m.getObjectByName('Hips')?.name;
+    for(const c of animations){const t=c.tracks.find(t=>t.name===hips+'.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]=t.values[0];t.values[i+2]=t.values[2];}}
+    mixer=new T.AnimationMixer(pivot);
+    const clip=animations.find(c=>/^idle$/i.test(c.name))||animations.find(c=>/idle/i.test(c.name));
+    if(clip){idle=mixer.clipAction(clip);idle.play();}
+    root.add(pivot);
+  }catch(error){console.warn('caretaker model unavailable',error);}
+  // name tag
+  const c=document.createElement('canvas');c.width=300;c.height=76;const g=c.getContext('2d');
+  g.fillStyle='#fffaf0';g.beginPath();g.roundRect(4,4,292,68,28);g.fill();g.strokeStyle='#e0668f';g.lineWidth=5;g.stroke();
+  g.fillStyle='#9a3157';g.font='bold 34px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(name,150,40);
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+  const tag=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));tag.scale.set(1.7,.43,1);tag.position.y=1.75;tag.renderOrder=5;root.add(tag);
+  return {
+    root,name,
+    // lx/lz are in the same local frame as x/z
+    near:(lx,lz)=>Math.hypot(lx-x,lz-z)<range,
+    update(dt,lx,lz){
+      mixer?.update(dt);
+      const want=Math.atan2(lx-x,lz-z);let d=want-root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));
+      if(Math.hypot(lx-x,lz-z)<7)root.rotation.y+=d*Math.min(1,dt*4);
+    }
+  };
+}

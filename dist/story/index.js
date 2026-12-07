@@ -1,0 +1,44 @@
+// Story bootstrap: loads state, registers quests and dialogue, and connects rewards and notices to the game.
+import {loadStory,story,flag,setFlag,grantOnce} from './state.js';
+import {registerQuests,startQuestEngine,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest} from './quests.js';
+import {registerDialogue,startDialogue,entryFor} from './dialogue.js';
+import {CHAPTER_ONE,STARTER_KIT,STORY_ITEMS,itemLocked} from './quest-data.js';
+import {CARETAKER} from './dialogue-data.js';
+import {emit,on,EVENTS} from './events.js';
+import {STORY_CONFIG} from './story-config.js';
+import {homeLots} from '../reef-seabed-layout.js';
+
+let game={addShells:()=>{},grantItem:()=>false,notice:()=>{}};
+export function initStory(api){
+  game={...game,...api};
+  loadStory();
+  const grant=r=>{
+    if(r.type==='shells')game.addShells(r.amount);
+    else if(r.type==='flag'){setFlag(r.flag);if(r.flag==='chapterOneComplete')setTimeout(()=>showBanner('MAIN STORYLINE UNLOCKED','THE FORGOTTEN BLOOM'),900);}
+    else if(r.item){if(!game.grantItem(r.item,r.count||1)){const it=story().items;it[r.item]=(it[r.item]||0)+(r.count||1);}}   // items the game has no system for yet wait in the story pouch
+  };
+  registerQuests(CHAPTER_ONE,{grant,notify:n=>{
+    if(n.type==='accepted')game.notice('New quest: '+n.quest.title);
+    if(n.type==='completed')game.notice('Quest complete: '+n.quest.title);
+    if(n.type==='ready')game.notice('Ready to turn in: '+n.quest.title);
+  }});
+  registerDialogue(CARETAKER,{grant,assign:assignCottage});
+  startQuestEngine();
+  return api;
+}
+// Each resident gets their own player lot. Assigned once; the starter kit is granted once per player.
+export const assignedLot=()=>{const id=flag('assignedLot');return homeLots.find(l=>l.id===id)||null;};
+export function assignCottage(slot=STORY_CONFIG.playerLotSlots[0]){
+  if(assignedLot())return assignedLot();
+  const lots=homeLots.filter(l=>l.player),lot=lots[slot]||lots[0];
+  if(!lot)return null;
+  setFlag('assignedLot',lot.id);
+  grantOnce('starter-kit',()=>{for(const k of STARTER_KIT){if(k.type==='shells')game.addShells(k.amount);else if(!game.grantItem(k.item,k.count)){story().items[k.item]=(story().items[k.item]||0)+k.count;}}});
+  return lot;
+}
+export {buildYard} from './yard.js';
+export {STARTER_RECIPE,DEBRIS} from './quest-data.js';
+import {showBanner} from './ui.js';
+export {createEvening} from './evening.js';
+export {runPrologue,createJournal,showBanner} from './ui.js';
+export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};
