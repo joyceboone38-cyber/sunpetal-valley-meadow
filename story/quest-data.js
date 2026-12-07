@@ -11,7 +11,7 @@ export const CHAPTER_ONE=[
   {id:'a-little-tlc',title:'A Little TLC',category:'main',giver:'caretaker',scope:'individual',
    description:'The garden has been left untended. Clear some debris and gather what you find.',
    prerequisites:['home-sweet-home'],
-   objectives:[{id:'clear',event:'clear-resource',match:{},count:5,label:'Clear debris from the garden',hint:'Use your tool on weeds, rocks and sticks.'}],
+   objectives:[{id:'clear',event:'clear-resource',match:{source:'yard'},count:5,label:'Clear debris from the garden',hint:'Use your tool on weeds, rocks and sticks.'}],
    rewards:[{type:'shells',amount:30}],followUps:['planting-new-roots'],autoAccept:['planting-new-roots']},
   {id:'planting-new-roots',title:'Planting New Roots',category:'main',giver:'caretaker',scope:'individual',
    description:'Plant three starter seeds and water every one.',
@@ -37,7 +37,7 @@ export const CHAPTER_ONE=[
   {id:'meet-the-neighbors',title:'Meet the Neighbors',category:'main',giver:'caretaker',scope:'individual',
    description:'Say hello at three businesses in the village.',
    prerequisites:['a-taste-of-sunpetal'],
-   objectives:[{id:'talk',event:'talk-npc',match:{npc:['boutique','bakery','market','tavern','library']},distinct:'npc',count:3,label:'Speak with three shopkeepers',hint:'Visit the shops around the plaza.'}],
+   objectives:[{id:'talk',event:'talk-npc',match:{kind:'shopkeeper'},distinct:'npc',count:3,label:'Speak with three shopkeepers',hint:'Visit the shops around the plaza.'}],
    rewards:[{type:'shells',amount:60}],followUps:['better-together','something-unexpected']},
   {id:'better-together',title:'Better Together',category:'cooperative',giver:'caretaker',scope:'shared',optional:true,
    description:'Meet the other resident and trade a gift. There is no rush, and the story never waits on this.',
@@ -59,6 +59,9 @@ export const CHAPTER_ONE=[
    objectives:[{id:'show',event:'talk-npc',match:{npc:'caretaker',topic:'golden-seed'},label:'Show the seed to the caretaker',hint:'Visit the caretaker in the morning.'}],
    rewards:[{type:'flag',flag:'chapterOneComplete'}]}
 ];
+// A starter recipe made from what the garden clean-up gives you (sticks and stones), so Quest 004 needs nothing bought.
+export const STARTER_RECIPE={id:'garden-marker',name:'Garden Marker',needs:{stick:2,stone:1},makes:'garden-marker'};
+export const DEBRIS={branch:{label:'fallen branch',gives:'stick'},rock:{label:'loose rock',gives:'stone'},weed:{label:'tangle of weeds',gives:'fiber'}};
 // Starter homestead gifts, granted once per player when a cottage is assigned.
 export const STARTER_KIT=[
   {item:'basic-tools',count:1},{item:'moonlace-seed',count:6},{item:'storage-chest',count:1},{item:'magical-journal',count:1},{type:'shells',amount:150}

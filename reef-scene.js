@@ -1142,7 +1142,12 @@ export function createReef(canvas, places) {
   townKitGroup.name='Sunpetal Town Kit';townKitGroup.position.set(seabedFrame.x,.12,seabedFrame.z);townKitGroup.scale.setScalar(townKitScale);
   scene.add(townKitGroup);
   // The new town replaces the old seabed-town buildings, cobbles, park and planters inside its footprint.
-  let caretaker=null;
+  let caretaker=null;const shopkeepers=[];
+  const SHOP_NAMES={bakery:'Baker',cafe:'Cafe Keeper',flower_shop:'Florist',general_store:'Shopkeeper',boutique:'Boutique Keeper',craft_workshop:'Crafter'};
+  const placeShopkeepers=kit=>{for(const r of kit.RG||[]){if(!r.shop||!SHOP_NAMES[r.shop])continue;
+    const kx=r.grp.position.x,kz=r.grp.position.z,len=Math.hypot(kx,kz)||1,inward=10;
+    const wx=seabedFrame.x+(kx-kx/len*inward)*townKitScale,wz=seabedFrame.z+(kz-kz/len*inward)*townKitScale;
+    createCaretaker(T,scene,{x:wx,z:wz,y:.12,model:STORY_CONFIG.caretaker.model,name:SHOP_NAMES[r.shop],range:2.4}).then(v=>{v.id=r.shop;shopkeepers.push(v);}).catch(()=>{});}};
   {const c=STORY_CONFIG.caretaker;createCaretaker(T,scene,{x:seabedFrame.x+c.position.x,z:seabedFrame.z+c.position.z,y:.12,model:c.model,name:c.displayName}).then(v=>{caretaker=v;}).catch(e=>console.warn('caretaker',e));}
   const retireOldTown=()=>{
     const seabed=scene.getObjectByName('Sunpetal Seabed Town');if(!seabed)return;
@@ -1159,7 +1164,7 @@ export function createReef(canvas, places) {
       if(!c.name||/^(bench|apple_bush|signpost|round_tree|pine_tree)$/.test(c.name)){c.getWorldPosition(wp);if(Math.hypot(wp.x-seabedFrame.x,wp.z-seabedFrame.z)<R)c.visible=false;}
     }
   };
-  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>12)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
+  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>12)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
   const lotHalf=buildLot.size*buildLot.cell/2;
   const clearBuildLot=hidden=>plaza.hideBuildLotCottage(buildLot.propertyId,buildLot.x,buildLot.z,lotHalf,hidden);
@@ -1291,7 +1296,7 @@ export function createReef(canvas, places) {
   }
   function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,farmBed=-1 }) {
     effectsReduced=Boolean(reduceMotion);
-    caretaker?.update(dt||.016,player.x,player.z);
+    caretaker?.update(dt||.016,player.x,player.z);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(width!==viewWidth||height!==viewHeight){
       viewWidth=width;viewHeight=height;
@@ -1653,7 +1658,7 @@ export function createReef(canvas, places) {
     }
   }
   return {
-    get caretaker(){return caretaker;},
+    get caretaker(){return caretaker;},get shopkeepers(){return shopkeepers;},get scene(){return scene;},
     playFarm:(...args)=>avatar?.playFarm(...args),
     playEmote:name=>avatar?.playEmote(name)??false,
     stopEmote:()=>avatar?.stopEmote(),
