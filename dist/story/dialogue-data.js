@@ -7,7 +7,7 @@ export const CARETAKER=[
    text:"Of course! Although who sent them is another matter entirely. Come along, dear. You've had quite the journey. Let me show you where you'll be staying.",next:'care-cottage'},
   {id:'care-cottage',npc:'caretaker',speaker:'Caretaker',
    text:"They may not look like much right now, but a home is what you make of it. And here in Sunpetal, a little magic goes a surprisingly long way.",
-   actions:[{acceptQuest:'home-sweet-home'},{setFlag:'cottageIntroDone'}]},
+   actions:[{assignCottage:true},{acceptQuest:'home-sweet-home'},{setFlag:'cottageIntroDone'}]},
   // evening return: first-time dialogue for the golden seed morning scene
   {id:'care-seed',npc:'caretaker',entry:true,requires:[{quest:{id:'the-forgotten-bloom',status:'active'}}],speaker:'Caretaker',
    text:'Where did you find this?',next:'care-seed2'},

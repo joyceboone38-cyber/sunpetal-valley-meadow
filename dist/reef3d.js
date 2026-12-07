@@ -13,7 +13,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot } from './story/index.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
 import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
 import { startFishing, startHunt } from './reef-minigames.js';
@@ -148,13 +148,27 @@ const life=connectLife({
 });
 // Story hooks: tell the quest system where the player is, only when it changes.
 initStory({addShells:n=>life.addShells(n),grantItem:(id,n)=>life.grantItem(id,n),notice:text=>life.report(text)});
-let lastPlace='',lastKitchen=false;
+function showLine(session,heading){
+  const line=session.current();if(!line)return;
+  const speaker=line.speaker==='You'?'You':heading;
+  if(line.choices.length){showHomeDialog({heading:speaker,text:line.text,buttons:line.choices.map((c,i)=>({label:c.text,primary:i===0,run:()=>{session.choose(i);showLine(session,heading);}}))});return;}
+  showHomeDialog({heading:speaker,text:line.text,buttons:[{label:line.last?'Goodbye':'Next',primary:true,run:()=>{const nxt=session.advance();if(nxt)showLine(session,heading);}}]});
+}
+function talkCaretaker(){
+  stopForAction();
+  const session=startDialogue('caretaker',{byNpc:true});if(!session)return;
+  storyEmit('talk-npc',{npc:'caretaker'});
+  showLine(session,view.caretaker.name);
+}
+let lastPlace='',lastKitchen=false,lastYard=false;
 function trackPlace(){
   const place=player.space==='cottage'?(inBoutique()?'boutique':'cottage-inside'):player.space;
   if(place!==lastPlace){lastPlace=place;storyEmit('enter-location',{place});}
   const atKitchen=player.space==='cottage'&&!inBoutique()&&Math.hypot(player.x-kitchen.x,player.z-kitchen.z)<2.2;
   if(atKitchen&&!lastKitchen)storyEmit('enter-location',{place:'cottage-kitchen'});
   lastKitchen=atKitchen;
+  const lot=assignedLot();
+  if(lot){const inYard=player.space==='outdoor'&&Math.hypot(player.x-seabedFrame.x-lot.x,player.z-seabedFrame.z-lot.z)<7;if(inYard&&!lastYard)storyEmit('enter-location',{place:'cottage-yard'});lastYard=inYard;}
 }
 const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
   onChange:()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;}});
@@ -275,6 +289,7 @@ function nearbyAreaAction(now=Date.now()){
   if(inBoutique())return {label:'Browse the Boutique',run:()=>life.show('Boutique')};
   if(player.space==='cottage')return {label:'Decorate',run:()=>decor.enter('')};
   if(player.space!=='outdoor')return;
+  if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:talkCaretaker};
   const farmer=nearestFarmer(player.x-seabedFrame.x,player.z-seabedFrame.z);
   if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);storyEmit('talk-npc',{npc:farmer.p.id});showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};
   const critter=nearestAnimal(player.x-seabedFrame.x,player.z-seabedFrame.z);
