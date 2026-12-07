@@ -4,7 +4,7 @@ import {story,saveStory,setFlag,grantOnce} from './state.js';
 import {questStatus,acceptQuest,turnInQuest} from './quests.js';
 import {emit} from './events.js';
 
-let nodes={},hooks={grant:()=>{}};
+let nodes={},hooks={grant:()=>{},assign:()=>{}};
 export function registerDialogue(list,h={}){nodes=Object.fromEntries(list.map(n=>[n.id,n]));hooks={...hooks,...h};}
 export const node=id=>nodes[id];
 
@@ -25,6 +25,7 @@ function run(actions){
   for(const a of actions||[]){
     if(a.acceptQuest)acceptQuest(a.acceptQuest);
     if(a.turnIn)turnInQuest(a.turnIn);
+    if(a.assignCottage)hooks.assign();
     if(a.setFlag)setFlag(a.setFlag,a.value??true);
     if(a.grant)grantOnce(a.once||`dlg:${a.grant.item}:${a.grant.from||''}`,()=>hooks.grant(a.grant));   // gifts from dialogue are one-time
     if(a.relation){const r=story().relations;r[a.relation.npc]=(r[a.relation.npc]||0)+a.relation.add;saveStory();}
@@ -40,7 +41,7 @@ export function startDialogue(idOrNpc,{byNpc=false}={}){
   if(!first)return null;
   let cur=first;
   const session={
-    current(){return cur?{id:cur.id,npc:cur.npc,speaker:cur.speaker,text:cur.text,choices:visibleChoices(cur)}:null;},
+    current(){return cur?{id:cur.id,npc:cur.npc,speaker:cur.speaker,text:cur.text,choices:visibleChoices(cur),last:!cur.next&&!visibleChoices(cur).length}:null;},
     done(){return !cur;},
     enter(n){
       cur=n;

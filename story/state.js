@@ -2,11 +2,11 @@
 // Everything that grants something (rewards, starter items) is recorded here so a retry can never grant twice.
 export const STORY_KEY='sunpetal-story-v1';
 const VERSION=1;
-const blank=()=>({v:VERSION,chapter:1,flags:{},quests:{},tracked:null,granted:{},dialogue:{seen:{},choices:{}},world:{bloomStage:0},relations:{},level:1});
+const blank=()=>({v:VERSION,chapter:1,flags:{},quests:{},tracked:null,granted:{},dialogue:{seen:{},choices:{}},world:{bloomStage:0},relations:{},items:{},level:1});
 const storage=()=>{try{return globalThis.localStorage||null;}catch{return null;}};
 function migrate(o){
   const s={...blank(),...(o&&typeof o==='object'?o:{})};
-  for(const k of ['flags','quests','granted','world','relations'])if(!s[k]||typeof s[k]!=='object')s[k]=blank()[k];
+  for(const k of ['flags','quests','granted','world','relations','items'])if(!s[k]||typeof s[k]!=='object')s[k]=blank()[k];
   if(!s.dialogue||typeof s.dialogue!=='object')s.dialogue=blank().dialogue;
   s.dialogue.seen=s.dialogue.seen||{};s.dialogue.choices=s.dialogue.choices||{};
   s.v=VERSION;return s;

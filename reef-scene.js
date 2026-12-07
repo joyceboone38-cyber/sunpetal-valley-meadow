@@ -15,6 +15,8 @@ import { createRegionalArt } from './reef-region-art.js';
 import { buildFarmIsland,buildCottageRoom } from './reef-homestead.js';
 import { buildSeabed as buildPlaza } from './reef-seabed.js';
 import { buildTownKit } from './reef-town-kit.js';
+import { createCaretaker } from './story/caretaker.js';
+import { STORY_CONFIG } from './story/story-config.js';
 import { seabedFrame } from './reef-seabed-layout.js';
 import { setTownSolids } from './reef-town-solids.js';
 import { plazaLeft } from './reef-plaza-floor.js';
@@ -1140,6 +1142,8 @@ export function createReef(canvas, places) {
   townKitGroup.name='Sunpetal Town Kit';townKitGroup.position.set(seabedFrame.x,.12,seabedFrame.z);townKitGroup.scale.setScalar(townKitScale);
   scene.add(townKitGroup);
   // The new town replaces the old seabed-town buildings, cobbles, park and planters inside its footprint.
+  let caretaker=null;
+  {const c=STORY_CONFIG.caretaker;createCaretaker(T,scene,{x:seabedFrame.x+c.position.x,z:seabedFrame.z+c.position.z,y:.12,model:c.model,name:c.displayName}).then(v=>{caretaker=v;}).catch(e=>console.warn('caretaker',e));}
   const retireOldTown=()=>{
     const seabed=scene.getObjectByName('Sunpetal Seabed Town');if(!seabed)return;
     const gone=new Set(['Dirt paths and plaza cobbles','Shell Fountain','Sunpetal Park','Sunpetal Market Kitchen','Cottage kitchen gardens and plaza planters','Small settlement decorations','Layered cobble path','Foraging','Rosewood_Boutique.glb','Mosslight_Tavern.glb','Market_Stall.glb','creek-bakery','cloud-jelly.glb','Forest floor leaf litter']);
@@ -1287,6 +1291,7 @@ export function createReef(canvas, places) {
   }
   function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,farmBed=-1 }) {
     effectsReduced=Boolean(reduceMotion);
+    caretaker?.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(width!==viewWidth||height!==viewHeight){
       viewWidth=width;viewHeight=height;
@@ -1648,6 +1653,7 @@ export function createReef(canvas, places) {
     }
   }
   return {
+    get caretaker(){return caretaker;},
     playFarm:(...args)=>avatar?.playFarm(...args),
     playEmote:name=>avatar?.playEmote(name)??false,
     stopEmote:()=>avatar?.stopEmote(),
