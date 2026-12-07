@@ -44,7 +44,7 @@ ok(q.questStatus('the-forgotten-bloom')==='available','forgotten bloom available
 q.acceptQuest('the-forgotten-bloom');
 s=dl.startDialogue('caretaker',{byNpc:true});ok(s.current().id==='care-seed','seed scene is entry when quest active');
 s.advance();s.advance();s.advance();s.advance();
-ok(q.questStatus('the-forgotten-bloom')==='ready','talk event makes it ready to turn in');
+ok(q.questStatus('the-forgotten-bloom')==='completed','final line turns the quest in');ok(granted.some(g=>g.type==='flag'&&g.flag==='chapterOneComplete'),'chapter complete reward granted once');
 q.turnInQuest('the-forgotten-bloom');q.turnInQuest('the-forgotten-bloom');
 ok(st.flag('chapterOneComplete')===undefined,'flag reward needs hook (not wired here)');
 // idempotence: reload state, re-register, rewards not re-granted
