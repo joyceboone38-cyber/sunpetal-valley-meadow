@@ -135,7 +135,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     return prototypes.get(kind);
   }
 
-  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0,parent=structures){
+  // fit: 'stretch' fills the box on every axis (floor tiles and roofs that must meet exact edges),
+  // 'span' matches the width only and keeps the model's own proportions (edge pieces),
+  // 'contain' scales every axis by one number so the model fits inside the box without distortion (props).
+  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0,parent=structures,fit='stretch'){
     const position=new T.Group();
     position.position.set(x,y,z);
     position.rotation.y=rotation;
@@ -145,7 +148,9 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       if(!position.parent)return;
       const instance=model.clone();
       instance.name=buildModels[kind].file;
-      instance.scale.set(width/dimensions.x,height/dimensions.y,depth/dimensions.z);
+      if(fit==='contain'){const k=Math.min(width/dimensions.x,height/dimensions.y,depth/dimensions.z);instance.scale.setScalar(k);}
+      else if(fit==='span')instance.scale.setScalar(width/dimensions.x);
+      else instance.scale.set(width/dimensions.x,height/dimensions.y,depth/dimensions.z);
       position.remove(fallback);
       position.add(instance);
       onModelReady?.();
@@ -183,7 +188,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       const segment=(along,y,len,height,material,depth=.11)=>box(along,y,0,len,height,depth,material,section);
       if(kind==='stone'){
         const fallback=box(0,.14,0,cell,.28,.15,'green',section);
-        placeModel(kind,fallback,x,0,z,cell,.28,.15,rotation);
+        placeModel(kind,fallback,x,0,z,cell,.28,.15,rotation,structures,'span');
         solid(x,z,horizontal?cell:.15,horizontal?.15:cell);
       }else if(kind==='fence'){
         for(const offset of [-cell*.39,0,cell*.39])segment(offset,.34,.082,.68,'fence');
@@ -262,7 +267,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       }
       if(item.kind==='shelf'){
         const fallback=box(0,.38,0,.66,.76,.25,'table');
-        placeModel(item.kind,fallback,x,.054,z,.66,.78,.25,item.rotation*Math.PI/2);
+        placeModel(item.kind,fallback,x,.054,z,.66,.78,.25,item.rotation*Math.PI/2,structures,'contain');
         solid(x,z,rotated?.25:.66,rotated?.66:.25);
         continue;
       }
