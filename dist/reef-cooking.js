@@ -1,3 +1,4 @@
+import { emit as storyEmit } from './story/events.js';
 // The cookbook, larder, market and the stove scene. One overlay with three tabs (Cook, Larder, Market); cooking
 // itself plays a little animated stove scene (chopping, sizzling, simmering, baking) with a timing mini-game that
 // decides how many stars the dish earns. Ingredients come from foraging, fishing, hunting, the garden or the market.
@@ -309,7 +310,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
     const before=level();const xp=recipeXp(r,starsEarned);state.cookXp+=xp;state.cooked++;
     const after=level();stage.stars=starsEarned;stage.xp=xp;stage.levelUp=after>before?after:0;
     stage.unlocked=after>before?RECIPES.filter(x=>x.lvl>before&&x.lvl<=after).map(x=>x.name):[];
-    stage.phase='done';stage.t=Math.max(stage.t,r.secs);stage.doneAt=performance.now();const xb=card.querySelector('.cook-x');if(xb)xb.disabled=false;
+    storyEmit('cook-meal',{recipe:r.id,stars:starsEarned});stage.phase='done';stage.t=Math.max(stage.t,r.secs);stage.doneAt=performance.now();const xb=card.querySelector('.cook-x');if(xb)xb.disabled=false;
     for(let k=0;k<40;k++)stage.particles.push({k:'spark',x:380+(Math.random()-.5)*60,y:250,vx:(Math.random()-.5)*320,vy:-160-Math.random()*220,life:1.2+Math.random()*.8,t:0});
     store();getView()?.celebrate?.('harvest');
     stage.hud.replaceChildren();

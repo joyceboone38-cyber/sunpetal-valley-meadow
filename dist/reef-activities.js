@@ -6,6 +6,7 @@ import { reefLayout } from './reef-layout.js';
 import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
 import { sanitizeCooking } from './reef-cook-data.js';
 import { createCooking } from './reef-cooking.js';
+import { emit as storyEmit } from './story/events.js';
 import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost } from './reef-crops.js';
 
 const makeButton=(label,action)=>{
@@ -384,13 +385,13 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
         if(!(state.seeds[id]>0))break;
         state.seeds[id]--;
         state.plots[i]={crop:id,watered:0,until:0};
-        planted++;
+        planted++;storyEmit('plant-crop',{crop:id,plotId:i});
       }
       if(state.seeds[id]<1)delete state.seeds[id];
       return 'Planted '+planted+' '+cropById[id].label.toLowerCase()+'. Water '+(planted===1?'it':'them')+' to start growing.';
     }
     if(stage===2){
-      for(const i of indexes)waterTile(i,now);
+      for(const i of indexes){waterTile(i,now);storyEmit('water-crop',{crop:state.plots[i].crop,plotId:i});}
       return indexes.length===1?'Watered.':'Watered '+indexes.length+' tiles.';
     }
     if(stage===4){
@@ -403,6 +404,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
         const amount=lucky?3:1;
         state.pantry[crop.id]+=amount;
         found[crop.label]=(found[crop.label]??0)+amount;
+        storyEmit('harvest-crop',{crop:crop.id,plotId:i,count:amount});storyEmit('collect-item',{item:crop.id,count:amount});
         state.plots[i]={};
       }
       const text=Object.entries(found).map(([name,count])=>count+' '+name.toLowerCase()).join(', ');
@@ -768,7 +770,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     else row.append(makeButton('Craft charm',()=>{
       if(style.charmMade||!near(stations.workshop))return;
       style.charmMade=true;
-      store();
+      store();storyEmit('craft-item',{item:'moonlace-charm',station:'workshop',count:1});
       note.textContent='Moonlace Charm crafted. Put it on in your Wardrobe.';
       report('Moonlace Charm crafted');
       getView()?.celebrate?.('charm');
@@ -998,7 +1000,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     const uid=newUid();
     state.home.push({uid,id,...spot,rot:0});
     selectedUid=uid;
-    store();
+    store();storyEmit('place-furniture',{item:id});
     refreshHome();
     return uid;
   }
@@ -1080,6 +1082,9 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     },
     get speedBoost(){return state.meal?.until>Date.now()?1.13:1;},
     get shells(){return state.shells;},
+    addShells(amount){if(amount>0){state.shells=Math.min(shellCap,state.shells+amount);store();}},
+    // Story rewards: 'moonlace-seed' style ids add seeds, anything else is a pantry ingredient. Unknown ids are ignored, never invented.
+    grantItem(id,count=1){const seed=/^(.+)-seed$/.exec(id);if(seed&&cropById[seed[1]]){state.seeds[seed[1]]=(state.seeds[seed[1]]||0)+count;store();return true;}if(id in state.pantry){state.pantry[id]+=count;store();return true;}return false;},
     spendShells(amount){if(!(amount>=0)||state.shells<amount)return false;state.shells-=amount;store();return true;},
     get home(){return state.home;},
     get stash(){return state.stash;},
