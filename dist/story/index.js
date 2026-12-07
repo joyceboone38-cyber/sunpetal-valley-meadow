@@ -37,4 +37,5 @@ export function assignCottage(slot=STORY_CONFIG.playerLotSlots[0]){
   grantOnce('starter-kit',()=>{for(const k of STARTER_KIT){if(k.type==='shells')game.addShells(k.amount);else if(!game.grantItem(k.item,k.count)){story().items[k.item]=(story().items[k.item]||0)+k.count;}}});
   return lot;
 }
+export {runPrologue,createJournal} from './ui.js';
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};
