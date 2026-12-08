@@ -1141,6 +1141,8 @@ export function createReef(canvas, places) {
   const townKitScale=1/2.3,townKitGroup=new T.Group();
   townKitGroup.name='Sunpetal Town Kit';townKitGroup.position.set(seabedFrame.x,.12,seabedFrame.z);townKitGroup.scale.setScalar(townKitScale);
   scene.add(townKitGroup);
+  let townWalkSurfaces=[];
+  const walkRay=new T.Raycaster(),walkOrigin=new T.Vector3(),walkDown=new T.Vector3(0,-1,0);
   // The new town replaces the old seabed-town buildings, cobbles, park and planters inside its footprint.
   let caretaker=null;const shopkeepers=[];
   const SHOP_NAMES={bakery:'Baker',cafe:'Cafe Keeper',flower_shop:'Florist',general_store:'Shopkeeper',boutique:'Boutique Keeper',craft_workshop:'Crafter'};
@@ -1164,7 +1166,7 @@ export function createReef(canvas, places) {
       if(!c.name||/^(bench|apple_bush|signpost|round_tree|pine_tree)$/.test(c.name)){c.getWorldPosition(wp);if(Math.hypot(wp.x-seabedFrame.x,wp.z-seabedFrame.z)<R)c.visible=false;}
     }
   };
-  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>12)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
+  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>12)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
   const lotHalf=buildLot.size*buildLot.cell/2;
   const clearBuildLot=hidden=>plaza.hideBuildLotCottage(buildLot.propertyId,buildLot.x,buildLot.z,lotHalf,hidden);
@@ -1379,17 +1381,13 @@ export function createReef(canvas, places) {
     focus.z+=(player.z-free*(1.8+homeFraming*1.65-player.vz*.18+channelFraming*1.65)-focus.z)*focusSmooth;
     // Swimmer and camera ride the plaza's floors, bridges and stairs.
     let floorNow=space==='outdoor'?places.floorAt(player.x,player.z):0;
-    // The newer modular town is raised above the original terrain. Match its
-    // actual paved disk and plaza heights in kit-local coordinates.
-    if(space==='outdoor'&&townKitGroup.visible){
-      const kx=(player.x-townKitGroup.position.x)/townKitScale;
-      const kz=(player.z-townKitGroup.position.z)/townKitScale;
-      const radius=Math.hypot(kx,kz),angle=Math.atan2(-kz,kx);
-      const edge=70+2.2*Math.sin(angle*5+1)+1.6*Math.sin(angle*9+2)+1.1*Math.sin(angle*3);
-      if(radius<=edge){
-        const pavedY=radius<=19.4?.11:.067;
-        floorNow=Math.max(floorNow,townKitGroup.position.y+pavedY*townKitScale);
-      }
+    let onTownSurface=false;
+    if(space==='outdoor'&&townKitGroup.visible&&townWalkSurfaces.length){
+      walkOrigin.set(player.x,Math.max(2,floorNow+1),player.z);
+      walkRay.set(walkOrigin,walkDown);
+      walkRay.far=4;
+      const hit=walkRay.intersectObjects(townWalkSurfaces,false)[0];
+      if(hit){onTownSurface=true;floorNow=Math.max(floorNow,hit.point.y);}
     }
     floorFollow+=(floorNow-floorFollow)*(1-Math.exp(-dt*(reduceMotion?16:6)));
     const tight=camera.aspect<.9?1.27:1;
@@ -1494,7 +1492,7 @@ export function createReef(canvas, places) {
     } // the town and its sea life load once she leaves her Homebase
     const overPlaza=player.x>=plazaLeft-1&&player.x<24;
     // The town is a walkable meadow: she only swims over the lagoon, the pond, the open sea beyond it, or on Luma's current.
-    const inWater=space==='outdoor'&&!places.onPlazaFloor(player.x,player.z)||Boolean(current);
+    const inWater=space==='outdoor'&&!onTownSurface&&!places.onPlazaFloor(player.x,player.z)||Boolean(current);
     player.swimY=space==="outdoor"&&!current?-.78:undefined;
     if(current||cooking||Math.hypot(player.vx,player.vz)>.34) fitting=false;
     fittingBlend+=((fitting?1:0)-fittingBlend)*(1-Math.exp(-dt*(reduceMotion?18:5.6)));
