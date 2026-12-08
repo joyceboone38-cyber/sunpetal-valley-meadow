@@ -1378,7 +1378,19 @@ export function createReef(canvas, places) {
     focus.x+=(player.x+free*(lookAhead-homeFraming*.9)-focus.x)*focusSmooth;
     focus.z+=(player.z-free*(1.8+homeFraming*1.65-player.vz*.18+channelFraming*1.65)-focus.z)*focusSmooth;
     // Swimmer and camera ride the plaza's floors, bridges and stairs.
-    const floorNow=space==='outdoor'?places.floorAt(player.x,player.z):0;
+    let floorNow=space==='outdoor'?places.floorAt(player.x,player.z):0;
+    // The newer modular town is raised above the original terrain. Match its
+    // actual paved disk and plaza heights in kit-local coordinates.
+    if(space==='outdoor'&&townKitGroup.visible){
+      const kx=(player.x-townKitGroup.position.x)/townKitScale;
+      const kz=(player.z-townKitGroup.position.z)/townKitScale;
+      const radius=Math.hypot(kx,kz),angle=Math.atan2(-kz,kx);
+      const edge=70+2.2*Math.sin(angle*5+1)+1.6*Math.sin(angle*9+2)+1.1*Math.sin(angle*3);
+      if(radius<=edge){
+        const pavedY=radius<=19.4?.11:.067;
+        floorNow=Math.max(floorNow,townKitGroup.position.y+pavedY*townKitScale);
+      }
+    }
     floorFollow+=(floorNow-floorFollow)*(1-Math.exp(-dt*(reduceMotion?16:6)));
     const tight=camera.aspect<.9?1.27:1;
     camera.position.set(focus.x,(8.5-3.15*channelFraming)*tight+floorFollow,focus.z+(12.9-1.3*channelFraming)*tight);
