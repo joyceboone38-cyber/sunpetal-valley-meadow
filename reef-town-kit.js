@@ -82,14 +82,7 @@ const inner=[
  [sm('cream','green','white',[A({w:3,st:2,door:0,bay:2}),{x:-2.5,z:1.6,w:2,d:2,st:1,ridge:'z',front:true,glass:true,sub:true}]),254],
  [sm('cream','clay','blue',[A({w:4,st:2,shop:true,door:2,porch:undefined,dormer:1})]),288],
  [sm('cream','red','sky',[A({w:3,st:2,door:1,bay:2})]),322]];
-const SHK=+(q.get('shk')||2.2);
-const SHOPS={40:'bakery',106:'cafe',140:'flower_shop',180:'general_store',288:'boutique',322:'craft_workshop'};
-const ringShop=async(name,phi,R)=>{const a=phi*D;const grp=new T.Group();s.add(grp);const g=await new Promise(res=>L.load('sh/'+name+'.glb',x=>res(x.scene),undefined,()=>res(null)));if(g){g.scale.setScalar(SHK);grp.add(g);}RG.push({grp,phi,R,shop:name});grp.position.set(R*Math.sin(a),0,R*Math.cos(a));grp.rotation.y=a+PI;sblob(R*Math.sin(a),R*Math.cos(a),7.4,.38);};
-const HOMES={72:1,220:1,254:1};
-const ringHome=async(phi,R)=>{const a=phi*D;const grp=new T.Group();s.add(grp);const g=await new Promise(res=>L.load('th/house.gltf',x=>res(x.scene),undefined,()=>res(null)));
- if(g){const b0=new T.Box3().setFromObject(g);const sz=b0.getSize(new T.Vector3());const k=11.5/Math.max(sz.x,sz.z);g.scale.setScalar(k);const b=new T.Box3().setFromObject(g);const c=b.getCenter(new T.Vector3());g.position.set(-c.x,-b.min.y,-c.z);grp.add(g);}
- RG.push({grp,phi,R,home:1});grp.position.set(R*Math.sin(a),0,R*Math.cos(a));grp.rotation.y=a+PI;sblob(R*Math.sin(a),R*Math.cos(a),7.4,.38);};
-for(const [sp,p] of inner)jobs.push([40,106,140,180,288,322,72,220,254].includes(p)?(async()=>{await 0;return ringGA(KITSHOPS[p]||KITHOMES[p],p,38);})():SHOPS[p]?ringShop(SHOPS[p],p,38):HOMES[p]?ringHome(p,38):ring(sp,p,38));
+for(const [sp,p] of inner)jobs.push((async()=>{await 0;return ringGA(KITSHOPS[p]||KITHOMES[p],p,38);})());
 const outer=[
  [sm('cream','clay','mint',[A({tudor:true})]),22],[sm('cream','brown','blue',[A({w:4,bay:3,door:1,tudor:true})]),60],[sm('peach','brown','sky',[A({w:3,dormer:undefined})]),100],
  [sm('mint','charcoal','salmon',[A({w:4,door:2,bay:0})]),140],[sm('lilac','clay','mint',[A({w:3,st:1,door:1,dormer:undefined,sub:true})]),200],
