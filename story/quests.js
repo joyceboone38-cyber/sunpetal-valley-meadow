@@ -27,8 +27,9 @@ export function acceptQuest(id){
   const q=byId[id],r=rec(id);
   if(!q||!r||r.status!=='available')return false;      // accepting twice or too early does nothing
   r.status='active';r.progress={};
-  for(const o of q.objectives)r.progress[o.id]=0;
+  for(const o of q.objectives)r.progress[o.id]=0;r.seen={};
   if(!story().tracked&&q.category!=='cooperative')story().tracked=id;
+  replayHistory(q);                                      // work done before the quest opened still counts
   saveStory();hooks.notify({type:'accepted',quest:q});
   checkReady(q);
   return true;
@@ -56,22 +57,43 @@ function finish(q){
   if((q.autoAccept||[]).length)for(const n of q.autoAccept)acceptQuest(n);
   emit(EVENTS.QUEST_COMPLETED,{quest:q.id});
 }
-function handle(evt){
-  let touched=false;
-  for(const q of defs){
-    const r=rec(q.id);if(r.status!=='active')continue;
-    let hit=false;
-    for(const o of q.objectives){
-      if(!matches(o,evt))continue;
-      const have=r.progress[o.id]||0,need=o.count||1;
-      if(have>=need)continue;
-      // distinct objectives count each target once (a plot or a place cannot be counted twice)
-      if(o.distinct){const seen=(r.seen=r.seen||{})[o.id]=(r.seen?.[o.id]||[]);const key=evt[o.distinct];if(seen.includes(key))continue;seen.push(key);}
-      r.progress[o.id]=Math.min(need,have+(o.distinct?1:(evt.count||1)));touched=hit=true;
-    }
-    if(hit)checkReady(q);
+// Apply one event to one active quest. Distinct objectives count each target once.
+function applyEvent(q,evt){
+  const r=rec(q.id);let hit=false;
+  for(const o of q.objectives){
+    if(!matches(o,evt))continue;
+    const have=r.progress[o.id]||0,need=o.count||1;
+    if(have>=need)continue;
+    if(o.distinct){const seen=(r.seen=r.seen||{})[o.id]=(r.seen?.[o.id]||[]);const key=evt[o.distinct];if(seen.includes(key))continue;seen.push(key);}
+    r.progress[o.id]=Math.min(need,have+(o.distinct?1:(evt.count||1)));hit=true;
   }
-  if(touched)saveStory();
+  return hit;
+}
+// History: a compact ledger of what the player has done (type, fields, how many times), so progress made
+// before a quest unlocks is not wasted. Capped so the save stays small.
+const HISTORY_CAP=300,NOISE=new Set(['at']);
+function record(evt){
+  if(evt.type===EVENTS.QUEST_COMPLETED)return;
+  const h=(story().history=story().history||[]);
+  const base={};for(const [k,v] of Object.entries(evt))if(!NOISE.has(k)&&k!=='count')base[k]=v;
+  const key=JSON.stringify(base),add=evt.count||1;
+  const found=h.find(e=>e.k===key);
+  if(found)found.n+=add;else{h.push({k:key,n:add,e:base});if(h.length>HISTORY_CAP)h.shift();}
+}
+function replayHistory(q){
+  const r=rec(q.id);
+  for(const {e,n} of (story().history||[]))applyEvent(q,{...e,count:n});
+  return r;
+}
+function handle(evt){
+  const active=defs.filter(q=>rec(q.id).status==='active');   // quests opened by this event replay it from history
+  record(evt);
+  let touched=false;
+  for(const q of active){
+    if(rec(q.id).status!=='active')continue;
+    if(applyEvent(q,evt)){touched=true;checkReady(q);}
+  }
+  saveStory();
 }
 export function startQuestEngine(){on('*',handle);}
 export const trackQuest=id=>{if(questStatus(id)==='active'){story().tracked=id;saveStory();}};

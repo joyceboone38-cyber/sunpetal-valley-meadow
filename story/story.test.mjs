@@ -1,5 +1,5 @@
 const mem={};globalThis.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=String(v);},removeItem:k=>{delete mem[k];}};
-const D='/home/claude/sunpetal-valley-meadow/dist/story/';
+const D=new URL('./',import.meta.url).href;
 const ev=await import(D+'events.js'),st=await import(D+'state.js'),q=await import(D+'quests.js'),dl=await import(D+'dialogue.js'),qd=await import(D+'quest-data.js'),dd=await import(D+'dialogue-data.js');
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:(fail++,console.log('FAIL',m));};
 const granted=[];
@@ -48,10 +48,27 @@ ok(q.questStatus('the-forgotten-bloom')==='completed','final line turns the ques
 q.turnInQuest('the-forgotten-bloom');q.turnInQuest('the-forgotten-bloom');
 ok(st.flag('chapterOneComplete')===undefined,'flag reward needs hook (not wired here)');
 // idempotence: reload state, re-register, rewards not re-granted
-const before=granted.length;const snap=localStorage.getItem(st.STORY_KEY);
+const before=granted.length;const pick=o=>JSON.stringify([o.quests,o.granted]);const snap=pick(JSON.parse(localStorage.getItem(st.STORY_KEY)));
 st.loadStory();q.registerQuests(qd.CHAPTER_ONE,{grant:r=>granted.push(r)});
 ev.emit('collect-item',{item:'golden-seed'});for(const id of ['home-sweet-home','a-little-tlc'])q.turnInQuest(id);
 ok(granted.length===before,'no duplicate rewards after reload');
-ok(localStorage.getItem(st.STORY_KEY)===snap,'state stable after reload');
+ok(pick(JSON.parse(localStorage.getItem(st.STORY_KEY)))===snap,'quests and rewards stable after reload');
 ok(qd.itemLocked('golden-seed','sell')&&qd.itemLocked('golden-seed','trade')&&!qd.itemLocked('moonlace-seed','sell'),'golden seed locks');
+// out-of-order progress: cooking and visiting the kitchen BEFORE the cooking quest opens still counts, once
+st.resetStoryForTests();granted.length=0;q.registerQuests(qd.CHAPTER_ONE,{grant:r=>granted.push(r)});
+for(const id of ['home-sweet-home','a-little-tlc','planting-new-roots','something-homemade'])st.story().quests[id].status='completed';
+q.refreshAvailability();
+ok(q.questStatus('a-taste-of-sunpetal')==='available','taste quest available once homemade is done');
+ev.emit('enter-location',{place:'cottage-kitchen'});ev.emit('cook-meal',{recipe:'soup'});ev.emit('cook-meal',{recipe:'soup'});
+ok(q.questStatus('a-taste-of-sunpetal')==='available','not active yet, so not completed by live events');
+q.acceptQuest('a-taste-of-sunpetal');
+ok(q.questStatus('a-taste-of-sunpetal')==='completed'||q.questStatus('a-taste-of-sunpetal')==='ready','earlier kitchen visit and meal count when it opens');
+ok(granted.filter(g=>g.type==='shells').length<=1,'reward granted once');
+// a counted objective is not double counted by the live event that opens a quest
+st.resetStoryForTests();granted.length=0;q.registerQuests(qd.CHAPTER_ONE,{grant:r=>granted.push(r)});
+for(const id of ['home-sweet-home','a-little-tlc','planting-new-roots'])st.story().quests[id].status='completed';
+q.refreshAvailability();q.acceptQuest('something-homemade');
+ev.emit('enter-location',{place:'crafting-station'});ev.emit('craft-item',{item:'garden-marker'});
+ok(q.questStatus('a-taste-of-sunpetal')==='active','autoAccept after live completion starts clean (kitchen and cook still needed)');
+ok((st.story().history||[]).length>0&&st.story().history.length<=300,'history is recorded and capped');
 console.log('pass',pass,'fail',fail);
