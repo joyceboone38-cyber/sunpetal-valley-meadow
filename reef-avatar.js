@@ -95,7 +95,7 @@ async function prepareOutfit(id) {
   // these vertices during locomotion, rather than scanning the entire avatar.
   pivot.updateMatrixWorld(true);
   const soleSamples=[];
-  if(id==='Elf_Girl'){
+  if(true){
     const restBox=new T.Box3().setFromObject(pivot,true);
     const v=new T.Vector3();
     pivot.traverse(mesh=>{
@@ -348,7 +348,7 @@ export function createAvatar(scene) {
     current.expression.update(clock,effort);
     const hover=reducedMotion?0:Math.sin(time*2.1)*.038;
     const extra=motion.step(dt,{speed,heading:player.heading,moving,inWater,reduced:reducedMotion});
-    const grounded=current.review&&!inWater;
+    const grounded=!inWater;
     actor.position.set(player.x,grounded?ground+(player.jump?.height??0):(inWater?(player.swimY??.35):.14)+tilt*.30+hover+extra.lift,player.z);
     actor.rotation.y=player.heading;
     body.rotation.x=grounded?0:tilt+extra.pitch;
@@ -365,7 +365,7 @@ export function createAvatar(scene) {
           lowest=Math.min(lowest,solePoint.y);
         }
       }
-      if(Number.isFinite(lowest))actor.position.y+=Math.max(0,Math.min(.35,ground+.025-lowest));
+      if(Number.isFinite(lowest))actor.position.y+=Math.max(0,Math.min(.55,ground+.035-lowest));
       actor.updateMatrixWorld(true);
     }
     if(charmEquipped&&current.wrist){
