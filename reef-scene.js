@@ -94,7 +94,7 @@ export function createReef(canvas, places) {
   const sun = new T.DirectionalLight('#ffe1b0',2.25);
   sun.position.set(-12.5,30,-4.5);
   sun.castShadow=true;
-  sun.shadow.mapSize.set(quality==='low'?1024:2048,quality==='low'?1024:2048);
+  sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-28,right:28,bottom:-19,top:21,near:1,far:60});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias=.034;
