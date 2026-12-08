@@ -92,7 +92,7 @@ const outer=[
 
 // ===== Sunpetal construction kit (her game-ready parts): 2 wide x 2.4 tall cells, facade faces -X, built at 1 then scaled x2 =====
 const GAL=new Promise(res=>L.load('ga/construction/library.glb',x=>{const m={};x.scene.traverse(o=>{if(o.isMesh)m[o.name]=o;});res(m);},undefined,()=>{console.log('missing ga library');res(null);}));
-const GATINT={cream:[1,1,1],butter:[1.07,1.0,.78],mint:[.80,1.02,.88],sky:[.80,.93,1.12],peach:[1.12,.88,.84],lilac:[.95,.86,1.12]};
+const GATINT={cream:[1,1,1],butter:[1.07,1.0,.78],mint:[.80,1.02,.88],sky:[.80,.93,1.12],peach:[1.12,.88,.84],lilac:[.95,.86,1.12],rose:[1.1,.82,.9],lemon:[1.1,1.04,.7],aqua:[.74,1.0,1.06],apricot:[1.14,.9,.74],sage:[.84,1.0,.8]};
 const gaMats=new Map();
 const WP={p:'wall_plain',s:'wall_square',a:'wall_arched',d:'wall_door'};
 const GBL=new Promise(res=>L.load('ga/bakery/library.glb',x=>{const m={};x.scene.traverse(o=>{if(o.isMesh)m[o.name]=o;});res(m);},undefined,()=>res(null)));
@@ -111,7 +111,7 @@ function awning(z,y,mats,len=1.7){const g=new T.Group();const n=8,w=len/n;for(le
   const v=new T.Mesh(new T.BoxGeometry(.06,.22,w*1.01),mats[i%2]);v.position.set(-.5,-.12,-len/2+w*(i+.5));g.add(v);}
  g.position.set(-2.55,y,z);g.rotation.z=.42;return g;}
 const woodM=new T.MeshStandardMaterial({color:0xb9783f,roughness:.85}),topM=new T.MeshStandardMaterial({color:0xf6e6cc,roughness:.8});
-function gaMat(base,tn,roof){const k=tn+(roof?'|'+roof.join():'');if(gaMats.has(k))return gaMats.get(k);const tn3=GATINT[tn]||GATINT.cream;const m=base.clone();m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+function gaMat(base,tn,roof){const k=tn+(roof?'|'+roof.join():'');if(gaMats.has(k))return gaMats.get(k);const tn3=(GATINT[tn]||GATINT.cream).map(v=>Math.max(.55,1+(v-1)*1.9));const m=base.clone();m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
 {vec3 c=diffuseColor.rgb;vec3 ref=vec3(.755,.685,.49);vec3 tn=vec3(${tn3[0]},${tn3[1]},${tn3[2]});float mk=1.-smoothstep(.09,.24,distance(c,ref));vec3 o=mix(c,ref*tn,mk*.92);
 ${roof?`vec3 s=pow(max(c,vec3(0.)),vec3(1./2.2));float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b));float d=mx-mn+1e-5;float hh=(mx==s.r)?mod((s.g-s.b)/d,6.):(mx==s.g)?((s.b-s.r)/d+2.):((s.r-s.g)/d+4.);hh/=6.;if(hh<0.)hh+=1.;float sat=d/(mx+1e-5);
 float rm=smoothstep(.012,.024,hh)*(1.-smoothstep(.066,.076,hh))*smoothstep(.25,.34,sat)*smoothstep(.40,.52,mx);
@@ -119,6 +119,13 @@ vec3 hk=clamp(abs(mod(vec3(${roof[0]})*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);vec3 
 o=mix(o,pow(clamp(pk,0.,1.),vec3(2.2)),rm);`:''}
 diffuseColor.rgb=o;}`);};m.customProgramCacheKey=()=>'gat4'+k;gaMats.set(k,m);return m;}
 const kkProp=async(grp,name,x,z,sc,ry=0)=>{const b=await load(name,'kk');if(!b)return;const g=b.clone(true);g.position.set(x,0,z);g.rotation.y=ry;g.scale.setScalar(sc);grp.add(g);};
+const potM=new T.MeshStandardMaterial({color:0xc9683f,roughness:.9}),lampM=new T.MeshBasicMaterial({color:0xffd98a}),lampArm=new T.MeshStandardMaterial({color:0x4a3a34,roughness:.7});
+const potG=new T.CylinderGeometry(.2,.15,.3,10),bloomG=new T.IcosahedronGeometry(.15,1),lampG=new T.SphereGeometry(.1,10,8),armG=new T.BoxGeometry(.18,.04,.04);
+const BLOOMS=['#ff8fb8','#ffd35a','#c9a6ff','#ff9f7a','#8fd6ff'].map(c=>new T.MeshStandardMaterial({color:c,roughness:.8}));
+const leafM=new T.MeshStandardMaterial({color:0x4e9a4a,roughness:.9});
+function doorDecor(hg,z,seed){for(const sg of[-1,1]){const zz=z+sg*1.12;const pot=new T.Mesh(potG,potM);pot.position.set(-2.72,.15,zz);hg.add(pot);const lf=new T.Mesh(bloomG,leafM);lf.position.set(-2.72,.42,zz);lf.scale.set(1.2,.9,1.2);hg.add(lf);
+ for(let k=0;k<3;k++){const b=new T.Mesh(bloomG,BLOOMS[(seed+k+(sg>0?2:0))%BLOOMS.length]);b.scale.setScalar(.62);b.position.set(-2.72+(k-1)*.1,.58+(k%2)*.07,zz+(k-1)*.08);hg.add(b);}
+ const arm=new T.Mesh(armG,lampArm);arm.position.set(-2.1,1.5,z+sg*.95);hg.add(arm);const lamp=new T.Mesh(lampG,lampM);lamp.position.set(-2.22,1.45,z+sg*.95);hg.add(lamp);}}
 const ringGA=async(sp,phi,R)=>{const M=await GAL;const BL=sp.shop?await GBL:null;const a=phi*D;const grp=new T.Group();s.add(grp);if(M){
  const hg=new T.Group();const mat=gaMat(M.wall_plain.material,sp.tint||'cream',sp.roof);const n=sp.n;const zc=i=>(i-(n-1)/2)*2;const H2=2.4;const FL=sp.floors||2;
  const put=(k,x,y,z,ry=0)=>{const o=M[k].clone();o.material=mat;o.position.set(x,y,z);o.rotation.y=ry;if(k.startsWith('wall_'))o.scale.set(1,1.012,1.03);hg.add(o);return o;};
@@ -135,7 +142,7 @@ const ringGA=async(sp,phi,R)=>{const M=await GAL;const BL=sp.shop?await GBL:null
  for(let i=0;i<n;i++)put('stone_foundation_strip',-2,0,zc(i));
  const top=FL*H2;for(let j=0;j<n;j++)put(j===0?'roof_left_end':j===n-1?'roof_right_end':'roof_middle',0,top,zc(j));
  put('chimney',1.2,top+.6,zc(n-1));
- put('door_canopy',-2.5,1.95,zc(sp.door));
+ put('door_canopy',-2.5,1.95,zc(sp.door));doorDecor(hg,zc(sp.door),(sp.dk||0)+n);
  if(sp.dormer!==undefined){put('dormer_roof',-1.0,top+.85,zc(sp.dormer),-PI/2);
   if(sp.shop){const sg=new T.Mesh(new T.CircleGeometry(.62,40),new T.MeshBasicMaterial({map:signTex(sp.sign||'croissant'),side:T.DoubleSide}));sg.position.set(-2.12,top+.78,zc(sp.dormer));sg.rotation.y=-PI/2;hg.add(sg);}}
  if(BL){const pp=(k,x,y,z,ry,sc)=>{const o=BL[k].clone();o.position.set(x,y,z);o.rotation.y=ry;o.scale.setScalar(sc);hg.add(o);return o;};
@@ -149,25 +156,25 @@ const ringGA=async(sp,phi,R)=>{const M=await GAL;const BL=sp.shop?await GBL:null
  const pseudo={wings:[{x:0,z:0,w:2*n,d:4,door:2*sp.door+.5}],yd:sp.shop?3:5};}
  RG.push(sp.shop?{grp,phi,R,shop:sp.shop}:{grp,phi,R});grp.position.set(R*Math.sin(a),0,R*Math.cos(a));grp.rotation.y=a+PI;sblob(R*Math.sin(a),R*Math.cos(a),sp.shop?7.4:8.2,.38);};
 const KITSHOPS={
- 40:{n:3,floors:1,shop:'bakery',roof:[.955,.5],tint:'cream',door:1,dk:1,dormer:1,sign:'croissant',awn:['#f0708f','#fff2e4'],rows:[['s','d','s']],counter:0},
- 106:{n:3,floors:1,shop:'cafe',roof:null,tint:'butter',door:1,dk:2,dormer:1,sign:'cup',awn:['#3f9aa8','#fff2e4'],rows:[['s','d','s']],counter:2,seatKind:'cafe_seating_set_b',seat:-3.3},
+ 40:{n:3,floors:1,shop:'bakery',roof:[.955,.5],tint:'apricot',door:1,dk:1,dormer:1,sign:'croissant',awn:['#f0708f','#fff2e4'],rows:[['s','d','s']],counter:0},
+ 106:{n:3,floors:1,shop:'cafe',roof:[.55,.4],tint:'lemon',door:1,dk:2,dormer:1,sign:'cup',awn:['#3f9aa8','#fff2e4'],rows:[['s','d','s']],counter:2,seatKind:'cafe_seating_set_b',seat:-3.3},
  140:{n:2,floors:1,shop:'flower_shop',roof:[.40,.42],tint:'mint',door:0,dk:2,dormer:undefined,sign:'flower',awn:['#6fbf6a','#fff2e4'],rows:[['d','s']],counter:1,cake:false,seat:null,fl:[['hydrangea_pink',-5.2,5.6,3.6],['hydrangea_blue',-3.6,6.2,3.6],['rose_red',-6.2,6.4,3.2],['sunflower',5.6,6.0,3],['tulips_yellow',4.2,6.6,3],['tulips_pink',6.4,6.8,3],['lily_pink',-2.2,6.8,3],['orchid_pink',2.6,6.9,3],['lavender',0.4,7.1,3],['hibiscus_pink',-7.0,5.2,3.2],['calla_lily',7.0,5.4,3.2],['bird_of_paradise',-7.4,3.6,3],['monstera',7.4,3.4,3]]},
  180:{n:2,floors:2,shop:'general_store',roof:[.53,.5],tint:'sky',door:0,dk:0,dormer:0,sign:'basket',awn:['#4f86c6','#fff2e4'],rows:[['d','s'],['a','a']],seat:null,kk:[['barrel',-3.2,-3.4,2.2],['crate_A_big',-3.0,3.6,2.0,.3],['sack',-3.8,2.6,2.0]]},
- 288:{n:2,floors:1,shop:'boutique',roof:[.80,.34],tint:'lilac',door:1,dk:3,dormer:1,sign:'heart',awn:['#a97fd0','#fff2e4'],rows:[['s','d']],counter:0,seat:null},
+ 288:{n:2,floors:1,shop:'boutique',roof:[.80,.34],tint:'rose',door:1,dk:3,dormer:1,sign:'heart',awn:['#a97fd0','#fff2e4'],rows:[['s','d']],counter:0,seat:null},
  322:{n:3,floors:1,shop:'craft_workshop',roof:[.12,.55],tint:'peach',door:1,dk:1,dormer:1,sign:'yarn',awn:['#e0a43c','#fff2e4'],rows:[['s','d','s']],counter:2,cake:false,seat:null,kk:[['wheelbarrow',-3.6,3.4,2.0,.4]]}};
 const KITHOMES={
- 72:{n:2,floors:2,tint:'lilac',door:1,dk:3,rows:[['s','d'],['a','a']],dormer:0},
- 220:{n:3,floors:2,tint:'peach',door:1,dk:1,rows:[['a','d','s'],['s','a','s']],roof:[.30,.40]},
- 254:{n:2,floors:2,tint:'mint',door:0,dk:2,rows:[['d','a'],['s','s']],dormer:1}};
+ 72:{n:2,floors:2,tint:'lilac',roof:[.62,.4],door:1,dk:3,rows:[['s','d'],['a','a']],dormer:0},
+ 220:{n:3,floors:2,tint:'rose',door:1,dk:1,rows:[['a','d','s'],['s','a','s']],roof:[.30,.40]},
+ 254:{n:2,floors:2,tint:'sage',roof:[.07,.45],door:0,dk:2,rows:[['d','a'],['s','s']],dormer:1}};
 const outerGA=[
- [{n:3,door:1,tint:'cream',dk:0,rows:[['s','d','a'],['a','s','a']]},22],
- [{n:3,door:0,tint:'mint',dk:2,rows:[['d','a','s'],['s','a','s']],dormer:1},60],
- [{n:2,door:1,tint:'peach',dk:1,rows:[['s','d'],['a','a']]},100],
- [{n:3,door:2,tint:'sky',dk:0,rows:[['a','s','d'],['s','a','s']]},140],
- [{n:2,door:0,tint:'butter',dk:3,rows:[['d','s'],['a','s']]},200],
- [{n:3,door:1,tint:'lilac',dk:1,rows:[['a','d','b'],['s','a','s']]},240],
- [{n:3,door:1,tint:'cream',dk:2,rows:[['s','d','s'],['a','s','a']],dormer:2},280],
- [{n:2,door:0,tint:'mint',dk:3,rows:[['d','a'],['s','s']]},325]];
+ [{n:3,door:1,tint:'apricot',roof:[.55,.42],dk:0,rows:[['s','d','a'],['a','s','a']]},22],
+ [{n:3,door:0,tint:'mint',roof:[.97,.4],dk:2,rows:[['d','a','s'],['s','a','s']],dormer:1},60],
+ [{n:2,door:1,tint:'rose',roof:[.33,.4],dk:1,rows:[['s','d'],['a','a']]},100],
+ [{n:3,door:2,tint:'aqua',roof:[.08,.42],dk:0,rows:[['a','s','d'],['s','a','s']]},140],
+ [{n:2,door:0,tint:'lemon',roof:[.78,.38],dk:3,rows:[['d','s'],['a','s']]},200],
+ [{n:3,door:1,tint:'lilac',roof:[.45,.4],dk:1,rows:[['a','d','b'],['s','a','s']]},240],
+ [{n:3,door:1,tint:'sage',roof:[.96,.4],dk:2,rows:[['s','d','s'],['a','s','a']],dormer:2},280],
+ [{n:2,door:0,tint:'sky',roof:[.1,.45],dk:3,rows:[['d','a'],['s','s']]},325]];
 for(const [sp,p] of outerGA)jobs.push(ringGA(sp,p,62));
 
 
