@@ -13,7 +13,9 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop } from './story/index.js';
+import { createCaretaker } from './story/caretaker.js';
+import * as THREE_FOR_COOP from './vendor/three.module.min.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
 import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
 import { startFishing, startHunt } from './reef-minigames.js';
@@ -160,8 +162,10 @@ function talkCaretaker(){
   storyEmit('talk-npc',{npc:'caretaker'});
   showLine(session,view.caretaker.name);
 }
-let yard=null,evening=null,bloom=null;
-function ensureBloom(){if(bloom||!view?.scene)return;bloom=createBloom(view.scene,{x:seabedFrame.x,z:seabedFrame.z},{notice:text=>life.report(text),banner:showBanner});}
+const coop=createCoop({addShells:n=>life.addShells(n),getShells:()=>lifeState.shells,notice:text=>life.report(text),name:()=>storyFlag('coopName')||'Friend'});
+let yard=null,evening=null,bloom=null,coopReady=false;
+function ensureBloom(){if(!coopReady&&view?.scene){coopReady=true;coop.attachWorld(THREE_FOR_COOP,view.scene,{createCaretaker,model:'./characters/Farm_NPC_V7.glb'});}
+  if(bloom||!view?.scene)return;bloom=createBloom(view.scene,{x:seabedFrame.x,z:seabedFrame.z},{notice:text=>life.report(text),banner:showBanner});}
 function ensureYard(){if(yard||!view?.scene)return;const lot=assignedLot();if(!lot)return;const frame={x:seabedFrame.x,z:seabedFrame.z};yard=buildYard(view.scene,lot,frame,storyState().items);evening=createEvening(view.scene,lot,frame,{notice:text=>life.report(text)});}
 function clearDebris(d){
   stopForAction();const got=yard.clear(d);if(!got)return;
@@ -379,7 +383,7 @@ function askHome(house){
 homeStore.subscribe(()=>{const house=ownedBuildLot();if(house)view?.setBuildHome(house);});
 document.addEventListener('sunpetal-ready',()=>{
   const house=ownedBuildLot();if(house)view?.setBuildHome(house);
-  const journal=createJournal({onReplay:()=>runPrologue({replay:true})});window.sunpetalJournal=journal;
+  const journal=createJournal({onReplay:()=>runPrologue({replay:true}),coop});window.sunpetalJournal=journal;
   // New opening: the invitation replaces Grandma's letter. Finishing or skipping it saves, and opens the wardrobe for character creation.
   if(!storyFlag('prologueDone')){runPrologue({onDone:()=>{homeStore.markLetterSeen();setTimeout(()=>life.show('Wardrobe'),600);}});return;}
   if(homeStore.letterSeen)return;
@@ -679,7 +683,7 @@ function frame(now) {
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
-  trackPlace();ensureYard();ensureBloom();evening?.update(dt,player);bloom?.update(dt);
+  trackPlace();ensureYard();ensureBloom();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
   life.tick(wallTime);

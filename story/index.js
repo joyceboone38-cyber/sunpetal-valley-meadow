@@ -31,7 +31,8 @@ export function initStory(api){
 }
 // Each resident gets their own player lot. Assigned once; the starter kit is granted once per player.
 export const assignedLot=()=>{const id=flag('assignedLot');return homeLots.find(l=>l.id===id)||null;};
-export function assignCottage(slot=STORY_CONFIG.playerLotSlots[0]){
+export function assignCottage(slot){
+  if(slot===undefined){const c=flag('coopSlot');slot=STORY_CONFIG.playerLotSlots[Number.isInteger(c)?c:0]??STORY_CONFIG.playerLotSlots[0];}   // the second player gets the second lot
   if(assignedLot())return assignedLot();
   const lots=homeLots.filter(l=>l.player),lot=lots[slot]||lots[0];
   if(!lot)return null;
@@ -44,6 +45,7 @@ export {STARTER_RECIPE,DEBRIS} from './quest-data.js';
 import {showBanner} from './ui.js';
 export {createEvening} from './evening.js';
 export {createBloom,bloomStage} from './bloom.js';
+export {createCoop} from './coop.js';
 export {runPrologue,createJournal,showBanner} from './ui.js';
 export {levelInfo,mermaidOpen,mermaidLevel,addXp};
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};

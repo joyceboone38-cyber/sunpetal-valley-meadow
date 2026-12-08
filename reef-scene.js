@@ -1187,7 +1187,7 @@ export function createReef(canvas, places) {
   // Sea creatures (needs assets/sea-life/*.glb; the game runs fine without them).
   // The old plaza (coral beds, Moonlace path, plots, courtyard bits) overlaps the new seabed town, so it is parked far below once.
   let oldPlazaRetired=false;
-  const keepNames=new Set(['Everlasting Bloom','Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects','Player-built home']);
+  const keepNames=new Set(['Everlasting Bloom','Village Caretaker','Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects','Player-built home']);
   let retireFrame=0;
   const retireOldPlaza=()=>{
     const townBox=new T.Box3(new T.Vector3(-74,-20,-46),new T.Vector3(34,60,64));

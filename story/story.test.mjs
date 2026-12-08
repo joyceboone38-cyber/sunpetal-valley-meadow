@@ -97,4 +97,24 @@ st.story().world.bloomStage=1;st.story().level=1;ok(bl.earnedStage()===1,'seed p
 st.story().level=3;ok(bl.earnedStage()===2,'level 3: leafing');
 st.story().level=6;ok(bl.earnedStage()===3,'level 6: full bloom');
 st.story().world.bloomStage=3;st.story().level=1;ok(bl.earnedStage()===3,'stages never go back down');
+// co-op messages (no network: a fake channel)
+const cp=await import(D+'coop.js');
+st.resetStoryForTests();q.registerQuests(qd.CHAPTER_ONE,{grant:()=>{}});
+let shells=100;const sent=[];const notes=[];
+const co=cp.createCoop({addShells:n=>{shells+=n;},getShells:()=>shells,notice:t=>notes.push(t),name:()=>'Joyce'});
+co._setConnected('Sam');co._attach(m=>sent.push(JSON.parse(m)));
+co._receive({t:'gift',id:'g1',amount:25});co._receive({t:'gift',id:'g1',amount:25});
+ok(shells===125,'a repeated gift message pays once');ok(sent.filter(m=>m.t==='ack'&&m.id==='g1').length===2,'every copy is acknowledged');
+co._receive({t:'gift',id:'g2',amount:100000});co._receive({t:'gift',id:'g3',amount:-5});ok(shells===125,'absurd or negative gifts are ignored');
+ok(co.sendGift(25)&&!co.sendGift(7),'only the preset gift sizes can be sent');
+const gid=sent.find(m=>m.t==='gift').id;ok(shells===125,'sender keeps the shells until the friend confirms');
+co._receive({t:'ack',id:gid});ok(shells===100,'shells leave the sender once, on the ack');co._receive({t:'ack',id:gid});ok(shells===100,'a repeated ack does nothing');
+ok(!co.sendGift(50)||shells>=50,'cannot send more than you have');
+st.story().world.bloomStage=1;co._receive({t:'bloom',stage:3});ok(st.story().world.bloomStage===3,'friend\'s higher tree stage is adopted');
+co._receive({t:'bloom',stage:2});ok(st.story().world.bloomStage===3,'a lower stage never lowers the tree');co._receive({t:'bloom',stage:99});ok(st.story().world.bloomStage===3,'out of range stage ignored');
+st.story().flags={};const metEvents=[];ev.on('meet-player',e=>metEvents.push(e));
+co._receive({t:'hello',name:'Sam',slot:1,level:2,bloom:0});co._receive({t:'pos',x:100,z:100,h:0,space:'outdoor'});
+co.update(.3,{x:0,z:0,heading:0,space:'outdoor'});ok(metEvents.length===0,'far apart: not met');
+co._receive({t:'pos',x:2,z:1,h:0,space:'outdoor'});co.update(.3,{x:0,z:0,heading:0,space:'outdoor'});co.update(.3,{x:0,z:0,heading:0,space:'outdoor'});
+ok(metEvents.length===1&&st.flag('metPartner'),'meeting fires once when close in the same place');
 console.log('pass',pass,'fail',fail);

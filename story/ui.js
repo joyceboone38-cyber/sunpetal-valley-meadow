@@ -111,7 +111,7 @@ export function runPrologue({onDone,replay=false}={}){
 
 // ---------- Journal ----------
 const ICON={locked:'locked',available:'new',active:'in progress',ready:'ready to turn in',completed:'done'};
-export function createJournal({onReplay}={}){
+export function createJournal({onReplay,coop}={}){
   css();
   const box=el('div','sv-j');box.hidden=true;
   const card=el('div','card');box.append(card);
@@ -130,6 +130,39 @@ export function createJournal({onReplay}={}){
     return c;
   };
   const list=(filter,opts)=>{const qs=allQuests().filter(filter);if(!qs.length)body.append(el('div','note','Nothing here yet.'));for(const q of qs)body.append(questCard(q,opts));};
+
+  // ----- Together tab: pair with a friend by swapping codes, then gift and play side by side -----
+  let drafts={host:'',answer:'',offer:'',reply:'',mode:''};
+  const field=(key,ro,ph)=>{const t=document.createElement('textarea');t.rows=3;t.readOnly=!!ro;t.placeholder=ph||'';t.value=drafts[key]||'';t.style.cssText='width:100%;font-size:.7rem;border-radius:10px;border:1px solid #e6bfd0;padding:6px;box-sizing:border-box';t.oninput=()=>{drafts[key]=t.value;};if(ro)t.onfocus=()=>t.select();return t;};
+  const cbtn=(label,fn,cls='main')=>{const b=el('button',cls,label);b.onclick=fn;b.style.margin='4px 6px 4px 0';return b;};
+  const copy=text=>{try{navigator.clipboard?.writeText(text);}catch{}};
+  function coopPanel(){
+    const c=el('div','q'),s=coop.state;c.append(el('b','','Play together'));
+    if(s.status==='connected'){
+      c.append(el('p','','Connected with '+(s.partner?.name||'your friend')+'. You can see each other in the village, and the tree grows for both of you.'));
+      for(const n of coop.GIVE_AMOUNTS)c.append(cbtn('Send '+n+' shells',()=>coop.sendGift(n)));
+      c.append(cbtn('Disconnect',()=>coop.close(),''));
+    }else{
+      c.append(el('p','','Pair once by sending each other a short code in a text message. No account needed. Only two players, and the main story never waits on this.'));
+      const nm=document.createElement('input');nm.value=flag('coopName')||'';nm.placeholder='Your name (shown to your friend)';nm.maxLength=20;nm.style.cssText='width:100%;box-sizing:border-box;padding:6px;border-radius:10px;border:1px solid #e6bfd0;margin:4px 0';nm.oninput=()=>setFlag('coopName',nm.value.trim().slice(0,20));c.append(nm);
+      if(s.error)c.append(el('p','',s.error));
+      if(!drafts.mode){
+        c.append(cbtn('Host a game',async()=>{drafts.mode='host';drafts.host='Making your code...';render();drafts.host=await coop.host();render();}));
+        c.append(cbtn('Join a friend',()=>{drafts.mode='join';render();},''));
+      }else if(drafts.mode==='host'){
+        c.append(el('p','','1. Send this code to your friend:'));c.append(field('host',true));c.append(cbtn('Copy code',()=>copy(drafts.host),''));
+        c.append(el('p','','2. Paste the code they send back, then connect:'));c.append(field('answer',false,'Paste your friend\'s code here'));
+        c.append(cbtn('Connect',()=>coop.acceptAnswer(drafts.answer)));
+      }else{
+        c.append(el('p','','1. Paste the code your friend sent you:'));c.append(field('offer',false,'Paste the host\'s code here'));
+        c.append(cbtn('Make my reply code',async()=>{drafts.reply='Making your code...';render();drafts.reply=await coop.join(drafts.offer);render();}));
+        if(drafts.reply){c.append(el('p','','2. Send this reply code back to your friend. You connect as soon as they paste it:'));c.append(field('reply',true));c.append(cbtn('Copy code',()=>copy(drafts.reply),''));}
+      }
+      if(drafts.mode)c.append(cbtn('Start over',()=>{coop.close();drafts={host:'',answer:'',offer:'',reply:'',mode:''};render();},''));
+    }
+    body.append(c);
+  }
+  coop?.subscribe(()=>{if(!box.hidden&&tab==='Together')render();});
   function render(){
     {const li=levelInfo(),ml=mermaidLevel();lvl.textContent='Level '+li.level+(li.max?' (max)':'  ·  '+li.into+' / '+li.span+' xp')+(mermaidOpen()?'  ·  Moonlace Reef is open':'  ·  Moonlace Reef opens at level '+ml);}
     tabs.replaceChildren();body.replaceChildren();
@@ -144,6 +177,7 @@ export function createJournal({onReplay}={}){
     if(tab==='Active')list(q=>['active','ready'].includes(questStatus(q.id)),{track:true});
     if(tab==='Completed')list(q=>questStatus(q.id)==='completed');
     if(tab==='Together'){
+      if(coop)coopPanel();
       body.append(el('div','note','Optional. These are for the two of you, and the main story never waits on them.'));
       list(q=>q.category==='cooperative'&&vis(q),{track:true});
     }

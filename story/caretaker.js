@@ -28,6 +28,7 @@ export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Care
   const tag=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));tag.scale.set(1.7,.43,1);tag.position.y=1.75;tag.renderOrder=5;root.add(tag);
   return {
     root,name,
+    tick(dt){mixer?.update(dt);},   // advance the idle animation only (used for a partner who moves on their own)
     // lx/lz are in the same local frame as x/z
     near:(lx,lz)=>Math.hypot(lx-x,lz-z)<range,
     update(dt,lx,lz){
