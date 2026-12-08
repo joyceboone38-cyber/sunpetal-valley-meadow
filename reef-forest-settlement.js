@@ -21,6 +21,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   });
   for(const name of ['Farmhouse.glb','teal-roof-cottage','violet-tower'])town.group.getObjectByName(name)?.removeFromParent();
   const modelAt=(name,x,z,yaw=0)=>{
+    if(name==='pine_tree'||name==='round_tree')return new T.Group();
     const source=town.group.getObjectByName(name);
     if(!source)return new T.Group();
     const model=source.clone(true);
