@@ -72,7 +72,7 @@ function validPlot(value) {
 }
 
 export function loadLife() {
-  const start={outfit:outfits[0].id,quality:matchMedia('(pointer:coarse)').matches?'low':'high',
+  const start={outfit:outfits[0].id,quality:'low',
     pantry:Object.fromEntries(crops.map(crop=>[crop.id,0])),seeds:{...starterSeeds},seedPick:'',
     packed:{moonlaceTea:0,tideglowStew:0},plots:reefLayout.fieldPlots.map(()=>null),discovered:[],meal:null,
     style:{pearlFound:false,charmMade:false,charmEquipped:false},
