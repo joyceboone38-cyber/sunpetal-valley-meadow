@@ -6,7 +6,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
   const renderer = new T.WebGLRenderer({
     canvas,antialias:!simpleGraphics,powerPreference:simpleGraphics?'default':'high-performance'
   });
-  const density=()=>Math.min(devicePixelRatio,quality==='low'?1.05:1.5);
+  const density=()=>Math.min(window.devicePixelRatio||1,quality==='low'?1:1.15);
   let pixelRatio = density();
   let width=1,height=1;
   renderer.setPixelRatio(pixelRatio);
@@ -42,7 +42,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
 
   const gl=renderer.getContext();
   const supportedSamples=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES);
-  const samples=Array.from(supportedSamples).find(count=>count<=2) ?? 0;
+  const samples=0; // Avoid expensive multisampled HDR render targets.
   const source = new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples});
   const highlights = new T.WebGLRenderTarget(1,1,{
     type:T.HalfFloatType,depthBuffer:false
@@ -84,10 +84,10 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
       void main(){
         vec3 color=texture2D(sceneColor,vUv).rgb;
         vec3 bloom=texture2D(glowMap,vUv).rgb*.20;
-        for(int i=0;i<8;i++){
-          float angle=float(i)*.785398;
+        for(int i=0;i<4;i){
+          float angle=float(i)*1.570796;
           vec2 offset=vec2(cos(angle),sin(angle))*glowStep;
-          bloom+=texture2D(glowMap,vUv+offset).rgb*.10;
+          bloom+=texture2D(glowMap,vUv+offset).rgb*.20;
         }
         float luma=dot(color,vec3(.2126,.7152,.0722));
         float shadows=1.-smoothstep(.015,.45,luma);
@@ -98,11 +98,11 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
         // Enchanted look (Sims-style): soft painterly smoothing, a gentle depth haze that blurs the distance, warm golden tone, lifted soft shadows and a dreamy glow.
         float far=smoothstep(.45,1.0,vUv.y);
         vec3 soft=color;
-        for(int i=0;i<8;i++){
-          float a=float(i)*.785398;
+        for(int i=0;i<4;i){
+          float a=float(i)*1.570796;
           soft+=texture2D(sceneColor,vUv+vec2(cos(a),sin(a))*texel*(1.0+far*3.0)).rgb;
         }
-        soft/=9.;
+        soft/=5.;
         color=mix(color,soft,.06+far*.2);
         float l2=dot(color,vec3(.2126,.7152,.0722));
         // Heartopia look: bright high-key daylight, candy-clean colour, airy lifted shadows with a soft lilac tint and a light creamy glow.
