@@ -510,7 +510,7 @@ export function buildSeabed(scene) {
       cMesh.setColorAt(i,col.copy(rng()<.5?hex('#9fe7ff'):hex('#e0b0ff')));
     });
     // (the loose cone crystals read as random spikes in the meadow, so they are not added; the crystal-cluster props remain)
-    buildMeadow(place);
+    // Retired decorative meadow plants.
     // Drifting sparkle motes over the whole town.
     const motes=new Float32Array(240*3);
     for(let i=0;i<240;i++){motes[i*3]=(rng()*2-1)*55;motes[i*3+1]=.6+rng()*7;motes[i*3+2]=(rng()*2-1)*58+6;}
@@ -633,7 +633,7 @@ export function buildSeabed(scene) {
       const byName={};kit.traverse(o=>{if(o.name&&!byName[o.name])byName[o.name]=o;});
       const berryBush=createBerryBush();
       const put=(name,x,z,height,yaw=0)=>{
-        if(name==='pine_tree'||name==='round_tree')return;
+        if(/tree|bush/i.test(name))return;
         if(/tree|bush|rocks/.test(name)&&nearHouse(x,z,.6))return;
         const src=name==='apple_bush'?berryBush:byName[name];if(!src)return;
         const m=src.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.updateMatrixWorld(true);
@@ -745,7 +745,7 @@ export function buildSeabed(scene) {
     state.kitchen=buildKitchen(group,groundHeight);
     state.gather=buildGather(group,groundHeight);
     state.stoveFx=buildStoveFx(group,seabedFrame);
-    buildGrassTufts();
+    {const grass=new T.InstancedMesh(new T.BufferGeometry(),new T.MeshBasicMaterial(),0);grass.name='Meadow grass tufts';group.add(grass);}
     buildSettlement();
     state.ready=Promise.all([buildBridge(),buildKit()])
       .then(()=>buildForestSettlement(group,stream,groundHeight))
