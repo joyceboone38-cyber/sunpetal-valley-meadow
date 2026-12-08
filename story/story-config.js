@@ -6,5 +6,13 @@ export const STORY_CONFIG={
   places:{ // real town spots, filled in when the cottages and stations are wired to the new town
     'cottage-yard':'assigned lot','cottage-inside':'cottage interior','cottage-kitchen':'stove','crafting-station':null},
   playerLotSlots:[0,1],   // index into the two player lots; slot 0 is the first resident, slot 1 the second
-  mermaidUnlockLevel:10
+  mermaidUnlockLevel:10,
+  // The mermaid lock: Luma's current to Moonlace Reef opens at this level. Set enabled:false (or open the game with ?unlockAll=1) to bypass.
+  mermaidLock:{enabled:true,level:10},
+  // Levels. xpForLevel(L)=base*(L-1)*L/2, so level 2 needs base xp, level 10 needs base*45. Not approved: tune freely.
+  leveling:{base:30,max:30,dailyCap:500,
+    // xp per gameplay event. 'once' means each distinct target (a person, a place, a recipe) pays only the first time.
+    rules:{'plant-crop':{xp:4},'water-crop':{xp:2},'harvest-crop':{xp:6},'cook-meal':{xp:10},'craft-item':{xp:8},
+      'collect-item':{xp:1},'place-furniture':{xp:3},'clear-resource':{xp:2},'catch-fish':{xp:6},
+      'talk-npc':{xp:8,once:'npc'},'enter-location':{xp:5,once:'place'},'discover-creature':{xp:20,once:'creature'},'give-gift':{xp:6}}}
 };

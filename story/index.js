@@ -6,6 +6,7 @@ import {CHAPTER_ONE,STARTER_KIT,STORY_ITEMS,itemLocked} from './quest-data.js';
 import {CARETAKER} from './dialogue-data.js';
 import {emit,on,EVENTS} from './events.js';
 import {STORY_CONFIG} from './story-config.js';
+import {startLeveling,addXp,levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {homeLots} from '../reef-seabed-layout.js';
 
 let game={addShells:()=>{},grantItem:()=>false,notice:()=>{}};
@@ -14,6 +15,7 @@ export function initStory(api){
   loadStory();
   const grant=r=>{
     if(r.type==='shells')game.addShells(r.amount);
+    else if(r.type==='xp')addXp(r.amount,'quest',{capped:false});
     else if(r.type==='flag'){setFlag(r.flag);if(r.flag==='chapterOneComplete')setTimeout(()=>showBanner('MAIN STORYLINE UNLOCKED','THE FORGOTTEN BLOOM'),900);}
     else if(r.item){if(!game.grantItem(r.item,r.count||1)){const it=story().items;it[r.item]=(it[r.item]||0)+(r.count||1);}}   // items the game has no system for yet wait in the story pouch
   };
@@ -24,6 +26,7 @@ export function initStory(api){
   }});
   registerDialogue(CARETAKER,{grant,assign:assignCottage});
   startQuestEngine();
+  startLeveling({notify:n=>{if(n.type==='level'){game.notice('Level '+n.level+'!');showBanner('LEVEL UP','LEVEL '+n.level);}}});
   return api;
 }
 // Each resident gets their own player lot. Assigned once; the starter kit is granted once per player.
@@ -41,4 +44,5 @@ export {STARTER_RECIPE,DEBRIS} from './quest-data.js';
 import {showBanner} from './ui.js';
 export {createEvening} from './evening.js';
 export {runPrologue,createJournal,showBanner} from './ui.js';
+export {levelInfo,mermaidOpen,mermaidLevel,addXp};
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};

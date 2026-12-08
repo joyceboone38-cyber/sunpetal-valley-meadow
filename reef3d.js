@@ -13,7 +13,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, mermaidOpen, mermaidLevel, levelInfo } from './story/index.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
 import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
 import { startFishing, startHunt } from './reef-minigames.js';
@@ -441,6 +441,12 @@ function beginCurrent(destination, intro = false) {
   return true;
 }
 
+// Moonlace Reef (the mermaid world) opens at a story level; the trip back is always free.
+function mermaidGate(){
+  if(mermaidOpen())return true;
+  life.report('Moonlace Reef opens at level '+mermaidLevel()+'. You are level '+levelInfo().level+'. Keep tending the valley!');
+  return false;
+}
 function travel() {
   if(!view||menuOpen()||current||cooking||view.isFarming())return;
   if(player.space==='cottage'){
@@ -452,6 +458,7 @@ function travel() {
     return;
   }
   if(step<2)return;
+  if(player.x<4.5&&!mermaidGate())return;
   const destination = player.x < 4.5 ? travelLandings.reef : travelLandings.home;
   beginCurrent(destination);
 }
@@ -499,6 +506,7 @@ function interact() {
     return;
   }
   if (step === 1) {
+    if(!mermaidGate())return;
     beginCurrent(travelLandings.reef, true);
     return;
   }
@@ -697,7 +705,7 @@ function frame(now) {
   emoteButton.disabled=!view||!!(current||cooking||player.jump||view.isFarming());
   if(emoteButton.disabled)emotePanel.hidden=true;
   const travelLabel = inBoutique()?'Leave Boutique':player.space==='cottage'?'Leave cottage':player.space==='farm'?'Return to the Plaza'
-    :current?'Traveling…':player.x<4.5?'Travel to Moonlace':'Return to Sunpetal';
+    :current?'Traveling…':player.x<4.5?(mermaidOpen()?'Travel to Moonlace':'Moonlace opens at level '+mermaidLevel()):'Return to Sunpetal';
   if (travelButton.textContent !== travelLabel) travelButton.textContent = travelLabel;
   travelButton.style.display=(player.space==='outdoor'&&!current&&window.innerWidth<720)?'none':'';
   // Doors open by themselves: step up to one and it swings open, then she goes inside.

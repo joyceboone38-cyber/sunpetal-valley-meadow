@@ -20,7 +20,7 @@ function prereqsMet(q){
 }
 export function refreshAvailability(){
   let changed=false;
-  for(const q of defs){const r=rec(q.id);if(r.status==='locked'&&prereqsMet(q)){r.status='available';changed=true;hooks.notify({type:'available',quest:q});}}
+  for(const q of defs){const r=rec(q.id)||(story().quests[q.id]={status:'locked',progress:{}});if(r.status==='locked'&&prereqsMet(q)){r.status='available';changed=true;hooks.notify({type:'available',quest:q});}}
   if(changed)saveStory();
 }
 export function acceptQuest(id){
@@ -86,7 +86,7 @@ function replayHistory(q){
   return r;
 }
 function handle(evt){
-  const active=defs.filter(q=>rec(q.id).status==='active');   // quests opened by this event replay it from history
+  const active=defs.filter(q=>rec(q.id)?.status==='active');   // quests opened by this event replay it from history
   record(evt);
   let touched=false;
   for(const q of active){

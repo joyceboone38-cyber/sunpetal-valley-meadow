@@ -1,6 +1,7 @@
 // Story interface: the full-screen prologue, the magical journal and the small tracked-objective pill.
 // Plain DOM in the same cream and pink style as the Save and Life panels.
 import {NARRATION,LETTER} from './prologue-text.js';
+import {levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {story,flag,setFlag,subscribe} from './state.js';
 import {allQuests,questStatus,trackQuest,trackedSummary} from './quests.js';
 
@@ -115,7 +116,7 @@ export function createJournal({onReplay}={}){
   const box=el('div','sv-j');box.hidden=true;
   const card=el('div','card');box.append(card);
   const head=el('h2','','Magical Journal'),tabs=el('div','tabs'),body=el('div','body'),foot=el('div','row');
-  const close=el('button','','Close');foot.append(close);card.append(head,tabs,body,foot);document.body.append(box);
+  const close=el('button','','Close');foot.append(close);const lvl=el('div','note','');card.append(head,lvl,tabs,body,foot);document.body.append(box);
   const TABS=['Story','Active','Completed','Together','Letters','People'];
   let tab='Story';
   const questCard=(q,{track}={})=>{
@@ -130,6 +131,7 @@ export function createJournal({onReplay}={}){
   };
   const list=(filter,opts)=>{const qs=allQuests().filter(filter);if(!qs.length)body.append(el('div','note','Nothing here yet.'));for(const q of qs)body.append(questCard(q,opts));};
   function render(){
+    {const li=levelInfo(),ml=mermaidLevel();lvl.textContent='Level '+li.level+(li.max?' (max)':'  ·  '+li.into+' / '+li.span+' xp')+(mermaidOpen()?'  ·  Moonlace Reef is open':'  ·  Moonlace Reef opens at level '+ml);}
     tabs.replaceChildren();body.replaceChildren();
     for(const t of TABS){const b=el('button',t===tab?'sel':'',t);b.onclick=()=>{tab=t;render();};tabs.append(b);}
     const vis=q=>questStatus(q.id)!=='locked';
