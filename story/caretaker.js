@@ -31,7 +31,8 @@ export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Care
     // lx/lz are in the same local frame as x/z
     near:(lx,lz)=>Math.hypot(lx-x,lz-z)<range,
     update(dt,lx,lz){
-      mixer?.update(dt);
+      // Distant idle characters do not need skeletal animation each frame.
+      if(Math.hypot(lx-x,lz-z)<24)mixer?.update(dt);
       const want=Math.atan2(lx-x,lz-z);let d=want-root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));
       if(Math.hypot(lx-x,lz-z)<7)root.rotation.y+=d*Math.min(1,dt*4);
     }
