@@ -13,7 +13,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera } from './story/index.js';
 import { createCaretaker } from './story/caretaker.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
@@ -164,6 +164,22 @@ function talkCaretaker(){
 }
 const coop=createCoop({addShells:n=>life.addShells(n),getShells:()=>lifeState.shells,notice:text=>life.report(text),name:()=>storyFlag('coopName')||'Friend'});
 let yard=null,evening=null,bloom=null,coopReady=false;
+// The arrival cutscene: locks the controls, flies the camera over the village, then hands everything back. Skippable and replayable.
+function playArrival({replay=false}={}){
+  if(cine||!view?.setCinematic||player.space!=='outdoor')return;
+  keys.clear();stick.reset?.();emotePanel.hidden=true;
+  const ui=showArrivalUi({onSkip:()=>end()});
+  cine={t:0,start:performance.now()};
+  const end=()=>{if(!cine)return;cine=null;view.setCinematic(null);ui.close();if(!replay)setStoryFlag('arrivalSeen');};
+  view.setCinematic((dt,normal)=>{
+    if(!cine)return null;
+    cine.t=(performance.now()-cine.start)/1000;   // wall clock: a slow device skips frames but the scene still ends on time
+    const c=arrivalCamera(cine.t,normal);
+    ui.caption(c.caption);
+    if(c.done){end();return null;}
+    return c;
+  });
+}
 function ensureBloom(){if(!coopReady&&view?.scene){coopReady=true;coop.attachWorld(THREE_FOR_COOP,view.scene,{createCaretaker,model:'./characters/Farm_NPC_V7.glb'});}
   if(bloom||!view?.scene)return;bloom=createBloom(view.scene,{x:seabedFrame.x,z:seabedFrame.z},{notice:text=>life.report(text),banner:showBanner});}
 function ensureYard(){if(yard||!view?.scene)return;const lot=assignedLot();if(!lot)return;const frame={x:seabedFrame.x,z:seabedFrame.z};yard=buildYard(view.scene,lot,frame,storyState().items);evening=createEvening(view.scene,lot,frame,{notice:text=>life.report(text)});}
@@ -199,7 +215,8 @@ function trackPlace(){
 const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
   onChange:()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;}});
 let worldMap=null;
-const menuOpen=()=>guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
+let cine=null;   // the arrival cutscene while it plays
+const menuOpen=()=>Boolean(cine)||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
 
 function startCooking(finish){
   if(!view||cooking||player.space!=='cottage')return false;
@@ -383,7 +400,7 @@ function askHome(house){
 homeStore.subscribe(()=>{const house=ownedBuildLot();if(house)view?.setBuildHome(house);});
 document.addEventListener('sunpetal-ready',()=>{
   const house=ownedBuildLot();if(house)view?.setBuildHome(house);
-  const journal=createJournal({onReplay:()=>runPrologue({replay:true}),coop});window.sunpetalJournal=journal;
+  const journal=createJournal({onReplay:()=>runPrologue({replay:true}),onReplayArrival:()=>{if(player.space==='outdoor')playArrival({replay:true});else life.report('Visit the village to watch the arrival.');},coop});window.sunpetalJournal=journal;
   // New opening: the invitation replaces Grandma's letter. Finishing or skipping it saves, and opens the wardrobe for character creation.
   if(!storyFlag('prologueDone')){runPrologue({onDone:()=>{homeStore.markLetterSeen();setTimeout(()=>life.show('Wardrobe'),600);}});return;}
   if(homeStore.letterSeen)return;
@@ -562,6 +579,7 @@ function updateJump(dt){
 }
 
 function move(now, dt) {
+  if(cine){player.vx=player.vz=0;target=pendingAction=pendingVisit=undefined;return;}   // controls are locked during the cutscene
   if (current) {
     const progress = clamp((now-current.started)/current.duration,0,1);
     const p = progress*progress*(3-2*progress);
@@ -683,7 +701,7 @@ function frame(now) {
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
-  trackPlace();ensureYard();ensureBloom();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
+  trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
   life.tick(wallTime);

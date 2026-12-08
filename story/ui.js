@@ -111,7 +111,7 @@ export function runPrologue({onDone,replay=false}={}){
 
 // ---------- Journal ----------
 const ICON={locked:'locked',available:'new',active:'in progress',ready:'ready to turn in',completed:'done'};
-export function createJournal({onReplay,coop}={}){
+export function createJournal({onReplay,onReplayArrival,coop}={}){
   css();
   const box=el('div','sv-j');box.hidden=true;
   const card=el('div','card');box.append(card);
@@ -183,7 +183,9 @@ export function createJournal({onReplay,coop}={}){
     }
     if(tab==='Letters'){
       const c=el('div','q');c.append(el('b','',LETTER.title),el('p','',LETTER.greeting+' '+LETTER.body[0]+' ...'));
-      const b=el('button','main','Read the invitation again');b.onclick=()=>{hide();onReplay?.();};c.append(b);body.append(c);
+      const b=el('button','main','Read the invitation again');b.onclick=()=>{hide();onReplay?.();};c.append(b);
+      if(onReplayArrival){const a=el('button','main','Watch the arrival again');a.style.marginLeft='6px';a.onclick=()=>{hide();onReplayArrival();};c.append(a);}
+      body.append(c);
     }
     if(tab==='People'){
       const c=el('div','q');c.append(el('b','','The Village Caretaker'),el('p','',flag('caretakerMet')?'Welcomed you to Sunpetal Valley and showed you to your cottage.':'You have not met yet.'));body.append(c);
@@ -201,4 +203,28 @@ export function createJournal({onReplay,coop}={}){
   const refresh=()=>{const t=trackedSummary();if(!t){pill.hidden=true;return;}pill.hidden=false;pill.replaceChildren(document.createTextNode(t.title),Object.assign(el('small'),{textContent:t.hint+(t.count>1?`  (${t.progress}/${t.count})`:'')}));if(!box.hidden)render();};
   subscribe(refresh);refresh();
   return {show,hide};
+}
+
+// ---------- Arrival cutscene overlay: letterbox bars, a caption and a Skip button. The game hides its own HUD meanwhile. ----------
+export function showArrivalUi({onSkip}={}){
+  if(!document.getElementById('sv-cine-css')){
+    const s=document.createElement('style');s.id='sv-cine-css';
+    s.textContent=`body.sv-cine #game-ui{visibility:hidden!important}
+    .sv-cine-ui{position:fixed;inset:0;z-index:9000;pointer-events:none;font-family:Georgia,serif}
+    .sv-cine-ui .bar{position:absolute;left:0;right:0;height:11vh;background:#1b0f1a;transition:transform .8s ease}
+    .sv-cine-ui .top{top:0;transform:translateY(-100%)}.sv-cine-ui .bot{bottom:0;transform:translateY(100%)}
+    .sv-cine-ui.on .top,.sv-cine-ui.on .bot{transform:none}
+    .sv-cine-ui .cap{position:absolute;left:0;right:0;bottom:15vh;text-align:center;color:#fff7ec;font-size:clamp(1.1rem,3.6vw,1.9rem);text-shadow:0 2px 12px #5a2145;opacity:0;transition:opacity .9s ease;padding:0 8vw}
+    .sv-cine-ui .cap.on{opacity:1}
+    .sv-cine-ui .skip{position:absolute;right:16px;bottom:calc(11vh + 14px);pointer-events:auto;padding:8px 16px;border-radius:999px;border:0;background:#fff3f7;color:#9a3157;font:600 .9rem system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 #d8a0b8}`;
+    document.head.append(s);
+  }
+  const root=el('div','sv-cine-ui'),top=el('div','bar top'),bot=el('div','bar bot'),cap=el('div','cap'),skip=el('button','skip','Skip');
+  skip.onclick=()=>onSkip?.();root.append(top,bot,cap,skip);document.body.append(root);document.body.classList.add('sv-cine');
+  requestAnimationFrame(()=>root.classList.add('on'));
+  let last='';
+  return {
+    caption(text){if(text===last)return;last=text;cap.classList.remove('on');setTimeout(()=>{cap.textContent=text;if(text)cap.classList.add('on');},text?350:0);},
+    close(){root.classList.remove('on');document.body.classList.remove('sv-cine');setTimeout(()=>root.remove(),900);}
+  };
 }

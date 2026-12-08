@@ -46,6 +46,7 @@ import {showBanner} from './ui.js';
 export {createEvening} from './evening.js';
 export {createBloom,bloomStage} from './bloom.js';
 export {createCoop} from './coop.js';
-export {runPrologue,createJournal,showBanner} from './ui.js';
+export {runPrologue,createJournal,showBanner,showArrivalUi} from './ui.js';
+export {arrivalCamera,arrivalLength} from './cutscene.js';
 export {levelInfo,mermaidOpen,mermaidLevel,addXp};
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};

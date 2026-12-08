@@ -1296,6 +1296,7 @@ export function createReef(canvas, places) {
     renderer.setQuality?.(quality);
     juice.setQuality(quality);
   }
+  let cineCam=null;
   function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,farmBed=-1 }) {
     effectsReduced=Boolean(reduceMotion);
     caretaker?.update(dt||.016,player.x,player.z);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
@@ -1586,6 +1587,7 @@ export function createReef(canvas, places) {
       aim.set(buildLot.x,buildOverhead?0:1,buildLot.z);
       camera.position.set(aim.x+Math.sin(heading)*distance,(buildOverhead?13.4:5.8)*range*zoom,aim.z+Math.cos(heading)*distance);
     }
+    if(cineCam){const c=cineCam(dt,{pos:camera.position.toArray(),look:aim.toArray()});if(c){camera.position.set(c.pos[0],c.pos[1],c.pos[2]);aim.set(c.look[0],c.look[1],c.look[2]);}else cineCam=null;}   // cutscene camera
     camera.lookAt(aim);
     camera.updateMatrixWorld();
     renderer.draw(scene,camera);
@@ -1668,6 +1670,7 @@ export function createReef(canvas, places) {
     }
   }
   return {
+    setCinematic(fn){cineCam=fn||null;},
     get caretaker(){return caretaker;},get shopkeepers(){return shopkeepers;},get scene(){return scene;},
     playFarm:(...args)=>avatar?.playFarm(...args),
     playEmote:name=>avatar?.playEmote(name)??false,

@@ -117,4 +117,14 @@ co._receive({t:'hello',name:'Sam',slot:1,level:2,bloom:0});co._receive({t:'pos',
 co.update(.3,{x:0,z:0,heading:0,space:'outdoor'});ok(metEvents.length===0,'far apart: not met');
 co._receive({t:'pos',x:2,z:1,h:0,space:'outdoor'});co.update(.3,{x:0,z:0,heading:0,space:'outdoor'});co.update(.3,{x:0,z:0,heading:0,space:'outdoor'});
 ok(metEvents.length===1&&st.flag('metPartner'),'meeting fires once when close in the same place');
+// arrival cutscene camera
+const cs=await import(D+'cutscene.js');
+const nrm={pos:[-80,5,20],look:[-81,1,8]};
+ok(cs.arrivalLength()>15&&cs.arrivalLength()<40,'cutscene is a sensible length');
+ok(!cs.arrivalCamera(0,nrm).done&&cs.arrivalCamera(0,nrm).caption.length>0,'starts with a caption');
+ok(cs.arrivalCamera(cs.arrivalLength()+60,nrm).done,'ends');
+const endPose=cs.arrivalCamera(cs.arrivalLength()+9,nrm),blend=cs.arrivalCamera(cs.arrivalLength()+.9,nrm);
+ok(blend.pos.some((v,i)=>v!==endPose.pos[i])&&!blend.done,'glides back toward the gameplay camera at the end');
+let bad=0;for(let t=0;t<cs.arrivalLength()+3;t+=.25){const c=cs.arrivalCamera(t,nrm);if([...c.pos,...c.look].some(v=>!Number.isFinite(v)))bad++;}
+ok(bad===0,'every camera pose is a real number');
 console.log('pass',pass,'fail',fail);

@@ -6,6 +6,9 @@ export const STORY_CONFIG={
   places:{ // real town spots, filled in when the cottages and stations are wired to the new town
     'cottage-yard':'assigned lot','cottage-inside':'cottage interior','cottage-kitchen':'stove','crafting-station':null},
   playerLotSlots:[0,1],   // index into the two player lots; slot 0 is the first resident, slot 1 the second
+  // The arrival cutscene. Captions are placeholders, not approved wording. `tree` and `plaza` are world positions the camera looks at.
+  arrival:{enabled:true,blendBack:1.8,tree:{x:-15.4,z:5.6},plaza:{x:-20,z:2},
+    captions:['Welcome to Sunpetal Valley.','Cottages, gardens and winding paths.','Shops full of friendly neighbors.','And an old tree, waiting for someone to wake it.']},
   mermaidUnlockLevel:10,
   // The mermaid lock: Luma's current to Moonlace Reef opens at this level. Set enabled:false (or open the game with ?unlockAll=1) to bypass.
   mermaidLock:{enabled:true,level:10},
