@@ -21,7 +21,7 @@ export function addXp(n,source='play',{capped=true}={}){
     n=Math.max(0,Math.min(n,cfg().dailyCap-d.total));if(!n)return 0;d.total+=n;
   }
   s.xp+=n;
-  const before=s.level,after=levelFromXp(s.xp);
+  const before=s.level,after=Math.max(before,levelFromXp(s.xp));   // levels never go down
   s.level=after;saveStory();
   for(let L=before+1;L<=after;L++){hooks.notify({type:'level',level:L});emit(EVENTS.REACH_LEVEL,{level:L});}
   if(after>before)refreshAvailability();    // quests that need a level can now open

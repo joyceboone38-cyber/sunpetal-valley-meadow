@@ -88,4 +88,13 @@ for(let i=0;i<400;i++)ev.emit('harvest-crop',{crop:'moonlace',count:1});
 ok(st.story().xpDay.total<=500&&st.story().xp<=13+500,'daily xp cap holds');
 st.resetStoryForTests();st.story().level=1;
 ok(!lv.mermaidOpen(),'lock closed again for a fresh save');
+// everlasting bloom stages
+const bl=await import(D+'bloom.js');
+st.resetStoryForTests();
+ok(bl.earnedStage()===0,'tree dormant at the start');
+st.story().level=9;ok(bl.earnedStage()===0,'level alone never wakes the tree (the seed must be planted)');
+st.story().world.bloomStage=1;st.story().level=1;ok(bl.earnedStage()===1,'seed planted: sprouting');
+st.story().level=3;ok(bl.earnedStage()===2,'level 3: leafing');
+st.story().level=6;ok(bl.earnedStage()===3,'level 6: full bloom');
+st.story().world.bloomStage=3;st.story().level=1;ok(bl.earnedStage()===3,'stages never go back down');
 console.log('pass',pass,'fail',fail);
