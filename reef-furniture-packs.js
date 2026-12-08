@@ -1,7 +1,7 @@
 // Furniture from the Sunpetal Optimized Asset Packs: House Plants (Isa Lousberg, CC0, prefix tn), bath props (Grab3D, CC0, prefix gb) and cafe props (Grab3D, CC0, prefix gc).
 // Generated once from the pack; sizes are real-world metres (plants were rescaled to fit the avatar). Licenses are in environment/props/LICENSE-*.txt.
 export const packFurniture=[
-  {id:'gb_bath-mat',name:'Bath Mat',price:130,about:'For a cozy bathroom.',parts:[{file:'gb:bath-mat',tint:'#ffffff',width:0.8}]},
+  {id:'gb_bath-mat',name:'Fluffy Bath Mat',price:130,about:'For a cozy bathroom.',parts:[{file:'gb:bath-mat',tint:'#ffffff',width:0.8}]},
   {id:'gb_bath-towel',name:'Bath Towel',price:80,about:'For a cozy bathroom.',parts:[{file:'gb:bath-towel',tint:'#ffffff',width:0.38}]},
   {id:'gb_bathroom-scale',name:'Bathroom Scale',price:70,about:'For a cozy bathroom.',parts:[{file:'gb:bathroom-scale',tint:'#ffffff',width:0.31}]},
   {id:'gb_comb',name:'Comb',price:60,about:'For a cozy bathroom.',parts:[{file:'gb:comb',tint:'#ffffff',width:0.3}]},
