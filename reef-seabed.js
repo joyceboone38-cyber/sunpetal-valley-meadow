@@ -693,8 +693,7 @@ export function buildSeabed(scene) {
   }
 
   function buildSky(){
-    [[-8,6,-6,.8],[10,-3,-9,.65],[-3,-12,8,.9],[-59,-10,5,.75]].forEach(([x,z,r,sp],i)=>
-      placeProp('cloud-jelly.glb',{x,z,height:1.3,y:9+i*1.2,yaw:i,drift:{r:r,speed:sp*.07,phase:i*1.6,bob:.5}}));
+    // Retired underwater sky jellyfish: meadow uses pastel clouds only.
     placeClouds(28);
   }
 
