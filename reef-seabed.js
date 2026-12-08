@@ -633,6 +633,7 @@ export function buildSeabed(scene) {
       const byName={};kit.traverse(o=>{if(o.name&&!byName[o.name])byName[o.name]=o;});
       const berryBush=createBerryBush();
       const put=(name,x,z,height,yaw=0)=>{
+        if(name==='pine_tree'||name==='round_tree')return;
         if(/tree|bush|rocks/.test(name)&&nearHouse(x,z,.6))return;
         const src=name==='apple_bush'?berryBush:byName[name];if(!src)return;
         const m=src.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.updateMatrixWorld(true);
