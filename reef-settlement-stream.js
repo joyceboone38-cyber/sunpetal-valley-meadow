@@ -79,6 +79,10 @@ export function createSettlementStream(group,assets){
       proxy.add(base,top);
       holder.add(proxy);
     }
+    if(/^(Green_Leaf_Cottage|Pink_Mushroom_Cottage|Purple_Flower_Cottage|Farmhouse|teal-roof-cottage|violet-tower|tt-house)\.glb$/i.test(file)){
+      holder.removeFromParent();
+      return holder;
+    }
     waiting.push({file,holder,proxy,height,onReady});
     return holder;
   }
