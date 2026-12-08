@@ -91,8 +91,29 @@ async function prepareOutfit(id) {
     stir.name='Cooking';
     clips.set('Cooking',stir);
   }
+  // Cache a small set of sole vertices from the unanimated model. Evaluate only
+  // these vertices during locomotion, rather than scanning the entire avatar.
+  pivot.updateMatrixWorld(true);
+  const soleSamples=[];
+  if(id==='Elf_Girl'){
+    const restBox=new T.Box3().setFromObject(pivot,true);
+    const v=new T.Vector3();
+    pivot.traverse(mesh=>{
+      if(!mesh.isMesh||!mesh.geometry?.attributes?.position||!mesh.getVertexPosition)return;
+      const candidates=[];
+      const count=mesh.geometry.attributes.position.count;
+      for(let i=0;i<count;i++){
+        mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld);
+        if(v.y<=restBox.min.y+.09)candidates.push(i);
+      }
+      if(candidates.length){
+        const stride=Math.max(1,Math.floor(candidates.length/64));
+        soleSamples.push({mesh,indices:candidates.filter((_,i)=>i%stride===0)});
+      }
+    });
+  }
   return {
-    pivot,clips,expression,height:height*factor,mixer:new T.AnimationMixer(pivot),
+    soleSamples,pivot,clips,expression,height:height*factor,mixer:new T.AnimationMixer(pivot),
     wrist:model.getObjectByName('HandL')??model.getObjectByName('Hand.L')??model.getObjectByName('hand.L')??model.getObjectByName('LeftHand'),
     review:id==='Elf_Girl',hasOwnRun:id==='Elf_Girl'
   };
@@ -105,6 +126,7 @@ export function createAvatar(scene) {
   scene.add(actor);
   const cached=new Map();
   const wristPoint=new T.Vector3();
+  const solePoint=new T.Vector3();
   const motion=createSwimMotion();
   let charm,gesture,tool,emote;
   const toolGeometry=new T.BoxGeometry(1,1,1);
@@ -332,6 +354,20 @@ export function createAvatar(scene) {
     body.rotation.x=grounded?0:tilt+extra.pitch;
     body.rotation.z=grounded?0:extra.roll;
     body.scale.set(grounded?1:extra.sx,grounded?1:extra.sy,grounded?1:extra.sz);
+    // The authored character's foot pose can sit below its rest-pose origin.
+    // Correct penetration against the actual walking surface without editing the rig.
+    if(grounded&&current.soleSamples.length&&!emote&&!gesture&&!cooking&&!player.jump?.phase){
+      actor.updateMatrixWorld(true);
+      let lowest=Infinity;
+      for(const {mesh,indices} of current.soleSamples){
+        for(const i of indices){
+          mesh.getVertexPosition(i,solePoint).applyMatrix4(mesh.matrixWorld);
+          lowest=Math.min(lowest,solePoint.y);
+        }
+      }
+      if(Number.isFinite(lowest))actor.position.y+=Math.max(0,Math.min(.35,ground+.025-lowest));
+      actor.updateMatrixWorld(true);
+    }
     if(charmEquipped&&current.wrist){
       if(!charm){
         charm=buildMoonlaceCharm();
