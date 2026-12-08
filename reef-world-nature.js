@@ -36,7 +36,7 @@ export async function buildWorldNature(T,group,groundHeight){
   const holder=new T.Group();holder.name='World nature';group.add(holder);
   const placements=new Map();
   const put=(name,x,z,scale=1,yaw=null,sink=0)=>{
-    if(isTree(name))return; // Retired tree art: keep ground cover and other vegetation.
+    if(isTree(name)||/Bush|Grass|Fern|Plant|Flower|Clover|Mushroom/i.test(name))return; // Retired tree art: keep ground cover and other vegetation.
     if(!placements.has(name))placements.set(name,[]);
     placements.get(name).push([x,z,scale,yaw,sink]);
   };
