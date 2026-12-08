@@ -36,6 +36,7 @@ export async function buildWorldNature(T,group,groundHeight){
   const holder=new T.Group();holder.name='World nature';group.add(holder);
   const placements=new Map();
   const put=(name,x,z,scale=1,yaw=null,sink=0)=>{
+    if(isTree(name))return; // Retired tree art: keep ground cover and other vegetation.
     if(!placements.has(name))placements.set(name,[]);
     placements.get(name).push([x,z,scale,yaw,sink]);
   };
@@ -136,36 +137,6 @@ export async function buildWorldNature(T,group,groundHeight){
 // The older hand-built pines and round trees are swapped for the kit trees so the whole island shares one tree style.
 export async function replaceOldTrees(T,group,groundHeight){
   const old=[];
-  group.traverse(o=>{if((o.name==='pine_tree'||o.name==='round_tree')&&o.visible&&!o.userData.swapped)old.push(o);});
-  if(!old.length)return;
-  const rng=rngFrom(77+old.length);
-  const want=new Map();
-  for(const o of old){
-    o.userData.swapped=true;
-    const p=new T.Vector3();o.getWorldPosition(p);
-    if(nearWater(p.x-group.position.x,p.z-group.position.z,1.2)||nearHouse(p.x-group.position.x,p.z-group.position.z,.6)){o.visible=false;continue;}
-    const pine=o.name==='pine_tree';
-    const name=pine?['Pine_1','Pine_2','Pine_3'][Math.floor(rng()*3)]:['CommonTree_1','CommonTree_2','CommonTree_3'][Math.floor(rng()*3)];
-    if(!want.has(name))want.set(name,[]);
-    want.get(name).push([p.x-group.position.x,p.z-group.position.z,(.85+rng()*.3)*.8]);
-    o.visible=false;
-  }
-  const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),pp=new T.Vector3(),sc=new T.Vector3();
-  const holder=new T.Group();holder.name='Swapped trees';group.add(holder);
-  for(const [name,list] of want){
-    const {scene}=await loadReefModel('./environment/nature/'+name+'.glb');
-    scene.updateMatrixWorld(true);
-    const box=new T.Box3().setFromObject(scene),h=Math.max(.001,box.max.y-box.min.y),base=PIECES[name]/h;
-    const made=[];
-    scene.traverse(mesh=>{
-      if(!mesh.isMesh)return;
-      const geo=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
-      geo.translate(-(box.min.x+box.max.x)/2,-box.min.y,-(box.min.z+box.max.z)/2);
-      mesh.material.side=T.DoubleSide;
-      const inst=new T.InstancedMesh(geo,mesh.material,list.length);
-      list.forEach(([x,z,k],i)=>{e.set(0,rng()*Math.PI*2,0);q.setFromEuler(e);pp.set(x,groundHeight(x,z),z);sc.setScalar(base*k);m4.compose(pp,q,sc);inst.setMatrixAt(i,m4);});
-      inst.frustumCulled=false;holder.add(inst);made.push(inst);
-    });
-    if(made.length)natureLod.addTree({name,meshes:made,mats:made[0].instanceMatrix.array.slice(),box,parent:holder});
-  }
+  group.traverse(o=>{if(o.name==='pine_tree'||o.name==='round_tree'||o.name==='Swapped trees')old.push(o);});
+  for(const o of old)o.removeFromParent();
 }
