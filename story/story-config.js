@@ -9,6 +9,8 @@ export const STORY_CONFIG={
   // The arrival cutscene. Captions are placeholders, not approved wording. `tree` and `plaza` are world positions the camera looks at.
   arrival:{enabled:true,blendBack:1.8,tree:{x:-15.4,z:5.6},plaza:{x:-20,z:2},
     captions:['Welcome to Sunpetal Valley.','Cottages, gardens and winding paths.','Shops full of friendly neighbors.','And an old tree, waiting for someone to wake it.']},
+  // Floating name tags over people and shops: fully visible inside `full` metres, gone beyond `gone`.
+  labels:{full:5,gone:10},
   mermaidUnlockLevel:10,
   // The mermaid lock: Luma's current to Moonlace Reef opens at this level. Set enabled:false (or open the game with ?unlockAll=1) to bypass.
   mermaidLock:{enabled:true,level:10},

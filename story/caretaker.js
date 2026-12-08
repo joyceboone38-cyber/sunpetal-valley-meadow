@@ -1,3 +1,4 @@
+import {STORY_CONFIG} from './story-config.js';
 // The village caretaker: a standing NPC who greets the player and hands out the opening quests.
 // Name, model and position are configuration (story-config.js) because the final design is not approved.
 import {loadReefModel} from '../reef-model-loader.js';
@@ -25,13 +26,17 @@ export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Care
   g.fillStyle='#fffaf0';g.beginPath();g.roundRect(4,4,292,68,28);g.fill();g.strokeStyle='#e0668f';g.lineWidth=5;g.stroke();
   g.fillStyle='#9a3157';g.font='bold 34px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(name,150,40);
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
-  const tag=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));tag.scale.set(1.7,.43,1);tag.position.y=1.75;tag.renderOrder=5;root.add(tag);
+  const tag=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,opacity:0}));tag.scale.set(1.35,.34,1);tag.position.y=1.7;tag.renderOrder=5;tag.visible=false;root.add(tag);
+  const fadeTag=(dt,d)=>{const {full,gone}=STORY_CONFIG.labels,k=Math.max(0,Math.min(1,(gone-d)/(gone-full)));
+    tag.material.opacity+=(k-tag.material.opacity)*Math.min(1,dt*6);tag.visible=tag.material.opacity>.03;};
   return {
-    root,name,
+    root,name,fadeTag,
     tick(dt){mixer?.update(dt);},   // advance the idle animation only (used for a partner who moves on their own)
     // lx/lz are in the same local frame as x/z
     near:(lx,lz)=>Math.hypot(lx-x,lz-z)<range,
     update(dt,lx,lz){
+      // Name tags only show up close, and fade in and out, so the village is not full of floating labels.
+      fadeTag(dt,Math.hypot(lx-x,lz-z));
       // Distant idle characters do not need skeletal animation each frame.
       if(Math.hypot(lx-x,lz-z)<24)mixer?.update(dt);
       const want=Math.atan2(lx-x,lz-z);let d=want-root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));

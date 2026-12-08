@@ -118,7 +118,7 @@ export function createCoop(game={}){
     const r=avatar.root;r.visible=true;
     const k=Math.min(1,dt*8);r.position.x+=(p.x-r.position.x)*k;r.position.z+=(p.z-r.position.z)*k;r.position.y=world.y;
     let d=p.h-r.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));r.rotation.y+=d*Math.min(1,dt*6);
-    avatar.tick(dt);
+    avatar.tick(dt);avatar.fadeTag(dt,Math.hypot(p.x-player.x,p.z-player.z));
   }
   // Called every frame by the game with its player object.
   function update(dt,player){
