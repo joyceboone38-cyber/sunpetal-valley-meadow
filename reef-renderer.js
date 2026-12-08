@@ -84,7 +84,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
       void main(){
         vec3 color=texture2D(sceneColor,vUv).rgb;
         vec3 bloom=texture2D(glowMap,vUv).rgb*.20;
-        for(int i=0;i<4;i){
+        for(int i=0;i<4;i++){
           float angle=float(i)*1.570796;
           vec2 offset=vec2(cos(angle),sin(angle))*glowStep;
           bloom+=texture2D(glowMap,vUv+offset).rgb*.20;
@@ -98,7 +98,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
         // Enchanted look (Sims-style): soft painterly smoothing, a gentle depth haze that blurs the distance, warm golden tone, lifted soft shadows and a dreamy glow.
         float far=smoothstep(.45,1.0,vUv.y);
         vec3 soft=color;
-        for(int i=0;i<4;i){
+        for(int i=0;i<4;i++){
           float a=float(i)*1.570796;
           soft+=texture2D(sceneColor,vUv+vec2(cos(a),sin(a))*texel*(1.0+far*3.0)).rgb;
         }
