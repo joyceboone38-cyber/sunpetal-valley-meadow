@@ -5,7 +5,7 @@ import {loadReefModel} from '../reef-model-loader.js';
 
 export async function createPatrolNpc(T,parent,{model,name,title='',route,speed=.8,height=1.42,y=.12,clip='Walk',range=2.6,sweepName}){
   const root=new T.Group();root.name=sweepName||name;parent.add(root);
-  let mixer=null,action=null,pivot=null;
+  let mixer=null,action=null,idleAction=null,pivot=null;const bones={};let breathe=Math.random()*6;
   // distance along the closed route
   const pts=route.map(([x,z])=>new T.Vector2(x,z)),seg=[];let total=0;
   for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],l=a.distanceTo(b);seg.push(l);total+=l;}
@@ -21,7 +21,16 @@ export async function createPatrolNpc(T,parent,{model,name,title='',route,speed=
     const c=animations.find(a=>a.name===clip)||animations[0];
     if(c&&hips){const t=c.tracks.find(t=>t.name===hips.name+'.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]=t.values[0];t.values[i+2]=t.values[2];}}
     mixer=new T.AnimationMixer(pivot);
-    if(c){action=mixer.clipAction(c);action.play();}
+    if(c){action=mixer.clipAction(c);action.play();
+      // Idle: she has only a walk clip, so hold the walk pose where her feet are together and add a gentle breathing sway on top.
+      pivot.updateMatrixWorld(true);
+      const lf=m.getObjectByName('LeftFoot'),rf=m.getObjectByName('RightFoot'),tmp=new T.Vector3(),tmp2=new T.Vector3();
+      let best=0,bestD=1e9;
+      if(lf&&rf)for(let i=0;i<32;i++){const t=c.duration*i/32;mixer.setTime(t);pivot.updateMatrixWorld(true);lf.getWorldPosition(tmp);rf.getWorldPosition(tmp2);const dd=Math.abs(tmp.z-tmp2.z)+Math.abs(tmp.y-tmp2.y);if(dd<bestD){bestD=dd;best=t;}}
+      mixer.setTime(0);
+      idleAction=mixer.clipAction(c.clone());idleAction.play();idleAction.timeScale=0;idleAction.time=best;idleAction.setEffectiveWeight(0);
+      for(const n of ['Spine','Spine01','Spine02','neck','Head','LeftArm','RightArm','LeftForeArm','RightForeArm'])bones[n]=m.getObjectByName(n);
+    }
     root.add(pivot);
   }catch(error){console.warn('patrol npc model unavailable',error);}
   const cv=document.createElement('canvas');cv.width=300;cv.height=title?100:76;const g=cv.getContext('2d');
@@ -35,13 +44,6 @@ export async function createPatrolNpc(T,parent,{model,name,title='',route,speed=
   const markTex={give:mk('!','#e0668f'),pay:mk('?','#e0a020')};
   const marker=new T.Sprite(new T.SpriteMaterial({map:markTex.give,transparent:true,depthTest:false}));marker.scale.set(.42,.42,1);marker.renderOrder=6;marker.visible=false;root.add(marker);
   let markKind=null,bob=0;
-  // Elena's mail satchel, worn on her hip, with a letter poking out.
-  const bag=new T.Group();bag.position.set(.2,height*.5,.02);
-  const body=new T.Mesh(new T.BoxGeometry(.2,.17,.08),new T.MeshStandardMaterial({color:0x7a4a2b,roughness:.8}));
-  const flap=new T.Mesh(new T.BoxGeometry(.21,.07,.09),new T.MeshStandardMaterial({color:0x5e3820,roughness:.8}));flap.position.y=.075;
-  const letter=new T.Mesh(new T.BoxGeometry(.13,.01,.09),new T.MeshStandardMaterial({color:0xfffaf0}));letter.position.set(0,.1,0);letter.rotation.z=.25;
-  const strap=new T.Mesh(new T.BoxGeometry(.03,.55,.02),new T.MeshStandardMaterial({color:0x5e3820,roughness:.8}));strap.position.set(-.1,.22,0);strap.rotation.z=-.38;
-  bag.add(body,flap,letter,strap);root.add(bag);
   const place=()=>{const p=at(dist);root.position.set(p.x,y,p.z);return p;};
   const p0=place();root.rotation.y=p0.yaw;facing=p0.yaw;
   return {
@@ -60,7 +62,16 @@ export async function createPatrolNpc(T,parent,{model,name,title='',route,speed=
       const p=place();
       let want=p.yaw;if(stop)want=Math.atan2(px-root.position.x,pz-root.position.z);
       let dy=want-facing;dy=Math.atan2(Math.sin(dy),Math.cos(dy));facing+=dy*Math.min(1,dt*(stop?4:6));root.rotation.y=facing;
-      if(mixer){if(action)action.timeScale=Math.max(.001,stride);mixer.update(dt*(stride>.02?1:0));}
+      if(mixer){
+        if(action){action.timeScale=Math.max(.001,stride);action.setEffectiveWeight(Math.max(.001,stride));}
+        if(idleAction)idleAction.setEffectiveWeight(1-stride);
+        mixer.update(dt);
+        // breathing and a slow look-around, strongest when she is standing still
+        const k=1-stride;breathe+=dt;const br=Math.sin(breathe*1.9),sw=Math.sin(breathe*.7);
+        const rot=(n,x,y,z)=>{const b=bones[n];if(b)b.rotation.set(b.rotation.x+x*k,b.rotation.y+y*k,b.rotation.z+z*k);};
+        rot('Spine',br*.018,sw*.02,0);rot('Spine02',br*.014,0,0);rot('neck',-br*.01,sw*.05,0);rot('Head',0,Math.sin(breathe*.45)*.14,sw*.025);
+        rot('LeftArm',0,0,.04+br*.012);rot('RightArm',0,0,-.04-br*.012);rot('LeftForeArm',br*.02,0,0);rot('RightForeArm',br*.02,0,0);
+      }
     }
   };
 }
