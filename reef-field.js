@@ -90,7 +90,7 @@ export function createField(parent,plots,origin,options={}) {
 
   const tiles=plots.map((plot,index)=>{
     const root=new T.Group();
-    root.position.set(plot.x-origin.x,0,plot.z-origin.z);
+    root.position.set(plot.x-origin.x,options.ground?options.ground(plot):0,plot.z-origin.z);
     root.rotation.y=plot.yaw??0;
     root.scale.setScalar(scale);
     group.add(root);
