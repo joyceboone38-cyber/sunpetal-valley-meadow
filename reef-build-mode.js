@@ -545,7 +545,7 @@ export function createBuildMode({world,onSave,onClose}){
     const style=document.createElement('style');
     style.textContent='.build-presets-open{margin-top:8px;width:100%;font:800 .85rem system-ui,sans-serif}'
       +'.build-sheet{position:fixed;inset:max(6px,env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));z-index:50;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:22px;background:#fffaf0;border:3px solid #fff;box-shadow:0 10px 40px rgba(80,40,60,.35)}'
-      +'.build-sheet[hidden]{display:none}'
+      +'.build-sheet{pointer-events:auto;touch-action:pan-y}.build-sheet .build-preset-grid,.build-sheet.build-bp{touch-action:pan-y;overscroll-behavior:contain}.build-sheet button{touch-action:manipulation}.build-sheet[hidden]{display:none}'
       +'.build-sheet .build-sheet-top{position:static;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}'
       +'.build-sheet h3{margin:0;font:800 1.05rem system-ui,sans-serif;color:#b04a78}'
       +'.build-sheet .build-preset-grid{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;align-content:start;grid-auto-rows:max-content;padding:2px}'
