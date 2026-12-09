@@ -1380,7 +1380,7 @@ export function createReef(canvas, places) {
     targetPitch=T.MathUtils.clamp(targetPitch+vertical,-.46,.55);
   }
   function zoomCamera(factor){
-    targetZoom=T.MathUtils.clamp(targetZoom*factor,lastSpace==='cottage'?.24:.07,lastSpace==="cottage"?1.8:1.05);
+    targetZoom=T.MathUtils.clamp(targetZoom*factor,lastSpace==='cottage'?.24:.07,lastSpace==="cottage"?1.8:1.3);
   }
   function resetCamera(){
     targetYaw=targetPitch=0;
