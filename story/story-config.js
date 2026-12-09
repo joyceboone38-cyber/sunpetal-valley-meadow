@@ -16,7 +16,7 @@ export const STORY_CONFIG={
   mermaidLock:{enabled:true,level:10},
   // Levels. xpForLevel(L)=base*(L-1)*L/2, so level 2 needs base xp, level 10 needs base*45. Not approved: tune freely.
   // The Everlasting Bloom tree in the plaza. position is metres from the plaza centre; stageLevels are the levels that wake stages 2 and 3.
-  bloom:{position:{x:0,z:0},scale:.6,model:'./environment/meshy/Tree_Baum_Pokemon.glb',modelHeight:1.78,stageHeights:{1:2.4,2:3.8,3:5.4},range:2.8,seedItem:'golden-seed',stageLevels:{2:3,3:6}},
+  bloom:{position:{x:0,z:0},scale:.6,model:'./environment/meshy/stylized_tree_lod.glb',modelHeight:1.78,stageHeights:{1:2.4,2:3.8,3:5.4},range:2.8,seedItem:'golden-seed',stageLevels:{2:3,3:6}},
   leveling:{base:30,max:30,dailyCap:500,
     // xp per gameplay event. 'once' means each distinct target (a person, a place, a recipe) pays only the first time.
     rules:{'plant-crop':{xp:4},'water-crop':{xp:2},'harvest-crop':{xp:6},'cook-meal':{xp:10},'craft-item':{xp:8},

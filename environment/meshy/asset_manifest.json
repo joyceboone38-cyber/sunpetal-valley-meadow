@@ -1,0 +1,546 @@
+{
+  "units": "meters",
+  "up_axis": "+Y",
+  "origin": "bottom center for static assets; original character bind origin for Elena",
+  "assets": [
+    {
+      "name": "blue_velvet_bloom",
+      "category": "plant",
+      "source": "Meshy_AI_Blue_Velvet_Bloom_20261115_texture.zip",
+      "triangles_before": 179780,
+      "triangles_after": 21548,
+      "vertices_after": 21352,
+      "target_height_m": 0.45,
+      "dimensions_m": [
+        0.19820000231266022,
+        0.4498000144958496,
+        0.1551000028848648
+      ],
+      "source_scaled_dimensions_m": [
+        0.19840000569820404,
+        0.44999998807907104,
+        0.155799999833107
+      ],
+      "floor_y": 0.0,
+      "texture_px": [
+        1024,
+        1024
+      ],
+      "bytes": 3587848,
+      "file": "plant/blue_velvet_bloom.glb",
+      "rigged": false,
+      "collision": "engine-side optional",
+      "seconds": 3.7,
+      "lightweight_lod": {
+        "file": "lightweight_lod/blue_velvet_bloom_lod.glb",
+        "triangles": 2000,
+        "vertices": 1003,
+        "dimensions_m": [
+          0.19789999723434448,
+          0.4499000012874603,
+          0.15479999780654907
+        ],
+        "bytes": 49368,
+        "appearance": "base-color baked to vertex colors; no texture maps; use at distance or as static proxy",
+        "outliers_repaired": 0
+      },
+      "suggested_use": "Detailed close-up; use lightweight LOD for repeated/distant placements",
+      "collision_setup": "No rigid-body collision by default; add interaction trigger if needed."
+    },
+    {
+      "name": "elder_craftsman",
+      "category": "unrigged_npc",
+      "source": "Meshy_AI_Elder_Craftsman_20261116_texture.zip",
+      "triangles_before": 646716,
+      "triangles_after": 47844,
+      "vertices_after": 45279,
+      "target_height_m": 1.72,
+      "dimensions_m": [
+        0.9079999923706055,
+        1.7187999486923218,
+        0.5942999720573425
+      ],
+      "source_scaled_dimensions_m": [
+        0.9133999943733215,
+        1.7200000286102295,
+        0.6021999716758728
+      ],
+      "floor_y": 0.0,
+      "texture_px": [
+        2048,
+        2048
+      ],
+      "bytes": 14150240,
+      "file": "unrigged_npc/elder_craftsman.glb",
+      "rigged": false,
+      "collision": "engine-side optional",
+      "seconds": 12.2,
+      "lightweight_lod": {
+        "file": "lightweight_lod/elder_craftsman_lod.glb",
+        "triangles": 20000,
+        "vertices": 10002,
+        "dimensions_m": [
+          0.9079999923706055,
+          1.7187999486923218,
+          0.5942999720573425
+        ],
+        "bytes": 481336,
+        "appearance": "base-color baked to vertex colors; no texture maps; use at distance or as static proxy",
+        "outliers_repaired": 0
+      },
+      "suggested_use": "Detailed close-up or rigging source",
+      "collision_setup": "Character capsule; set feet to ground; rig/animation needed for unrigged NPCs."
+    },
+    {
+      "name": "elena_park_ranger",
+      "category": "animated_npc",
+      "source": "Meshy_AI_Elena_the_Park_Ranger_20260606_animate.fbx",
+      "triangles_before": 10023,
+      "triangles_after": 10023,
+      "vertices_after": 13472,
+      "dimensions_m": [
+        0.6384000182151794,
+        1.7400000095367432,
+        0.6506999731063843
+      ],
+      "floor_y": 0.0,
+      "texture_px": [
+        1024,
+        1024
+      ],
+      "bytes": 2600436,
+      "file": "animated_npc/elena_park_ranger.glb",
+      "rigged": true,
+      "joint_count": 24,
+      "clips": [
+        {
+          "name": "Walk",
+          "duration_seconds": 1.0333333333333334,
+          "sample_count": 32,
+          "ground_corrected": true
+        },
+        {
+          "name": "Walk_Source",
+          "duration_seconds": 1.0333333333333334,
+          "sample_count": 32,
+          "ground_corrected": false
+        }
+      ],
+      "bind_pose_max_error_m": 2.6151431598009367e-07,
+      "max_weight_truncation": 0.2408631443977356,
+      "walk_floor_range_m": [
+        -0.04630604013800621,
+        0.013942965306341648
+      ],
+      "grounded_walk_floor_range_m": [
+        -1.7839231203353734e-09,
+        1.833213358892749e-09
+      ],
+      "source_fbx_preserved": true,
+      "suggested_use": "Animated NPC; use Walk clip",
+      "collision_setup": "Character capsule; set feet to ground; rig/animation needed for unrigged NPCs."
+    },
+    {
+      "name": "heart_croissant",
+      "category": "food",
+      "source": "Meshy_AI_Kawaii_Heart_Croissant_20261130_texture.zip",
+      "triangles_before": 1692432,
+      "triangles_after": 80236,
+      "vertices_after": 78694,
+      "target_height_m": 0.16,
+      "dimensions_m": [
+        0.2727000117301941,
+        0.15950000286102295,
+        0.1598999947309494
+      ],
+      "source_scaled_dimensions_m": [
+        0.2728999853134155,
+        0.1599999964237213,
+        0.16120000183582306
+      ],
+      "floor_y": 0.0,
+      "texture_px": [
+        1024,
+        1024
+      ],
+      "bytes": 5119620,
+      "file": "food/heart_croissant.glb",
+      "rigged": false,
+      "collision": "engine-side optional",
+      "seconds": 18.0,
+      "lightweight_lod": {
+        "file": "lightweight_lod/heart_croissant_lod.glb",
+        "triangles": 3499,
+        "vertices": 1750,
+        "dimensions_m": [
+          0.27250000834465027,
+          0.15950000286102295,
+          0.1598999947309494
+        ],
+        "bytes": 85252,
+        "appearance": "base-color baked to vertex colors; no texture maps; use at distance or as static proxy",
+        "outliers_repaired": 0
+      },
+      "suggested_use": "Detailed close-up; use lightweight LOD for repeated/distant placements",
+      "collision_setup": "No rigid-body collision by default; add interaction trigger if needed."
+    },
+    {
+      "name": "medieval_villager",
+      "category": "unrigged_npc",
+      "source": "Meshy_AI_medieval_villager_tpose_20261127_image-to-3d-texture.zip",
+      "triangles_before": 1198916,
+      "triangles_after": 182016,
+      "vertices_after": 177828,
+      "target_height_m": 1.72,
+      "dimensions_m": [
+        1.7972999811172485,
+        1.7197999954223633,
+        0.3869999945163727
+      ],
+      "source_scaled_dimensions_m": [
+        1.797700047492981,
+        1.7200000286102295,
+        0.3880999982357025
+      ],
+      "floor_y": 0.0,
+      "texture_px": [
+        2048,
+        2048
+      ],
+      "bytes": 21852160,
+      "file": "unrigged_npc/medieval_villager.glb",
+      "rigged": false,
+      "collision": "engine-side optional",
+      "seconds": 17.2,
+      "lightweight_lod": {
+        "file": "lightweight_lod/medieval_villager_lod.glb",
+        "triangles": 25000,
+        "vertices": 12492,
+        "dimensions_m": [
+          1.7968000173568726,
+          1.719599962234497,
+          0.38659998774528503
+        ],
+        "bytes": 600980,
+        "appearance": "base-color baked to vertex colors; no texture maps; use at distance or as static proxy",
+        "outliers_repaired": 0
+      },
+      "suggested_use": "Detailed close-up or rigging source",
+      "collision_setup": "Character capsule; set feet to ground; rig/animation needed for unrigged NPCs."
+    },
+    {
+      "name": "round_canopy_tree",
+      "category": "tree",
+      "source": "Meshy_AI_Arbol_20260302_texture.zip",
+      "triangles_before": 833021,
+      "triangles_after": 98723,
+      "vertices_after": 86223,
+      "target_height_m": 4.0,
+      "dimensions_m": [
+        2.9983999729156494,
+        3.999799966812134,
+        2.990600109100342
+      ],
+      "source_scaled_dimensions_m": [
+        2.998699903488159,
+        4.0,
+        2.992300033569336
+      ],
+      "floor_y": 0.0,
+      "texture_px": [
+        1024,
+        1024
+      ],
+      "bytes": 5506460,
+      "file": "tree/round_canopy_tree.glb",
+      "rigged": false,
+      "collision": "engine-side; use simple collider, not render mesh",
+      "seconds": 10.1,
+      "lightweight_lod": {
+        "file": "lightweight_lod/round_canopy_tree_lod.glb",
+        "triangles": 7000,
+        "vertices": 3502,
+        "dimensions_m": [
+          2.997999906539917,
+          4.006400108337402,
+          2.9921998977661133
+        ],
+        "bytes": 169328,
+        "appearance": "base-color baked to vertex colors; no texture maps; use at distance or as static proxy",
+        "outliers_repaired": 0
+      },
+      "suggested_use": "Detailed close-up; use lightweight LOD for repeated/distant placements",
+      "collision_setup": "Static trunk cylinder, not full canopy; fit radius in engine to trunk. Use instancing for repeated copies."
+    },
+    {
+      "name": "starry_notice_board",
+      "category": "interactive_prop",
+      "source": "Meshy_AI_Starry_Notice_Board_20260929_texture.zip",
+      "triangles_before": 433976,
+      "triangles_after": 64866,
+      "vertices_after": 54969,
+      "target_height_m": 2.2,
+      "dimensions_m": [
+        2.754199981689453,
+        2.1991000175476074,
+        2.451900005340576
+      ],
+      "source_scaled_dimensions_m": [
+        2.755000114440918,
+        2.200000047683716,
+        2.4672999382019043
+      ],
+      "floor_y": 0.0,
+      "texture_px": [
+        2048,
+        2048
+      ],
+      "bytes": 10383596,
+      "file": "interactive_prop/starry_notice_board.glb",
+      "rigged": false,
+      "collision": "engine-side; use simple collider, not render mesh",
+      "seconds": 7.9,
+      "lightweight_lod": {
+        "file": "lightweight_lod/starry_notice_board_lod.glb",
+        "triangles": 9999,
+        "vertices": 4970,
+        "dimensions_m": [
+          2.7553000450134277,
+          2.1988000869750977,
+          2.451900005340576
+        ],
+        "bytes": 240180,
+        "appearance": "base-color baked to vertex colors; no texture maps; use at distance or as static proxy",
+        "outliers_repaired": 2
+      },
+      "suggested_use": "Detailed close-up; use lightweight LOD for repeated/distant placements",
+      "collision_setup": "Static box around board body; separate interaction trigger; fit box to visible board, not whole decorative stone base."
+    },
+    {
+      "name": "stylized_tree",
+      "category": "tree",
+      "source": "Meshy_AI_Mach_mir_ein_3D_Pokemon_art_stile_Baum_20251116_texture.zip",
+      "triangles_before": 2844328,
+      "triangles_after": 385212,
+      "vertices_after": 339866,
+      "target_height_m": 4.0,
+      "dimensions_m": [
+        4.22130012512207,
+        3.9944000244140625,
+        4.313199996948242
+      ],
+      "source_scaled_dimensions_m": [
+        4.241399765014648,
+        4.0,
+        4.316800117492676
+      ],
+      "floor_y": 0.0,
+      "texture_px": [
+        1024,
+        1024
+      ],
+      "bytes": 17345168,
+      "file": "tree/stylized_tree.glb",
+      "rigged": false,
+      "collision": "engine-side; use simple collider, not render mesh",
+      "seconds": 33.5,
+      "lightweight_lod": {
+        "file": "lightweight_lod/stylized_tree_lod.glb",
+        "triangles": 11999,
+        "vertices": 5897,
+        "dimensions_m": [
+          4.211100101470947,
+          3.9930999279022217,
+          4.316999912261963
+        ],
+        "bytes": 285540,
+        "appearance": "base-color baked to vertex colors; no texture maps; use at distance or as static proxy",
+        "outliers_repaired": 0
+      },
+      "suggested_use": "Detailed close-up; use lightweight LOD for repeated/distant placements",
+      "collision_setup": "Static trunk cylinder, not full canopy; fit radius in engine to trunk. Use instancing for repeated copies."
+    }
+  ],
+  "validation": [
+    {
+      "file": "animated_npc/elena_park_ranger.glb",
+      "triangles": 10023,
+      "vertices": 13472,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "b6f33e5cb7b24d3239761b7b3505ac09ff6bb0eb10aa92851f04e1a47882baf9"
+    },
+    {
+      "file": "food/heart_croissant.glb",
+      "triangles": 80236,
+      "vertices": 78694,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "8d79a273569161b2cc300b00ebb0729f8351d2ccc86773cdcb75848fce91d202"
+    },
+    {
+      "file": "interactive_prop/starry_notice_board.glb",
+      "triangles": 64866,
+      "vertices": 54969,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "5f67cf14d025cb7ba5511c61af6ea7cda99677629b1fbfdc80d0cbcaa26842c8"
+    },
+    {
+      "file": "lightweight_lod/blue_velvet_bloom_lod.glb",
+      "triangles": 2000,
+      "vertices": 1003,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "d54fa042cf78722f886673b2b425c7b2f1622cb749b8b8b711559abf2585aef6"
+    },
+    {
+      "file": "lightweight_lod/elder_craftsman_lod.glb",
+      "triangles": 20000,
+      "vertices": 10002,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "9ac9d41ca438d9d79347bb5ed69b1315e6d84468b7391a150e16003677983371"
+    },
+    {
+      "file": "lightweight_lod/heart_croissant_lod.glb",
+      "triangles": 3499,
+      "vertices": 1750,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "03833ea6c24bd710ef3e3f4cca3cef7e27dcfc43eaff82fdf2544719c026e4d2"
+    },
+    {
+      "file": "lightweight_lod/medieval_villager_lod.glb",
+      "triangles": 25000,
+      "vertices": 12492,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "c75c29304bc3674744f9bd62191fe35e4c211e0111e7e8ce37c48318714eabee"
+    },
+    {
+      "file": "lightweight_lod/round_canopy_tree_lod.glb",
+      "triangles": 7000,
+      "vertices": 3502,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "916855d776d9a017dcb55dbe522bc36ea35503fba38b09e0ff9be1fcb3a17248"
+    },
+    {
+      "file": "lightweight_lod/starry_notice_board_lod.glb",
+      "triangles": 9999,
+      "vertices": 4970,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "249f43b949f4bda4497635808885e9896ef4ce5887acd04375e77ba427cbf538"
+    },
+    {
+      "file": "lightweight_lod/stylized_tree_lod.glb",
+      "triangles": 11999,
+      "vertices": 5897,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "2ac146770ae6c65992e91e5b31560f6df04659bbe6199d9b8382798dfbd4dffb"
+    },
+    {
+      "file": "plant/blue_velvet_bloom.glb",
+      "triangles": 21548,
+      "vertices": 21352,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "5c1d5ea633903848165610364ef8056a0558e7d03043e78ffbcafc320751af47"
+    },
+    {
+      "file": "tree/round_canopy_tree.glb",
+      "triangles": 98723,
+      "vertices": 86223,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "7cc2d31b2a32ea5a9356d007a4b27cdc114e5d62ba856f69f46cd198417964e3"
+    },
+    {
+      "file": "tree/stylized_tree.glb",
+      "triangles": 385212,
+      "vertices": 339866,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "4c3674b213777c19fbfe36ac32cbc8d635b713c1f96d88ed2dc88acbad51769e"
+    },
+    {
+      "file": "unrigged_npc/elder_craftsman.glb",
+      "triangles": 47844,
+      "vertices": 45279,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "125376a22c3d9441c34d289b2f83b93c6434307dbce67ed7cc838f4a7b41e3de"
+    },
+    {
+      "file": "unrigged_npc/medieval_villager.glb",
+      "triangles": 182016,
+      "vertices": 177828,
+      "floor_y": 0.0,
+      "degenerate_triangles": 0,
+      "finite_accessors": true,
+      "indices_valid": true,
+      "normals_unit_length": true,
+      "embedded_images_decode": true,
+      "sha256": "850339d06ad53d0fa3fcb1a6b5a28830b15670bb6ca83c7479136906b7a9b842"
+    }
+  ]
+}
