@@ -13,7 +13,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail } from './story/index.js';
 import { createCaretaker } from './story/caretaker.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
@@ -150,6 +150,18 @@ const life=connectLife({
 });
 // Story hooks: tell the quest system where the player is, only when it changes.
 initStory({addShells:n=>life.addShells(n),grantItem:(id,n)=>life.grantItem(id,n),notice:text=>life.report(text)});
+startMailQuests({addShells:n=>life.addShells(n),notice:text=>life.report(text)});
+function talkElena(){
+  stopForAction();storyEmit('talk-npc',{npc:'elena'});
+  const st=mailState(),a=st.active,close={label:'See you around'};
+  const head='Elena, Mail Carrier';
+  if(a?.ready){showHomeDialog({heading:head,text:'You delivered it! Here is your pay: '+a.reward+' shells. That is '+(st.done+1)+' of '+st.max+' parcels today.',buttons:[{label:'Collect '+a.reward+' shells',primary:true,run:()=>{claimMail();view?.celebrate?.('harvest');}}]});return;}
+  if(a){showHomeDialog({heading:head,text:a.text+'\nProgress: '+a.have+' of '+a.need+'. Pays '+a.reward+' shells.',buttons:[{label:'On it!',primary:true},{label:'Drop this errand',run:()=>{dropMail();life.report('Errand dropped. Ask Elena for another any time.');}}]});return;}
+  if(st.finishedToday){showHomeDialog({heading:head,text:'That is all the mail for today. Five parcels, and you were wonderful. Come back tomorrow and I will have more.',buttons:[{label:'Thanks, Elena',primary:true}]});return;}
+  showHomeDialog({heading:head,text:'Hello there! I carry the mail all over Sunpetal Valley. Want an errand? The '+(st.done+1===1?'first':'next')+' one pays '+st.reward+' shells. You can do '+st.left+' more today.',buttons:[
+    {label:'Any mail for me?',primary:true,run:()=>{const e=requestMail();if(e)showHomeDialog({heading:head,text:e.text+'\nIt pays '+e.reward+' shells.',buttons:[{label:'I will take it',primary:true}]});}},
+    {label:'Not right now'}]});
+}
 function showLine(session,heading){
   const line=session.current();if(!line)return;
   const speaker=line.speaker==='You'?'You':heading;
@@ -337,6 +349,7 @@ function nearbyAreaAction(now=Date.now()){
   if(yard){const d=yard.nearestDebris(player.x,player.z);if(d)return {label:'Clear the '+({branch:'fallen branch',rock:'loose rock',weed:'weeds'}[d.type]),run:()=>clearDebris(d)};if(yard.nearStation(player.x,player.z))return {label:'Use crafting station',run:openStation};}
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
   if(shopper)return {label:'Talk to the '+shopper.name,run:()=>talkShopkeeper(shopper)};
+  if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:talkElena};
   if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:talkCaretaker};
   const farmer=nearestFarmer(player.x-seabedFrame.x,player.z-seabedFrame.z);
   if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);storyEmit('talk-npc',{npc:farmer.p.id});showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};

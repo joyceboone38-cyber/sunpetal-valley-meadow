@@ -46,6 +46,7 @@ import {showBanner} from './ui.js';
 export {createEvening} from './evening.js';
 export {createBloom,bloomStage} from './bloom.js';
 export {createCoop} from './coop.js';
+export {startMailQuests,mailState,requestMail,claimMail,dropMail} from './mail-quests.js';
 export {runPrologue,createJournal,showBanner,showArrivalUi} from './ui.js';
 export {arrivalCamera,arrivalLength} from './cutscene.js';
 export {levelInfo,mermaidOpen,mermaidLevel,addXp};

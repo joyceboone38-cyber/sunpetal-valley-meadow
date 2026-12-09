@@ -1219,7 +1219,7 @@ export function createReef(canvas, places) {
   // Elena the Park Ranger walks a loop around the plaza; the Starry Notice Board stands at the plaza's front, facing the arriving road.
   let elena=null;
   {const route=[];for(let i=0;i<28;i++){const a=i/28*Math.PI*2;route.push([seabedFrame.x+Math.cos(a)*8.2,seabedFrame.z+Math.sin(a)*8.2]);}
-   createPatrolNpc(T,scene,{model:'./environment/meshy/elena_park_ranger.glb',name:'Elena',title:'Park Ranger',route,speed:.9,height:1.42,y:.12,sweepName:'Elena Park Ranger'}).then(v=>{elena=v;}).catch(e=>console.warn('elena',e));}
+   createPatrolNpc(T,scene,{model:'./environment/meshy/elena_park_ranger.glb',name:'Elena',title:'Mail Carrier',route,speed:.9,height:1.42,y:.12,sweepName:'Elena Park Ranger'}).then(v=>{elena=v;}).catch(e=>console.warn('elena',e));}
   loadReefModel('./environment/meshy/starry_notice_board.glb').then(({scene:src})=>{
     const board=new T.Group();board.name='Starry Notice Board';board.add(src);
     board.position.set(seabedFrame.x-5,.12,seabedFrame.z+13);board.scale.setScalar(.85);board.rotation.y=0;scene.add(board);
@@ -1785,7 +1785,7 @@ export function createReef(canvas, places) {
   }
   return {
     setCinematic(fn){cineCam=fn||null;},
-    get caretaker(){return caretaker;},get shopkeepers(){return shopkeepers;},get scene(){return scene;},
+    get caretaker(){return caretaker;},get elena(){return elena;},get shopkeepers(){return shopkeepers;},get scene(){return scene;},
     playFarm:(...args)=>avatar?.playFarm(...args),
     playEmote:name=>avatar?.playEmote(name)??false,
     stopEmote:()=>avatar?.stopEmote(),
