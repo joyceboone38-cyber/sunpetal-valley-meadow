@@ -1,6 +1,7 @@
 import {cottagePalette} from './reef-build-palette.js';
 import {buildLot,emptyLot,loadBuildLot,saveBuildLot} from './reef-build-lot.js';
 import {furnitureCatalog,furnitureCategories,furnitureCategory} from './reef-furniture.js';
+import {PRESET_HOMES,drawPresetThumb} from './reef-build-presets.js';
 
 const {size}=buildLot;
 const tools={
@@ -392,6 +393,30 @@ export function createBuildMode({world,onSave,onClose}){
     if(key==='z'&&!event.shiftKey){event.preventDefault();undo.click();}
     else if(key==='y'||(key==='z'&&event.shiftKey)){event.preventDefault();redo.click();}
   });
+  // Ready-made homes: pick one as a starting point, then keep editing. Undo brings your old design back.
+  {
+    const style=document.createElement('style');
+    style.textContent='.build-presets{margin-top:10px;display:grid;gap:6px}.build-presets summary{cursor:pointer;font:700 .85rem system-ui,sans-serif;padding:6px 2px}.build-preset-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.build-preset{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:center;text-align:left;padding:4px 6px;font:600 .72rem/1.15 system-ui,sans-serif;border-radius:10px}.build-preset canvas{width:44px;height:44px;border-radius:6px}';
+    document.head.append(style);
+    const wrap=document.createElement('details');wrap.className='build-presets';
+    wrap.innerHTML='<summary>Ready-made homes</summary><div class="build-preset-grid"></div>';
+    const grid=wrap.querySelector('.build-preset-grid');
+    for(const preset of PRESET_HOMES){
+      const button=document.createElement('button');button.type='button';button.className='build-preset';button.title=preset.blurb;
+      const thumb=document.createElement('canvas');thumb.width=thumb.height=64;
+      drawPresetThumb(thumb,preset.build(size));
+      button.append(thumb,preset.name);
+      button.addEventListener('click',()=>{
+        if(Object.keys(layout.tiles).length&&!window.confirm('Replace your current design with the '+preset.name+'? You can Undo.'))return;
+        const before=structuredClone(layout);
+        layout=preset.build(size);
+        commit(before);
+        status.textContent=preset.name+': '+preset.blurb;
+      });
+      grid.append(button);
+    }
+    dialog.querySelector('.build-sidebar').append(wrap);
+  }
   templateButton.addEventListener('click',()=>{
     const before=structuredClone(layout);
     layout=emptyLot();

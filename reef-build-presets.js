@@ -1,6 +1,7 @@
 // Ready-made homes for Build Mode. Each preset is a plain lot layout (floor tiles, wall edges, items) that the
 // player can drop onto the lot, then keep editing. Edge keys: 'h,i,j' is the wall along the top of tile (i,j),
 // 'v,i,j' the wall along its left side. The front door always faces the bottom (south) edge.
+import {furnitureById} from './reef-furniture.js';
 const item=(kind,rotation=0)=>({kind,rotation});
 
 function start(size){return {tiles:{},edges:{},items:{},roof:true,grid:size};}
@@ -23,11 +24,26 @@ const wallV=(l,i,j0,j1,doorAt)=>{for(let j=j0;j<j1;j++)l.edges['v,'+i+','+j]=j==
 const wallH=(l,j,i0,i1,doorAt)=>{for(let i=i0;i<i1;i++)l.edges['h,'+i+','+j]=i===doorAt?'door':'wall';};
 const tiles=(l,x,z,w,d,floor)=>{for(let i=x;i<x+w;i++)for(let j=z;j<z+d;j++)l.tiles[i+','+j]=floor;};
 
+
+// A front yard: a path from the door, flowers either side of it, bushes at the corners, lanterns and a hedge along the lot edge.
+function frontYard(l,size,doorX,frontZ,x0,x1){
+  const edgeZ=size-1;
+  for(let j=frontZ;j<=edgeZ;j++)l.tiles[doorX+','+j]='path';
+  const row=frontZ+2;
+  if(row<edgeZ){
+    for(const d of[-3,-2,2,3]){const i=doorX+d;if(i>=0&&i<size)put(l,i,row,d%2?'flowerA':'flowerB');}
+    for(const d of[-5,5]){const i=doorX+d;if(i>=0&&i<size)put(l,i,row,'streetLantern');}
+    for(const i of[x0-1,x1]){if(i>=0&&i<size)put(l,i,frontZ-1,'bush');}
+  }
+  for(let i=Math.max(0,x0-1);i<=Math.min(size-1,x1);i++){if(Math.abs(i-doorX)<=1)continue;if(edgeZ>row)put(l,i,edgeZ,'hedge');}
+}
+
 export const PRESET_HOMES=[
   {id:'starter',name:'Starter cottage',blurb:'One small room with a table and a planter. A blank page.',build(size){
     const l=start(size),x=Math.floor((size-6)/2),z=Math.floor((size-5)/2);
     room(l,x,z,6,5,{door:x+2,windows:[['s',x+4]]});
     put(l,x+1,z+2,'table');put(l,x+4,z+4,'planter');
+    frontYard(l,size,x+2,z+5,x,x+6);
     return l;
   }},
   {id:'studio',name:'Cozy studio',blurb:'One bright room: bed, sofa, a little kitchen and a rug.',build(size){
@@ -38,6 +54,7 @@ export const PRESET_HOMES=[
     put(l,x+6,z,'doubleBed');put(l,x+7,z,'nightstand');
     put(l,x+5,z+3,'rectRug');put(l,x+5,z+4,'sunnySofa');put(l,x+7,z+3,'tableLamp');
     put(l,x+7,z+5,'plantOne');put(l,x+1,z+5,'coatRack');
+    frontYard(l,size,x+3,z+6,x,x+8);
     return l;
   }},
   {id:'oneBed',name:'One bedroom home',blurb:'Living room and kitchen on the left, bedroom and bath on the right.',build(size){
@@ -54,6 +71,7 @@ export const PRESET_HOMES=[
     put(l,x+7,z+5,'bathtub');put(l,x+9,z+5,'washBasin');put(l,x+10,z+5,'toilet');
     wallH(l,z+4,x+7,x+11,x+8);
     put(l,x+7,z+3,'roundRug');put(l,x+10,z+3,'tableLamp');
+    frontYard(l,size,x+3,z+7,x,x+11);
     return l;
   }},
   {id:'family',name:'Family home',blurb:'A big kitchen and living room, two bedrooms and a bath.',build(size){
@@ -74,6 +92,7 @@ export const PRESET_HOMES=[
     // bath
     tiles(l,x+9,z+5,4,4,'floor');wallV(l,x+9,z+5,z+9,z+6);
     put(l,x+10,z+5,'bathtub');put(l,x+12,z+6,'toilet');put(l,x+11,z+8,'washBasin');
+    frontYard(l,size,x+4,z+9,x,x+13);
     return l;
   }},
   {id:'garden',name:'Garden cottage',blurb:'A snug cottage with a fenced garden, flowers and a bench.',build(size){
@@ -91,6 +110,26 @@ export const PRESET_HOMES=[
     put(l,x+5,z+8,'parkBench');put(l,x+2,z+8,'streetLantern');
     return l;
   }},
+  {id:'reading',name:'Reading cottage',blurb:'Bookshelves, a writing desk and a reading chair by the window.',build(size){
+    const l=start(size),x=Math.floor((size-7)/2),z=Math.floor((size-5)/2);
+    room(l,x,z,7,5,{door:x+3,windows:[['n',x+2],['n',x+5],['w',z+2],['e',z+2]]});
+    put(l,x,z,'bookcase');put(l,x+1,z,'closedBookcase');put(l,x+3,z,'bookcase');put(l,x+4,z,'bookcase');put(l,x+6,z,'closedBookcase');
+    put(l,x,z+3,'writingDesk');put(l,x+1,z+3,'deskChair');
+    put(l,x+3,z+2,'roundRug');put(l,x+3,z+3,'coffeeTable');put(l,x+5,z+3,'sunnyArmchair');put(l,x+6,z+3,'tableLamp');
+    put(l,x+6,z+4,'singleBed');put(l,x,z+4,'plantOne');put(l,x+4,z+4,'booksPile');
+    frontYard(l,size,x+3,z+5,x,x+7);
+    return l;
+  }},
+  {id:'kitchen',name:'Kitchen cottage',blurb:'A cook-first home: a long counter, a farm table for friends and a cozy corner.',build(size){
+    const l=start(size),x=Math.floor((size-8)/2),z=Math.floor((size-6)/2);
+    room(l,x,z,8,6,{door:x+4,windows:[['n',x+6],['s',x+1],['s',x+7],['w',z+3]]});
+    put(l,x,z,'tkStove');put(l,x+1,z,'tkCounterA');put(l,x+2,z,'tkSink');put(l,x+3,z,'tkCounterB');put(l,x+4,z,'tkFridge');
+    put(l,x+2,z+3,'farmTable');put(l,x+1,z+3,'woodChair');put(l,x+4,z+3,'woodChair');
+    put(l,x+7,z,'bigPlant');put(l,x+7,z+3,'singleBed');put(l,x+7,z+2,'nightstand');
+    put(l,x+5,z+4,'roundRug');put(l,x,z+5,'coatRack');
+    frontYard(l,size,x+4,z+6,x,x+8);
+    return l;
+  }},
   {id:'bakery',name:'Bakery shop',blurb:'A shopfront with a counter, a display of treats and tables for guests.',build(size){
     const l=start(size),x=Math.floor((size-10)/2),z=Math.floor((size-7)/2);
     room(l,x,z,10,7,{door:x+4,windows:[['s',x+2],['s',x+6],['s',x+8],['n',x+3],['n',x+6]]});
@@ -105,6 +144,7 @@ export const PRESET_HOMES=[
     put(l,x+1,z+5,'roundTableB');put(l,x+2,z+5,'woodChair');put(l,x,z+5,'woodChair');
     put(l,x+7,z+5,'roundTableB');put(l,x+8,z+5,'woodChair');put(l,x+6,z+5,'woodChair');
     put(l,x+4,z+5,'welcomeMat');put(l,x+9,z+6,'plantThree');
+    frontYard(l,size,x+4,z+7,x,x+10);
     return l;
   }}
 ];
@@ -141,9 +181,16 @@ const PRESET_LOOKS={
   oneBed:{porch:true,dormers:true,roofColor:'#5f9a58',wallColor:'#f6ead2'},
   family:{porch:true,dormers:true,roofColor:'#8e62b4',wallColor:'#f4c9cf'},
   garden:{porch:true,roofColor:'#d9a640',wallColor:'#cfe8d6',trimColor:'#fff6e8'},
-  bakery:{porch:true,roofStyle:'hip',roofColor:'#d8738f',wallColor:'#f7e3a1',trimColor:'#3d4f78'}
+  bakery:{porch:true,roofStyle:'hip',roofColor:'#d8738f',wallColor:'#f7e3a1',trimColor:'#3d4f78'},
+  reading:{porch:true,dormers:true,roofColor:'#8e62b4',wallColor:'#d9cdee'},
+  kitchen:{porch:true,roofColor:'#d9a640',wallColor:'#f7e3a1',trimColor:'#82563f'}
 };
 for(const preset of PRESET_HOMES){
   const build=preset.build,look=PRESET_LOOKS[preset.id];
-  if(look)preset.build=size=>Object.assign(build(size),look);
+  preset.build=size=>{
+    const l=Object.assign(build(size),look||{});
+    // Furnishings are stored as 'f:<id>' in a saved lot.
+    for(const it of Object.values(l.items))if(furnitureById[it.kind])it.kind='f:'+it.kind;
+    return l;
+  };
 }

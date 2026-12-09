@@ -389,6 +389,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           for(const k of [-1,0,1]){const b=box(side*(pw*.38)+k*.08,.47,pd-.25+(k%2)*.04,.09,.09,.09,'bloom',deck);b.castShadow=false;}
         }
         structures.add(deck);
+        for(const side of [-1,1])solid(px+side*(pw/2-.08),pz+pd-.1,.14,.14);
         const cover=new T.Group();
         cover.position.set(px,1.98,pz+pd/2-.06);
         const r=smallGable(cover,pw+.2,pd+.12,.5,.2);
