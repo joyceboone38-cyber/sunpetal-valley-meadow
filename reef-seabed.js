@@ -796,8 +796,6 @@ export function buildSeabed(scene) {
     grass.userData.refresh=()=>{cx=1e9;};
     group.add(grass);
     state.grassFollow=grass;
-    // keep the old name around, empty, for the town clearing code that looks for it
-    {const old=new T.InstancedMesh(new T.BufferGeometry(),new T.MeshBasicMaterial(),0);old.name='Meadow grass tufts';group.add(old);}
   }
 
   function buildSky(){
@@ -852,7 +850,6 @@ export function buildSeabed(scene) {
     state.kitchen=buildKitchen(group,groundHeight);
     state.gather=buildGather(group,groundHeight);
     state.stoveFx=buildStoveFx(group,seabedFrame);
-    {const grass=new T.InstancedMesh(new T.BufferGeometry(),new T.MeshBasicMaterial(),0);grass.name='Meadow grass tufts';group.add(grass);}
     buildSettlement();
     state.ready=Promise.all([buildBridge(),buildKit()])
       .then(()=>buildForestSettlement(group,stream,groundHeight))

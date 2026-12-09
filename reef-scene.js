@@ -1226,12 +1226,6 @@ export function createReef(canvas, places) {
     const wp=new T.Vector3(),R=36;
     for(const c of seabed.children){
       if(gone.has(c.name)){c.visible=false;continue;}
-      if(c.name==='Meadow grass tufts'&&c.isInstancedMesh){
-        if(c.userData.townClear)continue;c.userData.townClear=true;
-        const m=new T.Matrix4(),p=new T.Vector3(),zero=new T.Matrix4().makeScale(0,0,0);
-        for(let i=0;i<c.count;i++){c.getMatrixAt(i,m);p.setFromMatrixPosition(m);if(Math.hypot(p.x+seabed.position.x-seabedFrame.x,p.z+seabed.position.z-seabedFrame.z)<R-2)c.setMatrixAt(i,zero);}
-        c.instanceMatrix.needsUpdate=true;continue;
-      }
       if(!c.name||/^(bench|apple_bush|signpost|round_tree|pine_tree)$/.test(c.name)){c.getWorldPosition(wp);if(Math.hypot(wp.x-seabedFrame.x,wp.z-seabedFrame.z)<R)c.visible=false;}
     }
   };

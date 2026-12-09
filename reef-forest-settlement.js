@@ -154,14 +154,6 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   for(const obj of town.group.children){
     if([ivory,rose,gold].includes(obj.material)&&offset(obj.position.x,obj.position.z)<half(obj.position.z)+1.4)obj.visible=false;
   }
-  const tufts=town.group.getObjectByName('Meadow grass tufts');
-  const matrix=new T.Matrix4(),point=new T.Vector3();
-  for(let i=0;i<tufts.count;i++){
-    tufts.getMatrixAt(i,matrix);
-    point.setFromMatrixPosition(matrix);
-    if(offset(point.x,point.z)<half(point.z)+1.15)tufts.setMatrixAt(i,new T.Matrix4().makeScale(0,0,0));
-  }
-  tufts.instanceMatrix.needsUpdate=true;
   for(const [x,z] of [[-21,-9],[-12,-8],[-9,-13],[-17,-15]]){
     modelAt('round_tree',x,z);
   }
@@ -228,7 +220,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   }
   leafLitter.count=leafCount;
   leafLitter.name='Forest floor leaf litter';
-  town.group.add(leafLitter);
+  if(leafCount>0)town.group.add(leafLitter);
   const staged=[
     ['creek-bakery',-17,-6,4.1,.15]
   ];

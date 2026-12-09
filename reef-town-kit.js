@@ -192,7 +192,7 @@ function sblob(x,z,r,op=.3){const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new 
  {const HP=[[-40,74],[38,78],[-82,6],[84,0]];for(let i=0;i<0;i++){const a=rr()*6.283,R=32+rr()*66,x=R*Math.sin(a),z=R*Math.cos(a);
    if((R>33&&R<44)||(R>56&&R<68))continue;if(Math.abs(x)<6&&z>14)continue;if(z<-62&&Math.abs(x)<56)continue;if(z>80&&z<106)continue;if(x<-76&&z>-40&&z<20)continue;if(HP.some(p=>Math.hypot(x-p[0],z-p[1])<16))continue;
    if(a*57.3>150&&a*57.3<210&&R>80)continue;const sc=.7+rr()*.7,ry=rr()*3;for(let j=0;j<2;j++){if(k>=N*2+6000)break;o.position.set(x,0,z);o.rotation.set(0,ry+j*1.57,0);o.scale.set(sc,sc,sc);o.updateMatrix();im.setMatrixAt(k++,o.matrix);}}}
- im.count=k;s.add(im);}
+ im.count=k;if(k>0)s.add(im);}
 async function kitGroup(items,x,z,ry=0,sc=1){sblob(x,z,7*sc,.5);const g=new T.Group();s.add(g);await placeItems(items,g);g.position.set(x,0,z);g.rotation.y=ry;g.scale.setScalar(sc);}
 const RT={'3:3':'1:3','1:3':'1:3'},RTt={'3:3':'3:3','1:3':'3:3'};
 
