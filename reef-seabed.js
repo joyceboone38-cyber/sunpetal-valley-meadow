@@ -76,14 +76,16 @@ export function buildSeabed(scene) {
     geo.translate(0,0,0);
     const pos=geo.attributes.position;
     const colors=new Float32Array(pos.count*3);
-    const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77');
+    const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77'),sunGreen=hex('#b4d37e'),coolGreen=hex('#6fae86');
     const wet=hex('#8f8d68'),bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
     const c=new T.Color(),snowWhite=hex('#f4f8fc'),sandBed=hex('#d8cfa8'),deepBed=hex('#2d6f86');
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),z=pos.getZ(i);
       pos.setY(i,groundHeight(x,z));
       const shade=noise(x*.55+3,z*.55-5);
+      const patch=noise(x*.11-9,z*.11+4);
       c.copy(grass).lerp(grassLight,smooth(0,.8,shade)*.75).lerp(grassDeep,smooth(0,.8,-shade)*.8);
+      c.lerp(sunGreen,smooth(.05,.7,patch)*.5).lerp(coolGreen,smooth(.05,.7,-patch)*.32);
       const shore=lagoonRadius(x,z);
       c.lerp(bank,.85*(1-smooth(1.13,1.42,shore)));
       c.lerp(wet,.55*waterEdge(x,z)*(.55+.45*smooth(-.4,.6,noise(x*.9+5,z*.9))));
@@ -659,38 +661,81 @@ export function buildSeabed(scene) {
 
   function buildGrassTufts(){
     const rng=rngFrom(163);
-    const blades=new T.BufferGeometry();
-    const positions=[];
-    for(const lean of [-1,0,1]){
-      const x=lean*.09;
-      positions.push(x-.04,0,0,x+.04,0,0,x+lean*.12,.33-Math.abs(lean)*.08,.04);
+    // One clump: a fan of curved blades, dark at the root and bright at the tip.
+    const pos=[],col=[],nor=[];
+    const root=hex('#5c9c5e'),mid=hex('#86c070'),tip=hex('#b4dc84');
+    const blades=9;
+    const push=(x,y,z,color)=>{pos.push(x,y,z);col.push(color.r,color.g,color.b);nor.push(0,1,0);};
+    for(let b=0;b<blades;b++){
+      const a=b/blades*Math.PI*2+rng()*.7,reach=.01+rng()*.06;
+      const h=.13+rng()*.2,w=.04+rng()*.02,lean=.03+rng()*.07;
+      const cx=Math.cos(a)*reach,cz=Math.sin(a)*reach,dx=Math.cos(a),dz=Math.sin(a);
+      const px=-dz*w,pz=dx*w;
+      // one tapered blade: wide dark root, bright tip leaning outward
+      push(cx-px,0,cz-pz,root);push(cx+px,0,cz+pz,mid);push(cx+dx*lean*1.8,h,cz+dz*lean*1.8,tip);
     }
-    blades.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-    blades.computeVertexNormals();
-    const limit=720;
-    const grass=new T.InstancedMesh(blades,
-      new T.MeshStandardMaterial({side:T.DoubleSide,roughness:1}),limit);
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    geometry.setAttribute('color',new T.Float32BufferAttribute(col,3));
+    geometry.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+    const uniforms={time:{value:0}};
+    const material=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.92,vertexColors:true});
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.time=uniforms.time;
+      // light every blade as if it faced up, so the back of a blade is never dark
+      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n  normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);');
+      shader.vertexShader=shader.vertexShader
+        .replace('#include <common>','#include <common>\nuniform float time;')
+        .replace('#include <begin_vertex>',`#include <begin_vertex>
+          vec4 gw=instanceMatrix*vec4(transformed,1.);
+          float sway=sin(time*1.6+gw.x*.55+gw.z*.43)*.5+sin(time*2.3+gw.z*.9)*.25;
+          float lift=transformed.y*transformed.y*4.;
+          transformed.x+=sway*.05*lift;transformed.z+=sway*.03*lift;`);
+    };
+    // The grass follows you: a disc of clumps around the player, re-seeded from fixed per-cell hashes as you walk,
+    // so each clump always grows in the same spot and nothing seems to swim.
+    const limit=11000,RADIUS=21,CELL=.95;
+    const grass=new T.InstancedMesh(geometry,material,limit);
+    grass.frustumCulled=false;
+    grass.name='Meadow grass follow';
+    grass.onBeforeRender=()=>{uniforms.time.value=performance.now()/1000;};
     const tuft=new T.Object3D();
-    const shades=['#719e70','#8db57b','#a2bf82'].map(hex);
-    const patches=[[-17,-17,12],[-44,5.5,15],[0,0,19],[0,50,12],[-66,-22,30],[22,6,24]];
-    let count=0;
-    for(const [cx,cz,radius] of patches){
-      for(let i=0;i<limit/patches.length;i++){
-        const angle=rng()*Math.PI*2,d=Math.sqrt(rng())*radius;
-        const x=cx+Math.cos(angle)*d,z=cz+Math.sin(angle)*d;
-        if(onPathOrPlaza(x,z,.4)||walkDistance(x,z)<-.35||nearWater(x,z,0)||Math.hypot(x-pond.x,z-pond.z)<pond.r+.8||
-          Math.hypot((x-lagoon.x)/(lagoon.rx+1.5),(z-lagoon.z)/(lagoon.rz+1.5))<1)continue;
-        tuft.position.set(x,groundHeight(x,z)-.028,z);
-        tuft.rotation.y=rng()*Math.PI*2;
-        tuft.scale.setScalar(.7+rng()*.7);
-        tuft.updateMatrix();
-        grass.setMatrixAt(count,tuft.matrix);
-        grass.setColorAt(count++,shades[Math.floor(rng()*shades.length)]);
+    const shades=['#bfe090','#a6d278','#cfe8a0','#94c96e','#d8e9a0','#b2d985'].map(hex);
+    const hash=(a,b,k)=>{let h=(a*374761393+b*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967296;};
+    let cx=1e9,cz=1e9;
+    const reseed=(px,pz)=>{
+      cx=px;cz=pz;
+      const ci=Math.round(px/CELL),cj=Math.round(pz/CELL),span=Math.ceil(RADIUS/CELL);
+      let count=0;
+      for(let di=-span;di<=span&&count<limit;di++)for(let dj=-span;dj<=span&&count<limit;dj++){
+        const ix=ci+di,iz=cj+dj;
+        const mx=(ix+.5)*CELL,mz=(iz+.5)*CELL;
+        const dist=Math.hypot(mx-px,mz-pz);
+        if(dist>RADIUS)continue;
+        if(onPathOrPlaza(mx,mz,.5)||walkDistance(mx,mz)<-.2||nearWater(mx,mz,.2)||Math.hypot(mx-pond.x,mz-pond.z)<pond.r+.8||
+          Math.hypot((mx-lagoon.x)/(lagoon.rx+1.5),(mz-lagoon.z)/(lagoon.rz+1.5))<1)continue;
+        if(snowAt(mx,mz)>.2)continue;
+        const fade=1-T.MathUtils.smoothstep(dist,RADIUS-8,RADIUS);
+        for(let k=0;k<3&&count<limit;k++){
+          if(hash(ix,iz,k+9)>.82+k*.06*0)continue;
+          const x=mx+(hash(ix,iz,k*3+1)-.5)*CELL,z=mz+(hash(ix,iz,k*3+2)-.5)*CELL;
+          tuft.position.set(x,groundHeight(x,z)-.01,z);
+          tuft.rotation.y=hash(ix,iz,k*3+3)*Math.PI*2;
+          tuft.scale.setScalar((.65+hash(ix,iz,k+20)*.8)*Math.max(fade,.001));
+          tuft.updateMatrix();
+          grass.setMatrixAt(count,tuft.matrix);
+          grass.setColorAt(count++,shades[Math.floor(hash(ix,iz,k+30)*shades.length)]);
+        }
       }
-    }
-    grass.count=count;
-    grass.name='Meadow grass tufts';
+      grass.count=count;
+      grass.instanceMatrix.needsUpdate=true;
+      if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
+    };
+    grass.userData.update=(px,pz)=>{if(Math.hypot(px-cx,pz-cz)>3.5)reseed(px,pz);};
     group.add(grass);
+    state.grassFollow=grass;
+    // keep the old name around, empty, for the town clearing code that looks for it
+    {const old=new T.InstancedMesh(new T.BufferGeometry(),new T.MeshBasicMaterial(),0);old.name='Meadow grass tufts';group.add(old);}
   }
 
   function buildSky(){
@@ -699,7 +744,7 @@ export function buildSeabed(scene) {
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();state.water=buildWorldWater(T,group,hex,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{
@@ -769,6 +814,7 @@ export function buildSeabed(scene) {
       state.kitchen?.update(time);
       state.stoveFx?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.gather?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
+      state.grassFollow?.userData.update(px-seabedFrame.x,pz-seabedFrame.z);
       if(!state.loaded)return;
       for(const p of state.props)p.update(time);
       for(const d of state.drifters){const a=d.phase+time*d.speed*6.28;d.holder.position.set(d.x+Math.cos(a)*d.r,d.y+Math.sin(time*.4+d.phase)*d.bob,d.z+Math.sin(a)*d.r*.7);}
