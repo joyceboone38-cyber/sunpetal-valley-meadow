@@ -77,7 +77,9 @@ export const nearWater=(x,z,margin=0)=>{
   return riverDistance(x,z)<3.6+margin||z>seaStart+2-margin;
 };
 // True where a walker would be standing in water: deep lake, river channel or the sea. Bridges are the gaps.
+export const pierAt=(x,z)=>(worldPlan.piers||[]).some(p=>Math.abs(x-p.x)<p.half&&z<=Math.max(p.za,p.zb)&&z>=Math.min(p.za,p.zb));
 export function blockedByWater(x,z){
+  if(pierAt(x,z))return false;
   for(const b of worldPlan.bridges||[])if(Math.abs(z-b.z)<2&&Math.abs(x-b.x)<b.len/2)return false;
   if(iceAt(x,z))return false;
   for(const l of worldPlan.lakes)if(lakeRadius(l,x,z)<.96)return true;
@@ -86,6 +88,7 @@ export function blockedByWater(x,z){
 // Deck height when the point is on one of the island bridges, else null.
 export function bridgeTopAt(x,z){
   for(const b of worldPlan.bridges||[])if(Math.abs(z-b.z)<1.7&&Math.abs(x-b.x)<b.len/2)return .24;
+  if(pierAt(x,z))return .24;
   if(iceAt(x,z))return iceY;
   return null;
 }

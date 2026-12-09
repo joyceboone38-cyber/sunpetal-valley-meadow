@@ -18,13 +18,14 @@ import {worldPlan} from './reef-world-plan.js';
 import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
 import {onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {seabedSamples} from './reef-seabed-layout.js';
+import {FORESTS,trailNear,inClearing} from './reef-forests.js';
 import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples} from './reef-boardwalk.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
 // Everything here is sized against the player, who stands about 1.3 tall: trees ~3 to 5, bushes under one, rocks knee high.
 const PIECES={
-  'apple-tree':3.6,'round_canopy_tree_lod':4.4,'forest-grove':5,'tp-tree':5.2,'tp-tree_large':6.4,'tt-tree':5.4,'tt-tree_large':6.6,'low-poly-grove':5,
-  Bush_Common:1.3,Bush_Common_Flowers:1.4,Fern_1:.9,Plant_1:.8,Plant_7:.8,
+  'apple-tree':3.0,'round_canopy_tree_lod':3.5,'forest-grove':3.9,'tp-tree':4.4,'tp-tree_large':5.0,'tt-tree':4.4,'tt-tree_large':5.2,'low-poly-grove':4.2,
+  Bush_Common:1.0,Bush_Common_Flowers:1.05,Fern_1:.9,Plant_1:.8,Plant_7:.8,
   Flower_3_Group:.55,Flower_4_Group:.55,Flower_3_Single:.5,Flower_4_Single:.5,Clover_1:.35,
   Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
   Mushroom_Common:.45,Mushroom_Laetiporus:.5,Rock_Medium_1:1.3,Rock_Medium_2:1.1,Rock_Medium_3:1.5,Pebble_Round_1:.35,Pebble_Round_2:.3
@@ -38,7 +39,7 @@ const roadPts=[];for(const p of seabedSamples)for(let i=0;i<p.samples.length;i+=
 const spokes=[[[0,50],[0,126]],[[0,-12],[0,-90]],[[-33,6],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]],[[38,7],[66,0],[90,2],[110,4]]];
 const nearSpoke=(x,z)=>spokes.some(s=>s.some((a,i)=>{const b=s[i+1];if(!b)return false;const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(x-(a[0]+dx*t),z-(a[1]+dz*t))<4.5;}));
 const inPlaza=(x,z)=>Math.hypot(x-worldPlan.events.plaza.x,z-worldPlan.events.plaza.z)<worldPlan.events.plaza.r+5;
-const skip=(x,z,pad=0)=>onPathOrPlaza(x,z,1+pad)||inFarmField(x,z,pad)||inPlaza(x,z)||ringBand(x,z)||nearSpoke(x,z)||entrance(x,z)||nearWater(x,z,2+pad)||oldVillage(x,z)||Math.hypot(x,z)>148;
+const skip=(x,z,pad=0)=>trailNear(x,z,1+pad)||inClearing(x,z,.4)||onPathOrPlaza(x,z,1+pad)||inFarmField(x,z,pad)||inPlaza(x,z)||ringBand(x,z)||nearSpoke(x,z)||entrance(x,z)||nearWater(x,z,2+pad)||oldVillage(x,z)||Math.hypot(x,z)>148;
 
 export async function buildWorldNature(T,group,groundHeight){
   const holder=new T.Group();holder.name='World nature';group.add(holder);
@@ -62,17 +63,33 @@ export async function buildWorldNature(T,group,groundHeight){
   };
   // Layered planting, the Heartopia way: near trees in a few forest pockets with ferns and mushrooms underneath,
   // a handful of landmark trees in pairs, and the very low poly trees only in a far band so they read as distance.
-  const forest=(cx,cz,rx,rz,count)=>{
-    spread(count,cx,cz,rx,rz,(x,z)=>{put(pick(trees),x,z,.85+rng()*.45);},6);
-    spread(Math.floor(count*1.4),cx,cz,rx,rz,(x,z)=>{
-      const r=rng();
-      put(r<.35?'Bush_Common':r<.6?'Bush_Common_Flowers':r<.8?'Mushroom_Common':'Mushroom_Laetiporus',x,z,.8+rng()*.7);
-    });
+  // Forest parks: each one is dense woodland with a clearing in the middle (kept open by skip), thinning out at the edge,
+  // with shrubs and one colour of wildflowers where the wood meets the meadow. The trail and the clearing stay free.
+  const park=(f)=>{
+    const [cx,cz]=f.center,R=f.radius,mix=[f.trees,f.trees,f.trees,'apple-tree'];
+    const placed=[];const area=Math.PI*R*R;
+    for(let i=0,tries=0;i<area/22&&tries<area*3;tries++){
+      const a=rng()*Math.PI*2,d=Math.sqrt(rng()),x=cx+Math.cos(a)*d*R,z=cz+Math.sin(a)*d*R;
+      if(d>.7&&rng()<(d-.7)*2.4)continue;                       // thin out toward the edge
+      if(skip(x,z)||placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.1))continue;
+      placed.push([x,z]);put(pick(mix),x,z,.85+rng()*.35);i++;
+    }
+    // shrubs in little groups under the trees
+    for(let g=0;g<Math.round(R*.9);g++){
+      const a=rng()*Math.PI*2,d=Math.sqrt(rng())*R,gx=cx+Math.cos(a)*d,gz=cz+Math.sin(a)*d,n=2+Math.floor(rng()*3);
+      for(let k=0;k<n;k++){const x=gx+(rng()-.5)*2.6,z=gz+(rng()-.5)*2.6;if(!skip(x,z))put(rng()<.6?'Bush_Common':'Bush_Common_Flowers',x,z,.75+rng()*.4);}
+    }
+    // meadow edge: a drift of one colour of flowers and a few rocks in a cluster
+    const drift=rng()<.5?'Flower_3_Group':'Flower_4_Group';
+    for(let i=0,tries=0;i<26&&tries<300;tries++){const a=rng()*Math.PI*2,d=R*(.92+rng()*.3),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(skip(x,z))continue;put(drift,x,z,.9+rng()*.5);i++;}
+    const ra=rng()*6.28;for(let k=0;k<4;k++){const x=cx+Math.cos(ra)*(R*.8)+(rng()-.5)*3,z=cz+Math.sin(ra)*(R*.8)+(rng()-.5)*3;if(!skip(x,z))put(pick(['Rock_Medium_1','Rock_Medium_2','Rock_Medium_3']),x,z,.7+rng()*.6,null,.15);}
+    // the clearing: a ring of what grows here, as decoration (the real forage nodes come from reef-gather)
+    if(f.kind==='mushroom')for(let k=0;k<14;k++){const a=rng()*6.28,d=5.5+rng()*5,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(!skip(x,z,-.4))put(rng()<.5?'Mushroom_Common':'Mushroom_Laetiporus',x,z,.8+rng()*.6);}
   };
-  forest(104,-62,26,34,22);
-  forest(-108,-72,26,24,18);
-  forest(100,92,20,22,12);
-  forest(-30,-118,34,12,12);
+  FORESTS.forEach(park);
+  // Roadside woods: both sides of the south road and the east road, so the walk to the pier and the station is through trees.
+  const woods=[[-16,112,12,16],[16,112,12,16],[92,16,18,9],[92,-14,18,9],[-30,-62,14,10],[30,-62,14,10]];
+  for(const [cx,cz,rx,rz] of woods)spread(Math.round(rx*rz/9),cx,cz,rx,rz,(x,z,d)=>{if(rng()<d*.5)return;put(pick(trees),x,z,.85+rng()*.4);},3.4);
   // Far band: only the very low poly trees, beyond the island's playable edge.
   for(let i=0,tries=0;i<90&&tries<3000;tries++){
     const a=rng()*Math.PI*2,r=136+rng()*26,x=Math.cos(a)*r,z=Math.sin(a)*r;
@@ -80,7 +97,7 @@ export async function buildWorldNature(T,group,groundHeight){
     put(pick(far),x,z,.9+rng()*.6,null,.2);i++;
   }
   // Landmark trees in pairs, kept off the hub, the loop road and the water.
-  spread(7,0,10,150,140,(x,z)=>{put(pick(trees),x,z,1+rng()*.3);put(pick(trees),x+3.2+rng()*1.5,z+1.5,.9+rng()*.3);},18);
+  spread(16,0,10,150,140,(x,z)=>{const n=3+Math.floor(rng()*3);for(let k=0;k<n;k++)put(pick(trees),x+(rng()-.5)*7,z+(rng()-.5)*7,.85+rng()*.4);},16);
   // Edge planting along every boardwalk: bushes with flower drifts on both sides, in clusters of one colour.
   for(const route of BOARDWALK_ROUTES){
     const drift=['Flower_3_Group','Flower_4_Group'];let tone=0;
@@ -119,7 +136,7 @@ export async function buildWorldNature(T,group,groundHeight){
   // Meadow grass and wild flowers across open ground.
   spread(1700,0,10,150,140,(x,z)=>put(pick(['Grass_Common_Short','Grass_Common_Short','Grass_Common_Tall','Grass_Wispy_Tall']),x,z,.8+rng()*.8));
   spread(90,0,10,150,140,(x,z)=>put(pick(['Flower_3_Single','Flower_4_Single','Clover_1']),x,z,.9+rng()*.6));
-  spread(26,0,10,150,140,(x,z)=>put(pick(['Bush_Common','Bush_Common_Flowers']),x,z,.8+rng()*.6),6);
+  spread(40,0,10,150,140,(x,z)=>put(pick(['Bush_Common','Bush_Common_Flowers']),x,z,.75+rng()*.4),6);
 
   const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),up=new T.Vector3(0,1,0);
   await Promise.all([...placements.keys()].map(async name=>{

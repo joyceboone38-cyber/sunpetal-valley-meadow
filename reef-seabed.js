@@ -13,6 +13,7 @@ import {buildPaths,onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {buildHouse,HOUSE_STYLES} from './reef-house-kit.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {buildBoardwalks} from './reef-boardwalk.js';
+import {buildForests} from './reef-forests.js';
 import {grassTile} from './reef-grass-tile.js';
 import {setTerrainHeight} from './reef-plaza-floor.js';
 import * as T from './vendor/three.module.min.js';
@@ -805,7 +806,7 @@ export function buildSeabed(scene) {
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.boardwalk=buildBoardwalks(T,group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.boardwalk=buildBoardwalks(T,group,groundHeight);state.forests=buildForests(group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{

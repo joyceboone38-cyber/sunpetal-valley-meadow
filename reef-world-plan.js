@@ -42,6 +42,8 @@ export const worldPlan={
     {id:'west',pts:[[-66,-150],[-84,-85],[-88,-38],[-86,8],[-78,56],[-70,100],[-62,150]]},
     {id:'east',pts:[[110,-150],[124,-90],[130,-40],[128,10],[130,60],[118,110],[100,150]]}
   ],
+  // Fishing piers: the north and south boardwalks end on one. N-S rectangles, x is the centre line.
+  piers:[{id:'north',x:0,za:-83,zb:-101,half:1.7},{id:'south',x:0,za:131,zb:147,half:1.7}],
   bridges:[{id:'events',x:-86,z:2,len:13,yaw:0},{id:'north-west',x:-87,z:-60,len:13,yaw:0},{id:'east',x:129,z:35,len:13,yaw:0}],
   busStops:[[0,0],[0,-72],[-72,0],[72,0],[0,72],[0,132],[108,0],[-112,52]]
 };

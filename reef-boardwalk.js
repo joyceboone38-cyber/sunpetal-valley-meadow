@@ -2,13 +2,15 @@
 // rope-and-post rails, and a lantern every so often. The reference look is Heartopia's lakeside boardwalk.
 // Routes come from reef-paths.js (south, north, west and east spokes); the town kit keeps its own streets inside radius 46.
 import {ROUTES} from './reef-paths.js';
-import {blockedByWater,bridgeTopAt,waterY} from './reef-world-water.js';
+import {blockedByWater,bridgeTopAt,waterY,pierAt} from './reef-world-water.js';
 import {loadReefModel} from './reef-model-loader.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=Math.imul(s^s>>>15,2246822519)+1013904223>>>0)/4294967296);};
 export const BOARDWALK_FROM=46;          // the town kit owns everything closer to the hub than this
 export const BOARDWALK_HALF=1.25;        // half width of the deck
-export const BOARDWALK_ROUTES=[1,2,3,4].map(i=>ROUTES[i]);
+// The north and south boardwalks carry on over the water as fishing piers (see worldPlan.piers).
+const EXTRA={1:[[0,140],[0,147]],2:[[0,-96],[0,-101]]};
+export const BOARDWALK_ROUTES=[1,2,3,4].map(i=>EXTRA[i]?{...ROUTES[i],pts:[...ROUTES[i].pts,...EXTRA[i]]}:ROUTES[i]);
 
 export function boardwalkSamples(T,route,step=.42){
   const curve=new T.CatmullRomCurve3(route.pts.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');
@@ -31,11 +33,12 @@ export function buildBoardwalks(T,group,groundHeight){
   for(const route of BOARDWALK_ROUTES){
     const samples=boardwalkSamples(T,route);
     samples.forEach((s,i)=>{
+      const pier=pierAt(s.x,s.z);
       const wet=blockedByWater(s.x,s.z)||bridgeTopAt(s.x,s.z)!==null;
-      const gh=groundHeight(s.x,s.z);
-      if(wet||gh<=waterY+.06)return;
+      const gh=pier?.12-.075+.075:groundHeight(s.x,s.z);
+      if(!pier&&(wet||gh<=waterY+.06))return;
       deck.push({...s,y:gh,len:.3+rand()*.07,wid:BOARDWALK_HALF*2+(rand()-.5)*.3,off:(rand()-.5)*.14,yaw:(rand()-.5)*.07,tone:Math.floor(rand()*woods.length),tilt:(rand()-.5)*.02});
-      if(i%6===0)postAt.push({...s,y:gh});
+      if(i%6===0)postAt.push({...s,y:gh,pier});
     });
   }
   if(!deck.length)return root;
@@ -61,7 +64,7 @@ export function buildBoardwalks(T,group,groundHeight){
   const last=new Map();
   postAt.forEach((s,k)=>{
     for(const side of sides){
-      const x=s.x-s.tz*side*(BOARDWALK_HALF+.12),z=s.z+s.tx*side*(BOARDWALK_HALF+.12),y=groundHeight(x,z)+.4;
+      const x=s.x-s.tz*side*(BOARDWALK_HALF+.12),z=s.z+s.tx*side*(BOARDWALK_HALF+.12),y=(s.pier?.24:groundHeight(x,z))+.4;
       m.compose(p.set(x,y,z),q.identity(),sc.set(1,1,1));posts.setMatrixAt(pi++,m);
       const prev=last.get(side);
       if(prev&&Math.hypot(x-prev.x,z-prev.z)<3.6)rails.push([prev,{x,y,z}]);
@@ -69,6 +72,13 @@ export function buildBoardwalks(T,group,groundHeight){
     }
   });
   posts.count=pi;posts.instanceMatrix.needsUpdate=true;posts.frustumCulled=false;root.add(posts);
+  // piles under the pier, standing in the water
+  const pierPosts=postAt.filter(s=>s.pier);
+  if(pierPosts.length){
+    const piles=new T.InstancedMesh(new T.CylinderGeometry(.11,.14,2.6,7),postMat,pierPosts.length*2);piles.name='Pier piles';let k=0;
+    for(const s of pierPosts)for(const side of sides){m.compose(p.set(s.x-s.tz*side*(BOARDWALK_HALF-.1),-.9,s.z+s.tx*side*(BOARDWALK_HALF-.1)),q.identity(),sc.set(1,1,1));piles.setMatrixAt(k++,m);}
+    piles.instanceMatrix.needsUpdate=true;piles.frustumCulled=false;root.add(piles);
+  }
   if(rails.length){
     const rope=new T.InstancedMesh(new T.CylinderGeometry(.028,.028,1,5),ropeMat,rails.length);rope.name='Boardwalk rope';
     const up=new T.Vector3(0,1,0),dir=new T.Vector3(),mid=new T.Vector3();
@@ -89,7 +99,7 @@ export function buildBoardwalks(T,group,groundHeight){
       if(blockedByWater(x,z))return;
       const lamp=src.clone(true),holder=new T.Group();
       lamp.position.set(-mid.x,-box.min.y,-mid.z);holder.add(lamp);holder.scale.setScalar(k);
-      holder.position.set(x,groundHeight(x,z),z);root.add(holder);
+      holder.position.set(x,s.pier?.24:groundHeight(x,z),z);root.add(holder);
     });
   }).catch(()=>{});
   return root;

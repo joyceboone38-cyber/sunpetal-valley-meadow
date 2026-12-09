@@ -7,6 +7,7 @@ import {onPathOrPlaza} from './reef-paths.js';
 import {nearWater,blockedByWater,waterY,seaStart} from './reef-world-water.js';
 import {inFarmField} from './reef-farm-plan.js';
 import {worldPlan} from './reef-world-plan.js';
+import {FORESTS,trailNear} from './reef-forests.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
 const hex=c=>new T.Color(c);
@@ -16,13 +17,14 @@ export function buildGather(group,groundHeight){
   const rand=rngFrom(777);
   const root=new T.Group();root.name='Foraging';group.add(root);
   const ev=worldPlan.events;
-  const COUNT={berry:64,herb:76,mushroom:44,nut:34};
+  const COUNT={berry:26,herb:50,mushroom:6,nut:5};   // a few wild ones in the meadows; the real harvests live in the forest parks
   const nodes=[];
   const valid=(x,z)=>{
     const r=Math.hypot(x,z);if(r<22||r>148)return false;
     if(nearWater(x,z,2.4)||onPathOrPlaza(x,z,2.6)||inFarmField(x,z,3))return false;
     if(Math.hypot(x-ev.plaza.x,z-ev.plaza.z)<14)return false;
     if(groundHeight(x,z)<waterY+.12)return false;
+    if(trailNear(x,z,.8))return false;
     for(const n of nodes)if(Math.hypot(n.x-x,n.z-z)<2.2)return false;
     return true;
   };
@@ -38,6 +40,19 @@ export function buildGather(group,groundHeight){
       if(type==='mushroom'&&vi===2&&rand()<.7)vi=Math.floor(rand()*2); // truffles are rare
       if(type==='berry'&&vi===4&&ev&&Math.hypot(x-ev.center.x,z-ev.center.z)>70&&rand()<.7)vi=Math.floor(rand()*4); // cranberries live in the snowy west
       nodes.push({type,variant:spec.variants[vi],x,z,y:groundHeight(x,z),ready:true,readyAt:0,rot:rand()*6.28,parts:[]});k++;
+    }
+  }
+  // Forest parks: the harvest for each kind grows in its own park, around the clearing and under the trees.
+  const PER={mushroom:28,nut:24,berry:22,herb:18};
+  for(const f of FORESTS){
+    const spec=FORAGE[f.kind];let made=0;
+    for(let tries=0;made<PER[f.kind]&&tries<900;tries++){
+      const a=rand()*Math.PI*2,d=4.4+Math.sqrt(rand())*(f.radius-5),x=f.center[0]+Math.cos(a)*d,z=f.center[1]+Math.sin(a)*d;
+      if(nearWater(x,z,1.5)||blockedByWater(x,z)||trailNear(x,z,.8)||groundHeight(x,z)<waterY+.12)continue;
+      if(nodes.some(n=>Math.hypot(n.x-x,n.z-z)<2.0))continue;
+      let vi=Math.floor(rand()*spec.variants.length);
+      if(f.kind==='mushroom'&&vi===2&&rand()<.7)vi=Math.floor(rand()*2);   // truffles stay rare
+      nodes.push({type:f.kind,variant:spec.variants[vi],x,z,y:groundHeight(x,z),ready:true,readyAt:0,rot:rand()*6.28,parts:[],forest:f.id});made++;
     }
   }
   // ---- instanced meshes ----

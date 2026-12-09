@@ -15,6 +15,7 @@ import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
 import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail } from './story/index.js';
 import { createCaretaker } from './story/caretaker.js';
+import { FORESTS } from './reef-forests.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
 import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
@@ -150,6 +151,9 @@ const life=connectLife({
 });
 // Story hooks: tell the quest system where the player is, only when it changes.
 initStory({addShells:n=>life.addShells(n),grantItem:(id,n)=>life.grantItem(id,n),notice:text=>life.report(text)});
+// Walking into a forest park names it once per visit and counts as discovering it.
+{let inPark=null;setInterval(()=>{if(player.space!=='outdoor')return;const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;const f=FORESTS.find(f=>Math.hypot(lx-f.center[0],lz-f.center[1])<f.radius*.8);
+  if((f?.id||null)===inPark)return;inPark=f?.id||null;if(f){life.report('You found '+f.name+': '+({mushroom:'mushrooms grow here',nut:'chestnuts fall here',berry:'wild berries grow here',herb:'herbs grow here'}[f.kind]));storyEmit('enter-location',{place:'forest-'+f.id});}},700);}
 startMailQuests({addShells:n=>life.addShells(n),notice:text=>life.report(text)});
 setInterval(()=>{const st=mailState();view?.elena?.setMarker(st.active?.ready?'pay':(!st.active&&st.left>0?'give':null));},1000);
 function talkElena(){
