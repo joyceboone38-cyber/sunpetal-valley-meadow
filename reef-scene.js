@@ -1237,6 +1237,8 @@ export function createReef(canvas, places) {
   };
   buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>12)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
+  const syncGrass=()=>plaza.setGrassLot?.(buildLot.id,(x,z)=>homeBuild.covered(x,z));
+  syncGrass();
   const lotHalf=buildLot.size*buildLot.cell/2;
   const clearBuildLot=hidden=>plaza.hideBuildLotCottage(buildLot.propertyId,buildLot.x,buildLot.z,lotHalf,hidden);
   // Sims-style wall view for your home: Auto, Walls up, Cutaway, Walls down.
@@ -1789,7 +1791,7 @@ export function createReef(canvas, places) {
       retargetBuildLot(house);
       homeBuild.moveTo(buildLot.x,buildLot.z);
       buildGrid.position.set(buildLot.x,.105,buildLot.z);
-      homeBuild.set(loadBuildLot());
+      homeBuild.set(loadBuildLot());syncGrass();
       clearedBuild=false;
     },
     buildLotBlocked:(x,z,level)=>homeBuild.blocked(x,z,level|0),
@@ -1803,7 +1805,7 @@ export function createReef(canvas, places) {
     draftBuild(layout){
       if(lastDraftLayout!==layout){
         lastDraftLayout=layout;
-        homeBuild.set(layout);
+        homeBuild.set(layout);syncGrass();
         clearedBuild=false;
       }
     },
@@ -1812,7 +1814,7 @@ export function createReef(canvas, places) {
       lastDraftLayout=null;
       buildCursor.visible=false;
       buildGrid.visible=false;
-      homeBuild.set(saved);
+      homeBuild.set(saved);syncGrass();
       clearBuildLot(!!saved);
       clearedBuild=false;
       resetCamera();

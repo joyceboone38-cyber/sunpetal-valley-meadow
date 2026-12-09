@@ -58,6 +58,21 @@ export function buildSeabed(scene) {
     return best;
   };
 
+  // Like walkDistance, but the player's own lot only counts where something has actually been built on it.
+  let grassBlocker=null;
+  const grassWalkDistance=(x,z)=>{
+    let best=1e9;
+    const mine=ownId?homeLots.find(pad=>'house-'+pad.id===ownId):null;
+    for(const pad of [...seabedPads,...homeLots]){
+      if(mine&&pad===mine)continue;
+      best=Math.min(best,Math.hypot(x-pad.x,z-pad.z)-pad.r);
+    }
+    for(const [px,pz,half] of walkPoints){const d=Math.hypot(x-px,z-pz)-half;if(d<best)best=d;}
+    if(mine&&grassBlocker&&grassBlocker(x+seabedFrame.x,z+seabedFrame.z))best=Math.min(best,-1);
+    return best;
+  };
+  let ownId=null;
+
   function groundHeight(x,z){
     const near=walkDistance(x,z);
     const dune=(noise(x*.7,z*.7)*.34+noise(x*.23+9,z*.23)*.55);
@@ -76,7 +91,7 @@ export function buildSeabed(scene) {
     geo.translate(0,0,0);
     const pos=geo.attributes.position;
     const colors=new Float32Array(pos.count*3);
-    const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77'),sunGreen=hex('#b4d37e'),coolGreen=hex('#6fae86');
+    const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77'),sunGreen=hex('#9dca70'),coolGreen=hex('#6fae86');
     const wet=hex('#8f8d68'),bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
     const c=new T.Color(),snowWhite=hex('#f4f8fc'),sandBed=hex('#d8cfa8'),deepBed=hex('#2d6f86');
     for(let i=0;i<pos.count;i++){
@@ -85,14 +100,15 @@ export function buildSeabed(scene) {
       const shade=noise(x*.55+3,z*.55-5);
       const patch=noise(x*.11-9,z*.11+4);
       c.copy(grass).lerp(grassLight,smooth(0,.8,shade)*.75).lerp(grassDeep,smooth(0,.8,-shade)*.8);
-      c.lerp(sunGreen,smooth(.05,.7,patch)*.5).lerp(coolGreen,smooth(.05,.7,-patch)*.32);
+      c.lerp(sunGreen,smooth(.05,.7,patch)*.3).lerp(coolGreen,smooth(.05,.7,-patch)*.25);
       const shore=lagoonRadius(x,z);
       c.lerp(bank,.85*(1-smooth(1.13,1.42,shore)));
       c.lerp(wet,.55*waterEdge(x,z)*(.55+.45*smooth(-.4,.6,noise(x*.9+5,z*.9))));
       c.lerp(snowWhite,snowAt(x,z)*.92);
       { // the bed under water: pale sand in the shallows sinking to deep teal
         const dep=-.24-pos.getY(i);
-        if(dep>0)c.copy(sandBed).lerp(deepBed,smooth(.1,1.1,dep));
+        // only where there really is water: dry hollows around the homes stay grass instead of turning pale like a lake bed
+        if(dep>0&&(shore<1.6||waterEdge(x,z)>.02||nearWater(x,z,1)))c.copy(sandBed).lerp(deepBed,smooth(.1,1.1,dep));
       }
       const rl=relief(x,z);
       if(rl>.05){
@@ -668,7 +684,7 @@ export function buildSeabed(scene) {
     const push=(x,y,z,color)=>{pos.push(x,y,z);col.push(color.r,color.g,color.b);nor.push(0,1,0);};
     for(let b=0;b<blades;b++){
       const a=b/blades*Math.PI*2+rng()*.7,reach=.01+rng()*.06;
-      const h=.13+rng()*.2,w=.04+rng()*.02,lean=.03+rng()*.07;
+      const h=.07+rng()*.1,w=.028+rng()*.016,lean=.02+rng()*.04;
       const cx=Math.cos(a)*reach,cz=Math.sin(a)*reach,dx=Math.cos(a),dz=Math.sin(a);
       const px=-dz*w,pz=dx*w;
       // one tapered blade: wide dark root, bright tip leaning outward
@@ -694,7 +710,7 @@ export function buildSeabed(scene) {
     };
     // The grass follows you: a disc of clumps around the player, re-seeded from fixed per-cell hashes as you walk,
     // so each clump always grows in the same spot and nothing seems to swim.
-    const limit=11000,RADIUS=21,CELL=.95;
+    const limit=12000,RADIUS=19,CELL=.8;
     const grass=new T.InstancedMesh(geometry,material,limit);
     grass.frustumCulled=false;
     grass.name='Meadow grass follow';
@@ -702,6 +718,24 @@ export function buildSeabed(scene) {
     const tuft=new T.Object3D();
     const shades=['#bfe090','#a6d278','#cfe8a0','#94c96e','#d8e9a0','#b2d985'].map(hex);
     const hash=(a,b,k)=>{let h=(a*374761393+b*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967296;};
+    // Wild flowers and clover from the Stylized Nature kit, sized against the player (about 1.3 tall):
+    // flowers reach roughly knee height, clover sits a hand above the ground.
+    const extras=[];
+    const addExtra=(file,height,limit,pick)=>loadReefModel('./environment/nature/'+file+'.glb').then(({scene:src})=>{
+      src.updateMatrixWorld(true);
+      let mesh=null;src.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});
+      if(!mesh)return;
+      const geo=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+      geo.computeBoundingBox();
+      const bb=geo.boundingBox,k=height/Math.max(bb.max.y-bb.min.y,1e-6);
+      geo.translate(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+      geo.scale(k,k,k);
+      const im=new T.InstancedMesh(geo,mesh.material,limit);
+      im.frustumCulled=false;im.count=0;im.name='Meadow '+file;
+      group.add(im);
+      extras.push({im,limit,pick});
+      cx=1e9;
+    }).catch(()=>{});
     let cx=1e9,cz=1e9;
     const reseed=(px,pz)=>{
       cx=px;cz=pz;
@@ -712,26 +746,52 @@ export function buildSeabed(scene) {
         const mx=(ix+.5)*CELL,mz=(iz+.5)*CELL;
         const dist=Math.hypot(mx-px,mz-pz);
         if(dist>RADIUS)continue;
-        if(onPathOrPlaza(mx,mz,.5)||walkDistance(mx,mz)<-.2||nearWater(mx,mz,.2)||Math.hypot(mx-pond.x,mz-pond.z)<pond.r+.8||
+        if(onPathOrPlaza(mx,mz,.5)||grassWalkDistance(mx,mz)<-.2||nearWater(mx,mz,.2)||Math.hypot(mx-pond.x,mz-pond.z)<pond.r+.8||
           Math.hypot((mx-lagoon.x)/(lagoon.rx+1.5),(mz-lagoon.z)/(lagoon.rz+1.5))<1)continue;
         if(snowAt(mx,mz)>.2)continue;
         const fade=1-T.MathUtils.smoothstep(dist,RADIUS-8,RADIUS);
-        for(let k=0;k<3&&count<limit;k++){
-          if(hash(ix,iz,k+9)>.82+k*.06*0)continue;
+        for(let k=0;k<4&&count<limit;k++){
+          if(hash(ix,iz,k+9)>.9)continue;
           const x=mx+(hash(ix,iz,k*3+1)-.5)*CELL,z=mz+(hash(ix,iz,k*3+2)-.5)*CELL;
           tuft.position.set(x,groundHeight(x,z)-.01,z);
           tuft.rotation.y=hash(ix,iz,k*3+3)*Math.PI*2;
-          tuft.scale.setScalar((.65+hash(ix,iz,k+20)*.8)*Math.max(fade,.001));
+          tuft.scale.setScalar((.7+hash(ix,iz,k+20)*.55)*Math.max(fade,.001));
           tuft.updateMatrix();
           grass.setMatrixAt(count,tuft.matrix);
           grass.setColorAt(count++,shades[Math.floor(hash(ix,iz,k+30)*shades.length)]);
         }
+      }
+      // scatter flowers and clover on a coarser, separate hash so they bloom in drifts
+      const counts=extras.map(()=>0);
+      if(extras.length){
+        for(let di=-span;di<=span;di++)for(let dj=-span;dj<=span;dj++){
+          const ix=ci+di,iz=cj+dj;
+          const mx=(ix+.5)*CELL,mz=(iz+.5)*CELL,dist=Math.hypot(mx-px,mz-pz);
+          if(dist>RADIUS)continue;
+          if(hash(ix,iz,50)<.4)continue;
+          if(onPathOrPlaza(mx,mz,.5)||grassWalkDistance(mx,mz)<-.2||nearWater(mx,mz,.2)||Math.hypot(mx-pond.x,mz-pond.z)<pond.r+.8||
+            Math.hypot((mx-lagoon.x)/(lagoon.rx+1.5),(mz-lagoon.z)/(lagoon.rz+1.5))<1||snowAt(mx,mz)>.2)continue;
+          const cluster=hash(Math.floor(ix/6),Math.floor(iz/6),60)>.4;
+          const r=hash(ix,iz,51);
+          const fade=1-T.MathUtils.smoothstep(dist,RADIUS-8,RADIUS);
+          extras.forEach((e,n)=>{
+            if(counts[n]>=e.limit||!e.pick(cluster,r))return;
+            const x=mx+(hash(ix,iz,52)-.5)*CELL,z=mz+(hash(ix,iz,53)-.5)*CELL;
+            tuft.position.set(x,groundHeight(x,z)-.005,z);
+            tuft.rotation.y=hash(ix,iz,54)*Math.PI*2;
+            tuft.scale.setScalar((.75+hash(ix,iz,55)*.55)*Math.max(fade,.001));
+            tuft.updateMatrix();
+            e.im.setMatrixAt(counts[n]++,tuft.matrix);
+          });
+        }
+        extras.forEach((e,n)=>{e.im.count=counts[n];e.im.instanceMatrix.needsUpdate=true;});
       }
       grass.count=count;
       grass.instanceMatrix.needsUpdate=true;
       if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
     };
     grass.userData.update=(px,pz)=>{if(Math.hypot(px-cx,pz-cz)>3.5)reseed(px,pz);};
+    grass.userData.refresh=()=>{cx=1e9;};
     group.add(grass);
     state.grassFollow=grass;
     // keep the old name around, empty, for the town clearing code that looks for it
@@ -803,6 +863,9 @@ export function buildSeabed(scene) {
   return {
     ensureLoaded:load,
     ensureGround:loadGround,
+    // The player's own lot id and a test for 'something is built here'; grass stays off built ground only.
+    setGrassLot(id,blocker){ownId=id;grassBlocker=blocker;this.refreshGrass();},
+    refreshGrass(){const g=state.grassFollow;if(g)g.userData.refresh();},
     group,
     tick(time,px,pz){
       state.water?.userData.update?.(time);

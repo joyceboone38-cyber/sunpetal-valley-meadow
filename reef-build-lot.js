@@ -735,6 +735,18 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
         if(n!==k)w.g.scale.y=n;
       }
     },
+    // True when a world point sits on or right beside something you built (floor, wall, item), so grass stays off it.
+    covered(wx,wz){
+      if(!layout)return false;
+      const lx=wx-buildLot.x,lz=wz-buildLot.z;
+      if(Math.abs(lx)>half+cell||Math.abs(lz)>half+cell)return false;
+      const i=Math.floor((lx+half)/cell),j=Math.floor((lz+half)/cell);
+      for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
+        const key=(i+di)+','+(j+dj);
+        if(layout.tiles?.[key]||layout.items?.[key]||layout.up?.tiles?.[key])return true;
+      }
+      return false;
+    },
     floorHeight,
     get hasUpper(){return hasUp;},
     dispose(){
