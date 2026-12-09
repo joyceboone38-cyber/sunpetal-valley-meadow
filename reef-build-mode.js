@@ -39,8 +39,18 @@ catalog.Furniture=['table','shelf'];
 const swatches={...cottagePalette,door:cottagePalette.trim};
 const wallPaints=[['Cream','#f6ead2'],['Blush','#f4c9cf'],['Mint','#cfe8d6'],['Sky','#c9dff0'],['Butter','#f7e3a1'],['Lavender','#d9cdee'],['Peach','#f6cfb0'],['Sage','#b7cfa5'],['Clay','#c9806a'],['Oak','#c79a68'],['Slate','#8d9bb0'],['Snow','#fffdf8']];
 catalog.Paint=wallPaints.map(([,hex])=>'paint:'+hex);
+// Roof shape, porch, dormers and the roof and trim colors.
+const roofPaints=[['Terracotta','#a05d55'],['Slate blue','#5f7fa8'],['Plum','#8e62b4'],['Forest','#5f9a58'],['Rose','#d8738f'],['Golden','#d9a640'],['Charcoal','#4e4a55'],['Teal','#4f9aa3']];
+const trimPaints=[['White trim','#fff6e8'],['Brown trim','#82563f'],['Mint trim','#b9ddc8'],['Navy trim','#3d4f78']];
+tools['rs:gable']=['Gable roof','Classic two-sided roof.'];
+tools['rs:hip']=['Hip roof','A four-sided roof, soft and cozy.'];
+tools.porch=['Front porch','Toggle a covered porch with a step, posts and a lantern at your front door.'];
+tools.dormers=['Dormers','Toggle little roof windows (gable roofs).'];
+for(const [name,hex] of roofPaints)tools['roofc:'+hex]=[name+' roof','Tap to recolor the roof.'];
+for(const [name,hex] of trimPaints)tools['trimc:'+hex]=[name,'Tap to recolor window and door trim.'];
+catalog['Roof & Porch']=['rs:gable','rs:hip','porch','dormers',...roofPaints.map(([,h])=>'roofc:'+h),...trimPaints.map(([,h])=>'trimc:'+h)];
 for(const [name,hex] of wallPaints)tools['paint:'+hex]=[name,'Tap to repaint every wall.'];
-const swatchOf=kind=>kind.startsWith('paint:')?kind.slice(6):swatches[kind]||(kind.startsWith('f:')?(furnitureCatalog.find(i=>'f:'+i.id===kind)?.parts[0].tint||'#c79f76'):'#c79f76');
+const swatchOf=kind=>/^(paint|roofc|trimc):/.test(kind)?kind.slice(kind.indexOf(':')+1):kind==='porch'?'#c79f76':/^rs:|^dormers$/.test(kind)?cottagePalette.roof:swatches[kind]||(kind.startsWith('f:')?(furnitureCatalog.find(i=>'f:'+i.id===kind)?.parts[0].tint||'#c79f76'):'#c79f76');
 const isFurnitureKind=kind=>['table','planter','shelf'].includes(kind)||kind.startsWith('f:');
 const sizePx=512;
 const spacing=sizePx/size;
@@ -169,7 +179,7 @@ export function createBuildMode({world,onSave,onClose}){
     }
     undo.disabled=!history.length;redo.disabled=!future.length;
     rotate.disabled=!isFurnitureKind(tool);
-    for(const [kind,button] of buttons)button.setAttribute('aria-pressed',String(kind==='roof'?layout.roof:kind.startsWith('paint:')?(layout.wallColor||cottagePalette.wall)===kind.slice(6):kind===tool));
+    for(const [kind,button] of buttons)button.setAttribute('aria-pressed',String(kind==='roof'?layout.roof:kind==='porch'?!!layout.porch:kind==='dormers'?!!layout.dormers:kind.startsWith('rs:')?(layout.roofStyle||'gable')===kind.slice(3):kind.startsWith('roofc:')?(layout.roofColor||cottagePalette.roof)===kind.slice(6):kind.startsWith('trimc:')?(layout.trimColor||cottagePalette.base)===kind.slice(6):kind.startsWith('paint:')?(layout.wallColor||cottagePalette.wall)===kind.slice(6):kind===tool));
   }
 
   function commit(before){
@@ -189,6 +199,14 @@ export function createBuildMode({world,onSave,onClose}){
     }else if(kind==='roof'){
       const before=structuredClone(layout);
       layout.roof=!layout.roof;
+      commit(before);
+    }else if(kind==='porch'||kind==='dormers'||/^(rs|roofc|trimc):/.test(kind)){
+      const before=structuredClone(layout);
+      if(kind==='porch')layout.porch=!layout.porch;
+      else if(kind==='dormers'){layout.dormers=!layout.dormers;if(layout.dormers)layout.roof=true;}
+      else if(kind.startsWith('rs:'))layout.roofStyle=kind.slice(3);
+      else if(kind.startsWith('roofc:'))layout.roofColor=kind.slice(6);
+      else layout.trimColor=kind.slice(6);
       commit(before);
     }else tool=kind;
     if(kind==='move')status.textContent=tools.move[1];

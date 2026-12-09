@@ -133,3 +133,17 @@ export function drawPresetThumb(canvas,layout){
     ctx.stroke();
   }
 }
+
+// Each ready-made home gets its own look, so a new lot never starts as a plain beige box.
+const PRESET_LOOKS={
+  starter:{porch:true,roofColor:'#a05d55'},
+  studio:{porch:true,roofStyle:'hip',roofColor:'#5f7fa8',wallColor:'#c9dff0'},
+  oneBed:{porch:true,dormers:true,roofColor:'#5f9a58',wallColor:'#f6ead2'},
+  family:{porch:true,dormers:true,roofColor:'#8e62b4',wallColor:'#f4c9cf'},
+  garden:{porch:true,roofColor:'#d9a640',wallColor:'#cfe8d6',trimColor:'#fff6e8'},
+  bakery:{porch:true,roofStyle:'hip',roofColor:'#d8738f',wallColor:'#f7e3a1',trimColor:'#3d4f78'}
+};
+for(const preset of PRESET_HOMES){
+  const build=preset.build,look=PRESET_LOOKS[preset.id];
+  if(look)preset.build=size=>Object.assign(build(size),look);
+}

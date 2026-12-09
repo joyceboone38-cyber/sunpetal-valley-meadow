@@ -71,6 +71,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   scene.add(group);
   const materials=Object.fromEntries(Object.entries(cottagePalette)
     .map(([key,color])=>[key,new T.MeshStandardMaterial({color,roughness:.91})]));
+  materials.lamp=new T.MeshBasicMaterial({color:0xffd98a});
+  materials.bloom=new T.MeshStandardMaterial({color:0xff8fb8,roughness:.8});
   materials.window.transparent=true;
   materials.window.opacity=.62;
   materials.window.roughness=.25;
@@ -138,7 +140,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   // fit: 'stretch' fills the box on every axis (floor tiles and roofs that must meet exact edges),
   // 'span' matches the width only and keeps the model's own proportions (edge pieces),
   // 'contain' scales every axis by one number so the model fits inside the box without distortion (props).
-  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0,parent=structures,fit='stretch'){
+  const tintMats=new Map();
+  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0,parent=structures,fit='stretch',tint=null){
     const position=new T.Group();
     position.position.set(x,y,z);
     position.rotation.y=rotation;
@@ -148,6 +151,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       if(!position.parent)return;
       const instance=model.clone();
       instance.name=buildModels[kind].file;
+      if(tint){
+        if(!tintMats.has(tint))tintMats.set(tint,new T.MeshStandardMaterial({color:tint,roughness:.93}));
+        instance.traverse(o=>{if(o.isMesh)o.material=tintMats.get(tint);});
+      }
       if(fit==='contain'){const k=Math.min(width/dimensions.x,height/dimensions.y,depth/dimensions.z);instance.scale.setScalar(k);}
       else if(fit==='span')instance.scale.setScalar(width/dimensions.x);
       else instance.scale.set(width/dimensions.x,height/dimensions.y,depth/dimensions.z);
@@ -160,6 +167,9 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   function set(next){
     layout=next;
     materials.wall.color.set(next?.wallColor||cottagePalette.wall);
+    materials.roof.color.set(next?.roofColor||cottagePalette.roof);
+    materials.roofShade.color.set(next?.roofColor?new T.Color(next.roofColor).multiplyScalar(.78):cottagePalette.roofShade);
+    materials.base.color.set(next?.trimColor||cottagePalette.base);
     structures.clear();
     homeKitchen.stoves.length=0;homeKitchen.fridges.length=0;
     roofs.clear();
@@ -280,7 +290,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       }
       solid(x,z,.60,.53);
     }
-    if(next.roof&&occupied.length){
+    if(occupied.length){
       const xs=occupied.map(([x])=>x),zs=occupied.map(([,z])=>z);
       const left=Math.min(...xs),right=Math.max(...xs)+1;
       const front=Math.min(...zs),back=Math.max(...zs)+1;
@@ -290,18 +300,101 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       const pitch=.43;
       const rise=width/2*Math.tan(pitch);
       const slope=width/2/Math.cos(pitch);
-      const fallback=new T.Group();
-      for(const side of [-1,1]){
-        const panel=box(side*width/4,rise/2,0,slope,.10,depth,'roof',fallback);
-        panel.rotation.z=-side*pitch;
-        const gable=new T.Mesh(gableGeometry,materials.wall);
-        gable.position.set(0,0,side*(depth-.34)/2-.05);
-        gable.scale.set(width-.34,rise,.10);
-        gable.receiveShadow=true;
-        fallback.add(gable);
+      // A small gable (ridge along z) used for the porch and the dormers.
+      const smallGable=(parent,w,d,pt,inset)=>{
+        const r=w/2*Math.tan(pt),sl=w/2/Math.cos(pt);
+        for(const side of [-1,1]){
+          const panel=box(side*w/4,r/2,0,sl,.08,d,'roof',parent);
+          panel.rotation.z=-side*pt;
+          const gable=new T.Mesh(gableGeometry,materials.wall);
+          gable.position.set(0,0,side*(d-inset)/2-.04);
+          gable.scale.set(w-inset,r,.08);
+          parent.add(gable);
+        }
+        box(0,r+.02,0,.12,.08,d+.04,'roofShade',parent);
+        return r;
+      };
+      if(next.roof){
+        if(next.roofStyle==='hip'){
+          // Four sloping sides. The ridge runs along the longer side.
+          const h=Math.min(width,depth)/2*Math.tan(pitch);
+          const long=depth>=width,L=Math.abs(depth-width);
+          const a=[-width/2,0,-depth/2],b=[width/2,0,-depth/2],c=[width/2,0,depth/2],e=[-width/2,0,depth/2];
+          const r1=long?[0,h,-L/2]:[-L/2,h,0],r2=long?[0,h,L/2]:[L/2,h,0];
+          const faces=long?[[e,c,r2],[b,a,r1],[a,e,r2,r1],[c,b,r1,r2]]:[[a,e,r1],[c,b,r2],[b,a,r1,r2],[e,c,r2,r1]];
+          const pts=[];
+          for(const f of faces){pts.push(...f[0],...f[1],...f[2]);if(f.length===4)pts.push(...f[0],...f[2],...f[3]);}
+          const geometry=new T.BufferGeometry();
+          geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+          geometry.computeVertexNormals();
+          const hip=new T.Mesh(geometry,materials.roof);
+          hip.material.side=T.DoubleSide;
+          hip.position.set(x,eave,z);
+          roofs.add(hip);
+        }else{
+          const fallback=new T.Group();
+          for(const side of [-1,1]){
+            const panel=box(side*width/4,rise/2,0,slope,.10,depth,'roof',fallback);
+            panel.rotation.z=-side*pitch;
+            const gable=new T.Mesh(gableGeometry,materials.wall);
+            gable.position.set(0,0,side*(depth-.34)/2-.05);
+            gable.scale.set(width-.34,rise,.10);
+            gable.receiveShadow=true;
+            fallback.add(gable);
+          }
+          box(0,rise+.024,0,.15,.10,depth+.045,'roofShade',fallback);
+          placeModel('roof',fallback,x,eave,z,width,rise+.09,depth,0,roofs,'stretch',next.roofColor||null);
+          if(next.dormers){
+            // Little gabled windows poking out of both slopes.
+            const spots=depth>2.8?[-depth*.22,depth*.22]:[0];
+            for(const side of [-1,1])for(const dz of spots){
+              const cx=side*width*.27,outer=cx+side*.27,surface=rise*(1-Math.abs(outer)/(width/2));
+              const dormer=new T.Group();
+              dormer.position.set(0,eave,z+dz);
+              box(cx+side*.05,surface+.2,0,.56,.56,.62,'wall',dormer);
+              const face=cx+side*.33;
+              box(face+side*.004,surface+.22,0,.03,.38,.44,'base',dormer);
+              const pane=box(face+side*.02,surface+.22,0,.03,.3,.36,'window',dormer);
+              pane.renderOrder=2;
+              const cap=new T.Group();
+              cap.position.set(cx+side*.05,surface+.48,0);
+              cap.rotation.y=side*Math.PI/2;
+              smallGable(cap,.86,.62,.55,.12);
+              dormer.add(cap);
+              roofs.add(dormer);
+            }
+          }
+        }
       }
-      box(0,rise+.024,0,.15,.10,depth+.045,'roofShade',fallback);
-      placeModel('roof',fallback,x,eave,z,width,rise+.09,depth,0,roofs);
+      if(next.porch){
+        // A covered porch at the front door: deck, step, two posts, a little gable roof, lantern and planters.
+        const doorEdge=Object.entries(next.edges).find(([key,kind])=>kind==='door'&&key.startsWith('h,')&&+key.split(',')[2]===back);
+        const px=doorEdge?(+doorEdge[0].split(',')[1]+.5)*cell-half:x;
+        const pw=cell*4,pd=cell*2;
+        const pz=back*cell-half;
+        const deck=new T.Group();
+        deck.position.set(px,0,pz);
+        box(0,.07,pd/2,pw,.12,pd,'planks',deck);
+        box(0,.03,pd+.14,pw*.55,.08,.3,'stone',deck);
+        for(const side of [-1,1]){
+          box(side*(pw/2-.08),1.0,pd-.1,.1,2,.1,'base',deck);
+        }
+        // lantern on the right post, planters either side of the step
+        const lamp=new T.Mesh(new T.SphereGeometry(.09,10,8),materials.lamp);
+        lamp.position.set(pw/2-.22,1.75,pd-.1);
+        deck.add(lamp);
+        for(const side of [-1,1]){
+          box(side*(pw*.38),.2,pd-.25,.34,.28,.28,'planter',deck);
+          box(side*(pw*.38),.38,pd-.25,.3,.1,.24,'green',deck);
+          for(const k of [-1,0,1]){const b=box(side*(pw*.38)+k*.08,.47,pd-.25+(k%2)*.04,.09,.09,.09,'bloom',deck);b.castShadow=false;}
+        }
+        structures.add(deck);
+        const cover=new T.Group();
+        cover.position.set(px,1.98,pz+pd/2-.06);
+        const r=smallGable(cover,pw+.2,pd+.12,.5,.2);
+        cover.userData.rise=r;
+        roofs.add(cover);
+      }
     }
   }
 
