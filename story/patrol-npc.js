@@ -30,14 +30,28 @@ export async function createPatrolNpc(T,parent,{model,name,title='',route,speed=
   if(title){g.fillStyle='#7a6a60';g.font='22px Georgia,serif';g.fillText(title,150,72);}
   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
   const tag=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,opacity:0}));tag.scale.set(1.35,title?.45:.34,1);tag.position.y=height+.3;tag.renderOrder=5;tag.visible=false;root.add(tag);
+  // Quest marker over the head: a pink "!" when she has an errand to give, a gold "?" when you can collect your pay.
+  const mk=(ch,fill)=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='#fffaf0';x.beginPath();x.arc(48,48,42,0,7);x.fill();x.lineWidth=6;x.strokeStyle=fill;x.stroke();x.fillStyle=fill;x.font='bold 64px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,48,52);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;};
+  const markTex={give:mk('!','#e0668f'),pay:mk('?','#e0a020')};
+  const marker=new T.Sprite(new T.SpriteMaterial({map:markTex.give,transparent:true,depthTest:false}));marker.scale.set(.42,.42,1);marker.renderOrder=6;marker.visible=false;root.add(marker);
+  let markKind=null,bob=0;
+  // Elena's mail satchel, worn on her hip, with a letter poking out.
+  const bag=new T.Group();bag.position.set(.2,height*.5,.02);
+  const body=new T.Mesh(new T.BoxGeometry(.2,.17,.08),new T.MeshStandardMaterial({color:0x7a4a2b,roughness:.8}));
+  const flap=new T.Mesh(new T.BoxGeometry(.21,.07,.09),new T.MeshStandardMaterial({color:0x5e3820,roughness:.8}));flap.position.y=.075;
+  const letter=new T.Mesh(new T.BoxGeometry(.13,.01,.09),new T.MeshStandardMaterial({color:0xfffaf0}));letter.position.set(0,.1,0);letter.rotation.z=.25;
+  const strap=new T.Mesh(new T.BoxGeometry(.03,.55,.02),new T.MeshStandardMaterial({color:0x5e3820,roughness:.8}));strap.position.set(-.1,.22,0);strap.rotation.z=-.38;
+  bag.add(body,flap,letter,strap);root.add(bag);
   const place=()=>{const p=at(dist);root.position.set(p.x,y,p.z);return p;};
   const p0=place();root.rotation.y=p0.yaw;facing=p0.yaw;
   return {
     root,name,
     get x(){return root.position.x;},get z(){return root.position.z;},
+    setMarker(k){markKind=k;},
     near:(px,pz)=>Math.hypot(px-root.position.x,pz-root.position.z)<range,
     update(dt,px,pz){
       const d=Math.hypot(px-root.position.x,pz-root.position.z);
+      bob+=dt;marker.visible=!!markKind&&d<30;if(markKind){marker.material.map=markTex[markKind];marker.position.set(0,height+.75+Math.sin(bob*3)*.06,0);}
       const {full,gone}=STORY_CONFIG.labels,k=Math.max(0,Math.min(1,(gone-d)/(gone-full)));
       tag.material.opacity+=(k-tag.material.opacity)*Math.min(1,dt*6);tag.visible=tag.material.opacity>.03;
       if(d>40)return;                               // far away: no animation, no walking

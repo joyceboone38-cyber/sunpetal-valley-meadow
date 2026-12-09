@@ -151,6 +151,7 @@ const life=connectLife({
 // Story hooks: tell the quest system where the player is, only when it changes.
 initStory({addShells:n=>life.addShells(n),grantItem:(id,n)=>life.grantItem(id,n),notice:text=>life.report(text)});
 startMailQuests({addShells:n=>life.addShells(n),notice:text=>life.report(text)});
+setInterval(()=>{const st=mailState();view?.elena?.setMarker(st.active?.ready?'pay':(!st.active&&st.left>0?'give':null));},1000);
 function talkElena(){
   stopForAction();storyEmit('talk-npc',{npc:'elena'});
   const st=mailState(),a=st.active,close={label:'See you around'};
