@@ -44,14 +44,15 @@ export function buildGather(group,groundHeight){
   }
   // Forest parks: the harvest for each kind grows in its own park, around the clearing and under the trees.
   const PER={mushroom:28,nut:24,berry:22,herb:18};
+  const perOf=f=>f.open?Math.round(PER[f.kind]*.9):f.kind==='nut'?20:PER[f.kind];
   for(const f of FORESTS){
-    const spec=FORAGE[f.kind];let made=0;
-    for(let tries=0;made<PER[f.kind]&&tries<900;tries++){
+    const spec={...FORAGE[f.kind],variants:FORAGE[f.kind].variants.filter(v=>f.variants.includes(v.id))};let made=0;
+    for(let tries=0;made<perOf(f)&&tries<900;tries++){
       const a=rand()*Math.PI*2,d=4.4+Math.sqrt(rand())*(f.radius-5),x=f.center[0]+Math.cos(a)*d,z=f.center[1]+Math.sin(a)*d;
       if(nearWater(x,z,1.5)||blockedByWater(x,z)||trailNear(x,z,.8)||groundHeight(x,z)<waterY+.12)continue;
       if(nodes.some(n=>Math.hypot(n.x-x,n.z-z)<2.0))continue;
       let vi=Math.floor(rand()*spec.variants.length);
-      if(f.kind==='mushroom'&&vi===2&&rand()<.7)vi=Math.floor(rand()*2);   // truffles stay rare
+      if(f.kind==='mushroom'&&spec.variants[vi].id==='truffle'&&rand()<.7)vi=Math.floor(rand()*2);   // truffles stay rare
       nodes.push({type:f.kind,variant:spec.variants[vi],x,z,y:groundHeight(x,z),ready:true,readyAt:0,rot:rand()*6.28,parts:[],forest:f.id});made++;
     }
   }

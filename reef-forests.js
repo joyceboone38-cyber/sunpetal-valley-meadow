@@ -10,16 +10,20 @@ import {blockedByWater,bridgeTopAt} from './reef-world-water.js';
 const ringPt=(deg,r)=>{const a=deg*Math.PI/180;return [Math.cos(a)*r,Math.sin(a)*r];};
 // kind is what grows in the park. The trail starts on the ring road in the gap between two home lots.
 export const FORESTS=[
-  {id:'mushroom-hollow',name:'Mushroom Hollow',kind:'mushroom',center:[-62,-92],radius:17,trees:'round_canopy_tree_lod',start:225,via:[[-48,-78],[-56,-86]]},
-  {id:'chestnut-grove',name:'Chestnut Grove',kind:'nut',center:[80,-80],radius:20,trees:'round_canopy_tree_lod',start:315,via:[[58,-58],[70,-70]]},
-  {id:'berry-thicket',name:'Berry Thicket',kind:'berry',center:[80,80],radius:17,trees:'apple-tree',start:45,via:[[58,58],[70,70]]},
-  {id:'herb-glen',name:'Herb Glen',kind:'herb',center:[-58,84],radius:12,trees:'round_canopy_tree_lod',start:135,via:[[-47,47],[-50,66]]}
+  {id:'mushroom-hollow',name:'Mushroom Hollow',kind:'mushroom',variants:['chanterelle','porcini','truffle'],blurb:'Mushrooms grow here',center:[-62,-92],radius:17,trees:'round_canopy_tree_lod',start:225,via:[[-48,-78],[-56,-86]]},
+  {id:'chestnut-grove',name:'Chestnut Grove',kind:'nut',variants:['chestnut'],blurb:'Chestnuts fall here',center:[80,-80],radius:20,trees:'round_canopy_tree_lod',start:315,via:[[58,-58],[70,-70]]},
+  {id:'bramble-thicket',name:'Bramble Thicket',kind:'berry',variants:['blackberry','blueberry'],blurb:'Blackberries and blueberries',center:[80,80],radius:17,trees:'apple-tree',start:45,via:[[58,58],[70,70]]},
+  {id:'herb-glen',name:'Herb Glen',kind:'herb',variants:['mint','basil','thyme','rosemary','chives','wildgarlic'],blurb:'Kitchen herbs grow here',center:[-58,84],radius:12,trees:'round_canopy_tree_lod',start:135,via:[[-47,47],[-50,66]]},
+  {id:'hazel-copse',name:'Hazel Copse',kind:'nut',variants:['hazelnut'],blurb:'Hazelnuts fall here',center:[100,46],radius:13,trees:'apple-tree',from:[78,1],via:[[84,12],[94,30]]},
+  {id:'lavender-fields',name:'Lavender Fields',kind:'herb',variants:['lavender'],blurb:'Lavender and blue blooms',center:[-50,-125],radius:13,trees:null,open:true,from:[0,-70],via:[[-18,-74],[-38,-88],[-46,-106]]},
+  {id:'strawberry-meadow',name:'Strawberry Meadow',kind:'berry',variants:['strawberry','raspberry'],blurb:'Strawberries and raspberries',center:[-30,114],radius:13,trees:null,open:true,from:[0,98],via:[[-12,104],[-22,110]]},
+  {id:'cranberry-bog',name:'Cranberry Bog',kind:'berry',variants:['cranberry'],blurb:'Cranberries in the snow',center:[-110,94],radius:10,trees:null,open:true,from:[-100,70],via:[[-104,78],[-108,86]]}
 ];
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=Math.imul(s^s>>>15,2246822519)+1013904223>>>0)/4294967296);};
 
 // ---- trails as sampled polylines (also used to keep trees and forage off the dirt)
 function trailCurve(f){
-  const [sx,sz]=ringPt(f.start,68);
+  const [sx,sz]=f.from||ringPt(f.start,68);
   const pts=[[sx,sz],...f.via,f.center].map(([x,z])=>new T.Vector3(x,0,z));
   return new T.CatmullRomCurve3(pts,false,'centripetal');
 }
@@ -91,7 +95,7 @@ export function buildForests(group,groundHeight){
     const s0=t.pts[0],s1=t.pts[3],tx=s1.x-s0.x,tz=s1.z-s0.z,l=Math.hypot(tx,tz)||1;
     root.add(patch(s0.x,s0.z,2.6,groundHeight,400+k));
     // trail head: faces the ring road
-    const head=makeSign(f.name,{sub:{mushroom:'Mushrooms grow here',nut:'Chestnuts fall here',berry:'Wild berries here',herb:'Herbs grow here'}[f.kind]});
+    const head=makeSign(f.name,{sub:f.blurb});
     const hx=s0.x+(-tz/l)*2.1,hz=s0.z+(tx/l)*2.1;head.position.set(hx,groundHeight(hx,hz),hz);head.rotation.y=Math.atan2(-tx,-tz);root.add(head);
     // clearing sign, facing the incoming trail
     const end=t.pts[t.pts.length-1],bef=t.pts[t.pts.length-6],ex=bef.x-end.x,ez=bef.z-end.z,el=Math.hypot(ex,ez)||1;

@@ -153,7 +153,7 @@ const life=connectLife({
 initStory({addShells:n=>life.addShells(n),grantItem:(id,n)=>life.grantItem(id,n),notice:text=>life.report(text)});
 // Walking into a forest park names it once per visit and counts as discovering it.
 {let inPark=null;setInterval(()=>{if(player.space!=='outdoor')return;const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;const f=FORESTS.find(f=>Math.hypot(lx-f.center[0],lz-f.center[1])<f.radius*.8);
-  if((f?.id||null)===inPark)return;inPark=f?.id||null;if(f){life.report('You found '+f.name+': '+({mushroom:'mushrooms grow here',nut:'chestnuts fall here',berry:'wild berries grow here',herb:'herbs grow here'}[f.kind]));storyEmit('enter-location',{place:'forest-'+f.id});}},700);}
+  if((f?.id||null)===inPark)return;inPark=f?.id||null;if(f){life.report('You found '+f.name+': '+f.blurb.toLowerCase());storyEmit('enter-location',{place:'forest-'+f.id});}},700);}
 startMailQuests({addShells:n=>life.addShells(n),notice:text=>life.report(text)});
 setInterval(()=>{const st=mailState();view?.elena?.setMarker(st.active?.ready?'pay':(!st.active&&st.left>0?'give':null));},1000);
 function talkElena(){

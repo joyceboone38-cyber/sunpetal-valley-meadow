@@ -8,7 +8,7 @@ export const FAR_TREES=['tp-tree','tp-tree_large','tt-tree','tt-tree_large','low
 const TREE_SET=new Set([...NEAR_TREES,...FAR_TREES]);
 const isTree=n=>TREE_SET.has(n);
 const BANNED=/^(CommonTree|Pine|TwistedTree|Apple_Tree)/;
-const sourceOf=n=>n==='round_canopy_tree_lod'?'./environment/meshy/':isTree(n)?'./environment/props/':'./environment/nature/';
+const sourceOf=n=>n==='round_canopy_tree_lod'||n==='blue_velvet_bloom_lod'?'./environment/meshy/':isTree(n)?'./environment/props/':'./environment/nature/';
 const isGroundCover=n=>/^(Grass|Flower|Clover|Fern|Petal|Plant|Pebble)/.test(n);
 // Trees, pines, bushes, flowers, rocks and mushrooms from the Stylized Nature MegaKit (CC0, Quaternius),
 // scattered over the island by zone. Every piece is drawn as one InstancedMesh per sub-mesh, so a few hundred plants cost a few dozen draw calls.
@@ -24,7 +24,7 @@ import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples} from './reef-boardwalk
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
 // Everything here is sized against the player, who stands about 1.3 tall: trees ~3 to 5, bushes under one, rocks knee high.
 const PIECES={
-  'apple-tree':3.0,'round_canopy_tree_lod':3.5,'forest-grove':3.9,'tp-tree':4.4,'tp-tree_large':5.0,'tt-tree':4.4,'tt-tree_large':5.2,'low-poly-grove':4.2,
+  'apple-tree':3.0,'round_canopy_tree_lod':3.5,'blue_velvet_bloom_lod':.7,'forest-grove':3.9,'tp-tree':4.4,'tp-tree_large':5.0,'tt-tree':4.4,'tt-tree_large':5.2,'low-poly-grove':4.2,
   Bush_Common:1.0,Bush_Common_Flowers:1.05,Fern_1:.9,Plant_1:.8,Plant_7:.8,
   Flower_3_Group:.55,Flower_4_Group:.55,Flower_3_Single:.5,Flower_4_Single:.5,Clover_1:.35,
   Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
@@ -66,7 +66,16 @@ export async function buildWorldNature(T,group,groundHeight){
   // Forest parks: each one is dense woodland with a clearing in the middle (kept open by skip), thinning out at the edge,
   // with shrubs and one colour of wildflowers where the wood meets the meadow. The trail and the clearing stay free.
   const park=(f)=>{
-    const [cx,cz]=f.center,R=f.radius,mix=[f.trees,f.trees,f.trees,'apple-tree'];
+    const [cx,cz]=f.center,R=f.radius;
+    if(f.open){
+      // open meadow parks: no wood, a few lone trees on the edge, and the ground covered in what grows here
+      for(let i=0,tries=0;i<3&&tries<60;tries++){const a=rng()*6.28,d=R*(1.0+rng()*.25),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(skip(x,z))continue;put(pick(trees),x,z,.85+rng()*.3);i++;}
+      const flora=f.id==='lavender-fields'?['blue_velvet_bloom_lod','Flower_4_Group','Flower_4_Single']:f.id==='cranberry-bog'?['Rock_Medium_1','Pebble_Round_1','Clover_1']:['Flower_3_Group','Clover_1','Flower_3_Single'];
+      for(let i=0,tries=0;i<R*13&&tries<R*150;tries++){const a=rng()*6.28,d=Math.sqrt(rng())*R*1.05,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(skip(x,z))continue;put(pick(flora),x,z,.8+rng()*.5);i++;}
+      for(let k=0;k<4;k++){const a=rng()*6.28,x=cx+Math.cos(a)*R*.9,z=cz+Math.sin(a)*R*.9;if(!skip(x,z))put(pick(['Rock_Medium_1','Rock_Medium_2']),x,z,.7+rng()*.5,null,.15);}
+      return;
+    }
+    const mix=[f.trees,f.trees,f.trees,'apple-tree'];
     const placed=[];const area=Math.PI*R*R;
     for(let i=0,tries=0;i<area/22&&tries<area*3;tries++){
       const a=rng()*Math.PI*2,d=Math.sqrt(rng()),x=cx+Math.cos(a)*d*R,z=cz+Math.sin(a)*d*R;
@@ -88,7 +97,7 @@ export async function buildWorldNature(T,group,groundHeight){
   };
   FORESTS.forEach(park);
   // Roadside woods: both sides of the south road and the east road, so the walk to the pier and the station is through trees.
-  const woods=[[-16,112,12,16],[16,112,12,16],[92,16,18,9],[92,-14,18,9],[-30,-62,14,10],[30,-62,14,10]];
+  const woods=[[16,112,12,16],[92,16,18,9],[92,-14,18,9],[-30,-62,14,10],[30,-62,14,10]];
   for(const [cx,cz,rx,rz] of woods)spread(Math.round(rx*rz/9),cx,cz,rx,rz,(x,z,d)=>{if(rng()<d*.5)return;put(pick(trees),x,z,.85+rng()*.4);},3.4);
   // Far band: only the very low poly trees, beyond the island's playable edge.
   for(let i=0,tries=0;i<90&&tries<3000;tries++){
