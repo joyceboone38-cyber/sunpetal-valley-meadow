@@ -60,6 +60,7 @@ const fieldPlots=plotModel.map(([mx,mz],index)=>{
 }
 // Six more plots beside the player's own village lot, so the home garden grows right where the game now starts.
 // They are the last six fieldPlots (index 12 to 17) and share the same save slots, stages and actions as the farm.
+fieldPlots.forEach(p=>{p.retired=true;}); // the old island plots are retired; the home garden is the farm
 const gardenLot=homeLots.find(l=>l.id==='lot3');
 export const HOME_GARDEN_FIRST=fieldPlots.length;
 {

@@ -80,6 +80,7 @@ export function buildFarmIsland(scene,layout,materials){
   scene.add(group);
   const islandPlots=fieldPlots.filter(p=>!p.home);
   const field=createField(group,islandPlots,farmIsland,{overlay:false,scale:plotScale*farmIsland.scale/16});
+  field.group.visible=false; // island plots are retired
   const groundY=.074; // where the plot tops sit in the game world
   const state={life:null,viewHeight:800,time:0,loaded:false};
 

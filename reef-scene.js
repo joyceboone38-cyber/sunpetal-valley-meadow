@@ -1715,7 +1715,7 @@ export function createReef(canvas, places) {
     const ray=screenRay(x,y).ray;
     let picked=-1,nearest=Infinity;
     farmBedBoxes.forEach((box,index)=>{
-      if(!ray.intersectBox(box,bedHit))return;
+      if(places.fieldPlots[index].retired||!ray.intersectBox(box,bedHit))return;
       const distance=ray.origin.distanceToSquared(bedHit);
       if(distance<nearest){nearest=distance;picked=index;}
     });

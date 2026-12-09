@@ -317,7 +317,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   const pendingTend=(index,now)=>state.plots[index]?.tendAt>now;
   // Home garden plots open as you level up, like Heartopia's plant boxes.
   const playerLevel=()=>{try{return levelInfo().level|0;}catch{return 1;}};
-  const lockedPlot=index=>{const plot=layout.fieldPlots[index];return Boolean(plot?.home)&&(plot.unlock??1)>playerLevel();};
+  const lockedPlot=index=>{const plot=layout.fieldPlots[index];return Boolean(plot?.retired)||(Boolean(plot?.home)&&(plot.unlock??1)>playerLevel());};
 
   function currentSeed() {
     const picked=state.seedPick;
@@ -584,7 +584,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   function askLuma() {
     const now=Date.now();
     if(!farmAt()||lumaTending(now))return;
-    const thirsty=layout.fieldPlots.flatMap((point,index)=>stageOf(index,now)===2?[{point,index,row:Math.floor(index/6)}]:[]);
+    const thirsty=layout.fieldPlots.flatMap((point,index)=>!lockedPlot(index)&&stageOf(index,now)===2?[{point,index,row:Math.floor(index/6)}]:[]);
     if(!thirsty.length){
       const message=state.plots.some(Boolean)?'Nothing is thirsty right now.':'Plant something first, then ask Luma to water it.';
       note.textContent=message;
@@ -627,7 +627,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     lumaButton=undefined;
     infoLine(pantryLine());
     if(!farmAt()){
-      infoLine('The Pearl Reef Sanctuary has 12 plots, and your home garden beside your lot has 12 more that open as you level up. Plant, water and wait, then harvest and sell in the Market tab.');
+      infoLine('Your home garden beside your lot has 12 plots that open as you level up. Plant, water and wait, then harvest and sell in the Market tab.');
       const route=makeButton('Swim to Farm Island',()=>{
         panel.close();
         openFarm();
@@ -638,7 +638,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     }
     const now=Date.now();
     const counts=[0,0,0,0,0];
-    layout.fieldPlots.forEach((_,i)=>counts[stageOf(i,now)]++);
+    layout.fieldPlots.forEach((_,i)=>{if(!layout.fieldPlots[i].retired)counts[stageOf(i,now)]++;});
     infoLine('Dug '+counts[1]+' · Thirsty '+counts[2]+' · Growing '+counts[3]+' · Ready '+counts[4]);
     infoLine('Stand at a plot and the white corners show what the big button will work on: plant your chosen seed, water it, then harvest when it blooms. It works on every matching tile near you.');
     lumaButton=makeButton(lumaTending(now)?'Luma is watering…':'Ask Luma to water',askLuma);
