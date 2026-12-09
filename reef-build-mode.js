@@ -588,10 +588,11 @@ export function createBuildMode({world,onSave,onClose}){
   // My blueprints: save the design on this device, reload it later, or share it as a code.
   {
     const style=document.createElement('style');
-    style.textContent='.build-warning{margin:0;padding:5px 10px;border-radius:10px;background:#ffe3e3;color:#a02a2f;font:700 .8rem system-ui,sans-serif}.build-warning[hidden]{display:none}.build-bp{margin-top:6px}.build-bp summary{cursor:pointer;font:700 .85rem system-ui,sans-serif;padding:6px 2px}.build-bp-row{display:flex;gap:4px;align-items:center;margin:4px 0}.build-bp-row span{flex:1;font:600 .75rem system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.build-bp button{font-size:.72rem;padding:4px 8px;border-radius:8px}.build-bp-actions{display:flex;gap:6px;flex-wrap:wrap}';
+    style.textContent='.build-warning{margin:0;padding:5px 10px;border-radius:10px;background:#ffe3e3;color:#a02a2f;font:700 .8rem system-ui,sans-serif}.build-warning[hidden]{display:none}.build-sheet.build-bp{margin:0;overflow:auto}.build-bp-actions{display:flex;gap:8px;flex:none}.build-bp-list{flex:1;min-height:0;overflow:auto}.build-bp summary{cursor:pointer;font:700 .85rem system-ui,sans-serif;padding:6px 2px}.build-bp-row{display:flex;gap:4px;align-items:center;margin:4px 0}.build-bp-row span{flex:1;font:600 .75rem system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.build-bp button{font-size:.72rem;padding:4px 8px;border-radius:8px}.build-bp-actions{display:flex;gap:6px;flex-wrap:wrap}';
     document.head.append(style);
-    const wrap=document.createElement('details');wrap.className='build-bp';
-    wrap.innerHTML='<summary>My blueprints</summary><div class="build-bp-actions"><button type="button" data-bp-save>Save this home</button><button type="button" data-bp-import>Import code</button></div><div class="build-bp-list"></div>';
+    const wrap=document.createElement('div');wrap.className='build-sheet build-bp';wrap.hidden=true;
+    wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','My blueprints');
+    wrap.innerHTML='<div class="build-sheet-top"><h3>My blueprints</h3><button type="button" data-sheet-close>Close</button></div><div class="build-bp-actions"><button type="button" data-bp-save>Save this home</button><button type="button" data-bp-import>Import code</button></div><div class="build-bp-list"></div>';
     const list=wrap.querySelector('.build-bp-list');
     const load=l=>{const before=structuredClone(layout);layout=structuredClone(l);commit(before);};
     const render=()=>{
@@ -626,7 +627,13 @@ export function createBuildMode({world,onSave,onClose}){
       load(imported);status.textContent='Imported a home. Save it as a blueprint to keep it.';
     });
     render();
-    dialog.querySelector('.build-sidebar').append(wrap);
+    const openBp=document.createElement('button');openBp.type='button';openBp.className='build-presets-open';openBp.textContent='My blueprints';
+    const closeBp=()=>{wrap.hidden=true;};
+    wrap.querySelector('[data-sheet-close]').addEventListener('click',closeBp);
+    wrap.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeBp();}});
+    openBp.addEventListener('click',()=>{render();wrap.hidden=false;});
+    dialog.append(wrap);
+    dialog.querySelector('.build-sidebar').append(openBp);
   }
   templateButton.addEventListener('click',()=>{
     const before=structuredClone(layout);
