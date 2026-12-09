@@ -496,6 +496,7 @@ function chooseSpot(index) {
 }
 
 function interact() {
+  if(view&&player.space==='outdoor'&&life.inGarden()&&!menuOpen()&&!current&&!cooking&&!player.jump&&!view.isFarming()&&life.closestBed()>=0){life.farmAction();return;}
   if(view&&!menuOpen()&&!current&&!cooking&&player.space==='outdoor'&&!player.jump){
     const q=activeQuest();
     if(!q||distance(player,q)>1.5){const h=nearbyAreaAction();if(h&&!h.disabled&&h.run){h.run();return;}}
@@ -708,8 +709,8 @@ function frame(now) {
   life.tick(wallTime);
   const quest = activeQuest();
   const bedTarget=target?.farmBed;
-  const nearbyBed=player.space==='farm'?life.closestBed():-1;
-  const plotAction=player.space==='farm'?life.worldBedAction(nearbyBed,wallTime):null;
+  const nearbyBed=life.inGarden()?life.closestBed():-1;
+  const plotAction=life.inGarden()?life.worldBedAction(nearbyBed,wallTime):null;
   const label = current ? 'Riding current…' : pendingAction ? 'Swimming to marker…'
     : bedTarget!==undefined ? 'Swimming to bed…'
     : plotAction ? plotAction.label

@@ -59,11 +59,12 @@ const msUntilNewShelf=now=>(shelfDay(now)+1)*864e5+8*3600e3-now;
 
 function validPlot(value) {
   if(!value||typeof value!=='object'||'readyAt' in value)return null;
-  if(!value.crop)return {};
+  if(!value.crop)return cropById[value.last]?{last:value.last}:{};
   const crop=cropById[value.crop];
   if(!crop||!Number.isInteger(value.watered)||value.watered<0||value.watered>crop.waters)return {};
   if(!Number.isFinite(value.until)||value.until<0)return {};
   const plot={crop:crop.id,watered:value.watered,until:value.until};
+  if(cropById[value.last])plot.last=value.last;
   if(Number.isFinite(value.tendAt)&&value.tendAt>0){
     plot.tendAt=value.tendAt;
     plot.tendDone=value.tendDone===true;
@@ -181,7 +182,8 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   }
   addEventListener('sunpetal-cheat',()=>store());
   const near=point=>destination(player,point)<1.7;
-  const farmAt=()=>player.space==='farm';
+  const homeGardenNear=()=>player.space==='outdoor'&&Boolean(layout.homeGarden)&&Math.hypot(player.x-layout.homeGarden.x,player.z-layout.homeGarden.z)<layout.homeGarden.r;
+  const farmAt=()=>player.space==='farm'||homeGardenNear();
 
   function report(message) {
     status.textContent=message;
@@ -384,7 +386,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       for(const i of indexes){
         if(!(state.seeds[id]>0))break;
         state.seeds[id]--;
-        state.plots[i]={crop:id,watered:0,until:0};
+        state.plots[i]={crop:id,watered:0,until:0,...(state.plots[i]?.last?{last:state.plots[i].last}:{})};
         planted++;storyEmit('plant-crop',{crop:id,plotId:i});
       }
       if(state.seeds[id]<1)delete state.seeds[id];
@@ -395,20 +397,26 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       return indexes.length===1?'Watered.':'Watered '+indexes.length+' tiles.';
     }
     if(stage===4){
-      const found={};
-      let critical=false;
+      const found={},savedSeeds={};
+      let critical=false,rotatedAny=false;
       for(const i of indexes){
         const crop=cropById[state.plots[i].crop];
-        const lucky=Math.random()<.12;
+        // Crop rotation: a plot that grew something different last time is richer, so its luck is better.
+        const rotated=Boolean(state.plots[i].last)&&state.plots[i].last!==crop.id;
+        rotatedAny=rotatedAny||rotated;
+        const lucky=Math.random()<(rotated?.22:.12);
         critical=critical||lucky;
         const amount=lucky?3:1;
         state.pantry[crop.id]+=amount;
         found[crop.label]=(found[crop.label]??0)+amount;
+        // Seed saving: now and then a harvest hands the seed back.
+        if(Math.random()<.15){state.seeds[crop.id]=(state.seeds[crop.id]??0)+1;savedSeeds[crop.label]=(savedSeeds[crop.label]??0)+1;}
         storyEmit('harvest-crop',{crop:crop.id,plotId:i,count:amount});storyEmit('collect-item',{item:crop.id,count:amount});
-        state.plots[i]={};
+        state.plots[i]={last:crop.id};
       }
       const text=Object.entries(found).map(([name,count])=>count+' '+name.toLowerCase()).join(', ');
-      return (critical?'Critical harvest! ':'Harvested ')+text+'.';
+      const saved=Object.entries(savedSeeds).map(([name,count])=>count+' '+name.toLowerCase()+' seed'+(count>1?'s':'')).join(', ');
+      return (critical?'Critical harvest! ':'Harvested ')+text+'.'+(saved?' Saved '+saved+'.':'')+(critical&&rotatedAny?' Rotating crops paid off.':'');
     }
     return '';
   }
@@ -605,7 +613,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     lumaButton=undefined;
     infoLine(pantryLine());
     if(!farmAt()){
-      infoLine('The Pearl Reef Sanctuary has 12 plots. Dig, plant, water and wait, then harvest and sell in the Market tab.');
+      infoLine('The Pearl Reef Sanctuary has 12 plots, and your home garden beside your lot has 6 more. Dig, plant, water and wait, then harvest and sell in the Market tab.');
       const route=makeButton('Swim to Farm Island',()=>{
         panel.close();
         openFarm();
@@ -1074,7 +1082,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   document.querySelector('#life-open').addEventListener('click',()=>show());
   panel.querySelector('#life-close').addEventListener('click',()=>panel.close());
   return {
-    panel,show,tick,cooking,report,visitWardrobe,findPearl,closestBed,worldBedAction,useBed,farmAction,lumaWork,lumaTending,askLuma,
+    panel,show,tick,cooking,report,inGarden:farmAt,visitWardrobe,findPearl,closestBed,worldBedAction,useBed,farmAction,lumaWork,lumaTending,askLuma,
     goToStall,placeItem,moveItem,rotateItem,storeItem,selectItem,refreshHome,
     get crops(){
       const now=Date.now();

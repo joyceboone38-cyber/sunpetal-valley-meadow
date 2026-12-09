@@ -7,7 +7,6 @@ import { loadReefModel } from './reef-model-loader.js';
 
 const pi=Math.PI;
 const half=.71;
-let top=.12; // height of the plot surface above the island ground
 
 function roundedSquare(size,radius) {
   const h=size/2,shape=new T.Shape();
@@ -27,7 +26,7 @@ export function createField(parent,plots,origin,options={}) {
   // overlay: the island model already draws the plot tiles, so only soil, plants and drops are added.
   const overlay=Boolean(options.overlay);
   const scale=options.scale??1;
-  if(options.surface!==undefined)top=options.surface;
+  let top=options.surface??.12; // height of the plot surface above the ground
   // Overlay tiles sit a hair above the model's own tiles so they fully cover them.
   if(overlay)top=.15;
   const group=new T.Group();
@@ -198,7 +197,12 @@ export function createField(parent,plots,origin,options={}) {
     drop.scale.setScalar(1.7);
     drop.visible=false;
     root.add(drop);
-    return {root,soilMesh:undefined,hole,dirt,plant,stem,leaves,blades,bloom,drop,tileMesh:overlay?tileMesh:undefined,ripeGlow:overlay?ripeGlow:undefined,shown:undefined,pop:undefined,crop:undefined};
+    // Ripe crops shimmer: a few gold motes drift up and around the plant.
+    const motes=new T.Group();
+    motes.position.y=top+.3;motes.visible=false;
+    for(let i=0;i<4;i++){const m=new T.Mesh(bit,puffMaterials.harvest);m.scale.setScalar(.028);motes.add(m);}
+    root.add(motes);
+    return {motes,root,soilMesh:undefined,hole,dirt,plant,stem,leaves,blades,bloom,drop,tileMesh:overlay?tileMesh:undefined,ripeGlow:overlay?ripeGlow:undefined,shown:undefined,pop:undefined,crop:undefined};
   });
 
   // Joyce's soil patch from the Cottage Home Lot is the look for every farming plot: mounded furrows with pebbles.
@@ -282,6 +286,7 @@ export function createField(parent,plots,origin,options={}) {
     if(tile.tileMesh)tile.tileMesh.material=s===3?wetTile:addedTile;
     if(tile.soilMesh)tile.soilMesh.material.color.setScalar(s===3?.52:1);
     if(tile.ripeGlow)tile.ripeGlow.visible=s===4;
+    tile.motes.visible=s===4;
     const crop=cropById[c];
     tile.hole.visible=s>=1;
     tile.dirt.material=s>=3?soilWet:soil;
@@ -346,6 +351,20 @@ export function createField(parent,plots,origin,options={}) {
         }
       });
       tiles.forEach((tile,index)=>{
+        if(tile.plant.visible&&tile.baseScale){
+          // Plants sway in the breeze; ripe ones breathe a little.
+          const ripe=tile.motes.visible;
+          tile.plant.rotation.x=Math.sin(time*1.3+index*1.7)*(ripe?.05:.035);
+          const breathe=ripe?1+.035*Math.sin(time*2.4+index):1;
+          tile.plant.scale.setScalar(tile.baseScale*1.7*breathe);
+        }
+        if(tile.motes.visible){
+          tile.motes.children.forEach((m,k)=>{
+            const a=time*1.1+k*pi/2+index,u=(time*.45+k*.25+index*.13)%1;
+            m.position.set(Math.cos(a)*.24,u*.6,Math.sin(a)*.24);
+            m.scale.setScalar(.03*Math.sin(u*pi));
+          });
+        }
         if(tile.drop.visible)tile.drop.position.y=top+.82+Math.sin(time*3+index)*.06;
         if(tile.pop===undefined)return;
         tile.pop+=dt/.5;

@@ -1,4 +1,5 @@
 import { floorAt, onPlazaFloor, onPlaza } from './reef-plaza-floor.js';
+import { homeLots, seabedFrame } from './reef-seabed-layout.js';
 
 // The Underwater Plaza replaced the old Homebase island, so these spots sit on its platforms:
 // the cottage on the north-west one, the crafting table on the north-east one, the two garden
@@ -57,6 +58,18 @@ const fieldPlots=plotModel.map(([mx,mz],index)=>{
   const cx=fieldPlots.reduce((s,p)=>s+p.x,0)/fieldPlots.length,cz=fieldPlots.reduce((s,p)=>s+p.z,0)/fieldPlots.length,k=.58;
   fieldPlots.forEach(p=>{p.x=cx+(p.x-cx)*k;p.z=cz+(p.z-cz)*k;p.approach={x:p.x,z:p.z+.72};});
 }
+// Six more plots beside the player's own village lot, so the home garden grows right where the game now starts.
+// They are the last six fieldPlots (index 12 to 17) and share the same save slots, stages and actions as the farm.
+const gardenLot=homeLots.find(l=>l.id==='lot3');
+export const HOME_GARDEN_FIRST=fieldPlots.length;
+{
+  const gx=seabedFrame.x+gardenLot.x+8.4,gz=seabedFrame.z+gardenLot.z-.6;
+  for(let r=0;r<2;r++)for(let c=0;c<3;c++){
+    const x=gx+c*1.1,z=gz+r*1.2;
+    fieldPlots.push({x,z,number:fieldPlots.length+1,approach:{x,z:z+.72},yaw:0,home:true});
+  }
+}
+const homeGarden={x:seabedFrame.x+gardenLot.x+9.5,z:seabedFrame.z+gardenLot.z,r:5};
 const travelLandings = {
   home: {x:-20,z:11}, // south of the fountain, on the plaza deck
   reef: { x: 12, z: -1.5 }
@@ -71,6 +84,6 @@ const displaySpots = [
 const homeVisible = false;
 
 export const reefLayout = {
-  farm, farmHome:null, cottage, cottageLanding, cottageDoor, cottageExit, boutiqueDoor, boutiqueExit, boutiqueRoom, farmDock, farmIsland, outdoorBounds, onFarmIsland, cottageRoom, fieldPlots,
+  farm, farmHome:null, cottage, cottageLanding, cottageDoor, cottageExit, boutiqueDoor, boutiqueExit, boutiqueRoom, farmDock, farmIsland, outdoorBounds, onFarmIsland, cottageRoom, fieldPlots, homeGarden,
   homeVisible, floorAt, onPlazaFloor, jelly, shelf, moonlacePearl, station, grotto, glass, secondBed, wardrobe, kitchen, nook, displaySpots, travelLandings
 };

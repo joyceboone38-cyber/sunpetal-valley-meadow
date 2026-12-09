@@ -1,3 +1,4 @@
+import { createField } from './reef-field.js';
 import { loadReefModel } from './reef-model-loader.js';
 import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-lot.js';
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
@@ -1289,6 +1290,10 @@ export function createReef(canvas, places) {
     seaRequested=true;
     loadSeaLife(scene,{center:seaCenter,radius:24,floorY:-2,basePath:'./assets/sea-life/',quality}).then(life=>{seaLife=life;}).catch(()=>{});
   };
+  // The home garden: the plots beside the player's own lot, drawn in the village with the same field look as the farm.
+  const homePlots=places.fieldPlots.filter(p=>p.home);
+  const homeField=createField(scene,homePlots,{x:0,z:0},{overlay:false,scale:.36*places.farmIsland.scale/16,surface:.17});
+  homeField.group.visible=false;
   const farmBedBoxes=places.fieldPlots.map(({x,z})=>new T.Box3(
     new T.Vector3(x-.55,-.1,z-.55),new T.Vector3(x+.55,.9,z+.55)
   ));
@@ -1412,6 +1417,8 @@ export function createReef(canvas, places) {
     lastSpace=space;
     if(!inCottage){
       farmArea.update(crops,reduceMotion);
+      homeField.group.visible=space==='outdoor'&&homePlots.length>0;
+      if(homeField.group.visible){homeField.update(crops.slice(crops.length-homePlots.length));homeField.tick(dt,t);}
       farmArea.tick?.(dt,t);
       plaza.tick(t,player.x,player.z);
       underwater.update(t,camera,{domElement:canvas});
@@ -1701,7 +1708,7 @@ export function createReef(canvas, places) {
   }
   const bedHit=new T.Vector3();
   function pickFarmBed(x,y){
-    if(!farmArea.group.visible)return -1;
+    if(!farmArea.group.visible&&!homeField.group.visible)return -1;
     const ray=screenRay(x,y).ray;
     let picked=-1,nearest=Infinity;
     farmBedBoxes.forEach((box,index)=>{
