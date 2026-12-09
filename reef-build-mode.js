@@ -539,6 +539,19 @@ export function createBuildMode({world,onSave,onClose}){
     if(key==='z'&&!event.shiftKey){event.preventDefault();undo.click();}
     else if(key==='y'||(key==='z'&&event.shiftKey)){event.preventDefault();redo.click();}
   });
+  // Touch drag scrolling for the sheets, in case the browser does not pan inside the game's layers.
+  const dragScroll=el=>{
+    let id=null,startY=0,startTop=0,moved=false;
+    el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;id=e.pointerId;startY=e.clientY;startTop=el.scrollTop;moved=false;});
+    el.addEventListener('pointermove',e=>{
+      if(e.pointerId!==id)return;
+      const dy=e.clientY-startY;
+      if(!moved&&Math.abs(dy)>8){moved=true;try{el.setPointerCapture(id);}catch{}}
+      if(moved){el.scrollTop=startTop-dy;e.preventDefault();}
+    });
+    const end=e=>{if(e.pointerId!==id)return;id=null;if(moved)el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();},{capture:true,once:true});};
+    el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  };
   // Ready-made homes: pick one as a starting point, then keep editing. Undo brings your old design back.
   // They open in their own full-size sheet so the cards stay readable on a phone in landscape.
   {
@@ -552,6 +565,7 @@ export function createBuildMode({world,onSave,onClose}){
       +'.build-sheet .build-preset{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;text-align:left;padding:8px 10px;border-radius:16px!important;min-height:0;height:auto!important;align-self:start}'
       +'.build-preset canvas{width:76px;height:76px;border-radius:10px}'
       +'.build-preset b{display:block;font:800 .9rem/1.15 system-ui,sans-serif}'
+      +'@media(max-height:480px){.build-sheet{padding:6px 10px;gap:4px}.build-sheet h3{font-size:.9rem}.build-sheet .build-sheet-top button{padding:2px 12px;min-height:30px}.build-sheet .build-preset-grid{grid-template-columns:repeat(3,1fr);gap:6px}.build-sheet .build-preset{grid-template-columns:52px 1fr;gap:8px;padding:5px 8px}.build-preset canvas{width:52px;height:52px}.build-preset b{font-size:.78rem}.build-preset small{display:none}}'
       +'.build-preset small{display:block;margin-top:3px;font:600 .72rem/1.25 system-ui,sans-serif;opacity:.75}';
     document.head.append(style);
     const open=document.createElement('button');open.type='button';open.className='build-presets-open';open.textContent='Ready-made homes';
@@ -582,6 +596,7 @@ export function createBuildMode({world,onSave,onClose}){
       });
       grid.append(button);
     }
+    dragScroll(grid);
     dialog.append(sheet);
     dialog.querySelector('.build-sidebar').append(open);
   }
@@ -632,6 +647,7 @@ export function createBuildMode({world,onSave,onClose}){
     wrap.querySelector('[data-sheet-close]').addEventListener('click',closeBp);
     wrap.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeBp();}});
     openBp.addEventListener('click',()=>{render();wrap.hidden=false;});
+    dragScroll(wrap);
     dialog.append(wrap);
     dialog.querySelector('.build-sidebar').append(openBp);
   }
