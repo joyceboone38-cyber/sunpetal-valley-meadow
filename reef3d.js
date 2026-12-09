@@ -995,7 +995,13 @@ export function startReef({safeMode=false}={}) {
     openFarmOnStart=false;
     // The game opens in the Homes Village; ?area=farm still opens the farm island.
     if(new URLSearchParams(window.location.search).get('area')==='farm')changeSpace('farm',farmIsland.arrival,-Math.PI/2);
-    else{player.forestVisit=true;changeSpace('outdoor',{x:-78,z:8.4},Math.PI);}
+    else{
+      // Open at home: on the path just outside your own front door. The village entrance is only the fallback.
+      player.forestVisit=true;
+      const home=ownedBuildLot();
+      if(home){view.setBuildHome(home);changeSpace('outdoor',buildArrival(),buildLot.toward>0?Math.PI:0);}
+      else changeSpace('outdoor',{x:-78,z:8.4},Math.PI);
+    }
   }
   if(new URLSearchParams(window.location.search).get('area')==='plaza')changeSpace('outdoor',reefLayout.travelLandings.home,.9);
   if(new URLSearchParams(window.location.search).get('area')==='cottage')changeSpace('cottage',cottageRoom.arrival,Math.PI);
