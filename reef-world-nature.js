@@ -3,12 +3,12 @@ import {createLod} from './reef-lod.js';
 export const natureLod=createLod();
 // Allowed trees only (CommonTree, TwistedTree, Pine and the farm Apple Tree are banned). Pack trees live in props/.
 // NEAR trees are the full-detail storybook ones; FAR trees are the very low poly ones and only stand in the distance.
-export const NEAR_TREES=['apple-tree','forest-grove'];
+export const NEAR_TREES=['apple-tree','forest-grove','round_canopy_tree_lod','round_canopy_tree_lod'];
 export const FAR_TREES=['tp-tree','tp-tree_large','tt-tree','tt-tree_large','low-poly-grove'];
 const TREE_SET=new Set([...NEAR_TREES,...FAR_TREES]);
 const isTree=n=>TREE_SET.has(n);
 const BANNED=/^(CommonTree|Pine|TwistedTree|Apple_Tree)/;
-const sourceOf=n=>isTree(n)?'./environment/props/':'./environment/nature/';
+const sourceOf=n=>n==='round_canopy_tree_lod'?'./environment/meshy/':isTree(n)?'./environment/props/':'./environment/nature/';
 const isGroundCover=n=>/^(Grass|Flower|Clover|Fern|Petal|Plant|Pebble)/.test(n);
 // Trees, pines, bushes, flowers, rocks and mushrooms from the Stylized Nature MegaKit (CC0, Quaternius),
 // scattered over the island by zone. Every piece is drawn as one InstancedMesh per sub-mesh, so a few hundred plants cost a few dozen draw calls.
@@ -23,7 +23,7 @@ import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples} from './reef-boardwalk
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
 // Everything here is sized against the player, who stands about 1.3 tall: trees ~3 to 5, bushes under one, rocks knee high.
 const PIECES={
-  'apple-tree':3.6,'forest-grove':5,'tp-tree':5.2,'tp-tree_large':6.4,'tt-tree':5.4,'tt-tree_large':6.6,'low-poly-grove':5,
+  'apple-tree':3.6,'round_canopy_tree_lod':4.4,'forest-grove':5,'tp-tree':5.2,'tp-tree_large':6.4,'tt-tree':5.4,'tt-tree_large':6.6,'low-poly-grove':5,
   Bush_Common:1.3,Bush_Common_Flowers:1.4,Fern_1:.9,Plant_1:.8,Plant_7:.8,
   Flower_3_Group:.55,Flower_4_Group:.55,Flower_3_Single:.5,Flower_4_Single:.5,Clover_1:.35,
   Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
