@@ -18,6 +18,7 @@ import { buildFarmIsland,buildCottageRoom } from './reef-homestead.js';
 import { buildSeabed as buildPlaza } from './reef-seabed.js';
 import { buildTownKit } from './reef-town-kit.js';
 import { createCaretaker } from './story/caretaker.js';
+import { createForestLife } from './reef-forests.js';
 import { createPatrolNpc } from './story/patrol-npc.js';
 import { STORY_CONFIG } from './story/story-config.js';
 import { seabedFrame } from './reef-seabed-layout.js';
@@ -1217,7 +1218,7 @@ export function createReef(canvas, places) {
   // The new town replaces the old seabed-town buildings, cobbles, park and planters inside its footprint.
   let caretaker=null;const shopkeepers=[];
   // Elena the Park Ranger walks a loop around the plaza; the Starry Notice Board stands at the plaza's front, facing the arriving road.
-  let elena=null;
+  let elena=null;const forestLife=createForestLife(scene,seabedFrame);
   {const route=[];for(let i=0;i<28;i++){const a=i/28*Math.PI*2;route.push([seabedFrame.x+Math.cos(a)*8.2,seabedFrame.z+Math.sin(a)*8.2]);}
    createPatrolNpc(T,scene,{model:'./environment/meshy/elena_park_ranger.glb',name:'Elena',title:'Mail Carrier',route,speed:.9,height:1.42,y:.12,sweepName:'Elena Park Ranger'}).then(v=>{elena=v;}).catch(e=>console.warn('elena',e));}
   loadReefModel('./environment/meshy/starry_notice_board.glb').then(({scene:src})=>{
@@ -1278,7 +1279,7 @@ export function createReef(canvas, places) {
   // Sea creatures (needs assets/sea-life/*.glb; the game runs fine without them).
   // The old plaza (coral beds, Moonlace path, plots, courtyard bits) overlaps the new seabed town, so it is parked far below once.
   let oldPlazaRetired=false;
-  const keepNames=new Set(['Everlasting Bloom','Village Caretaker','Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects','Player-built home','Sunpetal Town Kit','Starry Notice Board','Elena Park Ranger','Baker','Cafe Keeper','Florist','Shopkeeper','Boutique Keeper','Crafter']);
+  const keepNames=new Set(['Everlasting Bloom','Village Caretaker','Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects','Player-built home','Sunpetal Town Kit','Starry Notice Board','Elena Park Ranger','Forest life','Baker','Cafe Keeper','Florist','Shopkeeper','Boutique Keeper','Crafter']);
   let retireFrame=0;
   const retireOldPlaza=()=>{
     const townBox=new T.Box3(new T.Vector3(-74,-20,-46),new T.Vector3(34,60,64));
@@ -1394,7 +1395,7 @@ export function createReef(canvas, places) {
   let cineCam=null;
   function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,farmBed=-1,farmTargets=[] }) {
     effectsReduced=Boolean(reduceMotion);
-    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
+    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);forestLife.update(dt||.016,player.x,player.z);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(width!==viewWidth||height!==viewHeight){
       viewWidth=width;viewHeight=height;
@@ -1587,7 +1588,7 @@ export function createReef(canvas, places) {
       }
     }
     retireFrame++;
-    if(retireFrame===20||retireFrame===240||retireFrame===900||(space!=='farm'&&!oldPlazaRetired)){oldPlazaRetired=true;retireOldPlaza();}
+    if(retireFrame<=60||retireFrame===240||retireFrame===900||(space!=='farm'&&!oldPlazaRetired)){oldPlazaRetired=true;retireOldPlaza();}
     const editing=editingLot;
     buildGrid.visible=editing;
     homeBuild.show(editing||space==='outdoor',player.x,player.z,{level:player.level|0,editing,cutaway:buildCutaway,floor:buildFloor,walls:wallsMode,camX:camera.position.x,camZ:camera.position.z});

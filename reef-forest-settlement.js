@@ -47,9 +47,6 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     const tree=modelAt(x<-74?'round_tree':'pine_tree',x,z,x*.5);
     tree.scale.setScalar(.74+.24*Math.abs(Math.sin(x+z)));
   }
-  for(const [x,z] of [[-81,11],[-74,12],[-63,10],[-60,13],[-74,0],[-73,-8],[-60,-3],[-59,-9],[-52,9],[-48,12],[-40,-2],[-32,5],[-27,9],[-20,-6],[-15,-6],[-9,-6],[-4,5],[-10,15],[-24,14]]){
-    modelAt('apple_bush',x,z,x);
-  }
   const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.94});
   const box=new T.BoxGeometry(1,1,1);
   const sprout=new T.IcosahedronGeometry(1,0);
@@ -60,12 +57,6 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     town.group.add(mesh);
   };
   const ivory=mat('#d4c8a8'),rose=mat('#e6a7ab'),gold=mat('#ebc175');
-  for(const [x,z] of [[-63,4],[-72,8],[-54,5],[-51,-2],[-47,12],[-41,12],[-40,-1],[-48,-2],[-24,5],[-16,8],[-16,1],[-21,-4],[-12,-5],[-13,-12]]){
-    for(let i=0;i<9;i++){
-      const a=i*2.4,r=.3+i*.13;
-      put(sprout,[ivory,rose,gold][i%3],x+Math.cos(a)*r,.1,z+Math.sin(a)*r,.065,.09,.065);
-    }
-  }
   const route=[...villageLane,...villageBuildings.flatMap(b=>[[b.x,b.z+Math.sign(Math.cos(b.yaw))*3],[b.x,b.z+Math.sign(Math.cos(b.yaw))*5.5]])];
   const inVillage=()=>false;
   const water=town.group.getObjectByName('Bridge lagoon water');
@@ -263,7 +254,6 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     ['Haystack_With_Pitchfork',103,-17,1.7,.5],
     ['Hay_Bale',90,-19,.9,.2],
     ['Hay_Bale',91,-18,.9,-.4],
-    ['Giant_Tree_Stump',-56,11.5,1.0,.8],
     ['Wheat_Sheaf_A',88,-20,1.0,0],
     ['Wheat_Sheaf_A',89,-19,.95,1]
   ])stream.add('farm/'+file+'.glb',{x,z,height,yaw,name:'farm-'+file,onReady(){for(const prop of town.group.children)if(['pine_tree','round_tree','apple_bush','bush','small_rocks'].includes(prop.name)&&Math.hypot(prop.position.x-x,prop.position.z-z)<(height>3?5:2))prop.visible=false;}});
@@ -402,30 +392,6 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     sign.position.set(x,groundHeight(x,z),z);
     sign.rotation.y=toward>0?0:Math.PI;
     town.group.add(sign);
-  }
-  // A small pier into the south lake: the way to Farm Island until the real fishing village dock is built.
-  {
-    const px=52,z0=88.5;
-    const wood=new T.MeshStandardMaterial({color:'#b98757',roughness:.9}),post=new T.MeshStandardMaterial({color:'#7a4f33',roughness:.9});
-    const glow=new T.MeshBasicMaterial({color:'#ffe6a3'});
-    for(let i=0;i<16;i++){
-      const plank=new T.Mesh(new T.BoxGeometry(1.8,.08,.5),wood);
-      const z=z0+i*.5;plank.position.set(px,groundHeight(px,z)+.12,z);plank.name='Dock plank';town.group.add(plank);
-    }
-    for(const [pz,side] of [[z0,-1],[z0,1],[z0+3.5,-1],[z0+3.5,1],[z0+7,-1],[z0+7,1]]){
-      const stake=new T.Mesh(new T.BoxGeometry(.13,.7,.13),post);
-      stake.position.set(px+side*.95,groundHeight(px,pz)+.47,pz);town.group.add(stake);
-      if(pz<z0+4){const lamp=new T.Mesh(new T.SphereGeometry(.14,10,8),glow);lamp.position.set(px+side*.95,groundHeight(px,pz)+.94,pz);town.group.add(lamp);}
-    }
-    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=160;
-    const g=canvas.getContext('2d');
-    g.fillStyle='#e8f6ff';g.fillRect(0,0,256,160);g.strokeStyle='#4f9cc2';g.lineWidth=10;g.strokeRect(5,5,246,150);
-    g.fillStyle='#2f7aa0';g.textAlign='center';g.font='700 40px Georgia,serif';g.fillText('FARM',128,66);g.font='700 44px Georgia,serif';g.fillText('ISLAND',128,122);
-    const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
-    const sx=px-2.2,sz=z0-1.2;
-    const signPost=new T.Mesh(new T.BoxGeometry(.12,1.3,.12),post);signPost.position.set(sx,groundHeight(sx,sz)+.65,sz);
-    const board=new T.Mesh(new T.BoxGeometry(1.0,.62,.07),new T.MeshStandardMaterial({map:tex,roughness:.6}));board.position.set(sx,signPost.position.y+.62,sz);
-    town.group.add(signPost,board);
   }
   // Lot corners get a wooden stake so the plot reads as land you can claim. Everything else the old cottages left inside a lot is cleared.
   const lotHalfM=6;

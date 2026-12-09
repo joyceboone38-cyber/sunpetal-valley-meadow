@@ -10,11 +10,11 @@ import {blockedByWater,bridgeTopAt} from './reef-world-water.js';
 const ringPt=(deg,r)=>{const a=deg*Math.PI/180;return [Math.cos(a)*r,Math.sin(a)*r];};
 // kind is what grows in the park. The trail starts on the ring road in the gap between two home lots.
 export const FORESTS=[
-  {id:'mushroom-hollow',name:'Mushroom Hollow',kind:'mushroom',variants:['chanterelle','porcini','truffle'],blurb:'Mushrooms grow here',center:[-62,-92],radius:17,trees:'round_canopy_tree_lod',start:225,via:[[-48,-78],[-56,-86]]},
-  {id:'chestnut-grove',name:'Chestnut Grove',kind:'nut',variants:['chestnut'],blurb:'Chestnuts fall here',center:[80,-80],radius:20,trees:'round_canopy_tree_lod',start:315,via:[[58,-58],[70,-70]]},
-  {id:'bramble-thicket',name:'Bramble Thicket',kind:'berry',variants:['blackberry','blueberry'],blurb:'Blackberries and blueberries',center:[80,80],radius:17,trees:'apple-tree',start:45,via:[[58,58],[70,70]]},
-  {id:'herb-glen',name:'Herb Glen',kind:'herb',variants:['mint','basil','thyme','rosemary','chives','wildgarlic'],blurb:'Kitchen herbs grow here',center:[-58,84],radius:12,trees:'round_canopy_tree_lod',start:135,via:[[-47,47],[-50,66]]},
-  {id:'hazel-copse',name:'Hazel Copse',kind:'nut',variants:['hazelnut'],blurb:'Hazelnuts fall here',center:[100,46],radius:13,trees:'apple-tree',from:[78,1],via:[[84,12],[94,30]]},
+  {id:'mushroom-hollow',name:'Mushroom Hollow',kind:'mushroom',variants:['chanterelle','porcini','truffle'],blurb:'Mushrooms grow here',center:[-62,-92],radius:26,trees:'round_canopy_tree_lod',start:225,via:[[-48,-78],[-56,-86]]},
+  {id:'chestnut-grove',name:'Chestnut Grove',kind:'nut',variants:['chestnut'],blurb:'Chestnuts fall here',center:[80,-80],radius:28,trees:'round_canopy_tree_lod',start:315,via:[[58,-58],[70,-70]]},
+  {id:'bramble-thicket',name:'Bramble Thicket',kind:'berry',variants:['blackberry','blueberry'],blurb:'Blackberries and blueberries',center:[80,80],radius:24,trees:'apple-tree',start:45,via:[[58,58],[70,70]]},
+  {id:'herb-glen',name:'Herb Glen',kind:'herb',variants:['mint','basil','thyme','rosemary','chives','wildgarlic'],blurb:'Kitchen herbs grow here',center:[-58,84],radius:17,trees:'round_canopy_tree_lod',start:135,via:[[-47,47],[-50,66]]},
+  {id:'hazel-copse',name:'Hazel Copse',kind:'nut',variants:['hazelnut'],blurb:'Hazelnuts fall here',center:[100,46],radius:18,trees:'apple-tree',from:[78,1],via:[[84,12],[94,30]]},
   {id:'lavender-fields',name:'Lavender Fields',kind:'herb',variants:['lavender'],blurb:'Lavender and blue blooms',center:[-50,-125],radius:13,trees:null,open:true,from:[0,-70],via:[[-18,-74],[-38,-88],[-46,-106]]},
   {id:'strawberry-meadow',name:'Strawberry Meadow',kind:'berry',variants:['strawberry','raspberry'],blurb:'Strawberries and raspberries',center:[-30,114],radius:13,trees:null,open:true,from:[0,98],via:[[-12,104],[-22,110]]},
   {id:'cranberry-bog',name:'Cranberry Bog',kind:'berry',variants:['cranberry'],blurb:'Cranberries in the snow',center:[-110,94],radius:10,trees:null,open:true,from:[-100,70],via:[[-104,78],[-108,86]]}
@@ -92,6 +92,10 @@ export function buildForests(group,groundHeight){
     const f=t.forest,r=ribbon(t.pts,2.0,groundHeight,{seed:100+k,skipIf:blockedByWater});if(r)root.add(r);
     const edge=ribbon(t.pts,3.3,groundHeight,{seed:200+k,y:.03,jitter:.35,colors:['#a89466','#9b8a5e'],opacity:.5,skipIf:blockedByWater});if(edge)root.add(edge);
     root.add(patch(f.center[0],f.center[1],5.2,groundHeight,300+k));
+    // forest floor: mossy and leaf-brown patches under the trees so the ground is not one flat lawn
+    if(!f.open){const rr=rngFrom(700+k);for(let i=0;i<Math.round(f.radius*1.6);i++){const a=rr()*6.28,d=Math.sqrt(rr())*f.radius*.95,x=f.center[0]+Math.cos(a)*d,z=f.center[1]+Math.sin(a)*d;
+      if(blockedByWater(x,z)||inClearing(x,z,.5)||trailNear(x,z,-.2))continue;
+      root.add(patch(x,z,1.8+rr()*2.6,groundHeight,800+k*100+i,[['#5f7a3e','#6d8a48','#7a7040'],['#566f38','#667f42','#6f6638'],['#6b6a3a','#7a7a44','#8a7a48']][i%3]));}}
     const s0=t.pts[0],s1=t.pts[3],tx=s1.x-s0.x,tz=s1.z-s0.z,l=Math.hypot(tx,tz)||1;
     root.add(patch(s0.x,s0.z,2.6,groundHeight,400+k));
     // trail head: faces the ring road
@@ -120,3 +124,110 @@ export function buildForests(group,groundHeight){
   return root;
 }
 export {BOARDWALK_FROM};
+
+// Life inside the parks: a few dozen drifting things around the player while they are in a forest park, so it moves and has depth.
+// Leaves fall in the woods, spores glow in the Hollow, petals blow over the lavender. Nothing exists outside a park.
+export function createForestLife(scene,frame){
+  const N=70,pos=new Float32Array(N*3),seed=new Float32Array(N*3);
+  for(let i=0;i<N*3;i++)seed[i]=Math.random();
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));
+  const mat=new T.PointsMaterial({size:.16,color:'#d9a441',transparent:true,opacity:.9,depthWrite:false,sizeAttenuation:true});
+  const pts=new T.Points(geo,mat);pts.frustumCulled=false;pts.visible=false;pts.name='Forest life';scene.add(pts);
+  let t=0;
+  const LOOK={'mushroom':['#ffe9a0',.12],'nut':['#d9a441',.2],'berry':['#e68aa8',.16],'herb':['#c9a6ff',.14]};
+  return {update(dt,wx,wz){
+    const lx=wx-frame.x,lz=wz-frame.z,f=FORESTS.find(f=>Math.hypot(lx-f.center[0],lz-f.center[1])<f.radius+6);
+    if(!f){pts.visible=false;return;}
+    const [c,sz]=f.open?['#ffffff',.14]:LOOK[f.kind]||LOOK.nut;
+    if(mat.userData.k!==f.id){mat.userData.k=f.id;mat.color.set(c);mat.size=sz;}
+    pts.visible=true;t+=dt;
+    for(let i=0;i<N;i++){
+      const a=seed[i*3],b=seed[i*3+1],d=seed[i*3+2];
+      const fall=(t*(.18+d*.22)+a*9)%1;                                   // 0 at the top, 1 on the ground
+      pos[i*3]=wx+(a-.5)*22+Math.sin(t*.8+b*20)*.9;
+      pos[i*3+1]=4.2-fall*4.1;
+      pos[i*3+2]=wz+(b-.5)*22+Math.cos(t*.7+a*20)*.9;
+    }
+    geo.attributes.position.needsUpdate=true;
+  }};
+}
+
+// ---- the small details that make a wood feel lived in: shade under every tree, bare earth and leaf litter round the trunks,
+// fallen logs and stumps, and a few pools of sunlight where the canopy opens. Every piece is one instanced mesh.
+export const TREE_SPOTS=[];   // filled by reef-world-nature as it plants: [x,z,scale,forestId]
+const radialTexture=(stops)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);for(const [o,col] of stops)r.addColorStop(o,col);g.fillStyle=r;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;};
+const mottledTexture=()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=rngFrom(9);
+  const base=g.createRadialGradient(64,64,6,64,64,64);base.addColorStop(0,'rgba(104,76,46,1)');base.addColorStop(.7,'rgba(104,76,46,.85)');base.addColorStop(1,'rgba(104,76,46,0)');g.fillStyle=base;g.fillRect(0,0,128,128);
+  for(let i=0;i<90;i++){const a=r()*6.28,d=Math.sqrt(r())*52,x=64+Math.cos(a)*d,y=64+Math.sin(a)*d;g.fillStyle=['rgba(70,50,30,.45)','rgba(138,104,62,.4)','rgba(90,110,52,.35)'][i%3];g.beginPath();g.ellipse(x,y,3+r()*6,2+r()*4,r()*6,0,7);g.fill();}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;};
+export function buildForestDetail(group,groundHeight){
+  const root=new T.Group();root.name='Forest details';group.add(root);
+  const rand=rngFrom(31337),m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),sc=new T.Vector3();
+  const flat=-Math.PI/2;
+  const decals=(tex,list,{opacity=1,blending=T.NormalBlending,color='#ffffff',y=.05,order=1,name})=>{
+    if(!list.length)return;
+    const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,opacity,blending,color,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,fog:true}),list.length);
+    list.forEach(([x,z,rx,rz,yaw],i)=>{e.set(flat,0,yaw||0,'YXZ');q.setFromEuler(e);p.set(x,groundHeight(x,z)+y,z);sc.set(rx*2,rz*2,1);m4.compose(p,q,sc);mesh.setMatrixAt(i,m4);});
+    mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.renderOrder=order;mesh.name=name;root.add(mesh);
+  };
+  // 1. a soft dark pool of shade under every tree, sized to its canopy, and a patch of bare mottled earth round its trunk
+  const shade=[],earth=[];
+  for(const [x,z,k] of TREE_SPOTS){
+    const cr=1.25*k+.55;
+    shade.push([x+(rand()-.5)*.3,z+(rand()-.5)*.3,cr*1.25,cr*1.25,0]);
+    if(k>.55)earth.push([x+(rand()-.5)*.2,z+(rand()-.5)*.2,(.5+k*.55),(.5+k*.5)*(.85+rand()*.3),rand()*6.28]);
+  }
+  decals(radialTexture([[0,'rgba(20,34,18,.62)'],[.55,'rgba(24,40,20,.36)'],[1,'rgba(28,44,22,0)']]),shade,{y:.045,name:'Tree shade'});
+  decals(mottledTexture(),earth,{y:.055,order:2,name:'Trunk earth'});
+  // 2. leaf litter round the trunks, in the colours of that forest
+  const PAL={'mushroom-hollow':['#b9852f','#8c5e2a','#c9a24a','#6e7a3a'],'chestnut-grove':['#c9822f','#a8602a','#d9a441','#8a5a2a'],'bramble-thicket':['#c46a3a','#d98a3a','#9a5a2a','#7a8a3a'],'herb-glen':['#9aa84a','#c9b04a','#7a8a3a','#b9852f'],'hazel-copse':['#d9a441','#c9822f','#9a6a2a','#8a9a3a']};
+  const forestById=Object.fromEntries(FORESTS.map(f=>[f.id,f]));
+  const leafGeo=new T.PlaneGeometry(.26,.16);leafGeo.rotateX(-Math.PI/2);
+  const leaves=[];
+  for(const [x,z,k,id] of TREE_SPOTS){if(k<.55)continue;for(let i=0;i<9;i++){const a=rand()*6.28,d=.5+rand()*(1.5*k+.6);leaves.push([x+Math.cos(a)*d,z+Math.sin(a)*d,id]);}}
+  if(leaves.length){
+    const mesh=new T.InstancedMesh(leafGeo,new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),leaves.length);
+    const col=new T.Color();
+    leaves.forEach(([x,z,id],i)=>{
+      if(blockedByWater(x,z)||trailNear(x,z,-.4)||inClearing(x,z,0)){m4.makeScale(0,0,0);mesh.setMatrixAt(i,m4);return;}
+      e.set(0,rand()*6.28,0);q.setFromEuler(e);p.set(x,groundHeight(x,z)+.07,z);sc.setScalar(.5+rand()*.55);m4.compose(p,q,sc);mesh.setMatrixAt(i,m4);
+      const pal=PAL[id]||PAL['chestnut-grove'];mesh.setColorAt(i,col.set(pal[Math.floor(rand()*pal.length)]));
+    });
+    mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.frustumCulled=false;mesh.name='Leaf litter';root.add(mesh);
+  }
+  // 3. fallen logs (with a mossy top and a bracket mushroom) and cut stumps, near the trail and the clearing
+  const bark=new T.MeshStandardMaterial({color:'#6b4a33',roughness:1,flatShading:true}),moss=new T.MeshStandardMaterial({color:'#5f8a3e',roughness:1,flatShading:true}),ring=new T.MeshStandardMaterial({color:'#c9a374',roughness:.9});
+  const logs=[],stumps=[];
+  for(const f of FORESTS){
+    if(f.open)continue;
+    for(let i=0,tries=0;i<6&&tries<80;tries++){const a=rand()*6.28,d=5.5+rand()*(f.radius-7),x=f.center[0]+Math.cos(a)*d,z=f.center[1]+Math.sin(a)*d;
+      if(blockedByWater(x,z)||trailNear(x,z,.6)||inClearing(x,z,1))continue;
+      if(TREE_SPOTS.some(t=>t[3]===f.id&&Math.hypot(t[0]-x,t[1]-z)<1.4))continue;
+      logs.push([x,z,rand()*3.14,1.6+rand()*1.4,.2+rand()*.1]);i++;}
+    for(let i=0,tries=0;i<5&&tries<80;tries++){const a=rand()*6.28,d=3.8+rand()*(f.radius-5),x=f.center[0]+Math.cos(a)*d,z=f.center[1]+Math.sin(a)*d;
+      if(blockedByWater(x,z)||trailNear(x,z,.8)||inClearing(x,z,.4))continue;
+      if(TREE_SPOTS.some(t=>t[3]===f.id&&Math.hypot(t[0]-x,t[1]-z)<1.2))continue;
+      stumps.push([x,z,.28+rand()*.18,.28+rand()*.22]);i++;}
+  }
+  if(logs.length){
+    const body=new T.InstancedMesh(new T.CylinderGeometry(1,1.06,1,7),bark,logs.length),top=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,7,1,false,0,Math.PI),moss,logs.length);
+    logs.forEach(([x,z,yaw,len,r],i)=>{
+      e.set(0,yaw,Math.PI/2,'YXZ');q.setFromEuler(e);p.set(x,groundHeight(x,z)+r*.9,z);sc.set(r,len,r);m4.compose(p,q,sc);body.setMatrixAt(i,m4);
+      sc.set(r*1.04,len*.98,r*1.04);m4.compose(p.set(x,groundHeight(x,z)+r*.95,z),q,sc);top.setMatrixAt(i,m4);
+    });
+    for(const m of [body,top]){m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;root.add(m);}body.name='Fallen logs';top.name='Log moss';
+  }
+  if(stumps.length){
+    const body=new T.InstancedMesh(new T.CylinderGeometry(.85,1,1,8),bark,stumps.length),cap=new T.InstancedMesh(new T.CylinderGeometry(.84,.84,.04,8),ring,stumps.length);
+    stumps.forEach(([x,z,r,h],i)=>{const y=groundHeight(x,z);e.set(0,rand()*6,0);q.setFromEuler(e);sc.set(r,h,r);m4.compose(p.set(x,y+h/2,z),q,sc);body.setMatrixAt(i,m4);sc.set(r,1,r);m4.compose(p.set(x,y+h+.01,z),q,sc);cap.setMatrixAt(i,m4);});
+    for(const m of [body,cap]){m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;root.add(m);}body.name='Stumps';cap.name='Stump tops';
+  }
+  // 4. pools of sunlight where the canopy opens: along the trail and in the clearing
+  const light=[];
+  for(const t of TRAILS){
+    for(let i=4;i<t.pts.length;i+=7){const pt=t.pts[i];if(blockedByWater(pt.x,pt.z))continue;light.push([pt.x+(rand()-.5)*1.6,pt.z+(rand()-.5)*1.6,1.1+rand()*1.0,.8+rand()*.9,rand()*3]);}
+    const f=t.forest;for(let i=0;i<4;i++){const a=rand()*6.28;light.push([f.center[0]+Math.cos(a)*(1.5+rand()*3),f.center[1]+Math.sin(a)*(1.5+rand()*3),1.6+rand()*1.2,1.2+rand()*.8,rand()*3]);}
+  }
+  decals(radialTexture([[0,'rgba(255,244,180,.55)'],[.6,'rgba(255,240,170,.2)'],[1,'rgba(255,240,170,0)']]),light,{y:.06,blending:T.AdditiveBlending,order:3,name:'Sun pools'});
+  return root;
+}

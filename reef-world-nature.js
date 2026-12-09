@@ -18,7 +18,7 @@ import {worldPlan} from './reef-world-plan.js';
 import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
 import {onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {seabedSamples} from './reef-seabed-layout.js';
-import {FORESTS,trailNear,inClearing} from './reef-forests.js';
+import {FORESTS,TRAILS,TREE_SPOTS,buildForestDetail,trailNear,inClearing} from './reef-forests.js';
 import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples} from './reef-boardwalk.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
@@ -77,14 +77,25 @@ export async function buildWorldNature(T,group,groundHeight){
     }
     const mix=[f.trees,f.trees,f.trees,'apple-tree'];
     const placed=[];const area=Math.PI*R*R;
+    const tryTree=(x,z,k)=>{if(skip(x,z)||placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))return false;placed.push([x,z]);put(pick(mix),x,z,k);TREE_SPOTS.push([x,z,k,f.id]);return true;};
+    // canopy: dense, thinning only at the very edge, in mixed sizes so the tops are never one height
+    for(let i=0,tries=0;i<area/18&&tries<area*4;tries++){
+      const a=rng()*Math.PI*2,d=Math.sqrt(rng()),x=cx+Math.cos(a)*d*R,z=cz+Math.sin(a)*d*R;
+      if(d>.88&&rng()<(d-.88)*5)continue;
+      if(tryTree(x,z,.72+rng()*.6))i++;
+    }
+    // trees lining both sides of the trail, so walking in feels like going through a green tunnel
+    const trail=TRAILS.find(t=>t.forest===f);
+    if(trail)trail.pts.forEach((pt,i)=>{if(i%3)return;const nx=-(trail.pts[Math.min(i+1,trail.pts.length-1)].z-pt.z),nz=trail.pts[Math.min(i+1,trail.pts.length-1)].x-pt.x,l=Math.hypot(nx,nz)||1;
+      if(Math.hypot(pt.x-cx,pt.z-cz)>R+10)return;
+      for(const side of [-1,1])tryTree(pt.x+nx/l*side*(3.4+rng()*1.8),pt.z+nz/l*side*(3.4+rng()*1.8),.8+rng()*.5);});
+    // saplings and young trees in the gaps
     for(let i=0,tries=0;i<area/22&&tries<area*3;tries++){
       const a=rng()*Math.PI*2,d=Math.sqrt(rng()),x=cx+Math.cos(a)*d*R,z=cz+Math.sin(a)*d*R;
-      if(d>.7&&rng()<(d-.7)*2.4)continue;                       // thin out toward the edge
-      if(skip(x,z)||placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.1))continue;
-      placed.push([x,z]);put(pick(mix),x,z,.85+rng()*.35);i++;
+      if(skip(x,z)||placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<1.8))continue;placed.push([x,z]);const sk=.4+rng()*.25;put(pick(mix),x,z,sk);TREE_SPOTS.push([x,z,sk,f.id]);i++;
     }
     // shrubs in little groups under the trees
-    for(let g=0;g<Math.round(R*.9);g++){
+    for(let g=0;g<Math.round(R*3.2);g++){
       const a=rng()*Math.PI*2,d=Math.sqrt(rng())*R,gx=cx+Math.cos(a)*d,gz=cz+Math.sin(a)*d,n=2+Math.floor(rng()*3);
       for(let k=0;k<n;k++){const x=gx+(rng()-.5)*2.6,z=gz+(rng()-.5)*2.6;if(!skip(x,z))put(rng()<.6?'Bush_Common':'Bush_Common_Flowers',x,z,.75+rng()*.4);}
     }
@@ -147,6 +158,7 @@ export async function buildWorldNature(T,group,groundHeight){
   spread(90,0,10,150,140,(x,z)=>put(pick(['Flower_3_Single','Flower_4_Single','Clover_1']),x,z,.9+rng()*.6));
   spread(40,0,10,150,140,(x,z)=>put(pick(['Bush_Common','Bush_Common_Flowers']),x,z,.75+rng()*.4),6);
 
+  buildForestDetail(holder,groundHeight);
   const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),up=new T.Vector3(0,1,0);
   await Promise.all([...placements.keys()].map(async name=>{
     try{
@@ -172,7 +184,7 @@ export async function buildWorldNature(T,group,groundHeight){
       });
       if(made.length){
         const mats=made[0].instanceMatrix.array.slice();
-        if(isTree(name))natureLod.addTree({name,meshes:made,mats,box,parent:holder});
+        if(isTree(name))natureLod.addTree({name,meshes:made,mats,box,parent:holder,range:22});
         else if(isGroundCover(name))natureLod.addCull({meshes:made,mats,parent:holder,range:name.startsWith('Pebble')?60:80});
       }
     }catch(err){/* a missing piece just leaves that plant out */}
