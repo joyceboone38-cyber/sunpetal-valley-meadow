@@ -1,3 +1,4 @@
+import { levelInfo } from './story/levels.js';
 import "./reef-save.js";
 import { onPlaza } from './reef-plaza-floor.js';
 import { outfits } from './reef-avatar.js';
@@ -314,6 +315,9 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   const tileDistance=index=>destination(player,layout.fieldPlots[index]);
   const stageOf=(index,now)=>tileStage(state.plots[index],now);
   const pendingTend=(index,now)=>state.plots[index]?.tendAt>now;
+  // Home garden plots open as you level up, like Heartopia's plant boxes.
+  const playerLevel=()=>{try{return levelInfo().level|0;}catch{return 1;}};
+  const lockedPlot=index=>{const plot=layout.fieldPlots[index];return Boolean(plot?.home)&&(plot.unlock??1)>playerLevel();};
 
   function currentSeed() {
     const picked=state.seedPick;
@@ -334,6 +338,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     if(!farmAt())return -1;
     let nearest=-1,range=reach;
     layout.fieldPlots.forEach((_,index)=>{
+      if(lockedPlot(index))return;
       const distance=tileDistance(index);
       if(distance<range){nearest=index;range=distance;}
     });
@@ -343,9 +348,18 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   function tilesLike(index,now) {
     const stage=stageOf(index,now);
     const list=[index];
-    const others=layout.fieldPlots.map((_,i)=>i).filter(i=>i!==index&&stageOf(i,now)===stage&&tileDistance(i)<(layout.fieldPlots[index]?.home?2.1:bulkReach)&&!pendingTend(i,now));
+    const others=layout.fieldPlots.map((_,i)=>i).filter(i=>i!==index&&!lockedPlot(i)&&stageOf(i,now)===stage&&tileDistance(i)<(layout.fieldPlots[index]?.home?2.1:bulkReach)&&!pendingTend(i,now));
     others.sort((a,b)=>tileDistance(a)-tileDistance(b));
     return list.concat(others).slice(0,bulkMax);
+  }
+
+  // The plots the main button would work on right now, so the world can outline them with white corners.
+  function targetBeds() {
+    if(!farmAt()||getView()?.isFarming())return [];
+    const index=closestBed();
+    if(index<0)return [];
+    const now=Date.now(),stage=stageOf(index,now);
+    return stage===1||stage===4||(stage===2&&!pendingTend(index,now))?tilesLike(index,now):[index];
   }
 
   function worldBedAction(index,now) {
@@ -613,7 +627,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     lumaButton=undefined;
     infoLine(pantryLine());
     if(!farmAt()){
-      infoLine('The Pearl Reef Sanctuary has 12 plots, and your home garden beside your lot has 6 more. Dig, plant, water and wait, then harvest and sell in the Market tab.');
+      infoLine('The Pearl Reef Sanctuary has 12 plots, and your home garden beside your lot has 12 more that open as you level up. Plant, water and wait, then harvest and sell in the Market tab.');
       const route=makeButton('Swim to Farm Island',()=>{
         panel.close();
         openFarm();
@@ -626,7 +640,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     const counts=[0,0,0,0,0];
     layout.fieldPlots.forEach((_,i)=>counts[stageOf(i,now)]++);
     infoLine('Dug '+counts[1]+' · Thirsty '+counts[2]+' · Growing '+counts[3]+' · Ready '+counts[4]);
-    infoLine('Tap sand to dig, tap a hole to plant your chosen seed, water it, then harvest when it blooms. The big button works on every matching tile near you.');
+    infoLine('Stand at a plot and the white corners show what the big button will work on: plant your chosen seed, water it, then harvest when it blooms. It works on every matching tile near you.');
     lumaButton=makeButton(lumaTending(now)?'Luma is watering…':'Ask Luma to water',askLuma);
     lumaButton.className='life-route';
     lumaButton.disabled=lumaTending(now);
@@ -1082,11 +1096,11 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   document.querySelector('#life-open').addEventListener('click',()=>show());
   panel.querySelector('#life-close').addEventListener('click',()=>panel.close());
   return {
-    panel,show,tick,cooking,report,inGarden:farmAt,visitWardrobe,findPearl,closestBed,worldBedAction,useBed,farmAction,lumaWork,lumaTending,askLuma,
+    panel,show,tick,cooking,report,inGarden:farmAt,visitWardrobe,findPearl,closestBed,targetBeds,worldBedAction,useBed,farmAction,lumaWork,lumaTending,askLuma,
     goToStall,placeItem,moveItem,rotateItem,storeItem,selectItem,refreshHome,
     get crops(){
       const now=Date.now();
-      return state.plots.map(plot=>({s:tileStage(plot,now),c:plot?.crop??'',p:tileProgress(plot,now)}));
+      return state.plots.map((plot,index)=>({s:tileStage(plot,now),c:plot?.crop??'',p:tileProgress(plot,now),locked:lockedPlot(index)}));
     },
     get speedBoost(){return state.meal?.until>Date.now()?1.13:1;},
     get shells(){return state.shells;},

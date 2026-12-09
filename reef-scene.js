@@ -1383,7 +1383,7 @@ export function createReef(canvas, places) {
     juice.setQuality(quality);
   }
   let cineCam=null;
-  function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,farmBed=-1 }) {
+  function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,farmBed=-1,farmTargets=[] }) {
     effectsReduced=Boolean(reduceMotion);
     caretaker?.update(dt||.016,player.x,player.z);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -1417,6 +1417,9 @@ export function createReef(canvas, places) {
     lastSpace=space;
     if(!inCottage){
       farmArea.update(crops,reduceMotion);
+      const islandCount=places.fieldPlots.length-homePlots.length;
+      farmArea.setTargets?.(farmTargets.filter(i=>i<islandCount));
+      homeField.setTargets(farmTargets.filter(i=>i>=islandCount).map(i=>i-islandCount));
       homeField.group.visible=space==='outdoor'&&homePlots.length>0;
       if(homeField.group.visible){homeField.update(crops.slice(crops.length-homePlots.length));homeField.tick(dt,t);}
       farmArea.tick?.(dt,t);

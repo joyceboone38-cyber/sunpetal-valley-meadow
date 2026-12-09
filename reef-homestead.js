@@ -111,6 +111,7 @@ export function buildFarmIsland(scene,layout,materials){
 
   return {group,
     update(tilesNow){field.update(tilesNow.slice(0,islandPlots.length));},
+    setTargets(list){field.setTargets(list);},
     tick(dt,time){
       field.tick(dt,time);
       state.life?.update(time);

@@ -69,6 +69,8 @@ export function createField(parent,plots,origin,options={}) {
     harvest:new T.MeshBasicMaterial({color:'#ffe08a'})
   };
   const bits=[];
+  const cornerBar=new T.BoxGeometry(.36,.04,.1);
+  const cornerMaterial=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.95,depthWrite:false,depthTest:false});
   const furrow=new T.MeshStandardMaterial({color:'#3f2616',roughness:.98});
   const soil=new T.MeshStandardMaterial({color:'#2e1b10',roughness:.95});
   const soilWet=new T.MeshStandardMaterial({color:'#1f120a',roughness:.8});
@@ -203,11 +205,20 @@ export function createField(parent,plots,origin,options={}) {
     motes.position.y=top+.3;motes.visible=false;
     for(let i=0;i<4;i++){const m=new T.Mesh(bit,puffMaterials.harvest);m.scale.setScalar(.028);motes.add(m);}
     root.add(motes);
+    // White corner brackets: they outline the plot the main button will work on, like Heartopia's targeting.
+    const corners=new T.Group();
+    corners.position.y=top+.2;corners.renderOrder=10;corners.visible=false;
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      const a=new T.Mesh(cornerBar,cornerMaterial);a.position.set(sx*(half*.9-.1),0,sz*half*.9);
+      const b=new T.Mesh(cornerBar,cornerMaterial);b.rotation.y=pi/2;b.position.set(sx*half*.9,0,sz*(half*.9-.1));
+      a.renderOrder=b.renderOrder=10;corners.add(a,b);
+    }
+    root.add(corners);
     // Plants from the food_farm pack are added here as they load. The hand-built plant above is the fallback until they do.
     const models=new T.Group();
     models.scale.setScalar(1/1.7);
     plant.add(models);
-    return {models,visuals:{},procedural:[stem,...leaves,...blades,bloom],motes,root,soilMesh:undefined,hole,dirt,plant,stem,leaves,blades,bloom,drop,tileMesh:overlay?tileMesh:undefined,ripeGlow:overlay?ripeGlow:undefined,shown:undefined,pop:undefined,crop:undefined};
+    return {corners,models,visuals:{},procedural:[stem,...leaves,...blades,bloom],motes,root,soilMesh:undefined,hole,dirt,plant,stem,leaves,blades,bloom,drop,tileMesh:overlay?tileMesh:undefined,ripeGlow:overlay?ripeGlow:undefined,shown:undefined,pop:undefined,crop:undefined};
   });
 
   // Joyce's soil patch from the Cottage Home Lot is the look for every farming plot: mounded furrows with pebbles.
@@ -324,11 +335,11 @@ export function createField(parent,plots,origin,options={}) {
 
   function apply(tile,{s,c,p}) {
     if(tile.tileMesh)tile.tileMesh.material=s===3?wetTile:addedTile;
-    if(tile.soilMesh)tile.soilMesh.material.color.setScalar(s===3?.52:1);
+    if(tile.soilMesh)tile.soilMesh.material.color.setScalar(s===3?.52:s===2?1.22:1);   // dark when watered, dry and pale when thirsty
     if(tile.ripeGlow)tile.ripeGlow.visible=s===4;
     tile.motes.visible=s===4;
     const crop=cropById[c];
-    tile.hole.visible=s===1||(s>=2&&!modelsReady);
+    tile.hole.visible=!modelsReady&&s>=1;
     tile.dirt.material=s>=3?soilWet:soil;
     tile.plant.visible=s>=2&&Boolean(crop);
     tile.drop.visible=s===2;
@@ -357,14 +368,19 @@ export function createField(parent,plots,origin,options={}) {
   cropModelsReady().then(()=>{modelsReady=true;state.length=0;});
   return {
     group,
+    setTargets(list=[]) {
+      const on=new Set(list);
+      tiles.forEach((tile,index)=>{tile.corners.visible=on.has(index);});
+    },
     update(list=[]) {
       tiles.forEach((tile,index)=>{
         const value=list[index]??{s:0,c:'',p:0};
-        const key=value.s+'|'+value.c+'|'+(value.s===3?Math.round(value.p*20):0);
+        const key=value.s+'|'+value.c+'|'+(value.s===3?Math.round(value.p*20):0)+'|'+(value.locked?1:0);
         if(state[index]===key)return;
         const first=state[index]===undefined;
         const before=state[index]?.split('|')[0];
         state[index]=key;
+        tile.root.visible=!value.locked;
         apply(tile,value);
         if(!first&&before!==String(value.s)&&value.s>0)tile.pop=0;
         if(!first&&before!==String(value.s)&&overlay){
@@ -377,6 +393,7 @@ export function createField(parent,plots,origin,options={}) {
       });
     },
     tick(dt,time=0) {
+      cornerMaterial.opacity=.8+.2*Math.sin(time*4.2);
       for(let i=bits.length-1;i>=0;i--){
         const b=bits[i];
         b.life+=dt;

@@ -17,7 +17,7 @@ export const CHAPTER_ONE=[
    description:'Plant three starter seeds and water every one.',
    prerequisites:['a-little-tlc'],
    objectives:[
-     {id:'plant',event:'plant-crop',match:{},distinct:'plotId',count:3,label:'Plant three seeds',hint:'Dig a bed, then plant a seed.'},
+     {id:'plant',event:'plant-crop',match:{},distinct:'plotId',count:3,label:'Plant three seeds',hint:'Stand at a bed and plant a seed.'},
      {id:'water',event:'water-crop',match:{},distinct:'plotId',count:3,label:'Water all three',hint:'Water each planted seed.'}],
    rewards:[{type:'xp',amount:40},{type:'item',item:'moonlace-seed',count:3}],followUps:['something-homemade'],autoAccept:['something-homemade']},
   {id:'something-homemade',title:'Something Homemade',category:'main',giver:'caretaker',scope:'individual',
