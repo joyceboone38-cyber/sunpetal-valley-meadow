@@ -111,7 +111,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   let blockers=[];
   let ramps=[];
   let hasUp=false;
-  let cur=structures,curLevel=0;
+  let cur=structures,curLevel=0,wallPieces=[],wallMode='up';
   let layout=null;
 
 
@@ -231,7 +231,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   // 'span' matches the width only and keeps the model's own proportions (edge pieces),
   // 'contain' scales every axis by one number so the model fits inside the box without distortion (props).
   const tintMats=new Map();
-  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0,parent=structures,fit='stretch',tint=null,mul=null){
+  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0,parent=cur,fit='stretch',tint=null,mul=null){
     const position=new T.Group();
     position.position.set(x,y,z);
     position.rotation.y=rotation;
@@ -283,6 +283,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     for(const [key,kind] of Object.entries(story.tiles)){
       const [x,z]=key.split(',').map(Number);
       if(kind!=='path')occupied.push([x,z]);
+      if(level===1&&kind!=='path')box(x*cell-half+cell/2,-.085,z*cell-half+cell/2,cell+.01,.14,cell+.01,'wall');
       if(kind==='planks'){
         const fallback=box(0,.025,0,cell,.05,cell,'floor');
         placeModel(kind,fallback,(x+.5)*cell-half,0,(z+.5)*cell-half,cell,.053,cell);
@@ -290,8 +291,6 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       }
       box(x*cell-half+cell/2,kind==='path'?.004:.02,z*cell-half+cell/2,cell,
         kind==='path'?.025:.065,cell,kind==='path'?'path':'floor');
-      // Upper floors get a slab underneath, seen as the ceiling below.
-      if(level===1&&kind!=='path')box(x*cell-half+cell/2,-.085,z*cell-half+cell/2,cell+.01,.14,cell+.01,'wall');
     }
     if(level===1){
       // Posts under any part of the floor that hangs out past the walls below (balconies).
@@ -338,11 +337,15 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       const x=(+gridX+(horizontal?.5:0))*cell-half;
       const z=(+gridZ+(horizontal?0:.5))*cell-half;
       const rotation=horizontal?0:Math.PI/2;
+      // Every edge piece lives in its own group so Cutaway and Walls down can lower it.
+      const eg=new T.Group();
+      parent.add(eg);
+      {const o=outward(axis,+gridX,+gridZ);wallPieces.push({g:eg,nx:horizontal?0:o,nz:horizontal?o:0,x,z,low:kind!=='fence'&&kind!=='stone'});}
       const section=new T.Group();
       const segment=(along,y,len,height,material,depth=.11)=>box(along,y,0,len,height,depth,material,section);
       if(kind==='stone'){
         const fallback=box(0,.14,0,cell,.28,.15,'green',section);
-        placeModel(kind,fallback,x,0,z,cell,.28,.15,rotation,parent,'span');
+        placeModel(kind,fallback,x,0,z,cell,.28,.15,rotation,eg,'span');
         solid(x,z,horizontal?cell:.15,horizontal?.15:cell);
       }else if(kind==='fence'){
         for(const offset of [-cell*.39,0,cell*.39])segment(offset,.34,.082,.68,'fence');
@@ -350,7 +353,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
         segment(0,.46,cell,.07,'trim');
         section.position.set(x,0,z);
         section.rotation.y=rotation;
-        parent.add(section);
+        eg.add(section);
         solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
       }else{
         // Heartopia-style walls: smooth painted panels with a white baseboard and crown, white window and door frames.
@@ -409,7 +412,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
         if(kind!=='door')solid(x,z,horizontal?cell:trimDepth,horizontal?trimDepth:cell);
         section.position.set(x,0,z);
         section.rotation.y=rotation;
-        parent.add(section);
+        eg.add(section);
       }
     }
     for(const [key,item] of Object.entries(story.items)){
@@ -499,6 +502,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     roofs.clear();
     blockers=[];
     ramps=[];
+    wallPieces=[];
     hasUp=!!(next?.up&&Object.keys(next.up.tiles||{}).some(k=>next.up.tiles[k]!=='path'));
     group.visible=!!next;
     if(!next)return;
@@ -693,21 +697,43 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   }
 
   set(initialLayout);
-  return {
+  const api={
     set,blocked,
     moveTo(x,z){group.position.set(x,.025,z);},
     get active(){return !!layout;},
     // o: {level, editing, cutaway, floor}. Roof and upper story hide while you are inside the house.
     show(inWorld,x,z,o={}){
       group.visible=inWorld&&!!layout;
+      const camX=o.camX??x,camZ=o.camZ??z;
       if(o.editing){
         roofs.visible=!o.cutaway;
         upper.visible=o.floor===2||!o.cutaway;
+        api.walls(o.cutaway?'cut':'up',camX,camZ);
         return;
       }
       const inside=hasInside(x,z,o.level|0);
-      roofs.visible=!inside;
+      const m=o.walls||'auto';
+      const eff=m==='auto'?(inside?'cut':'up'):m;
+      roofs.visible=eff==='up'?!inside:false;
       upper.visible=!(inside&&!o.level);
+      api.walls(eff,camX,camZ);
+    },
+    // mode: 'up' (full walls), 'cut' (walls facing the camera drop low), 'down' (all walls low).
+    // Call every frame with the camera position (world). Walls ease toward their target height.
+    walls(mode,camX,camZ){
+      wallMode=mode;
+      for(const w of wallPieces){
+        let target=1;
+        if(w.low){
+          if(mode==='down')target=.2;
+          else if(mode==='cut'){
+            const dx=camX-(buildLot.x+w.x),dz=camZ-(buildLot.z+w.z);
+            if(dx*w.nx+dz*w.nz>0)target=.2;
+          }
+        }
+        const k=w.g.scale.y,n=Math.abs(k-target)<.01?target:k+(target-k)*.25;
+        if(n!==k)w.g.scale.y=n;
+      }
     },
     floorHeight,
     get hasUpper(){return hasUp;},
@@ -722,4 +748,5 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       Object.values(materials).forEach(material=>material.dispose());
     }
   };
+  return api;
 }

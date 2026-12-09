@@ -540,28 +540,50 @@ export function createBuildMode({world,onSave,onClose}){
     else if(key==='y'||(key==='z'&&event.shiftKey)){event.preventDefault();redo.click();}
   });
   // Ready-made homes: pick one as a starting point, then keep editing. Undo brings your old design back.
+  // They open in their own full-size sheet so the cards stay readable on a phone in landscape.
   {
     const style=document.createElement('style');
-    style.textContent='.build-presets{margin-top:10px;display:grid;gap:6px}.build-presets summary{cursor:pointer;font:700 .85rem system-ui,sans-serif;padding:6px 2px}.build-preset-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.build-preset{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:center;text-align:left;padding:4px 6px;font:600 .72rem/1.15 system-ui,sans-serif;border-radius:10px}.build-preset canvas{width:44px;height:44px;border-radius:6px}';
+    style.textContent='.build-presets-open{margin-top:8px;width:100%;font:800 .85rem system-ui,sans-serif}'
+      +'.build-sheet{position:fixed;inset:max(6px,env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));z-index:50;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:22px;background:#fffaf0;border:3px solid #fff;box-shadow:0 10px 40px rgba(80,40,60,.35)}'
+      +'.build-sheet[hidden]{display:none}'
+      +'.build-sheet .build-sheet-top{position:static;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}'
+      +'.build-sheet h3{margin:0;font:800 1.05rem system-ui,sans-serif;color:#b04a78}'
+      +'.build-sheet .build-preset-grid{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;align-content:start;grid-auto-rows:max-content;padding:2px}'
+      +'.build-sheet .build-preset{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;text-align:left;padding:8px 10px;border-radius:16px!important;min-height:0;height:auto!important;align-self:start}'
+      +'.build-preset canvas{width:76px;height:76px;border-radius:10px}'
+      +'.build-preset b{display:block;font:800 .9rem/1.15 system-ui,sans-serif}'
+      +'.build-preset small{display:block;margin-top:3px;font:600 .72rem/1.25 system-ui,sans-serif;opacity:.75}';
     document.head.append(style);
-    const wrap=document.createElement('details');wrap.className='build-presets';
-    wrap.innerHTML='<summary>Ready-made homes</summary><div class="build-preset-grid"></div>';
-    const grid=wrap.querySelector('.build-preset-grid');
+    const open=document.createElement('button');open.type='button';open.className='build-presets-open';open.textContent='Ready-made homes';
+    const sheet=document.createElement('div');sheet.className='build-sheet';sheet.hidden=true;
+    sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Ready-made homes');
+    sheet.innerHTML='<div class="build-sheet-top"><h3>Ready-made homes</h3><button type="button" data-sheet-close>Close</button></div><div class="build-preset-grid"></div>';
+    const grid=sheet.querySelector('.build-preset-grid');
+    const closeSheet=()=>{sheet.hidden=true;};
+    sheet.querySelector('[data-sheet-close]').addEventListener('click',closeSheet);
+    open.addEventListener('click',()=>{sheet.hidden=false;grid.scrollTop=0;});
+    sheet.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeSheet();}});
     for(const preset of PRESET_HOMES){
       const button=document.createElement('button');button.type='button';button.className='build-preset';button.title=preset.blurb;
-      const thumb=document.createElement('canvas');thumb.width=thumb.height=64;
+      const thumb=document.createElement('canvas');thumb.width=thumb.height=96;
       drawPresetThumb(thumb,preset.build(size));
-      button.append(thumb,preset.name);
+      const label=document.createElement('span');
+      const name=document.createElement('b');name.textContent=preset.name;
+      const blurb=document.createElement('small');blurb.textContent=preset.blurb;
+      label.append(name,blurb);
+      button.append(thumb,label);
       button.addEventListener('click',()=>{
         if(Object.keys(layout.tiles).length&&!window.confirm('Replace your current design with the '+preset.name+'? You can Undo.'))return;
         const before=structuredClone(layout);
         layout=preset.build(size);
         commit(before);
         status.textContent=preset.name+': '+preset.blurb;
+        closeSheet();
       });
       grid.append(button);
     }
-    dialog.querySelector('.build-sidebar').append(wrap);
+    dialog.append(sheet);
+    dialog.querySelector('.build-sidebar').append(open);
   }
   // My blueprints: save the design on this device, reload it later, or share it as a code.
   {

@@ -1170,6 +1170,22 @@ export function createReef(canvas, places) {
   const homeBuild=makeBuildLot(scene);
   const lotHalf=buildLot.size*buildLot.cell/2;
   const clearBuildLot=hidden=>plaza.hideBuildLotCottage(buildLot.propertyId,buildLot.x,buildLot.z,lotHalf,hidden);
+  // Sims-style wall view for your home: Auto, Walls up, Cutaway, Walls down.
+  const WALL_MODES=[['auto','Walls: Auto'],['up','Walls up'],['cut','Cutaway'],['down','Walls down']];
+  let wallsMode='auto',wallsShown=false;
+  try{const saved=localStorage.getItem('sunpetal-walls-v1');if(WALL_MODES.some(([k])=>k===saved))wallsMode=saved;}catch{}
+  const wallsButton=document.createElement('button');
+  wallsButton.type='button';wallsButton.id='walls-toggle';wallsButton.hidden=true;
+  wallsButton.setAttribute('aria-label','Change how the walls of your home are shown');
+  wallsButton.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:30;padding:.5rem 1.1rem;border-radius:999px;border:2px solid #f3b7d2;background:#fff8fb;color:#7a3556;font:800 .82rem/1 system-ui,sans-serif;box-shadow:0 3px 0 #f3b7d2,0 6px 14px rgba(120,60,90,.18);touch-action:manipulation';
+  const wallsLabel=()=>{wallsButton.textContent=WALL_MODES.find(([k])=>k===wallsMode)[1];};
+  wallsLabel();
+  wallsButton.addEventListener('click',()=>{
+    const i=WALL_MODES.findIndex(([k])=>k===wallsMode);
+    wallsMode=WALL_MODES[(i+1)%WALL_MODES.length][0];wallsLabel();
+    try{localStorage.setItem('sunpetal-walls-v1',wallsMode);}catch{}
+  });
+  document.body.append(wallsButton);
   const buildGrid=new T.GridHelper(lotHalf*2,buildLot.size,'#fbdf96','#dfce9c');
   buildGrid.position.set(buildLot.x,.105,buildLot.z);
   const buildCursor=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
@@ -1485,7 +1501,11 @@ export function createReef(canvas, places) {
     if(retireFrame===20||retireFrame===240||retireFrame===900||(space!=='farm'&&!oldPlazaRetired)){oldPlazaRetired=true;retireOldPlaza();}
     const editing=editingLot;
     buildGrid.visible=editing;
-    homeBuild.show(editing||space==='outdoor',player.x,player.z,{level:player.level|0,editing,cutaway:buildCutaway,floor:buildFloor});
+    homeBuild.show(editing||space==='outdoor',player.x,player.z,{level:player.level|0,editing,cutaway:buildCutaway,floor:buildFloor,walls:wallsMode,camX:camera.position.x,camZ:camera.position.z});
+    {
+      const near=!editing&&space==='outdoor'&&homeBuild.active&&Math.abs(player.x-buildLot.x)<lotHalf+5&&Math.abs(player.z-buildLot.z)<lotHalf+5;
+      if(near!==wallsShown){wallsShown=near;wallsButton.hidden=!near;}
+    }
     if(space!=='farm'){
       const villageReady=plaza.ensureLoaded();
       if(homeBuild.active&&!clearedBuild){
@@ -1744,7 +1764,7 @@ export function createReef(canvas, places) {
       buildCursor.scale.set(buildLot.cell*(axis==='v'?.18:.92),buildLot.cell*(axis==='h'?.18:.92),1);
     },
     dispose(){
-      homeBuild.dispose();
+      homeBuild.dispose();wallsButton.remove();
       for(const object of [buildGrid,buildCursor]){object.geometry.dispose();object.material.dispose();}
       juice.dispose();
       regionalArt?.dispose();
