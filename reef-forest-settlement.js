@@ -258,13 +258,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     abutment.position.set(x,-.56,5.5);
     town.group.add(abutment);
   }
-  for(const [x,z,height,yaw] of [[86,0,2.4,.4],[94,4,2.3,-.5],[86,10,2.5,1.1],[96,12,2.3,.2]]){
-    stream.add('farm/Apple_Tree.glb',{x,z,height,yaw,name:'apple-tree',onReady(){
-      for(const prop of town.group.children){
-        if(['pine_tree','round_tree','apple_bush','bush'].includes(prop.name)&&Math.hypot(prop.position.x-x,prop.position.z-z)<2.5)prop.visible=false;
-      }
-    }});
-  }
+  // The farm apple trees (farm/Apple_Tree) are retired: they do not fit the world's look.
   for(const [file,x,z,height,yaw] of [
     ['Whimsical_Garden_Well',-57,2.2,2.0,.3],
     ['Red_Barn',96,-18,4.6,0],

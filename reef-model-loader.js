@@ -12,7 +12,10 @@ export function hasReefModel(path) {
   return embeddedAssets?.hasModel?.(path)??true;
 }
 
+// Tree art the game owner rejected. Nothing may load these, now or later.
+const BANNED_MODELS=/(^|\/)(CommonTree_\d|TwistedTree_\d|Pine_\d|Apple_Tree)\.(glb|gltf)$/;
 export async function loadReefModel(path) {
+  if(BANNED_MODELS.test(String(path)))throw new Error('Banned model: '+path);
   loader ??= Promise.all([
     import('./vendor/three-addons/loaders/GLTFLoader.js'),
     import('./vendor/three-addons/libs/meshopt_decoder.module.js')

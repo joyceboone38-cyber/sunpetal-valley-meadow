@@ -15,7 +15,6 @@ import {seabedSamples} from './reef-seabed-layout.js';
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
 // Everything here is sized against the player, who stands about 1.3 tall: trees ~3 to 5, bushes under one, rocks knee high.
 const PIECES={
-  CommonTree_1:5.6,CommonTree_2:5.2,CommonTree_3:5,TwistedTree_1:5,Pine_1:8,Pine_2:7.2,Pine_3:8.6,
   Bush_Common:1.3,Bush_Common_Flowers:1.4,Fern_1:.9,Plant_1:.8,Plant_7:.8,
   Flower_3_Group:.55,Flower_4_Group:.55,Flower_3_Single:.5,Flower_4_Single:.5,Clover_1:.35,
   Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
@@ -36,13 +35,13 @@ export async function buildWorldNature(T,group,groundHeight){
   const holder=new T.Group();holder.name='World nature';group.add(holder);
   const placements=new Map();
   const put=(name,x,z,scale=1,yaw=null,sink=0)=>{
-    if(isTree(name)||/Bush|Grass|Fern|Plant|Flower|Clover|Mushroom/i.test(name))return; // Retired tree art: keep ground cover and other vegetation.
+    if(!name||isTree(name)||/Bush|Grass|Fern|Plant|Flower|Clover|Mushroom/i.test(name))return; // Retired tree art: keep ground cover and other vegetation.
     if(!placements.has(name))placements.set(name,[]);
     placements.get(name).push([x,z,scale,yaw,sink]);
   };
   const rng=rngFrom(4242);
   const pick=(a)=>a[Math.floor(rng()*a.length)];
-  const trees=['CommonTree_1','CommonTree_2','CommonTree_3','TwistedTree_1'],pines=['Pine_1','Pine_2','Pine_3'];
+  const trees=[],pines=[]; // CommonTree, TwistedTree and Pine models are banned (they do not fit); see reef-model-loader.js
   const spread=(count,cx,cz,rx,rz,make,gap=0)=>{
     const placed=[];
     for(let i=0,tries=0;i<count&&tries<count*14;tries++){
