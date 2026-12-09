@@ -1,3 +1,4 @@
+import { loadReefModel } from './reef-model-loader.js';
 import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-lot.js';
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
@@ -101,6 +102,74 @@ export function createReef(canvas, places) {
   sun.shadow.bias=-.00025;
   sun.shadow.intensity=.72;
   scene.add(sun);
+  // Storybook sky: a soft gradient dome with a warm sun glow and slow puffy clouds. Only shown above water.
+  const sky=new T.Group();sky.renderOrder=-10;
+  const sunDir=new T.Vector3(-.55,.3,-.78).normalize();
+  const skyMat=new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,fog:false,
+    uniforms:{top:{value:new T.Color('#7fc2ee')},mid:{value:new T.Color('#b9e1f6')},low:{value:skyFog.clone()},sunDir:{value:sunDir},sunColor:{value:new T.Color('#ffe7b8')},time:{value:0}},
+    vertexShader:'varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec3 vDir;uniform vec3 top,mid,low,sunColor,sunDir;
+      void main(){
+        float h=clamp(vDir.y,-.2,1.);
+        vec3 c=mix(low,mid,smoothstep(0.,.22,h));
+        c=mix(c,top,smoothstep(.18,.85,h));
+        float d=max(dot(normalize(vDir),sunDir),0.);
+        c+=sunColor*(pow(d,6.)*.28+pow(d,64.)*.45);
+        c=mix(c,vec3(1.,.98,.92),smoothstep(.9992,.9996,d));
+        gl_FragColor=vec4(c,1.);
+      }`
+  });
+  const dome=new T.Mesh(new T.SphereGeometry(104,32,16),skyMat);
+  dome.renderOrder=-10;dome.frustumCulled=false;
+  sky.add(dome);
+  const cloudGroup=new T.Group();
+  const cloudMat=new T.MeshBasicMaterial({color:'#ffffff',fog:false,depthWrite:false,transparent:true,opacity:.94});
+  const puff=new T.SphereGeometry(1,14,10);
+  const cloudCount=quality==='low'?7:13;
+  for(let i=0;i<cloudCount;i++){
+    const a=i/cloudCount*Math.PI*2+Math.sin(i*5.1)*.3,elev=.13+((i*37)%11)/11*.32;
+    const cloud=new T.Group();
+    const bumps=3+(i%3);
+    for(let k=0;k<bumps;k++){
+      const m=new T.Mesh(puff,cloudMat);
+      const r=4.2+((i+k)%3)*1.3;
+      m.scale.set(r*1.5,r*.8,r);
+      m.position.set((k-(bumps-1)/2)*r*1.3,Math.sin(k*1.7+i)*r*.3,0);
+      m.renderOrder=-9;m.frustumCulled=false;
+      cloud.add(m);
+    }
+    const R=92;
+    cloud.position.set(Math.cos(a)*R*Math.cos(elev),R*Math.sin(elev),Math.sin(a)*R*Math.cos(elev));
+    cloud.lookAt(0,0,0);
+    cloud.scale.setScalar(.85+((i*13)%7)/10);
+    cloudGroup.add(cloud);
+  }
+  sky.add(cloudGroup);
+  scene.add(sky);
+  // Swap the simple puffs for the pastel cloud model once it has loaded.
+  loadReefModel('./environment/props/pastel-clouds.glb').then(({scene:src})=>{
+    const box=new T.Box3().setFromObject(src),size=box.getSize(new T.Vector3()),mats=new Map();
+    src.traverse(o=>{
+      if(!o.isMesh)return;
+      const m=o.material;
+      if(!mats.has(m))mats.set(m,new T.MeshBasicMaterial({map:m.map,color:m.color.clone().lerp(new T.Color('#ffffff'),.42),fog:false,depthWrite:false,transparent:true,opacity:.97}));
+      o.material=mats.get(m);o.castShadow=o.receiveShadow=false;o.renderOrder=-9;o.frustumCulled=false;
+    });
+    for(const c of [...cloudGroup.children])cloudGroup.remove(c);
+    const n=quality==='low'?8:14;
+    for(let i=0;i<n;i++){
+      const a=i/n*Math.PI*2+Math.sin(i*4.3)*.25,elev=.05+((i*29)%9)/9*.27,R=90;
+      const model=src.clone(true),holder=new T.Group();
+      const width=34+((i*17)%7)*7;
+      model.scale.setScalar(width/Math.max(size.x,size.z,1e-6));
+      model.position.set(-(box.min.x+box.max.x)/2*model.scale.x,-box.min.y*model.scale.y,-(box.min.z+box.max.z)/2*model.scale.z);
+      holder.add(model);
+      holder.position.set(Math.cos(a)*R*Math.cos(elev),R*Math.sin(elev),Math.sin(a)*R*Math.cos(elev));
+      holder.rotation.y=-a+Math.PI/2+Math.sin(i*2.1)*.4;
+      cloudGroup.add(holder);
+    }
+  }).catch(()=>{});
   const fill = new T.DirectionalLight(new T.Color('#b4b0ff').lerp(new T.Color('#c4b0ff'),glam),.6+.25*glam);
   fill.position.set(12,6,6);
   scene.add(fill);
@@ -1379,6 +1448,11 @@ export function createReef(canvas, places) {
     scene.fog.far=T.MathUtils.lerp(scene.fog.far,165,sunny);
     underwater.setSunny?.(sunny);
     scene.background.copy(scene.fog.color);
+    sky.visible=sunny>.5;
+    if(sky.visible){
+      sky.position.copy(camera.position);
+      cloudGroup.rotation.y=reduceMotion?0:t*.006;
+    }
     shafts.visible=quality!=='low';
     environment?.animate(t);
     for(let i=0;i<poolRipples.length;i++){
