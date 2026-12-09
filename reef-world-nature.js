@@ -9,7 +9,16 @@ const TREE_SET=new Set([...NEAR_TREES,...FAR_TREES]);
 const isTree=n=>TREE_SET.has(n);
 const BANNED=/^(CommonTree|Pine|TwistedTree|Apple_Tree)/;
 const sourceOf=n=>n==='round_canopy_tree_lod'||n==='blue_velvet_bloom_lod'?'./environment/meshy/':isTree(n)?'./environment/props/':'./environment/nature/';
-const isGroundCover=n=>/^(Grass|Flower|Clover|Fern|Petal|Plant|Pebble)/.test(n);
+const isGroundCover=n=>/^(Grass|Flower|Clover|Fern|Petal|Plant|Pebble|fl:)/.test(n);
+// The storybook flowers from the town kit (tulips, hydrangea, lavender...) replace the thin Quaternius flowers everywhere.
+// Colour is picked per ~10 m cell so every drift reads as one colour, the way a gardener plants.
+const WARM=['tulips_pink','hydrangea_pink','tulips_yellow','rose_red'],COOL=['hydrangea_blue','bellflower_purple','lavender','iris_purple','tulips_purple'];
+const storyFlower=(name,x,z)=>{const c=Math.floor(x/10)*7+Math.floor(z/10)*13,n=((c%97)+97)%97;const list=/^Flower_3/.test(name)?WARM:COOL;return 'fl:'+list[n%list.length];};
+let flowerLib=null;
+async function flowerNode(name){
+  if(!flowerLib)flowerLib=Promise.all([1,2,3,4].map(i=>loadReefModel('./town/fl/lib_collection_'+i+'.glb').then(r=>{const m={};r.scene.traverse(o=>{if(o.isMesh||o.children.length)m[o.name]=m[o.name]||o;});return m;}).catch(()=>({})))).then(a=>Object.assign({},...a));
+  return (await flowerLib)[name.slice(3)]||null;
+}
 // Trees, pines, bushes, flowers, rocks and mushrooms from the Stylized Nature MegaKit (CC0, Quaternius),
 // scattered over the island by zone. Every piece is drawn as one InstancedMesh per sub-mesh, so a few hundred plants cost a few dozen draw calls.
 import {loadReefModel} from './reef-model-loader.js';
@@ -46,7 +55,8 @@ export async function buildWorldNature(T,group,groundHeight){
   const holder=new T.Group();holder.name='World nature';group.add(holder);
   const placements=new Map();
   const put=(name,x,z,scale=1,yaw=null,sink=0)=>{
-    if(!name||BANNED.test(name)||/^(Grass|Fern|Plant|Clover)/.test(name))return; // banned trees never placed; grass is its own system now
+    if(!name||BANNED.test(name)||/^(Grass|Fern|Plant|Clover)/.test(name))return;
+    if(/^Flower_/.test(name))name=storyFlower(name,x,z); // banned trees never placed; grass is its own system now
     if(!placements.has(name))placements.set(name,[]);
     placements.get(name).push([x,z,scale,yaw,sink]);
   };
@@ -215,9 +225,11 @@ export async function buildWorldNature(T,group,groundHeight){
   const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),up=new T.Vector3(0,1,0);
   await Promise.all([...placements.keys()].map(async name=>{
     try{
-      const {scene}=await loadReefModel(sourceOf(name)+name+'.glb');
+      let scene;
+      if(name.startsWith('fl:')){const node=await flowerNode(name);if(!node)return;scene=new T.Group();const c=node.clone(true);c.position.set(0,0,0);scene.add(c);}
+      else scene=(await loadReefModel(sourceOf(name)+name+'.glb')).scene;
       scene.updateMatrixWorld(true);
-      const box=new T.Box3().setFromObject(scene),height=Math.max(.001,box.max.y-box.min.y),base=PIECES[name]/height;
+      const box=new T.Box3().setFromObject(scene),height=Math.max(.001,box.max.y-box.min.y),base=(PIECES[name]??.6)/height;
       const list=placements.get(name),made=[];
       scene.traverse(mesh=>{
         if(!mesh.isMesh)return;
