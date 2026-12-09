@@ -4,6 +4,7 @@
 import * as T from './vendor/three.module.min.js';
 import { crops, cropById } from './reef-crops.js';
 import { loadReefModel } from './reef-model-loader.js';
+import { makePlant, cropModelsReady, CROP_LOOKS } from './reef-crop-models.js';
 
 const pi=Math.PI;
 const half=.71;
@@ -202,7 +203,11 @@ export function createField(parent,plots,origin,options={}) {
     motes.position.y=top+.3;motes.visible=false;
     for(let i=0;i<4;i++){const m=new T.Mesh(bit,puffMaterials.harvest);m.scale.setScalar(.028);motes.add(m);}
     root.add(motes);
-    return {motes,root,soilMesh:undefined,hole,dirt,plant,stem,leaves,blades,bloom,drop,tileMesh:overlay?tileMesh:undefined,ripeGlow:overlay?ripeGlow:undefined,shown:undefined,pop:undefined,crop:undefined};
+    // Plants from the food_farm pack are added here as they load. The hand-built plant above is the fallback until they do.
+    const models=new T.Group();
+    models.scale.setScalar(1/1.7);
+    plant.add(models);
+    return {models,visuals:{},procedural:[stem,...leaves,...blades,bloom],motes,root,soilMesh:undefined,hole,dirt,plant,stem,leaves,blades,bloom,drop,tileMesh:overlay?tileMesh:undefined,ripeGlow:overlay?ripeGlow:undefined,shown:undefined,pop:undefined,crop:undefined};
   });
 
   // Joyce's soil patch from the Cottage Home Lot is the look for every farming plot: mounded furrows with pebbles.
@@ -282,17 +287,53 @@ export function createField(parent,plots,origin,options={}) {
     }
   }
 
+  let modelsReady=false;
+  // Which pack models show for this crop and stage. Seedlings are the little sprout; glimmermelon grows on a vine and shows its fruit when ripe.
+  function kindsFor(crop,s,p) {
+    const vine=CROP_LOOKS[crop.id]?.vine;
+    if(vine)return s===4?['sprout',crop.id]:['sprout'];
+    return s===2&&p<.1?['sprout']:[crop.id];
+  }
+  function applyModel(tile,{s,c,p},crop) {
+    tile.procedural.forEach(o=>{o.visible=false;});
+    const want=kindsFor(crop,s,p);
+    for(const kind of want){
+      if(tile.visuals[kind]===undefined){
+        tile.visuals[kind]=null;
+        makePlant(kind).then(group=>{
+          if(!group)return;
+          tile.visuals[kind]=group;tile.models.add(group);group.visible=false;
+          state[tile.index]=undefined;   // draw again now that it exists
+        });
+      }
+    }
+    for(const [kind,group] of Object.entries(tile.visuals)){
+      if(!group)continue;
+      group.visible=want.includes(kind);
+      const u=group.userData.uniforms;
+      u.cmWilt.value=s===2?1:0;
+      u.cmGlow.value=0;
+    }
+    const sprouting=want[0]==='sprout'&&!CROP_LOOKS[crop.id]?.vine;
+    tile.baseScale=s===4?1:s===2?(sprouting?.95+.3*p:.5+.35*p):.55+.4*p;
+    if(CROP_LOOKS[crop.id]?.vine&&s!==4)tile.baseScale=.5+.5*p;
+    tile.plant.scale.setScalar(tile.baseScale*1.7);
+    tile.plant.rotation.z=s===2?.22:0;
+    tile.bloom.visible=false;
+  }
+
   function apply(tile,{s,c,p}) {
     if(tile.tileMesh)tile.tileMesh.material=s===3?wetTile:addedTile;
     if(tile.soilMesh)tile.soilMesh.material.color.setScalar(s===3?.52:1);
     if(tile.ripeGlow)tile.ripeGlow.visible=s===4;
     tile.motes.visible=s===4;
     const crop=cropById[c];
-    tile.hole.visible=s>=1;
+    tile.hole.visible=s===1||(s>=2&&!modelsReady);
     tile.dirt.material=s>=3?soilWet:soil;
     tile.plant.visible=s>=2&&Boolean(crop);
     tile.drop.visible=s===2;
     if(!crop||s<2)return;
+    if(modelsReady){applyModel(tile,{s,c,p},crop);return;}
     const mats=cropMaterials.get(crop.id);
     if(tile.crop!==crop.id){
       tile.crop=crop.id;
@@ -312,6 +353,8 @@ export function createField(parent,plots,origin,options={}) {
   }
 
   const state=[];
+  tiles.forEach((tile,index)=>{tile.index=index;});
+  cropModelsReady().then(()=>{modelsReady=true;state.length=0;});
   return {
     group,
     update(list=[]) {
@@ -359,6 +402,7 @@ export function createField(parent,plots,origin,options={}) {
           tile.plant.scale.setScalar(tile.baseScale*1.7*breathe);
         }
         if(tile.motes.visible){
+          for(const g of Object.values(tile.visuals))if(g?.visible)g.userData.uniforms.cmGlow.value=.4+.3*Math.sin(time*2.2+index);
           tile.motes.children.forEach((m,k)=>{
             const a=time*1.1+k*pi/2+index,u=(time*.45+k*.25+index*.13)%1;
             m.position.set(Math.cos(a)*.24,u*.6,Math.sin(a)*.24);

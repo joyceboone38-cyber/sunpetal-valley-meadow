@@ -63,13 +63,13 @@ const fieldPlots=plotModel.map(([mx,mz],index)=>{
 const gardenLot=homeLots.find(l=>l.id==='lot3');
 export const HOME_GARDEN_FIRST=fieldPlots.length;
 {
-  const gx=seabedFrame.x+gardenLot.x+8.4,gz=seabedFrame.z+gardenLot.z-.6;
+  const gx=seabedFrame.x+gardenLot.x+8.6,gz=seabedFrame.z+gardenLot.z-.9;
   for(let r=0;r<2;r++)for(let c=0;c<3;c++){
-    const x=gx+c*1.1,z=gz+r*1.2;
-    fieldPlots.push({x,z,number:fieldPlots.length+1,approach:{x,z:z+.72},yaw:0,home:true});
+    const x=gx+c*1.55,z=gz+r*1.7;
+    fieldPlots.push({x,z,number:fieldPlots.length+1,approach:{x,z:z+.85},yaw:0,home:true});
   }
 }
-const homeGarden={x:seabedFrame.x+gardenLot.x+9.5,z:seabedFrame.z+gardenLot.z,r:5};
+const homeGarden={x:seabedFrame.x+gardenLot.x+10.1,z:seabedFrame.z+gardenLot.z,r:6};
 const travelLandings = {
   home: {x:-20,z:11}, // south of the fountain, on the plaza deck
   reef: { x: 12, z: -1.5 }

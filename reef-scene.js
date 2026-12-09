@@ -1292,7 +1292,7 @@ export function createReef(canvas, places) {
   };
   // The home garden: the plots beside the player's own lot, drawn in the village with the same field look as the farm.
   const homePlots=places.fieldPlots.filter(p=>p.home);
-  const homeField=createField(scene,homePlots,{x:0,z:0},{overlay:false,scale:.36*places.farmIsland.scale/16,surface:.17});
+  const homeField=createField(scene,homePlots,{x:0,z:0},{overlay:false,scale:.36*places.farmIsland.scale/16*1.45,surface:.17});
   homeField.group.visible=false;
   const farmBedBoxes=places.fieldPlots.map(({x,z})=>new T.Box3(
     new T.Vector3(x-.55,-.1,z-.55),new T.Vector3(x+.55,.9,z+.55)

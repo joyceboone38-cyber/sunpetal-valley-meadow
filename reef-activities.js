@@ -343,7 +343,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   function tilesLike(index,now) {
     const stage=stageOf(index,now);
     const list=[index];
-    const others=layout.fieldPlots.map((_,i)=>i).filter(i=>i!==index&&stageOf(i,now)===stage&&tileDistance(i)<bulkReach&&!pendingTend(i,now));
+    const others=layout.fieldPlots.map((_,i)=>i).filter(i=>i!==index&&stageOf(i,now)===stage&&tileDistance(i)<(layout.fieldPlots[index]?.home?2.1:bulkReach)&&!pendingTend(i,now));
     others.sort((a,b)=>tileDistance(a)-tileDistance(b));
     return list.concat(others).slice(0,bulkMax);
   }

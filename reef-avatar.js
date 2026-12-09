@@ -128,6 +128,8 @@ export function createAvatar(scene) {
   const wristPoint=new T.Vector3();
   const solePoint=new T.Vector3();
   const motion=createSwimMotion();
+  const toolModels=new Map();
+  const handTool=file=>{if(!toolModels.has(file))toolModels.set(file,loadReefModel(file).then(g=>g.scene).catch(()=>null));return toolModels.get(file);};
   let charm,gesture,tool,emote;
   const toolGeometry=new T.BoxGeometry(1,1,1);
   const toolMaterial=new T.MeshStandardMaterial({color:'#8d996f',roughness:.9});
@@ -168,6 +170,23 @@ export function createAvatar(scene) {
         tool.quaternion.set(-.0561224,-.5912037,-.804504,.0100894);
       }
       current.wrist.add(tool);
+      // Swap the plain boxes for the real props once they load: the shovel and the yellow watering can.
+      const mine=tool,isDig=name==='Dig';
+      handTool(isDig?'./environment/props/tn-shovel.glb':'./environment/props/tn-watering_can_b.glb').then(src=>{
+        if(!src||tool!==mine)return;
+        const model=src.clone(true);
+        const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3());
+        const k=(isDig?.5:.27)/Math.max(size.x,size.y,size.z,1e-4);
+        model.scale.setScalar(k);
+        model.position.set(-mid.x*k,-mid.y*k,-mid.z*k);
+        const holder=new T.Group();
+        holder.add(model);
+        if(isDig){holder.position.set(0,.2,0);}
+        else{holder.position.set(.04,.1,.06);}
+        model.traverse(o=>{if(o.isMesh){o.castShadow=false;}});
+        mine.clear();
+        mine.add(holder);
+      });
     }
     return true;
   }
