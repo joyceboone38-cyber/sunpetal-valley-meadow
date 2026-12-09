@@ -91,7 +91,7 @@ export function buildSeabed(scene) {
     geo.translate(0,0,0);
     const pos=geo.attributes.position;
     const colors=new Float32Array(pos.count*3);
-    const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77'),sunGreen=hex('#9dca70'),coolGreen=hex('#6fae86');
+    const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77'),sunGreen=hex('#9dca70'),coolGreen=hex('#6fae86'),townGreen=hex('#5fa650'),townLight=hex('#a6d06a');
     const wet=hex('#8f8d68'),bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
     const c=new T.Color(),snowWhite=hex('#f4f8fc'),sandBed=hex('#d8cfa8'),deepBed=hex('#2d6f86');
     for(let i=0;i<pos.count;i++){
@@ -101,6 +101,8 @@ export function buildSeabed(scene) {
       const patch=noise(x*.11-9,z*.11+4);
       c.copy(grass).lerp(grassLight,smooth(0,.8,shade)*.75).lerp(grassDeep,smooth(0,.8,-shade)*.8);
       c.lerp(sunGreen,smooth(.05,.7,patch)*.3).lerp(coolGreen,smooth(.05,.7,-patch)*.25);
+      // the town green: richer lawn colour across the plaza and ring of homes, painted into the ground itself so it follows the terrain
+      {const tr=Math.hypot(x,z),lawn=1-smooth(36,64,tr);if(lawn>0)c.lerp(townGreen,lawn*(.5+.2*shade)).lerp(townLight,lawn*smooth(.2,.9,patch)*.25);}
       const shore=lagoonRadius(x,z);
       c.lerp(bank,.85*(1-smooth(1.13,1.42,shore)));
       c.lerp(wet,.55*waterEdge(x,z)*(.55+.45*smooth(-.4,.6,noise(x*.9+5,z*.9))));

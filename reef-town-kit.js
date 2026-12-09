@@ -182,11 +182,7 @@ for(const [sp,p] of outerGA)jobs.push(ringGA(sp,p,62));
 
 const shTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const gr=g.createRadialGradient(64,64,6,64,64,64);gr.addColorStop(0,'rgba(20,50,20,.9)');gr.addColorStop(.55,'rgba(20,50,20,.55)');gr.addColorStop(1,'rgba(20,50,20,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new T.CanvasTexture(c);})();
 function sblob(x,z,r,op=.3){const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:shTex,transparent:true,opacity:op,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.rotation.x=-PI/2;m.position.set(x-r*.28,.03,z-r*.28);s.add(m);}
-{const c=document.createElement('canvas');c.width=c.height=2048;const g=c.getContext('2d');let sd=3;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647;
- for(let i=0;i<140;i++){const x=rr()*2048,y=rr()*2048,r=60+rr()*90,dark=rr()<.5;const gr=g.createRadialGradient(x,y,0,x,y,r);const col=dark?'88,152,60':'210,236,120';gr.addColorStop(0,`rgba(${col},.1)`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
- for(let i=0;i<700;i++){const x=rr()*2048,y=rr()*2048,r=40+rr()*130,dark=rr()<.72;const col=dark?'52,122,40':'214,240,116';const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${col},${dark?.38+rr()*.2:.22+rr()*.12})`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
- const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;
- const gm=new T.Mesh(new T.CircleGeometry(139,72),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));gm.rotation.x=-PI/2;gm.position.y=.01;s.add(gm);}
+// (A 2048px painted disc of dark green blotches used to be laid on the ground here. It was flat and unlit, so it showed as hard-edged green streaks where the terrain dips; the meadow ground and grass now do that job.)
 
 {const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');let sd=21;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647;
  for(let i=0;i<30;i++){const x=24+rr()*80,h=40+rr()*62-Math.abs(x-64)*.5,lean=(x-64)*.45+(rr()-.5)*14;g.fillStyle=['#2f7a2c','#3f8f35','#58a846','#74bd55'][i%4];g.beginPath();g.moveTo(x-7,128);g.quadraticCurveTo(x+lean*.3,128-h*.6,x+lean,128-h);g.quadraticCurveTo(x+lean*.4+3,128-h*.5,x+7,128);g.fill();}
