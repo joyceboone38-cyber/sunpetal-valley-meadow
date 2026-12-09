@@ -36,8 +36,6 @@ export function buildBusStops(T,group,groundHeight){
     for(const sx of [-1.4,1.4]){const post=new T.Mesh(new T.BoxGeometry(.18,2.5,.18),wood);post.position.set(sx,1.3,-.6);g.add(post);}
     const top=new T.Mesh(new T.BoxGeometry(3.4,.18,1.8),roof);top.position.set(0,2.62,-.2);top.rotation.x=-.12;g.add(top);
     const back=new T.Mesh(new T.BoxGeometry(2.9,1.3,.08),std('#cfe6f2',{transparent:true,opacity:.55}));back.position.set(0,1.45,-.62);g.add(back);
-    const bench=new T.Mesh(new T.BoxGeometry(2.3,.14,.6),wood);bench.position.set(0,.78,-.25);g.add(bench);
-    for(const sx of [-.95,.95]){const leg=new T.Mesh(new T.BoxGeometry(.12,.7,.5),wood);leg.position.set(sx,.4,-.25);g.add(leg);}
     const pole=new T.Mesh(new T.CylinderGeometry(.07,.09,3.1,6),std('#556'));pole.position.set(2.2,1.55,.7);g.add(pole);
     const disc=new T.Mesh(new T.CylinderGeometry(.5,.5,.1,16),blue);disc.rotation.x=Math.PI/2;disc.position.set(2.2,3.2,.7);g.add(disc);
     const bus=new T.Mesh(new T.BoxGeometry(.5,.28,.04),cream);bus.position.set(2.2,3.2,.76);g.add(bus);

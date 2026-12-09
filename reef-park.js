@@ -213,7 +213,6 @@ export function buildPark(group,groundHeight){
       // benches flank every arm halfway down, turned to face it
       const d=7.0,px=-dz*side*1.5,pz=dx*side*1.5;
       const x=dx*d+px,z=dz*d+pz;
-      bench(x,z,Math.atan2(-px,-pz));
     }
   }
 

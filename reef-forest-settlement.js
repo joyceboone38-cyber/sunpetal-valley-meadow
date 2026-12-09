@@ -43,9 +43,6 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
     if(item){item.position.set(x,0,z);item.rotation.y=yaw;}
   }
   // Keep the shared green open and concentrate the tree canopy toward the outer edges.
-  modelAt('bench',-70,8,0);
-  modelAt('bench',-60,8,0);
-  modelAt('bench',-9,11,Math.PI);
   for(const [x,z] of [[-81,24],[-78,26],[-74,27],[-71,24],[-67,25],[-84,17],[-83,13],[-85,8],[-85,2],[-84,-5],[-82,-13],[-76,-16],[-72,-17],[-62,-16],[-56,-12],[-52,-6],[-35,-7],[-30,-10],[-26,-14],[-21,-16],[-13,-17],[-5,-14],[-3,-8],[-2,0],[-4,10],[-7,16],[-12,18],[-19,18],[-26,15],[-32,12]]){
     const tree=modelAt(x<-74?'round_tree':'pine_tree',x,z,x*.5);
     tree.scale.setScalar(.74+.24*Math.abs(Math.sin(x+z)));
@@ -260,10 +257,8 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   }
   // The farm apple trees (farm/Apple_Tree) are retired: they do not fit the world's look.
   for(const [file,x,z,height,yaw] of [
-    ['Whimsical_Garden_Well',-57,2.2,2.0,.3],
     ['Red_Barn',96,-18,4.6,0],
     ['Windmill',110,-24,6,.4],
-    ['Fantasy_Villa',-66,-14,5.2,0],
     ['Cozy_Stable_Haven',102,22,3.2,Math.PI],
     ['Haystack_With_Pitchfork',103,-17,1.7,.5],
     ['Hay_Bale',90,-19,.9,.2],

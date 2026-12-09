@@ -672,7 +672,7 @@ export function buildSeabed(scene) {
         ['small_rocks',-47,11,1],['small_rocks',-41,0,1],
         ['round_tree',-11,-12,4.5],['round_tree',12,-7,4.1],['round_tree',12,11,4.8],
         ['apple_bush',-12,9,1.3],['apple_bush',9,-11,1.25],
-        ['bench',-6,8,.6,2.5],['bench',6,8,.6,-2.5],['signpost',-54,1.5,1.45,1.2]
+        ['signpost',-54,1.5,1.45,1.2]
       ];
       for(const prop of props)put(...prop);
     }catch(e){/* the kit is optional */}

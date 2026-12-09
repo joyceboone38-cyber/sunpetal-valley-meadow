@@ -16,7 +16,6 @@ export const FARM_BEDS=[];
 FARM.rows.forEach((z,r)=>FARM.bedX.forEach(([a,b],c)=>FARM_BEDS.push({id:r*2+c,crop:FARM.crops[r*2+c],x0:a,x1:b,z,w:FARM.bedW})));
 export const farmSolids=[
   ...FARM_BEDS.flatMap(b=>{const out=[];for(let x=b.x0+1;x<=b.x1-1;x+=2)out.push({id:'bed-'+b.id+'-'+x,x,z:b.z,r:1.25});return out;}),
-  {id:'farm-well',x:FARM.well.x,z:FARM.well.z,r:1.4},
   {id:'farm-scarecrow',x:FARM.scarecrow.x,z:FARM.scarecrow.z,r:.7}
 ];
 export const inFarmField=(x,z,pad=0)=>x>FARM.x0-3-pad&&x<FARM.x1+7+pad&&z>-56-pad&&z<-24+pad;

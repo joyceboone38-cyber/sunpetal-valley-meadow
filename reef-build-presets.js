@@ -124,7 +124,7 @@ export const PRESET_HOMES=[
     frontYard(l,size,x+4,z+9,x,x+13);
     return l;
   }},
-  {id:'garden',name:'Garden cottage',blurb:'A snug cottage with a fenced garden, flowers and a bench.',build(size){
+  {id:'garden',name:'Garden cottage',blurb:'A snug cottage with a fenced garden and flowers.',build(size){
     const l=start(size),x=Math.floor((size-7)/2)+1,z=1;
     room(l,x,z,7,5,{door:x+3,windows:[['n',x+2],['n',x+5],['w',z+2],['e',z+2]]});
     put(l,x,z,'smallStove');put(l,x+1,z,'kitchenCounter');put(l,x+2,z,'kitchenSink');
@@ -136,9 +136,9 @@ export const PRESET_HOMES=[
     for(let j=z+5;j<z+12;j++){l.edges['v,'+(x-1)+','+j]='fence';l.edges['v,'+(x+8)+','+j]='fence';}
     put(l,x,z+6,'flowerA');put(l,x+1,z+6,'flowerB');put(l,x+6,z+6,'flowerA');put(l,x+7,z+6,'flowerB');
     put(l,x,z+9,'bush');put(l,x+7,z+9,'bush');put(l,x+1,z+10,'parkTree');put(l,x+6,z+10,'parkTree');
-    put(l,x+5,z+8,'parkBench');put(l,x+2,z+8,'streetLantern');
+    put(l,x+2,z+8,'streetLantern');
     // yard pieces: veggie beds, a wishing well, a fire pit, a flower arch at the gate and a mailbox
-    put(l,x+1,z+8,'p:vegbed');put(l,x+1,z+9,'p:vegbed');put(l,x+5,z+7,'p:pergola');put(l,x+2,z+9,'p:well');put(l,x+4,z+9,'p:firepit');put(l,x+3,z+11,'p:arch');put(l,x+7,z+11,'p:mailbox');
+    put(l,x+1,z+8,'p:vegbed');put(l,x+1,z+9,'p:vegbed');put(l,x+5,z+7,'p:pergola');put(l,x+4,z+9,'p:firepit');put(l,x+3,z+11,'p:arch');put(l,x+7,z+11,'p:mailbox');
     return l;
   }},
   {id:'reading',name:'Reading cottage',blurb:'Bookshelves, a writing desk and a reading chair by the window.',build(size){

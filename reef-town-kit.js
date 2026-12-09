@@ -236,7 +236,6 @@ const flPick=(n)=>/^nat-(Flower_|Bush_Common_Flowers)/.test(n)?FLWILD[Math.floor
 async function newWild(nm,x,y,z,ry){const M=await FLB;const o=M[nm];if(!o)return false;const g=o.clone();const grass=GRWILD.includes(nm);g.scale.setScalar(grass?1.7+Math.random()*.6:1.35+Math.random()*.5);g.position.set(x,y+bankH(x,z),z);g.rotation.y=ry;s.add(g);return true;}
 async function prop(n,x,z,w,ry=0){if(retiredPlant(n))return null;if(inPlot(x,z))return;if(!WOK.test(n)&&inWater(x,z))return;if(/^nat-(Flower_|Bush_Common_Flowers|Grass_Wispy)/.test(n)&&Math.hypot(x,z)<69)return;{const fp=flPick(n);if(fp&&await newWild(fp,x,0,z,ry))return;}const a=await load(n,'as');if(!a)return;const bb=new T.Box3().setFromObject(a);const sz=bb.getSize(new T.Vector3());const g3=new T.Group();g3.add(a.clone(true));g3.scale.setScalar(w/Math.max(sz.x,sz.z));g3.position.set(x,bankH(x,z),z);g3.rotation.y=ry;s.add(g3);}
 jobs.push(prop('tp-fountain',0,0,11));
-for(let k=0;k<4;k++){const a=(k*90+45)*D;jobs.push(placePr('garden_bench',16.6*Math.sin(a),16.6*Math.cos(a),1.9,a+PI,.1));}
 jobs.push(kitStall(-5.8,28,-PI/2,['#6fc7b8','#fff2e4'],[['flo','hydrangea_pink',-2.2,2.12,-.6,1.3],['flo','hydrangea_blue',-1.1,2.12,-.6,1.3],['flo','tulips_pink',0,2.12,-.6,1.2],['flo','sunflower',1.1,2.12,-.6,1.4],['flo','lavender',2.2,2.12,-.6,1.3],['kk','bucket_empty',-3.9,.2,-1.2,1.0],['flo','tulips_yellow',-3.9,1.0,-1.2,.9],['kk','crate_B_small',3.9,.2,-1.2,1.0],['flo','rose_red',3.9,1.2,-1.2,.9],['flo','lily_pink',-2,.2,.5,1.4]]));
 jobs.push(kitStall(5.8,28,PI/2,['#e8605a','#fff2e4'],[['kk','crate_B_small',-2.2,2.12,-.6,.6],['kk','crate_B_small',-.9,2.12,-.6,.6],['kk','crate_A_small',.4,2.12,-.6,.8],['kk','sack',1.7,2.12,-.6,.6],['kk','bucket_empty',2.6,2.12,-.6,.7],['kk','barrel',-3.9,.2,-1.2,1.5],['kk','crate_A_big',3.9,.2,-1.2,1.3],['kk','sack',-3.9,.2,1.0,1.1]]));
 // ===== PLAZA 2: pink flagstone, blue-grey brick paths, curved planters, star trees, glow lamps, night mode =====
@@ -276,7 +275,6 @@ for(let k=0;k<4;k++){const ca=45+k*90,a0=(ca-25)*D,a1=(ca+25)*D;sector(8.6,13.4,
   for(const [rr,nm,n,sc] of [[9.7,th[0],9,3],[11.0,th[2],8,3.2],[12.3,th[1],8,3.4]]){for(let j=0;j<n;j++){const aa=(ca-18+j*36/(n-1))*D;await flo(G,nm,rr*Math.sin(aa),rr*Math.cos(aa),sc,aa);}}})());}
 jobs.push(kitStall(5.8,36,PI/2,['#5b8fd6','#fff2e4'],[['kk','crate_B_small',-2.2,2.12,-.6,.6],['kk','crate_A_small',-.9,2.12,-.6,.7],['kk','bucket_empty',.5,2.12,-.6,.6],['kk','sack',1.7,2.12,-.6,.6],['kk','barrel',-3.9,.2,-1.2,1.5],['kk','crate_A_big',3.9,.2,-1.2,1.3]]));
 jobs.push(placePr('apple_market_cart',-5.8,36,3.6,-PI/2+PI));CIR_X.push([-5.8,36,1.8]);
-{const wa=80*D,wr=60,wx=wr*Math.sin(wa),wz=wr*Math.cos(wa);jobs.push(placePr('village_well',wx,wz,3.8,0));CIR_X.push([wx,wz,2.3]);flat(new T.CircleGeometry(4.2,40),flagMat,7,.066,0,wx,wz);}
 jobs.push(placePr('direction_signpost',4.6,46,3.4,-.35));CIR_X.push([4.6,46,.9]);
 // ===== plaza: V4 parts (medallions, planters, bushes) =====
 jobs.push((async()=>{const lgp=u=>new Promise(res=>L.load(u,x=>res(x.scene),undefined,()=>res(null)));const SP=await lgp('up/sv4_parts.glb');if(!SP)return;

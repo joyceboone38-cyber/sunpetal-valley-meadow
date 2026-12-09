@@ -180,15 +180,6 @@ export function buildFarmZone(T,group,groundHeight){
     const brim=new T.Mesh(new T.CylinderGeometry(.5,.5,.05,12),std('#7a5236'));brim.position.y=2.52;s.add(brim);
     root.add(s);
   }
-  // well
-  {
-    const w=new T.Group();w.position.set(FARM.well.x,gy(FARM.well.x,FARM.well.z),FARM.well.z);
-    const ring=new T.Mesh(new T.CylinderGeometry(1.1,1.2,.9,14),std('#b8b0a2'));ring.position.y=.45;w.add(ring);
-    const water=new T.Mesh(new T.CylinderGeometry(.9,.9,.05,14),std('#3a8fb4'));water.position.y=.85;w.add(water);
-    for(const s of [-1,1]){const p=new T.Mesh(new T.BoxGeometry(.14,1.9,.14),darkWood);p.position.set(s*1.0,1.6,0);w.add(p);}
-    const roof=new T.Mesh(new T.ConeGeometry(1.6,.8,4),std('#c0394f'));roof.position.y=2.9;roof.rotation.y=Math.PI/4;w.add(roof);
-    root.add(w);
-  }
   // sign
   {
     const c=document.createElement('canvas');c.width=512;c.height=140;const g=c.getContext('2d');
