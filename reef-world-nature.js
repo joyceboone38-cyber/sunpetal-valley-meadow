@@ -1,7 +1,14 @@
 import {inFarmField} from './reef-farm-plan.js';
 import {createLod} from './reef-lod.js';
 export const natureLod=createLod();
-const isTree=n=>/^(CommonTree|Pine|TwistedTree)/.test(n);
+// Allowed trees only (CommonTree, TwistedTree, Pine and the farm Apple Tree are banned). Pack trees live in props/.
+// NEAR trees are the full-detail storybook ones; FAR trees are the very low poly ones and only stand in the distance.
+export const NEAR_TREES=['apple-tree','forest-grove'];
+export const FAR_TREES=['tp-tree','tp-tree_large','tt-tree','tt-tree_large','low-poly-grove'];
+const TREE_SET=new Set([...NEAR_TREES,...FAR_TREES]);
+const isTree=n=>TREE_SET.has(n);
+const BANNED=/^(CommonTree|Pine|TwistedTree|Apple_Tree)/;
+const sourceOf=n=>isTree(n)?'./environment/props/':'./environment/nature/';
 const isGroundCover=n=>/^(Grass|Flower|Clover|Fern|Petal|Plant|Pebble)/.test(n);
 // Trees, pines, bushes, flowers, rocks and mushrooms from the Stylized Nature MegaKit (CC0, Quaternius),
 // scattered over the island by zone. Every piece is drawn as one InstancedMesh per sub-mesh, so a few hundred plants cost a few dozen draw calls.
@@ -11,16 +18,18 @@ import {worldPlan} from './reef-world-plan.js';
 import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
 import {onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {seabedSamples} from './reef-seabed-layout.js';
+import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples} from './reef-boardwalk.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
 // Everything here is sized against the player, who stands about 1.3 tall: trees ~3 to 5, bushes under one, rocks knee high.
 const PIECES={
+  'apple-tree':3.6,'forest-grove':5,'tp-tree':5.2,'tp-tree_large':6.4,'tt-tree':5.4,'tt-tree_large':6.6,'low-poly-grove':5,
   Bush_Common:1.3,Bush_Common_Flowers:1.4,Fern_1:.9,Plant_1:.8,Plant_7:.8,
   Flower_3_Group:.55,Flower_4_Group:.55,Flower_3_Single:.5,Flower_4_Single:.5,Clover_1:.35,
   Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
   Mushroom_Common:.45,Mushroom_Laetiporus:.5,Rock_Medium_1:1.3,Rock_Medium_2:1.1,Rock_Medium_3:1.5,Pebble_Round_1:.35,Pebble_Round_2:.3
 };
-for(const k of Object.keys(PIECES))PIECES[k]*=/Pine/.test(k)?.6:/Tree/.test(k)?.62:/Bush/.test(k)?.75:/Rock/.test(k)?.62:/Pebble/.test(k)?.8:.78;
+for(const k of Object.keys(PIECES))PIECES[k]*=TREE_SET.has(k)?1:/Bush/.test(k)?.75:/Rock/.test(k)?.62:/Pebble/.test(k)?.8:.78;
 const dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
 const ringBand=(x,z)=>{const r=Math.hypot(x,z);return r>47&&r<92;};      // hub, loop road and home lots stay clear
 const entrance=(x,z)=>false;
@@ -35,13 +44,13 @@ export async function buildWorldNature(T,group,groundHeight){
   const holder=new T.Group();holder.name='World nature';group.add(holder);
   const placements=new Map();
   const put=(name,x,z,scale=1,yaw=null,sink=0)=>{
-    if(!name||isTree(name)||/Bush|Grass|Fern|Plant|Flower|Clover|Mushroom/i.test(name))return; // Retired tree art: keep ground cover and other vegetation.
+    if(!name||BANNED.test(name)||/^(Grass|Fern|Plant|Clover)/.test(name))return; // banned trees never placed; grass is its own system now
     if(!placements.has(name))placements.set(name,[]);
     placements.get(name).push([x,z,scale,yaw,sink]);
   };
   const rng=rngFrom(4242);
   const pick=(a)=>a[Math.floor(rng()*a.length)];
-  const trees=[],pines=[]; // CommonTree, TwistedTree and Pine models are banned (they do not fit); see reef-model-loader.js
+  const trees=NEAR_TREES,far=FAR_TREES;
   const spread=(count,cx,cz,rx,rz,make,gap=0)=>{
     const placed=[];
     for(let i=0,tries=0;i<count&&tries<count*14;tries++){
@@ -51,30 +60,42 @@ export async function buildWorldNature(T,group,groundHeight){
       placed.push([x,z]);make(x,z,d);i++;
     }
   };
-  // Forests: east (beside the forest lake), north west, and a south east grove. Mixed canopy with ferns and mushrooms underneath.
+  // Layered planting, the Heartopia way: near trees in a few forest pockets with ferns and mushrooms underneath,
+  // a handful of landmark trees in pairs, and the very low poly trees only in a far band so they read as distance.
   const forest=(cx,cz,rx,rz,count)=>{
-    spread(count,cx,cz,rx,rz,(x,z,d)=>{
-      const pine=rng()<.38+d*.2;
-      put(pine?pick(pines):pick(trees),x,z,.8+rng()*.5);
-    },4.2);
-    spread(Math.floor(count*1.1),cx,cz,rx,rz,(x,z)=>{
+    spread(count,cx,cz,rx,rz,(x,z)=>{put(pick(trees),x,z,.85+rng()*.45);},6);
+    spread(Math.floor(count*1.4),cx,cz,rx,rz,(x,z)=>{
       const r=rng();
-      put(r<.4?'Fern_1':r<.7?'Plant_1':r<.85?'Mushroom_Common':'Mushroom_Laetiporus',x,z,.8+rng()*.7);
+      put(r<.35?'Bush_Common':r<.6?'Bush_Common_Flowers':r<.8?'Mushroom_Common':'Mushroom_Laetiporus',x,z,.8+rng()*.7);
     });
   };
-  forest(104,-62,26,34,52);
-  forest(-108,-72,26,24,40);
-  forest(100,92,20,22,26);
-  forest(-30,-118,34,12,26);
-  // Pines up the foothills and mountain slopes.
-  for(let i=0,tries=0;i<150&&tries<4000;tries++){
-    const x=(rng()*2-1)*165,z=-165+rng()*250;
-    const h=relief(x,z);
-    if(h<.8||h>7.5||nearWater(x,z,2)||z>70)continue;
-    put(rng()<.8?pick(pines):pick(trees),x,z,.9+rng()*.6,null,.2);i++;
+  forest(104,-62,26,34,22);
+  forest(-108,-72,26,24,18);
+  forest(100,92,20,22,12);
+  forest(-30,-118,34,12,12);
+  // Far band: only the very low poly trees, beyond the island's playable edge.
+  for(let i=0,tries=0;i<90&&tries<3000;tries++){
+    const a=rng()*Math.PI*2,r=136+rng()*26,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    if(nearWater(x,z,2)||z>126)continue;
+    put(pick(far),x,z,.9+rng()*.6,null,.2);i++;
   }
-  // Single meadow trees, kept off the hub, the loop road and the water.
-  spread(40,0,10,150,140,(x,z)=>put(pick(trees),x,z,.9+rng()*.45),12);
+  // Landmark trees in pairs, kept off the hub, the loop road and the water.
+  spread(7,0,10,150,140,(x,z)=>{put(pick(trees),x,z,1+rng()*.3);put(pick(trees),x+3.2+rng()*1.5,z+1.5,.9+rng()*.3);},18);
+  // Edge planting along every boardwalk: bushes with flower drifts on both sides, in clusters of one colour.
+  for(const route of BOARDWALK_ROUTES){
+    const drift=['Flower_3_Group','Flower_4_Group'];let tone=0;
+    boardwalkSamples(T,route,1).forEach((sm,i)=>{
+      if(i%4!==0)return;
+      if(i%28===0)tone=Math.floor(rng()*2);
+      for(const side of [-1,1]){
+        const off=BOARDWALK_HALF+1.0+rng()*.9,x=sm.x-sm.tz*side*off,z=sm.z+sm.tx*side*off;
+        if(blockedByWater(x,z))continue;
+        const r=rng();
+        if(r<.4)put(rng()<.5?'Bush_Common':'Bush_Common_Flowers',x,z,.9+rng()*.5);
+        else put(drift[tone],x,z,.9+rng()*.5);
+      }
+    });
+  }
   // Events area: the flower field and a few bushes around it.
   const f=worldPlan.events.flowerField;
   spread(220,f.x,f.z,f.rx,f.rz,(x,z)=>{
@@ -103,7 +124,7 @@ export async function buildWorldNature(T,group,groundHeight){
   const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),up=new T.Vector3(0,1,0);
   await Promise.all([...placements.keys()].map(async name=>{
     try{
-      const {scene}=await loadReefModel('./environment/nature/'+name+'.glb');
+      const {scene}=await loadReefModel(sourceOf(name)+name+'.glb');
       scene.updateMatrixWorld(true);
       const box=new T.Box3().setFromObject(scene),height=Math.max(.001,box.max.y-box.min.y),base=PIECES[name]/height;
       const list=placements.get(name),made=[];
