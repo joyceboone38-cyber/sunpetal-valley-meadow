@@ -1,5 +1,5 @@
 import {cottagePalette} from './reef-build-palette.js';
-import {buildLot,emptyLot,loadBuildLot,saveBuildLot} from './reef-build-lot.js';
+import {buildLot,emptyLot,loadBuildLot,saveBuildLot,STAIR_RUN} from './reef-build-lot.js';
 import {furnitureCatalog,furnitureCategories,furnitureCategory} from './reef-furniture.js';
 import {PRESET_HOMES,drawPresetThumb} from './reef-build-presets.js';
 
@@ -21,7 +21,7 @@ const tools={
   erase:['Erase','Tap a tile or edge to remove a piece.']
 };
 const catalog={
-  Structure:['wall','door','window','roof'],
+  Structure:['wall','door','window','roof','p:stairs'],
   Surfaces:['floor','planks','path'],
   Outdoors:['fence','stone','planter','p:well','p:firepit','p:picnic','p:pergola','p:arch','p:mailbox','p:lamp','p:vegbed'],
   Furniture:['table','shelf']
@@ -52,7 +52,7 @@ for(const [name,hex] of trimPaints)tools['trimc:'+hex]=[name,'Tap to recolor win
 catalog['Roof & Porch']=['rs:gable','rs:hip','porch','dormers',...roofPaints.map(([,h])=>'roofc:'+h),...trimPaints.map(([,h])=>'trimc:'+h)];
 
 // Yard pieces drawn from simple shapes (see yardProps in reef-build-lot.js).
-const yardInfo={well:['Wishing well','A stone well with a little roof.','#9a948a'],firepit:['Fire pit','A ring of stones with a cozy fire.','#ff9b3d'],picnic:['Picnic table','Table with two benches.','#ae7d56'],arch:['Flower arch','A blooming arch to walk through. Place it at your gate.','#ff8fb8'],mailbox:['Mailbox','A little mailbox on a post.','#a96f55'],pergola:['Pergola','A vine-covered wooden pergola for a patio. You can walk under it.','#b8864e'],lamp:['Lamp post','A glowing lamp for your path.','#ffd98a'],vegbed:['Veggie bed','A raised bed of sprouting veggies.','#7e995e']};
+const yardInfo={well:['Wishing well','A stone well with a little roof.','#9a948a'],firepit:['Fire pit','A ring of stones with a cozy fire.','#ff9b3d'],picnic:['Picnic table','Table with two benches.','#ae7d56'],arch:['Flower arch','A blooming arch to walk through. Place it at your gate.','#ff8fb8'],mailbox:['Mailbox','A little mailbox on a post.','#a96f55'],pergola:['Pergola','A vine-covered wooden pergola for a patio. You can walk under it.','#b8864e'],lamp:['Lamp post','A glowing lamp for your path.','#ffd98a'],vegbed:['Veggie bed','A raised bed of sprouting veggies.','#7e995e'],stairs:['Staircase','Climbs to Floor 2. It runs 5 tiles the way you rotate it. Lay a Floor 2 tile where it ends and keep Floor 2 clear above it. Floor 1 only.','#c79f76']};
 for(const [id,[name,about]] of Object.entries(yardInfo))tools['p:'+id]=[name,about+' Rotate turns it.'];
 // House dressing: toggles and colors for window boxes, shutters, awnings, stone base and string lights.
 const shutterPaints=[['Sage','#7aa37a'],['Navy','#3d4f78'],['Rose','#e79ab1'],['Cream','#fff6e8'],['Brown','#82563f'],['Forest','#3f6b45']];
@@ -95,6 +95,24 @@ function blockedDoors(l){
   return out;
 }
 
+// Where a staircase goes: its direction and the tiles it covers, and what is wrong with it, if anything.
+const stairDir=r=>{const a=(((r|0)%4)+4)%4*Math.PI/2;return [Math.round(Math.sin(a)),Math.round(Math.cos(a))];};
+function stairIssue(l){
+  for(const [key,item] of Object.entries(l.items)){
+    if(item.kind!=='p:stairs')continue;
+    const [i,j]=key.split(',').map(Number),[dx,dz]=stairDir(item.rotation);
+    const li=i+dx*STAIR_RUN,lj=j+dz*STAIR_RUN;
+    if(li<0||lj<0||li>=size||lj>=size)return 'A staircase runs off the lot. Move it or turn it.';
+    if(!l.up?.tiles?.[li+','+lj])return 'A staircase needs a Floor 2 tile at its top end. Switch to Floor 2 and lay a floor there.';
+    for(let k=0;k<STAIR_RUN;k++){
+      const c=(i+dx*k)+','+(j+dz*k);
+      if(l.up?.tiles?.[c])return 'Floor 2 is covering a staircase. Erase the Floor 2 tiles above it.';
+      if(k&&l.items[c])return 'Something is in the way of the staircase.';
+    }
+  }
+  return '';
+}
+
 // Saved blueprints live on this device. A home can also be shared as a short code and pasted on another device.
 const BLUEPRINTS='sunpetal-blueprints-v1';
 const readBlueprints=()=>{try{const v=JSON.parse(localStorage.getItem(BLUEPRINTS));return Array.isArray(v)?v:[];}catch{return [];}};
@@ -107,9 +125,13 @@ function decodeHome(code,grid){
     if(!raw||typeof raw!=='object'||raw.grid!==grid)return null;
     const inGrid=(a,b)=>a>=0&&b>=0&&a<=grid&&b<=grid;
     const out={tiles:{},edges:{},items:{},roof:!!raw.roof,grid};
-    for(const [k,v] of Object.entries(raw.tiles||{})){const m=/^(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&['floor','planks','path'].includes(v))out.tiles[k]=v;}
-    for(const [k,v] of Object.entries(raw.edges||{})){const m=/^[hv],(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&['wall','door','window','fence','stone'].includes(v))out.edges[k]=v;}
-    for(const [k,v] of Object.entries(raw.items||{})){const m=/^(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&v&&/^[A-Za-z0-9:_-]{1,40}$/.test(String(v.kind)))out.items[k]={kind:String(v.kind),rotation:[0,1,2,3].includes(v.rotation)?v.rotation:0};}
+    const story=(src,dst)=>{
+      for(const [k,v] of Object.entries(src.tiles||{})){const m=/^(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&['floor','planks','path'].includes(v))dst.tiles[k]=v;}
+      for(const [k,v] of Object.entries(src.edges||{})){const m=/^[hv],(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&['wall','door','window','fence','stone'].includes(v))dst.edges[k]=v;}
+      for(const [k,v] of Object.entries(src.items||{})){const m=/^(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&v&&/^[A-Za-z0-9:_-]{1,40}$/.test(String(v.kind)))dst.items[k]={kind:String(v.kind),rotation:[0,1,2,3].includes(v.rotation)?v.rotation:0};}
+    };
+    story(raw,out);
+    if(raw.up&&typeof raw.up==='object'){const up={tiles:{},edges:{},items:{}};story(raw.up,up);if(Object.keys(up.tiles).length)out.up=up;}
     for(const key of ['wallColor','roofColor','trimColor'])if(/^#[0-9a-f]{6}$/i.test(raw[key]||''))out[key]=raw[key];
     if(['gable','hip'].includes(raw.roofStyle))out.roofStyle=raw.roofStyle;
     for(const key of ['shutterColor','awningColor','doorColor'])if(/^#[0-9a-f]{6}$/i.test(raw[key]||''))out[key]=raw[key];
@@ -133,6 +155,8 @@ export function createBuildMode({world,onSave,onClose}){
           <button type="button" data-turn hidden>Turn view</button>
           <button type="button" data-overhead aria-pressed="true" hidden>Overhead</button>
           <button type="button" data-cutaway aria-pressed="true" hidden>Hide roof</button>
+          <button type="button" data-floor="1" aria-pressed="true">Floor 1</button>
+          <button type="button" data-floor="2" aria-pressed="false">Floor 2</button>
         </div>
         <canvas width="512" height="512" aria-label="Building grid"></canvas>
         <div class="build-preview" aria-label="Editable 3D building lot" hidden></div>
@@ -161,7 +185,11 @@ export function createBuildMode({world,onSave,onClose}){
   const categories=dialog.querySelector('.build-categories');
   const erase=dialog.querySelector('[data-erase]');
   const buttons=new Map([['erase',erase],['move',dialog.querySelector('[data-move]')]]);
-  let layout=emptyLot(),history=[],future=[],tool='wall',rotation=0,stroke,dirty=false,hoverKey='';
+  let layout=emptyLot(),history=[],future=[],tool='wall',rotation=0,stroke,dirty=false,hoverKey='',floor=1;
+  const EMPTY_STORY={tiles:{},edges:{},items:{}};
+  // The story being edited: the ground floor is the layout itself, the upper floor lives in layout.up.
+  const S=()=>floor===2?(layout.up||EMPTY_STORY):layout;
+  const W=()=>{if(floor===2)layout.up??={tiles:{},edges:{},items:{}};return floor===2?layout.up:layout;};
 
   const previewCanvas=dialog.querySelector('.build-preview');
   const gridButton=dialog.querySelector('[data-grid]');
@@ -199,6 +227,16 @@ export function createBuildMode({world,onSave,onClose}){
     switchView(true);
     if(!previewCanvas.hidden)setCatalog(true);
   });
+  const floorButtons=[...dialog.querySelectorAll('[data-floor]')];
+  function setFloor(n){
+    floor=n;
+    for(const b of floorButtons)b.setAttribute('aria-pressed',String(+b.dataset.floor===n));
+    hoverKey='';
+    world()?.setBuildFloor?.(n);
+    status.textContent=n===2?'Floor 2: build walls, floors and windows above your home. A balcony is floor tiles with a fence around them.':(tools[tool]?.[1]||'');
+    draw();
+  }
+  for(const b of floorButtons)b.addEventListener('click',()=>setFloor(+b.dataset.floor));
   turn.addEventListener('click',()=>world()?.turnBuild());
   for(const [button,method] of [[overhead,'overheadBuild'],[cutaway,'cutawayBuild']]){
     button.addEventListener('click',()=>{
@@ -209,13 +247,30 @@ export function createBuildMode({world,onSave,onClose}){
     });
   }
 
+  function drawStairs(key,item,alpha){
+    const [x,z]=key.split(',').map(Number),[dx,dz]=stairDir(item.rotation);
+    ctx.save();ctx.globalAlpha=alpha;
+    const cx=(x+.5)*spacing,cz=(z+.5)*spacing;
+    ctx.translate(cx,cz);ctx.rotate(Math.atan2(-dx,dz));
+    // local +y of the canvas is the run direction
+    ctx.fillStyle='#c79f76';ctx.fillRect(-spacing*.4,-spacing/2,spacing*.8,spacing*STAIR_RUN);
+    ctx.strokeStyle='#82563f';ctx.lineWidth=2;
+    for(let k=1;k<STAIR_RUN*3;k++){const yy=-spacing/2+k*spacing/3;ctx.beginPath();ctx.moveTo(-spacing*.4,yy);ctx.lineTo(spacing*.4,yy);ctx.stroke();}
+    ctx.fillStyle='#82563f';ctx.beginPath();ctx.moveTo(0,-spacing/2+spacing*STAIR_RUN-4);ctx.lineTo(-spacing*.18,-spacing/2+spacing*(STAIR_RUN-.5));ctx.lineTo(spacing*.18,-spacing/2+spacing*(STAIR_RUN-.5));ctx.fill();
+    ctx.restore();
+  }
   function draw(){
     if(dialog.open||dialog.classList.contains('world-build'))world()?.draftBuild(layout);
     ctx.fillStyle='#a9b68a';ctx.fillRect(0,0,sizePx,sizePx);
-    for(const key of Object.keys(layout.tiles)){
-      const [x,z]=key.split(',').map(Number);
-      ctx.fillStyle=swatches[layout.tiles[key]]??swatches.floor;
-      ctx.fillRect(x*spacing,z*spacing,spacing,spacing);
+    const stories=floor===2?[[layout,.3],[S(),1]]:[[layout,1]];
+    for(const [story,alpha] of stories){
+      ctx.globalAlpha=alpha;
+      for(const key of Object.keys(story.tiles)){
+        const [x,z]=key.split(',').map(Number);
+        ctx.fillStyle=swatches[story.tiles[key]]??swatches.floor;
+        ctx.fillRect(x*spacing,z*spacing,spacing,spacing);
+      }
+      ctx.globalAlpha=1;
     }
     ctx.beginPath();
     for(let i=0;i<=size;i++){
@@ -227,25 +282,33 @@ export function createBuildMode({world,onSave,onClose}){
       ctx.strokeStyle=swatches.roof;ctx.setLineDash([6,4]);
       ctx.strokeRect(3,3,sizePx-6,sizePx-6);ctx.setLineDash([]);
     }
-    for(const [key,kind] of Object.entries(layout.edges)){
-      const [axis,x,z]=key.split(',');
-      const px=+x*spacing,pz=+z*spacing;
-      ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px+(axis==='h'?spacing:0),pz+(axis==='v'?spacing:0));
-      ctx.strokeStyle=kind==='wall'?swatches.trim:kind==='door'?swatches.wall:swatches[kind];
-      ctx.lineWidth=['fence','stone'].includes(kind)?5:9;
-      ctx.setLineDash(kind==='door'?[6,5]:[]);
-      ctx.stroke();ctx.setLineDash([]);
+    for(const [story,alpha] of stories){
+      ctx.globalAlpha=alpha;
+      for(const [key,kind] of Object.entries(story.edges)){
+        const [axis,x,z]=key.split(',');
+        const px=+x*spacing,pz=+z*spacing;
+        ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px+(axis==='h'?spacing:0),pz+(axis==='v'?spacing:0));
+        ctx.strokeStyle=kind==='wall'?swatches.trim:kind==='door'?swatches.wall:swatches[kind];
+        ctx.lineWidth=['fence','stone'].includes(kind)?5:9;
+        ctx.setLineDash(kind==='door'?[6,5]:[]);
+        ctx.stroke();ctx.setLineDash([]);
+      }
+      ctx.globalAlpha=1;
     }
-    const blockedNow=blockedDoors(layout);
+    for(const [key,item] of Object.entries(layout.items))if(item.kind==='p:stairs')drawStairs(key,item,floor===2?.45:1);
+    const here=S();
+    const blockedNow=blockedDoors(here);
     for(const d of blockedNow){
       const cx=(d.axis==='h'?d.i+.5:d.i)*spacing,cz=(d.axis==='h'?d.j:d.j+.5)*spacing;
       ctx.beginPath();ctx.arc(cx,cz,spacing*.7,0,7);ctx.lineWidth=4;ctx.strokeStyle='#e5484d';ctx.stroke();
     }
     const doorCount=Object.values(layout.edges).filter(k=>k==='door').length;
     const hasWalls=Object.values(layout.edges).some(k=>k==='wall');
-    warning.textContent=blockedNow.length?'A door is blocked by furniture. Move the piece so you can walk in.':hasWalls&&!doorCount?'This home has no door yet. Add one from Structure.':'';
+    const stairs=stairIssue(layout);
+    warning.textContent=blockedNow.length?'A door is blocked by furniture. Move the piece so you can walk in.':stairs||(floor===1&&hasWalls&&!doorCount?'This home has no door yet. Add one from Structure.':'');
     warning.hidden=!warning.textContent;
-    for(const [key,item] of Object.entries(layout.items)){
+    for(const [key,item] of Object.entries(here.items)){
+      if(item.kind==='p:stairs')continue;
       const [x,z]=key.split(',').map(Number);
       const px=(x+.5)*spacing,pz=(z+.5)*spacing;
       ctx.fillStyle=swatchOf(item.kind);
@@ -351,6 +414,7 @@ export function createBuildMode({world,onSave,onClose}){
     const [x,z]=point,[ax,az]=stroke.start;
     const cellKey=Math.floor(x)+','+Math.floor(z);
     layout=structuredClone(stroke.before);
+    const L=W();
     if(['wall','fence','stone'].includes(tool)){
       const dx=Math.abs(x-ax),dz=Math.abs(z-az);
       const horizontal=dx+dz<.22?nearestEdge(ax,az).startsWith('h'):dx>=dz;
@@ -358,29 +422,30 @@ export function createBuildMode({world,onSave,onClose}){
       const to=Math.floor(horizontal?Math.max(x,ax):Math.max(z,az));
       for(let i=from;i<=to;i++){
         const key=horizontal?'h,'+i+','+Math.round(az):'v,'+Math.round(ax)+','+i;
-        layout.edges[key]=tool;
+        L.edges[key]=tool;
       }
     }else if(['floor','path','planks'].includes(tool)){
       for(let j=Math.floor(Math.min(z,az));j<=Math.floor(Math.max(z,az));j++){
-        for(let i=Math.floor(Math.min(x,ax));i<=Math.floor(Math.max(x,ax));i++)layout.tiles[i+','+j]=tool;
+        for(let i=Math.floor(Math.min(x,ax));i<=Math.floor(Math.max(x,ax));i++)L.tiles[i+','+j]=tool;
       }
     }else if(tool==='door'||tool==='window'){
       const key=nearestEdge(x,z);
-      if(['wall','door','window'].includes(layout.edges[key]))layout.edges[key]=tool;
+      if(['wall','door','window'].includes(L.edges[key]))L.edges[key]=tool;
       else status.textContent='Draw a wall here first.';
     }else if(tool==='move'){
       const source=Math.floor(ax)+','+Math.floor(az);
-      const item=layout.items[source];
-      if(item&&cellKey!==source&&!layout.items[cellKey]){
-        delete layout.items[source];
-        layout.items[cellKey]=item;
+      const item=L.items[source];
+      if(item&&cellKey!==source&&!L.items[cellKey]){
+        delete L.items[source];
+        L.items[cellKey]=item;
       }
     }else if(tool==='erase'){
       const edge=nearestEdge(x,z);
-      if(Math.min(Math.abs(x-Math.round(x)),Math.abs(z-Math.round(z)))<.22&&layout.edges[edge])delete layout.edges[edge];
-      else if(layout.items[cellKey])delete layout.items[cellKey];
-      else delete layout.tiles[cellKey];
-    }else layout.items[cellKey]={kind:tool,rotation};
+      if(Math.min(Math.abs(x-Math.round(x)),Math.abs(z-Math.round(z)))<.22&&L.edges[edge])delete L.edges[edge];
+      else if(L.items[cellKey])delete L.items[cellKey];
+      else delete L.tiles[cellKey];
+    }else if(tool==='p:stairs'&&floor===2)status.textContent='Stairs go on Floor 1.';
+    else L.items[cellKey]={kind:tool,rotation};
     draw();
   }
 
@@ -582,6 +647,7 @@ export function createBuildMode({world,onSave,onClose}){
   return {open(){
     layout=loadBuildLot()??emptyLot();
     history=[];future=[];dirty=false;stroke=null;
+    setFloor(1);
     status.textContent='';
     setCatalog(true);
     hoverKey='';

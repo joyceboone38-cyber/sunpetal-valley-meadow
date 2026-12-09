@@ -39,6 +39,35 @@ function frontYard(l,size,doorX,frontZ,x0,x1){
 }
 
 export const PRESET_HOMES=[
+  {id:'twostory',name:'Two-story home',blurb:'Kitchen and living room downstairs, a staircase up to a bedroom and a balcony over the front door.',build(size){
+    const l=start(size),x=Math.floor((size-8)/2),z=2;
+    room(l,x,z,8,7,{door:x+4,windows:[['n',x+3],['n',x+6],['w',z+3],['e',z+2],['e',z+5],['s',x+2],['s',x+6]]});
+    // staircase against the west wall, climbing north to the landing at (x,z) upstairs
+    put(l,x,z+5,'p:stairs',2);
+    put(l,x+2,z,'stove');put(l,x+3,z,'kitchenCounter');put(l,x+4,z,'kitchenSink');put(l,x+5,z,'fridge');
+    put(l,x+4,z+3,'roundTable');put(l,x+3,z+3,'woodChair');put(l,x+5,z+3,'woodChair');
+    put(l,x+6,z+5,'sunnySofa');put(l,x+6,z+4,'rectRug');put(l,x+7,z+5,'tableLamp');put(l,x+2,z+5,'plantOne');
+    // upstairs: bedroom with a balcony over the front door
+    const up={tiles:{},edges:{},items:{}};
+    for(let i=x+1;i<x+8;i++)for(let j=z;j<z+7;j++)up.tiles[i+','+j]='planks';
+    up.tiles[x+','+z]='planks';
+    for(let i=x+2;i<x+6;i++)up.tiles[i+','+(z+7)]='planks';
+    for(let i=x;i<x+8;i++)up.edges['h,'+i+','+z]=(i===x+3||i===x+6)?'window':'wall';
+    for(let j=z;j<z+7;j++)up.edges['v,'+(x+8)+','+j]=j===z+3?'window':'wall';
+    up.edges['v,'+x+','+z]='wall';
+    for(let j=z+1;j<z+6;j++)up.edges['v,'+x+','+j]='wall';
+    for(let j=z+1;j<z+7;j++)up.edges['v,'+(x+1)+','+j]='fence';
+    for(let i=x+1;i<x+8;i++)up.edges['h,'+i+','+(z+7)]=i===x+3?'door':(i===x+2||i===x+4||i===x+6)?'window':'wall';
+    for(let i=x+2;i<x+6;i++)up.edges['h,'+i+','+(z+8)]='fence';
+    up.edges['v,'+(x+2)+','+(z+7)]='fence';up.edges['v,'+(x+6)+','+(z+7)]='fence';
+    const upPut=(i,j,kind,r=0)=>{up.items[i+','+j]=item(kind,r);};
+    upPut(x+6,z+1,'doubleBed');upPut(x+7,z+1,'nightstand');upPut(x+5,z+1,'nightstand');
+    upPut(x+5,z+3,'rectRug');upPut(x+7,z+4,'dresser');upPut(x+2,z+1,'bookcase');upPut(x+3,z+5,'armchair');upPut(x+7,z+6,'plantTwo');
+    upPut(x+4,z+7,'gc_bistro-table');upPut(x+2,z+7,'plantThree');upPut(x+5,z+7,'gc_cafe-chair-bentwood',3);
+    l.up=up;
+    frontYard(l,size,x+4,z+7,x,x+8);
+    return l;
+  }},
   {id:'starter',name:'Starter cottage',blurb:'One small room with a table and a planter. A blank page.',build(size){
     const l=start(size),x=Math.floor((size-6)/2),z=Math.floor((size-5)/2);
     room(l,x,z,6,5,{door:x+2,windows:[['s',x+4]]});
@@ -180,6 +209,7 @@ export function drawPresetThumb(canvas,layout){
 
 // Each ready-made home gets its own look, so a new lot never starts as a plain beige box.
 const PRESET_LOOKS={
+  twostory:{chimney:true,porch:false,roofColor:'#8d8a6e',wallColor:'#e2d8ee',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa37a',doorColor:'#7fa07a'},
   starter:{porch:true,roofColor:'#a05d55',boxes:true,shutters:true,shutterColor:'#7aa37a'},
   studio:{porch:true,roofStyle:'hip',roofColor:'#5f7fa8',wallColor:'#c9dff0',boxes:true,lights:true,shutterColor:'#fff6e8'},
   oneBed:{porch:true,dormers:true,roofColor:'#5f9a58',wallColor:'#f6ead2',boxes:true,shutters:true,stoneBase:true,shutterColor:'#3f6b45'},
@@ -194,7 +224,7 @@ for(const preset of PRESET_HOMES){
   preset.build=size=>{
     const l=Object.assign(build(size),look||{});
     // Furnishings are stored as 'f:<id>' in a saved lot.
-    for(const it of Object.values(l.items))if(furnitureById[it.kind])it.kind='f:'+it.kind;
+    for(const story of [l,l.up])if(story)for(const it of Object.values(story.items))if(furnitureById[it.kind])it.kind='f:'+it.kind;
     return l;
   };
 }

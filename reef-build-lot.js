@@ -40,6 +40,8 @@ export const homeKitchen={stoves:[],fridges:[]};
 const {size,cell}=buildLot;
 // The avatar is small, so house furniture is drawn a little smaller than its catalog size.
 const FURNITURE_SCALE=.7;
+// Second story: floor-to-floor height and the length (in tiles) of a staircase.
+export const STORY=2.2,STAIR_RUN=5;
 const half=size*cell/2;
 export const emptyLot=()=>({tiles:{},edges:{},items:{},roof:false,grid:16});
 
@@ -101,10 +103,15 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   let lightGeoms=[];
   const roofs=new T.Group();
   const structures=new T.Group();
-  group.add(structures,roofs);
+  const upper=new T.Group();
+  upper.position.y=STORY;
+  group.add(structures,upper,roofs);
   const assets=createStaticReefAssets();
   const prototypes=new Map();
   let blockers=[];
+  let ramps=[];
+  let hasUp=false;
+  let cur=structures,curLevel=0;
   let layout=null;
 
 
@@ -174,7 +181,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     }
   };
 
-  function box(x,y,z,w,h,d,material,parent=structures){
+  function box(x,y,z,w,h,d,material,parent=cur){
     const mesh=new T.Mesh(cube,materials[material]);
     mesh.position.set(x,y,z);
     mesh.scale.set(w,h,d);
@@ -184,7 +191,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   }
 
   function solid(x,z,w,d){
-    blockers.push([x,z,w/2+.13,d/2+.13]);
+    blockers.push([x,z,w/2+.13,d/2+.13,curLevel]);
   }
 
   function loadBuildModel(kind){
@@ -251,25 +258,29 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     }).catch(()=>{ /* Keep the placement preview if the model is unavailable. */ });
   }
 
-  function set(next){
-    layout=next;
-    materials.wall.color.set(next?.wallColor||cottagePalette.wall);
-    materials.roof.color.set(next?.roofColor||cottagePalette.roof);
-    materials.roofShade.color.set(next?.roofColor?new T.Color(next.roofColor).multiplyScalar(.78):cottagePalette.roofShade);
-    materials.base.color.set(next?.trimColor||cottagePalette.base);
-    materials.doorLeaf.color.set(next?.doorColor||cottagePalette.planks);
-    materials.shutter.color.set(next?.shutterColor||'#7aa37a');
-    materials.awnA.color.set(next?.awningColor||'#d8738f');
-    for(const g of lightGeoms)g.dispose();
-    lightGeoms=[];
-    structures.clear();
-    homeKitchen.stoves.length=0;homeKitchen.fridges.length=0;
-    roofs.clear();
-    blockers=[];
-    group.visible=!!next;
-    if(!next)return;
+  // Wooden stairs that climb one story over STAIR_RUN tiles, along the holder's +z.
+  function buildStairs(holder){
+    const steps=14,length=STAIR_RUN*cell,run=length/steps;
+    for(let k=0;k<steps;k++){
+      const h=(k+1)*STORY/steps;
+      box(0,h/2,-cell/2+run*(k+.5),cell*.86,h,run,'planks',holder);
+    }
+    const angle=Math.atan2(STORY,length),span=Math.hypot(STORY,length);
+    for(const side of [-1,1]){
+      const rail=box(side*cell*.45,STORY/2+.85,-cell/2+length/2,.05,.05,span,'trim',holder);
+      rail.rotation.x=-angle;
+      for(let k=0;k<=4;k++){
+        const t=k/4,pz=-cell/2+t*length,py=t*STORY;
+        box(side*cell*.45,py+.42,pz,.045,.84,.045,'trim',holder);
+      }
+    }
+  }
+
+  // Draw one story (tiles, walls, furniture) into `parent`. Returns the occupied (non-path) cells.
+  function renderStory(story,parent,level,next){
+    cur=parent;curLevel=level;
     const occupied=[];
-    for(const [key,kind] of Object.entries(next.tiles)){
+    for(const [key,kind] of Object.entries(story.tiles)){
       const [x,z]=key.split(',').map(Number);
       if(kind!=='path')occupied.push([x,z]);
       if(kind==='planks'){
@@ -279,6 +290,23 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       }
       box(x*cell-half+cell/2,kind==='path'?.004:.02,z*cell-half+cell/2,cell,
         kind==='path'?.025:.065,cell,kind==='path'?'path':'floor');
+      // Upper floors get a slab underneath, seen as the ceiling below.
+      if(level===1&&kind!=='path')box(x*cell-half+cell/2,-.085,z*cell-half+cell/2,cell+.01,.14,cell+.01,'wall');
+    }
+    if(level===1){
+      // Posts under any part of the floor that hangs out past the walls below (balconies).
+      const corners=new Set();
+      for(const [i,j] of occupied){
+        for(const [ci,cj] of [[i,j],[i+1,j],[i,j+1],[i+1,j+1]]){
+          const around=[[ci-1,cj-1],[ci,cj-1],[ci-1,cj],[ci,cj]];
+          const touchesGround=around.some(([a,b])=>next.tiles[a+','+b]&&next.tiles[a+','+b]!=='path');
+          const [pa,pb,pc,pd]=around.map(([a,b])=>occupied.some(([u,v])=>u===a&&v===b));
+          const count=[pa,pb,pc,pd].filter(Boolean).length;
+          const straight=count===4||(count===2&&((pa&&pb)||(pc&&pd)||(pa&&pc)||(pb&&pd)));
+          if(!touchesGround&&!straight)corners.add(ci+','+cj);
+        }
+      }
+      for(const key of corners){const [ci,cj]=key.split(',').map(Number);box(ci*cell-half,-STORY/2-.01,cj*cell-half,.09,STORY,.09,'trim');}
     }
     const occ=new Set(occupied.map(([a,b])=>a+','+b));
     const backRow=occupied.length?Math.max(...occupied.map(([,z])=>z))+1:-1;
@@ -304,7 +332,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       }
       placeModel('awning',g,0,y-h,s*(.07+len/2),w,h,len,s>0?0:Math.PI,parent,'stretch',null,next.awningColor||null);
     };
-    for(const [key,kind] of Object.entries(next.edges)){
+    for(const [key,kind] of Object.entries(story.edges)){
       const [axis,gridX,gridZ]=key.split(',');
       const horizontal=axis==='h';
       const x=(+gridX+(horizontal?.5:0))*cell-half;
@@ -314,7 +342,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       const segment=(along,y,len,height,material,depth=.11)=>box(along,y,0,len,height,depth,material,section);
       if(kind==='stone'){
         const fallback=box(0,.14,0,cell,.28,.15,'green',section);
-        placeModel(kind,fallback,x,0,z,cell,.28,.15,rotation,structures,'span');
+        placeModel(kind,fallback,x,0,z,cell,.28,.15,rotation,parent,'span');
         solid(x,z,horizontal?cell:.15,horizontal?.15:cell);
       }else if(kind==='fence'){
         for(const offset of [-cell*.39,0,cell*.39])segment(offset,.34,.082,.68,'fence');
@@ -322,7 +350,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
         segment(0,.46,cell,.07,'trim');
         section.position.set(x,0,z);
         section.rotation.y=rotation;
-        structures.add(section);
+        parent.add(section);
         solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
       }else{
         // Heartopia-style walls: smooth painted panels with a white baseboard and crown, white window and door frames.
@@ -367,7 +395,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           finish();
         }
         const out=outward(axis,+gridX,+gridZ);
-        if(next.stoneBase&&kind!=='door')segment(0,.17,width,.34,'found',trimDepth+.06);
+        if(next.stoneBase&&level===0&&kind!=='door')segment(0,.17,width,.34,'found',trimDepth+.06);
         if(kind==='window'){
           if(next.shutters)for(const side of [-1,1])box(side*(cell*.43+.09),1.27,out*.12,.14,1.0,.05,'shutter',section);
           if(next.boxes){
@@ -377,14 +405,14 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           }
           if(next.awning)awning(section,out,1.95,cell*1.1,.5);
         }
-        if(kind==='door'&&next.awning&&!(next.porch&&horizontal&&+gridZ===backRow))awning(section,out,2.2,cell*1.5);
+        if(kind==='door'&&next.awning&&!(level===0&&next.porch&&horizontal&&+gridZ===backRow))awning(section,out,2.2,cell*1.5);
         if(kind!=='door')solid(x,z,horizontal?cell:trimDepth,horizontal?trimDepth:cell);
         section.position.set(x,0,z);
         section.rotation.y=rotation;
-        structures.add(section);
+        parent.add(section);
       }
     }
-    for(const [key,item] of Object.entries(next.items)){
+    for(const [key,item] of Object.entries(story.items)){
       const [i,j]=key.split(',').map(Number);
       const x=(i+.5)*cell-half,z=(j+.5)*cell-half;
       const rotated=item.rotation%2===1;
@@ -395,11 +423,32 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           holder.position.set(x,.054,z);
           holder.scale.setScalar(FURNITURE_SCALE);
           holder.rotation.y=item.rotation*Math.PI/2;
-          structures.add(holder);
-          if(/stove/i.test(piece.id))homeKitchen.stoves.push({x:buildLot.x+x,z:buildLot.z+z});
-          else if(/fridge/i.test(piece.id))homeKitchen.fridges.push({x:buildLot.x+x,z:buildLot.z+z});
+          parent.add(holder);
+          if(/stove/i.test(piece.id))homeKitchen.stoves.push({x:buildLot.x+x,z:buildLot.z+z,level});
+          else if(/fridge/i.test(piece.id))homeKitchen.fridges.push({x:buildLot.x+x,z:buildLot.z+z,level});
           const half=Math.min(furnitureRadius(piece),1.1)*.85*FURNITURE_SCALE;
           if(!/^(rug|floor)/i.test(piece.id)&&!piece.parts.some(p=>/rug|floor/i.test(p.file)))solid(x,z,half,half);
+        }
+        continue;
+      }
+      if(item.kind==='p:stairs'){
+        if(level===0){
+          const r=((item.rotation%4)+4)%4,dx=Math.round(Math.sin(r*Math.PI/2)),dz=Math.round(Math.cos(r*Math.PI/2));
+          const holder=new T.Group();
+          holder.position.set(x,.054,z);
+          holder.rotation.y=r*Math.PI/2;
+          parent.add(holder);
+          buildStairs(holder);
+          ramps.push({x,z,dx,dz});
+          curLevel=2;
+          // Rails keep you on the stairs, and the top end is closed for people walking underneath.
+          for(let k=0;k<STAIR_RUN;k++)for(const side of [-1,1]){
+            const cx=x+dx*k*cell+dz*side*(cell/2+.03),cz=z+dz*k*cell-dx*side*(cell/2+.03);
+            solid(cx,cz,dz?.04:cell,dz?cell:.04);
+          }
+          curLevel=0;
+          const ex=x+dx*(STAIR_RUN*cell-cell/2+.1),ez=z+dz*(STAIR_RUN*cell-cell/2+.1);
+          solid(ex,ez,dz?cell:.02,dz?.02:cell);
         }
         continue;
       }
@@ -410,14 +459,14 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           holder.position.set(x,.054,z);
           holder.rotation.y=item.rotation*Math.PI/2;
           const foot=make(holder);
-          structures.add(holder);
+          parent.add(holder);
           if(foot)solid(x,z,rotated?foot.d:foot.w,rotated?foot.w:foot.d);
         }
         continue;
       }
       if(item.kind==='shelf'){
         const fallback=box(0,.38,0,.66,.76,.25,'table');
-        placeModel(item.kind,fallback,x,.054,z,.66,.78,.25,item.rotation*Math.PI/2,structures,'contain');
+        placeModel(item.kind,fallback,x,.054,z,.66,.78,.25,item.rotation*Math.PI/2,parent,'contain');
         solid(x,z,rotated?.25:.66,rotated?.66:.25);
         continue;
       }
@@ -430,13 +479,55 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       }
       solid(x,z,.60,.53);
     }
+    return occupied;
+  }
+
+  function set(next){
+    layout=next;
+    materials.wall.color.set(next?.wallColor||cottagePalette.wall);
+    materials.roof.color.set(next?.roofColor||cottagePalette.roof);
+    materials.roofShade.color.set(next?.roofColor?new T.Color(next.roofColor).multiplyScalar(.78):cottagePalette.roofShade);
+    materials.base.color.set(next?.trimColor||cottagePalette.base);
+    materials.doorLeaf.color.set(next?.doorColor||cottagePalette.planks);
+    materials.shutter.color.set(next?.shutterColor||'#7aa37a');
+    materials.awnA.color.set(next?.awningColor||'#d8738f');
+    for(const g of lightGeoms)g.dispose();
+    lightGeoms=[];
+    structures.clear();
+    upper.clear();
+    homeKitchen.stoves.length=0;homeKitchen.fridges.length=0;
+    roofs.clear();
+    blockers=[];
+    ramps=[];
+    hasUp=!!(next?.up&&Object.keys(next.up.tiles||{}).some(k=>next.up.tiles[k]!=='path'));
+    group.visible=!!next;
+    if(!next)return;
+    const occupied=renderStory({tiles:next.tiles,edges:next.edges,items:next.items},structures,0,next);
+    cur=structures;curLevel=0;
+    const upOcc=hasUp?renderStory(next.up,upper,1,next):[];
+    cur=structures;curLevel=0;
     if(occupied.length){
       const xs=occupied.map(([x])=>x),zs=occupied.map(([,z])=>z);
       const left=Math.min(...xs),right=Math.max(...xs)+1;
       const front=Math.min(...zs),back=Math.max(...zs)+1;
-      const x=(left+right)*cell/2-half,z=(front+back)*cell/2-half;
-      const width=(right-left)*cell+.34,depth=(back-front)*cell+.34;
-      const eave=2.08;
+      // The roof sits on the top story. Ground cells outside it get a flat roof of their own.
+      const topCells=upOcc.length?upOcc:occupied,topBase=upOcc.length?STORY:0;
+      const tl=Math.min(...topCells.map(([a])=>a)),tr=Math.max(...topCells.map(([a])=>a))+1;
+      const tf=Math.min(...topCells.map(([,b])=>b)),tb=Math.max(...topCells.map(([,b])=>b))+1;
+      const x=(tl+tr)*cell/2-half,z=(tf+tb)*cell/2-half;
+      const width=(tr-tl)*cell+.34,depth=(tb-tf)*cell+.34;
+      const eave=2.08+topBase;
+      if(upOcc.length&&next.roof){
+        const covered=new Set(upOcc.map(([a,b])=>a+','+b));
+        const stairCells=new Set();
+        for(const r of ramps)for(let k=0;k<STAIR_RUN;k++){
+          stairCells.add(Math.floor((r.x+r.dx*k*cell+half)/cell)+','+Math.floor((r.z+r.dz*k*cell+half)/cell));
+        }
+        for(const [a,b] of occupied){
+          if(covered.has(a+','+b)||stairCells.has(a+','+b))continue;
+          box((a+.5)*cell-half,2.14,(b+.5)*cell-half,cell+.16,.1,cell+.16,'roofShade',roofs);
+        }
+      }
       const pitch=.43;
       const rise=width/2*Math.tan(pitch);
       const slope=width/2/Math.cos(pitch);
@@ -568,9 +659,37 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     }
   }
 
-  function blocked(x,z){
+  // Progress (0..1) along a staircase at this world spot, or null when not on one.
+  function rampProgress(x,z){
+    for(const r of ramps){
+      const lx=x-buildLot.x-r.x,lz=z-buildLot.z-r.z;
+      const along=lx*r.dx+lz*r.dz+cell/2,across=-lx*r.dz+lz*r.dx;
+      if(Math.abs(across)<cell/2+.02&&along>=0&&along<=STAIR_RUN*cell)return along/(STAIR_RUN*cell);
+    }
+    return null;
+  }
+  // Is this spot under the house's footprint (or upstairs)? Used for the roof cutaway.
+  function hasInside(x,z,level){
+    if(!layout||level)return !!layout&&level===1;
+    const i=Math.floor((x-buildLot.x+half)/cell),j=Math.floor((z-buildLot.z+half)/cell);
+    const t=layout.tiles[i+','+j];
+    return !!t&&t!=='path';
+  }
+  // The floor height under the player and which level they are on. Staircases blend the two.
+  function floorHeight(x,z,level=0){
+    if(!layout||!hasUp)return {y:0,level:0};
+    const p=rampProgress(x,z);
+    if(p===null)return {y:level?STORY:0,level};
+    return {y:p*STORY,level:p>=.93?1:p<=.04?0:level};
+  }
+  function blocked(x,z,level=0){
     if(!layout)return false;
-    return blockers.some(([bx,bz,w,d])=>Math.abs(x-buildLot.x-bx)<w&&Math.abs(z-buildLot.z-bz)<d);
+    const lx=x-buildLot.x,lz=z-buildLot.z;
+    if(level===1&&hasUp){
+      const ci=Math.floor((lx+half)/cell),cj=Math.floor((lz+half)/cell);
+      if(!layout.up.tiles[ci+','+cj]&&rampProgress(x,z)===null)return true;
+    }
+    return blockers.some(([bx,bz,w,d,lv])=>(lv===2||lv===level)&&Math.abs(lx-bx)<w&&Math.abs(lz-bz)<d);
   }
 
   set(initialLayout);
@@ -578,10 +697,20 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     set,blocked,
     moveTo(x,z){group.position.set(x,.025,z);},
     get active(){return !!layout;},
-    show(inWorld,x,z){
+    // o: {level, editing, cutaway, floor}. Roof and upper story hide while you are inside the house.
+    show(inWorld,x,z,o={}){
       group.visible=inWorld&&!!layout;
-      roofs.visible=Math.abs(x-buildLot.x)>half||Math.abs(z-buildLot.z)>half;
+      if(o.editing){
+        roofs.visible=!o.cutaway;
+        upper.visible=o.floor===2||!o.cutaway;
+        return;
+      }
+      const inside=hasInside(x,z,o.level|0);
+      roofs.visible=!inside;
+      upper.visible=!(inside&&!o.level);
     },
+    floorHeight,
+    get hasUpper(){return hasUp;},
     dispose(){
       structures.clear();
       assets.dispose();

@@ -1179,7 +1179,7 @@ export function createReef(canvas, places) {
   buildCursor.visible=false;
   buildGrid.visible=false;
   scene.add(buildGrid,buildCursor);
-  let editingLot=false,lastDraftLayout=null,buildAngle=0,buildOverhead=true,buildCutaway=true;
+  let editingLot=false,lastDraftLayout=null,buildAngle=0,buildOverhead=true,buildCutaway=true,buildFloor=1;
   let clearedBuild=false;
   // The world around the town: painted 360 degree backdrop, sunbeams, bubbles and sparkles.
   const seaCenter=new T.Vector3(-20,0,2); // the middle of the seabed town
@@ -1390,6 +1390,11 @@ export function createReef(canvas, places) {
       const hit=walkRay.intersectObjects(townWalkSurfaces,false)[0];
       if(hit){onTownSurface=true;floorNow=Math.max(floorNow,hit.point.y);}
     }
+    if(space==='outdoor'&&homeBuild.active){
+      const lot=homeBuild.floorHeight(player.x,player.z,player.level|0);
+      player.level=lot.level;
+      floorNow=Math.max(floorNow,lot.y);
+    }else if(player.level)player.level=0;
     floorFollow+=(floorNow-floorFollow)*(1-Math.exp(-dt*(reduceMotion?16:6)));
     const tight=camera.aspect<.9?1.27:1;
     camera.position.set(focus.x,(8.5-3.15*channelFraming)*tight+floorFollow,focus.z+(12.9-1.3*channelFraming)*tight);
@@ -1480,8 +1485,7 @@ export function createReef(canvas, places) {
     if(retireFrame===20||retireFrame===240||retireFrame===900||(space!=='farm'&&!oldPlazaRetired)){oldPlazaRetired=true;retireOldPlaza();}
     const editing=editingLot;
     buildGrid.visible=editing;
-    homeBuild.show(editing||space==='outdoor',editing&&!buildCutaway?buildLot.x+lotHalf*2:player.x,player.z);
-    if(editing&&buildCutaway)homeBuild.show(true,buildLot.x,buildLot.z);
+    homeBuild.show(editing||space==='outdoor',player.x,player.z,{level:player.level|0,editing,cutaway:buildCutaway,floor:buildFloor});
     if(space!=='farm'){
       const villageReady=plaza.ensureLoaded();
       if(homeBuild.active&&!clearedBuild){
@@ -1593,7 +1597,8 @@ export function createReef(canvas, places) {
     renderer.draw(scene,camera);
   }
 
-  const buildPlane=new T.Plane(new T.Vector3(0,1,0),-.12);
+  const buildPlaneBase=-.12;
+  const buildPlane=new T.Plane(new T.Vector3(0,1,0),buildPlaneBase);
   const buildHit=new T.Vector3();
 
   function screenRay(x,y){
@@ -1693,7 +1698,7 @@ export function createReef(canvas, places) {
       homeBuild.set(loadBuildLot());
       clearedBuild=false;
     },
-    buildLotBlocked:(x,z)=>homeBuild.blocked(x,z),
+    buildLotBlocked:(x,z,level)=>homeBuild.blocked(x,z,level|0),
     beginBuild(){
       editingLot=true;
       lastDraftLayout=null;
@@ -1721,6 +1726,8 @@ export function createReef(canvas, places) {
     turnBuild(){buildAngle+=Math.PI/2;},
     overheadBuild(value){buildOverhead=value;},
     cutawayBuild(value){buildCutaway=value;},
+    // Which floor Build Mode is editing (1 or 2). The picking plane and the grid rise with it.
+    setBuildFloor(n){buildFloor=n===2?2:1;buildPlane.constant=buildFloor===2?-(.12+2.2):buildPlaneBase;buildGrid.position.y=(buildFloor===2?2.2:0)+.105;},
     buildPoint(event,clamp){
       const ray=screenRay(event.clientX,event.clientY).ray;
       const hit=ray.intersectPlane(buildPlane,buildHit);
@@ -1733,7 +1740,7 @@ export function createReef(canvas, places) {
       buildCursor.visible=!!point;
       if(!point)return;
       const [x,z]=point;
-      buildCursor.position.set(buildLot.x-lotHalf+x*buildLot.cell,.12,buildLot.z-lotHalf+z*buildLot.cell);
+      buildCursor.position.set(buildLot.x-lotHalf+x*buildLot.cell,.12+(buildFloor===2?2.2:0),buildLot.z-lotHalf+z*buildLot.cell);
       buildCursor.scale.set(buildLot.cell*(axis==='v'?.18:.92),buildLot.cell*(axis==='h'?.18:.92),1);
     },
     dispose(){

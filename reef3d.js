@@ -344,7 +344,7 @@ function nearbyAreaAction(now=Date.now()){
   if(critter)return {label:'Pet the '+critter.spec.label,run:()=>petAnimal(critter,player.x-seabedFrame.x,player.z-seabedFrame.z)};
   {
     const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
-    const near=list=>list.some(o=>Math.hypot(player.x-o.x,player.z-o.z)<1.7);
+    const near=list=>list.some(o=>(o.level|0)===(player.level|0)&&Math.hypot(player.x-o.x,player.z-o.z)<1.7);
     if(near(homeKitchen.stoves))return {label:'Cook at the stove',run:()=>{stopForAction();life.cooking.open({station:'home'});}};
     if(near(homeKitchen.fridges))return {label:'Open the fridge',run:()=>{stopForAction();life.cooking.open({station:'home',tab:'Larder'});}};
     if(Math.hypot(lx-STOVE_AT.x,lz-STOVE_AT.z)<2.6)return {label:'Cook at the stove',run:()=>{stopForAction();life.cooking.open({station:'pavilion'});}};
@@ -674,9 +674,10 @@ function move(now, dt) {
       else{player.z=maxZ;if(player.vz<0)player.vz=0;}
     }
   }
-  if(player.space==='outdoor'&&view.buildLotBlocked(player.x,player.z)&&!view.buildLotBlocked(startX,startZ)){
-    if(!view.buildLotBlocked(startX,player.z)){player.x=startX;player.vx=0;}
-    else if(!view.buildLotBlocked(player.x,startZ)){player.z=startZ;player.vz=0;}
+  const level=player.level|0;
+  if(player.space==='outdoor'&&view.buildLotBlocked(player.x,player.z,level)&&!view.buildLotBlocked(startX,startZ,level)){
+    if(!view.buildLotBlocked(startX,player.z,level)){player.x=startX;player.vx=0;}
+    else if(!view.buildLotBlocked(player.x,startZ,level)){player.z=startZ;player.vz=0;}
     else{player.x=startX;player.z=startZ;player.vx=player.vz=0;}
   }
   // Rivers, lakes and the sea are swum, not walls.
