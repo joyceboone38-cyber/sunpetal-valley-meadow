@@ -60,7 +60,7 @@ async function prepareOutfit(id) {
   if(own){const channel=own.clone();channel.name='Channel Swim';clips.set('Channel Swim',channel);}
   if(id==='Elf_Girl'){
     // Her authored Walk and Run carry the body forward, so she slid and snapped back each step; keep the steps, drop the travel.
-    // Her authored Idle is a throwing pose: the calm look-around replaces it.
+    // Her authored Idle is a throwing pose: the calm Idle_15 replaces it.
     const hipsName=model.getObjectByName('Hips')?.name;
     const lock=clip=>{
       const travel=clip.tracks.find(track=>track.name===hipsName+'.position');
@@ -74,7 +74,7 @@ async function prepareOutfit(id) {
       clip.name=name;
       clips.set(name,lock(clip));
     };
-    own('Idle','Idle_Look_Around');own('Walk');own('Run');
+    own('Idle','Idle_15');own('Walk');own('Run');
     // Her file carries the whole animation library (swim, cooking, farming, jumps, emotes), so she uses her own clips.
     for(const [state,name] of Object.entries({'Channel Swim':'Swim_Forward','Water Idle':'Swim_Idle',Cooking:'mage_soell_cast_3',...actions})){
       const source=clips.get(name);
