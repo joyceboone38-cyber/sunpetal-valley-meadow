@@ -82,6 +82,32 @@ async function prepareOutfit(id) {
       const clip=source.clone();clip.name=state;clips.set(state,lock(clip));
     }
     for(const [name,clip] of [...clips])if(/^(Jump_|Farm_|Swim_|Fairy_)/.test(name))lock(clip);
+    // The farm clips fold her hips: the thighs flex hard and the knees bend the other way, so the shorts bunch into a spike at the hip.
+    // Keep only part of that leg motion (blend toward her standing pose) and lower the hips by the same share, so the work is done by the back and arms.
+    {
+      const ref=clips.get('Idle');
+      const legTrack=/^(Left|Right)(UpLeg|Leg)\.quaternion$/;
+      const base=new Map();
+      ref?.tracks.forEach(t=>{if(legTrack.test(t.name))base.set(t.name,new T.Quaternion().fromArray(t.values,0));});
+      const hipRef=ref?.tracks.find(t=>t.name===hipsName+'.position');
+      const q=new T.Quaternion(),o=new T.Quaternion();
+      const soften=(clip,k)=>{
+        for(const t of clip.tracks){
+          const b=base.get(t.name);
+          if(b){
+            for(let i=0;i<t.values.length;i+=4){
+              q.fromArray(t.values,i);
+              if(b.dot(q)<0){q.set(-q.x,-q.y,-q.z,-q.w);}
+              o.copy(b).slerp(q,k).toArray(t.values,i);
+            }
+          }else if(hipRef&&t.name===hipsName+'.position'){
+            for(let i=0;i<t.values.length;i+=3)t.values[i+1]=hipRef.values[1]+(t.values[i+1]-hipRef.values[1])*k;
+          }
+        }
+      };
+      // Planting is the deepest crouch (the thighs fold almost flat), so it keeps the least of it.
+      for(const [name,k] of [['Dig',.35],['Plant',.12],['Water',.35],['Harvest',.35]]){const c=clips.get(name);if(c)soften(c,k);}
+    }
   }
   if(!clips.has('Run')&&clips.has('Walk')){const run=clips.get('Walk').clone();run.name='Run';clips.set('Run',run);}
   if(cooking)clips.set(cooking.name,cooking);
