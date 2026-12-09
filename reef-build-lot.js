@@ -13,7 +13,11 @@ const buildModels={
   roof:{file:'kenney/clay-gable',roughness:.93},
   planks:{file:'wood-planks',tint:'#efe1cc',roughness:.90},
   stone:{file:'mossy-border',tint:'#d4ddc5',roughness:.96},
-  shelf:{file:'potion-shelf',tint:'#efe0ce',roughness:.86}
+  shelf:{file:'potion-shelf',tint:'#efe0ce',roughness:.86},
+  // Grab3D (CC0): see environment/build/grab/LICENSE.txt
+  awning:{file:'grab/awning',roughness:.9},
+  chimney:{file:'grab/chimney',roughness:.9},
+  pergola:{file:'grab/pergola',roughness:.9}
 };
 
 export const buildLot={
@@ -73,6 +77,15 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     .map(([key,color])=>[key,new T.MeshStandardMaterial({color,roughness:.91})]));
   materials.lamp=new T.MeshBasicMaterial({color:0xffd98a});
   materials.bloom=new T.MeshStandardMaterial({color:0xff8fb8,roughness:.8});
+  materials.bloom2=new T.MeshStandardMaterial({color:0xfff3c4,roughness:.8});
+  materials.doorLeaf=new T.MeshStandardMaterial({color:cottagePalette.planks,roughness:.9});
+  materials.shutter=new T.MeshStandardMaterial({color:'#7aa37a',roughness:.9});
+  materials.awnA=new T.MeshStandardMaterial({color:'#d8738f',roughness:.9,side:T.DoubleSide});
+  materials.awnB=new T.MeshStandardMaterial({color:'#fff6e8',roughness:.9,side:T.DoubleSide});
+  materials.found=new T.MeshStandardMaterial({color:'#9a948a',roughness:.96});
+  materials.water=new T.MeshStandardMaterial({color:'#8fd0ea',roughness:.2});
+  materials.flame=new T.MeshBasicMaterial({color:0xff9b3d});
+  materials.wire=new T.LineBasicMaterial({color:0x3b2f2f});
   materials.window.transparent=true;
   materials.window.opacity=.62;
   materials.window.roughness=.25;
@@ -83,6 +96,9 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   gableProfile.lineTo(.5,0);
   gableProfile.closePath();
   const gableGeometry=new T.ExtrudeGeometry(gableProfile,{depth:1,bevelEnabled:false});
+  const cyl=new T.CylinderGeometry(1,1,1,14),cone=new T.ConeGeometry(1,1,10),ball=new T.SphereGeometry(1,8,6);
+  const bulb=new T.SphereGeometry(.045,6,5),rim=new T.TorusGeometry(.3,.06,6,16),arcGeo=new T.TorusGeometry(.34,.035,6,16,Math.PI);
+  let lightGeoms=[];
   const roofs=new T.Group();
   const structures=new T.Group();
   group.add(structures,roofs);
@@ -90,6 +106,73 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   const prototypes=new Map();
   let blockers=[];
   let layout=null;
+
+
+  function cylM(x,y,z,r,h,material,parent){const m=new T.Mesh(cyl,materials[material]);m.position.set(x,y+h/2,z);m.scale.set(r,h,r);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+  function coneM(x,y,z,r,h,material,parent){const m=new T.Mesh(cone,materials[material]);m.position.set(x,y+h/2,z);m.scale.set(r,h,r);m.castShadow=true;parent.add(m);return m;}
+  function ballM(x,y,z,r,material,parent){const m=new T.Mesh(ball,materials[material]);m.position.set(x,y,z);m.scale.setScalar(r);parent.add(m);return m;}
+  // A little two-sided roof (no end gables), used on the well.
+  function roofCap(parent,w,d,pt,y){
+    const g=new T.Group();g.position.y=y;
+    const r=w/2*Math.tan(pt),sl=w/2/Math.cos(pt);
+    for(const side of [-1,1]){const panel=box(side*w/4,r/2,0,sl,.05,d,'roof',g);panel.rotation.z=-side*pt;}
+    box(0,r+.02,0,.1,.05,d+.03,'roofShade',g);
+    parent.add(g);
+  }
+  // Yard pieces drawn from simple shapes. Each returns its footprint {w,d} for collision (null = walk through).
+  const yardProps={
+    well(g){
+      cylM(0,0,0,.33,.36,'found',g);cylM(0,.34,0,.26,.03,'water',g);
+      const r=new T.Mesh(rim,materials.found);r.rotation.x=Math.PI/2;r.position.y=.37;g.add(r);
+      for(const sx of [-1,1])box(sx*.32,.8,0,.07,.9,.07,'trim',g);
+      box(0,1.17,0,.68,.05,.05,'trim',g);
+      box(0,.95,0,.015,.4,.015,'trim',g);cylM(0,.7,0,.06,.1,'planks',g);
+      roofCap(g,.95,.62,.6,1.22);
+      return {w:.76,d:.76};
+    },
+    firepit(g){
+      for(let k=0;k<8;k++){const a=k/8*Math.PI*2;const b=box(Math.cos(a)*.3,.07,Math.sin(a)*.3,.17,.14,.12,'found',g);b.rotation.y=-a;}
+      for(const a of [.6,-.6]){const l=box(0,.1,0,.5,.07,.07,'trim',g);l.rotation.y=a;}
+      coneM(0,.12,0,.1,.3,'flame',g);
+      return {w:.76,d:.76};
+    },
+    picnic(g){
+      box(0,.42,0,1.05,.05,.5,'planks',g);
+      for(const sz of [-1,1])box(0,.25,sz*.4,1.05,.04,.17,'planks',g);
+      for(const sx of [-1,1]){box(sx*.38,.21,0,.05,.42,.06,'trim',g);for(const sz of [-1,1])box(sx*.38,.12,sz*.4,.05,.24,.06,'trim',g);}
+      return {w:1.05,d:.9};
+    },
+    arch(g){
+      for(const sx of [-1,1])box(sx*.34,.8,0,.06,1.6,.06,'planks',g);
+      const a=new T.Mesh(arcGeo,materials.planks);a.position.y=1.6;g.add(a);
+      for(let k=0;k<=9;k++){const t=k*Math.PI/9;ballM(Math.cos(t)*.34,1.6+Math.sin(t)*.34,((k%3)-1)*.03,.075,k%3===0?'bloom':k%3===1?'bloom2':'green',g);}
+      for(const sx of [-1,1])for(let k=0;k<4;k++)ballM(sx*.34,.35+k*.36,0,.065,k%2?'bloom2':'bloom',g);
+      return null;
+    },
+    pergola(g){
+      const fb=new T.Group();
+      for(const sx of [-1,1])for(const sz of [-1,1])box(sx*1.3,.9,sz*1.0,.1,1.8,.1,'planks',fb);
+      for(let k=-3;k<=3;k++)box(k*.4,1.8,0,.06,.06,2.1,'planks',fb);
+      placeModel('pergola',fb,0,0,0,3.0,1.8,2.4,0,g,'contain');
+      return null;
+    },
+    mailbox(g){
+      box(0,.45,0,.06,.9,.06,'trim',g);box(0,.95,0,.22,.2,.34,'planter',g);box(.13,1.03,.05,.02,.14,.04,'bloom',g);
+      return {w:.3,d:.3};
+    },
+    lamp(g){
+      cylM(0,0,0,.1,.06,'trim',g);cylM(0,.06,0,.03,1.5,'trim',g);
+      box(0,1.68,0,.2,.26,.2,'lamp',g);coneM(0,1.8,0,.16,.14,'trim',g);
+      return {w:.22,d:.22};
+    },
+    vegbed(g){
+      for(const sz of [-1,1])box(0,.12,sz*.3,.7,.24,.05,'planks',g);
+      for(const sx of [-1,1])box(sx*.34,.12,0,.05,.24,.62,'planks',g);
+      box(0,.14,0,.62,.2,.55,'trim',g);
+      for(const sx of [-1,0,1])for(const sz of [-1,0,1])coneM(sx*.2,.24,sz*.18,.05,.16+((sx+sz+2)%2)*.05,'green',g);
+      return {w:.72,d:.68};
+    }
+  };
 
   function box(x,y,z,w,h,d,material,parent=structures){
     const mesh=new T.Mesh(cube,materials[material]);
@@ -141,7 +224,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   // 'span' matches the width only and keeps the model's own proportions (edge pieces),
   // 'contain' scales every axis by one number so the model fits inside the box without distortion (props).
   const tintMats=new Map();
-  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0,parent=structures,fit='stretch',tint=null){
+  function placeModel(kind,fallback,x,y,z,width,height,depth,rotation=0,parent=structures,fit='stretch',tint=null,mul=null){
     const position=new T.Group();
     position.position.set(x,y,z);
     position.rotation.y=rotation;
@@ -154,6 +237,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       if(tint){
         if(!tintMats.has(tint))tintMats.set(tint,new T.MeshStandardMaterial({color:tint,roughness:.93}));
         instance.traverse(o=>{if(o.isMesh)o.material=tintMats.get(tint);});
+      }
+      if(mul){
+        const c=new T.Color(mul);
+        instance.traverse(o=>{if(!o.isMesh)return;const one=m=>{const k=m.clone();k.color.multiply(c);return k;};o.material=Array.isArray(o.material)?o.material.map(one):one(o.material);});
       }
       if(fit==='contain'){const k=Math.min(width/dimensions.x,height/dimensions.y,depth/dimensions.z);instance.scale.setScalar(k);}
       else if(fit==='span')instance.scale.setScalar(width/dimensions.x);
@@ -170,6 +257,11 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     materials.roof.color.set(next?.roofColor||cottagePalette.roof);
     materials.roofShade.color.set(next?.roofColor?new T.Color(next.roofColor).multiplyScalar(.78):cottagePalette.roofShade);
     materials.base.color.set(next?.trimColor||cottagePalette.base);
+    materials.doorLeaf.color.set(next?.doorColor||cottagePalette.planks);
+    materials.shutter.color.set(next?.shutterColor||'#7aa37a');
+    materials.awnA.color.set(next?.awningColor||'#d8738f');
+    for(const g of lightGeoms)g.dispose();
+    lightGeoms=[];
     structures.clear();
     homeKitchen.stoves.length=0;homeKitchen.fridges.length=0;
     roofs.clear();
@@ -188,6 +280,30 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       box(x*cell-half+cell/2,kind==='path'?.004:.02,z*cell-half+cell/2,cell,
         kind==='path'?.025:.065,cell,kind==='path'?'path':'floor');
     }
+    const occ=new Set(occupied.map(([a,b])=>a+','+b));
+    const backRow=occupied.length?Math.max(...occupied.map(([,z])=>z))+1:-1;
+    // +1 when the +normal side of an edge is outdoors, -1 when the other side is.
+    const outward=(axis,gx,gz)=>{
+      const a=axis==='h'?gx+','+(gz-1):(gx-1)+','+gz,b=gx+','+gz;
+      const oa=occ.has(a),ob=occ.has(b);
+      if(oa&&!ob)return 1;
+      if(ob&&!oa)return -1;
+      return (axis==='h'?gz:gx)>=size/2?1:-1;
+    };
+    // A striped awning. The Grab3D model loads in over a simple striped fallback; the color tints the stripes.
+    const awning=(parent,s,y,w,len=.7)=>{
+      const g=new T.Group();
+      const h=len*.62;
+      g.position.set(0,h,s*(.02-len/2));
+      g.rotation.x=s*.5;
+      const n=5,sw=w/n;
+      for(let k=0;k<n;k++){
+        const m=k%2?'awnB':'awnA',cx=(k-(n-1)/2)*sw;
+        box(cx,0,s*len/2,sw,.035,len,m,g);
+        box(cx,-.06,s*len,sw,.12,.03,m,g);
+      }
+      placeModel('awning',g,0,y-h,s*(.07+len/2),w,h,len,s>0?0:Math.PI,parent,'stretch',null,next.awningColor||null);
+    };
     for(const [key,kind] of Object.entries(next.edges)){
       const [axis,gridX,gridZ]=key.split(',');
       const horizontal=axis==='h';
@@ -228,7 +344,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           segment(0,2.08,width,.08,'base',trimDepth+.02);
           // An open door leaf swung back against the jamb, so a doorway reads as a door.
           const leaf=new T.Group();
-          const panel=box(0,0,0,cell*.78,1.86,.045,'planks',leaf);
+          const panel=box(0,0,0,cell*.78,1.86,.045,'doorLeaf',leaf);
           panel.position.set(cell*.39,.93,0);
           box(cell*.62,.95,.03,.05,.05,.04,'trim',leaf);
           leaf.position.set(-cell*.43,0,.07);
@@ -250,6 +366,18 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           segment(0,1.05,width,2.1,'wall',depth);
           finish();
         }
+        const out=outward(axis,+gridX,+gridZ);
+        if(next.stoneBase&&kind!=='door')segment(0,.17,width,.34,'found',trimDepth+.06);
+        if(kind==='window'){
+          if(next.shutters)for(const side of [-1,1])box(side*(cell*.43+.09),1.27,out*.12,.14,1.0,.05,'shutter',section);
+          if(next.boxes){
+            box(0,.7,out*.2,cell*.84,.16,.2,'planter',section);
+            box(0,.79,out*.2,cell*.76,.04,.15,'green',section);
+            for(let k=0;k<5;k++)box(-cell*.33+k*cell*.165,.85,out*.2+(k%2?.03:-.03),.1,.1,.1,k%2?'bloom':'bloom2',section);
+          }
+          if(next.awning)awning(section,out,1.95,cell*1.1,.5);
+        }
+        if(kind==='door'&&next.awning&&!(next.porch&&horizontal&&+gridZ===backRow))awning(section,out,2.2,cell*1.5);
         if(kind!=='door')solid(x,z,horizontal?cell:trimDepth,horizontal?trimDepth:cell);
         section.position.set(x,0,z);
         section.rotation.y=rotation;
@@ -272,6 +400,18 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           else if(/fridge/i.test(piece.id))homeKitchen.fridges.push({x:buildLot.x+x,z:buildLot.z+z});
           const half=Math.min(furnitureRadius(piece),1.1)*.85*FURNITURE_SCALE;
           if(!/^(rug|floor)/i.test(piece.id)&&!piece.parts.some(p=>/rug|floor/i.test(p.file)))solid(x,z,half,half);
+        }
+        continue;
+      }
+      if(item.kind.startsWith('p:')){
+        const make=yardProps[item.kind.slice(2)];
+        if(make){
+          const holder=new T.Group();
+          holder.position.set(x,.054,z);
+          holder.rotation.y=item.rotation*Math.PI/2;
+          const foot=make(holder);
+          structures.add(holder);
+          if(foot)solid(x,z,rotated?foot.d:foot.w,rotated?foot.w:foot.d);
         }
         continue;
       }
@@ -366,6 +506,12 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           }
         }
       }
+      if(next.roof&&next.chimney){
+        const cx=width*.2,top=next.roofStyle==='hip'?Math.min(width,depth)/2*Math.tan(pitch):rise;
+        const surface=top*(1-Math.abs(cx)/(width/2));
+        const fb=box(0,.5,0,.4,1,.4,'roofShade',roofs);
+        placeModel('chimney',fb,x+cx,eave+surface-.3,z-depth*.16,.46,1.25,.46,0,roofs,'stretch');
+      }
       if(next.porch){
         // A covered porch at the front door: deck, step, two posts, a little gable roof, lantern and planters.
         const doorEdge=Object.entries(next.edges).find(([key,kind])=>kind==='door'&&key.startsWith('h,')&&+key.split(',')[2]===back);
@@ -396,6 +542,29 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
         cover.userData.rise=r;
         roofs.add(cover);
       }
+      if(next.lights){
+        // Warm string lights swagged along the front of the house.
+        const zf=back*cell-half+.16,xl=left*cell-half-.1,xr=right*cell-half+.1;
+        const swags=Math.max(2,Math.round((xr-xl)/1.1)),steps=8;
+        const pts=[],spots=[];
+        for(let n=0;n<swags;n++){
+          let prev=null;
+          for(let k=0;k<=steps;k++){
+            const t=k/steps,px=xl+(n+t)*(xr-xl)/swags,py=2.0-.17*Math.sin(Math.PI*t);
+            if(prev)pts.push(prev[0],prev[1],zf,px,py,zf);
+            prev=[px,py];
+            if(k%2===1)spots.push([px,py-.04]);
+          }
+        }
+        const lineGeo=new T.BufferGeometry();
+        lineGeo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+        lightGeoms.push(lineGeo);
+        structures.add(new T.LineSegments(lineGeo,materials.wire));
+        const bulbs=new T.InstancedMesh(bulb,materials.lamp,spots.length);
+        const m4=new T.Matrix4();
+        spots.forEach(([px,py],i)=>{m4.makeTranslation(px,py,zf);bulbs.setMatrixAt(i,m4);});
+        structures.add(bulbs);
+      }
     }
   }
 
@@ -420,6 +589,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       group.removeFromParent();
       cube.dispose();
       gableGeometry.dispose();
+      for(const g of [cyl,cone,ball,bulb,rim,arcGeo,...lightGeoms])g.dispose();
       Object.values(materials).forEach(material=>material.dispose());
     }
   };

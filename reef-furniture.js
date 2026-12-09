@@ -207,6 +207,7 @@ export function furnitureCategory(item){
   if(pre==='tg')return 'Treats';
   if(pre==='tp')return 'Garden';
   if(pre==='gb')return 'Bath';
+  if(pre==='gc'&&/sidewalk|awning|chalkboard|bistro-table|chair-bentwood/.test(name))return 'Garden';
   if(pre==='gc')return /cake|croissant|cookie|cupcake|donut|baguette|bread|cinnamon|milkshake|latte|tea|coffee-cup|pour-over|pastry|layer/.test(name)?'Treats':'Kitchen';
   if(pre==='tn')return /^(pot_|pots_|saucer|watering|shovel)/.test(name)?'Garden':'Decor';
   if(pre==='tb'||/bath|toilet|shower|washer/i.test(name))return 'Bath';

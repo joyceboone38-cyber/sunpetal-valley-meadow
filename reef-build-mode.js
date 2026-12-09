@@ -23,7 +23,7 @@ const tools={
 const catalog={
   Structure:['wall','door','window','roof'],
   Surfaces:['floor','planks','path'],
-  Outdoors:['fence','stone','planter'],
+  Outdoors:['fence','stone','planter','p:well','p:firepit','p:picnic','p:pergola','p:arch','p:mailbox','p:lamp','p:vegbed'],
   Furniture:['table','shelf']
 };
 // The whole furniture catalog, grouped into tabs. Pieces are stored as kind 'f:<id>'.
@@ -50,14 +50,40 @@ tools.dormers=['Dormers','Toggle little roof windows (gable roofs).'];
 for(const [name,hex] of roofPaints)tools['roofc:'+hex]=[name+' roof','Tap to recolor the roof.'];
 for(const [name,hex] of trimPaints)tools['trimc:'+hex]=[name,'Tap to recolor window and door trim.'];
 catalog['Roof & Porch']=['rs:gable','rs:hip','porch','dormers',...roofPaints.map(([,h])=>'roofc:'+h),...trimPaints.map(([,h])=>'trimc:'+h)];
+
+// Yard pieces drawn from simple shapes (see yardProps in reef-build-lot.js).
+const yardInfo={well:['Wishing well','A stone well with a little roof.','#9a948a'],firepit:['Fire pit','A ring of stones with a cozy fire.','#ff9b3d'],picnic:['Picnic table','Table with two benches.','#ae7d56'],arch:['Flower arch','A blooming arch to walk through. Place it at your gate.','#ff8fb8'],mailbox:['Mailbox','A little mailbox on a post.','#a96f55'],pergola:['Pergola','A vine-covered wooden pergola for a patio. You can walk under it.','#b8864e'],lamp:['Lamp post','A glowing lamp for your path.','#ffd98a'],vegbed:['Veggie bed','A raised bed of sprouting veggies.','#7e995e']};
+for(const [id,[name,about]] of Object.entries(yardInfo))tools['p:'+id]=[name,about+' Rotate turns it.'];
+// House dressing: toggles and colors for window boxes, shutters, awnings, stone base and string lights.
+const shutterPaints=[['Sage','#7aa37a'],['Navy','#3d4f78'],['Rose','#e79ab1'],['Cream','#fff6e8'],['Brown','#82563f'],['Forest','#3f6b45']];
+const awningPaints=[['Rose','#d8738f'],['Sage','#7aa37a'],['Sky','#6fa3d0'],['Butter','#e8b94a'],['Lavender','#a58bd0'],['Tomato','#d65a4a']];
+const doorPaints=[['Natural','#ae7d56'],['Sage','#7fa07a'],['Rose','#f0a3b9'],['Navy','#3d4f78'],['Butter','#f2c94c'],['Plum','#7b5a8a']];
+const looks={
+  'Cream cottage':{wallColor:'#f6ead2',roofColor:'#a05d55',trimColor:'#fff6e8',shutterColor:'#7aa37a',awningColor:'#d8738f',doorColor:'#ae7d56'},
+  'Lavender sage':{wallColor:'#e2d8ee',roofColor:'#8d8a6e',trimColor:'#fff6e8',shutterColor:'#7aa37a',awningColor:'#7aa37a',doorColor:'#7fa07a'},
+  'Storybook yellow':{wallColor:'#f2c94c',roofColor:'#c7684f',trimColor:'#fff6e8',shutterColor:'#3f6b45',awningColor:'#d65a4a',doorColor:'#3d4f78'},
+  'Mint and pink':{wallColor:'#cfe8d6',roofColor:'#d8738f',trimColor:'#fff6e8',shutterColor:'#e79ab1',awningColor:'#d8738f',doorColor:'#f0a3b9'},
+  'Timber and green':{wallColor:'#c79a68',roofColor:'#5f9a58',trimColor:'#fff6e8',shutterColor:'#3f6b45',awningColor:'#5f9a58',doorColor:'#82563f'},
+  'Cafe rose':{wallColor:'#f0c4cf',roofColor:'#5f9a58',trimColor:'#fff6e8',shutterColor:'#3f6b45',awningColor:'#e79ab1',doorColor:'#3f6b45'}
+};
+const dressToggles={boxes:['Window boxes','Toggle flower boxes under every window.'],shutters:['Shutters','Toggle shutters beside every window.'],awning:['Awnings','Toggle striped awnings over doors and windows.'],stoneBase:['Stone base','Toggle a stone foundation along your walls.'],lights:['String lights','Toggle warm string lights across the front of the house.'],chimney:['Chimney','Toggle a brick chimney on the roof (needs a roof).']};
+for(const [id,[name,about]] of Object.entries(dressToggles))tools['sx:'+id]=[name,about];
+for(const [name,hex] of shutterPaints)tools['shutc:'+hex]=[name+' shutters','Tap to recolor the shutters.'];
+for(const [name,hex] of awningPaints)tools['awnc:'+hex]=[name+' awning','Tap to recolor the awnings.'];
+for(const [name,hex] of doorPaints)tools['doorc:'+hex]=[name+' door','Tap to recolor your door.'];
+for(const [name,l] of Object.entries(looks))tools['look:'+name]=[name,'One tap sets walls, roof, trim, shutters, awnings and door together.'];
+catalog.Exterior=[...Object.keys(looks).map(n=>'look:'+n),...Object.keys(dressToggles).map(n=>'sx:'+n),...shutterPaints.map(([,h])=>'shutc:'+h),...awningPaints.map(([,h])=>'awnc:'+h),...doorPaints.map(([,h])=>'doorc:'+h)];
+const dressColorKey={shutc:'shutterColor',awnc:'awningColor',doorc:'doorColor'};
+const dressColorDefault={shutterColor:'#7aa37a',awningColor:'#d8738f',doorColor:cottagePalette.planks};
 for(const [name,hex] of wallPaints)tools['paint:'+hex]=[name,'Tap to repaint every wall.'];
-const swatchOf=kind=>/^(paint|roofc|trimc):/.test(kind)?kind.slice(kind.indexOf(':')+1):kind==='porch'?'#c79f76':/^rs:|^dormers$/.test(kind)?cottagePalette.roof:swatches[kind]||(kind.startsWith('f:')?(furnitureCatalog.find(i=>'f:'+i.id===kind)?.parts[0].tint||'#c79f76'):'#c79f76');
-const isFurnitureKind=kind=>['table','planter','shelf'].includes(kind)||kind.startsWith('f:');
+const swatchOf=kind=>/^(paint|roofc|trimc|shutc|awnc|doorc):/.test(kind)?kind.slice(kind.indexOf(':')+1):kind.startsWith('look:')?looks[kind.slice(5)].wallColor:kind.startsWith('sx:')?'#e8d9b8':kind.startsWith('p:')?yardInfo[kind.slice(2)][2]:kind==='porch'?'#c79f76':/^rs:|^dormers$/.test(kind)?cottagePalette.roof:swatches[kind]||(kind.startsWith('f:')?(furnitureCatalog.find(i=>'f:'+i.id===kind)?.parts[0].tint||'#c79f76'):'#c79f76');
+const isFurnitureKind=kind=>['table','planter','shelf'].includes(kind)||kind.startsWith('f:')||kind.startsWith('p:');
+const isPlaceable=kind=>kind.startsWith('f:')||kind.startsWith('p:');
 const sizePx=512;
 const spacing=sizePx/size;
 
 // A door is blocked when solid furniture sits on the tile just inside or just outside it.
-const walkable=kind=>kind.startsWith('f:')&&/rug|mat|floor/i.test(kind);
+const walkable=kind=>(kind.startsWith('f:')&&/rug|mat|floor/i.test(kind))||kind==='p:arch';
 function blockedDoors(l){
   const out=[];
   for(const [key,kind] of Object.entries(l.edges)){
@@ -86,7 +112,9 @@ function decodeHome(code,grid){
     for(const [k,v] of Object.entries(raw.items||{})){const m=/^(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&v&&/^[A-Za-z0-9:_-]{1,40}$/.test(String(v.kind)))out.items[k]={kind:String(v.kind),rotation:[0,1,2,3].includes(v.rotation)?v.rotation:0};}
     for(const key of ['wallColor','roofColor','trimColor'])if(/^#[0-9a-f]{6}$/i.test(raw[key]||''))out[key]=raw[key];
     if(['gable','hip'].includes(raw.roofStyle))out.roofStyle=raw.roofStyle;
+    for(const key of ['shutterColor','awningColor','doorColor'])if(/^#[0-9a-f]{6}$/i.test(raw[key]||''))out[key]=raw[key];
     out.porch=!!raw.porch;out.dormers=!!raw.dormers;
+    for(const key of ['boxes','shutters','awning','stoneBase','lights','chimney'])if(raw[key])out[key]=true;
     return Object.keys(out.tiles).length?out:null;
   }catch{return null;}
 }
@@ -226,7 +254,7 @@ export function createBuildMode({world,onSave,onClose}){
     }
     undo.disabled=!history.length;redo.disabled=!future.length;
     rotate.disabled=!isFurnitureKind(tool);
-    for(const [kind,button] of buttons)button.setAttribute('aria-pressed',String(kind==='roof'?layout.roof:kind==='porch'?!!layout.porch:kind==='dormers'?!!layout.dormers:kind.startsWith('rs:')?(layout.roofStyle||'gable')===kind.slice(3):kind.startsWith('roofc:')?(layout.roofColor||cottagePalette.roof)===kind.slice(6):kind.startsWith('trimc:')?(layout.trimColor||cottagePalette.base)===kind.slice(6):kind.startsWith('paint:')?(layout.wallColor||cottagePalette.wall)===kind.slice(6):kind===tool));
+    for(const [kind,button] of buttons)button.setAttribute('aria-pressed',String(kind==='roof'?layout.roof:kind.startsWith('sx:')?!!layout[kind.slice(3)]:/^(shutc|awnc|doorc):/.test(kind)?(layout[dressColorKey[kind.split(':')[0]]]||dressColorDefault[dressColorKey[kind.split(':')[0]]])===kind.slice(kind.indexOf(':')+1):kind.startsWith('look:')?(layout.wallColor||cottagePalette.wall)===looks[kind.slice(5)].wallColor&&(layout.roofColor||cottagePalette.roof)===looks[kind.slice(5)].roofColor:kind==='porch'?!!layout.porch:kind==='dormers'?!!layout.dormers:kind.startsWith('rs:')?(layout.roofStyle||'gable')===kind.slice(3):kind.startsWith('roofc:')?(layout.roofColor||cottagePalette.roof)===kind.slice(6):kind.startsWith('trimc:')?(layout.trimColor||cottagePalette.base)===kind.slice(6):kind.startsWith('paint:')?(layout.wallColor||cottagePalette.wall)===kind.slice(6):kind===tool));
   }
 
   function commit(before){
@@ -242,6 +270,13 @@ export function createBuildMode({world,onSave,onClose}){
     if(kind.startsWith('paint:')){
       const before=structuredClone(layout);
       layout.wallColor=kind.slice(6);
+      commit(before);
+    }else if(/^(sx|shutc|awnc|doorc|look):/.test(kind)){
+      const before=structuredClone(layout);
+      const [group,value]=[kind.slice(0,kind.indexOf(':')),kind.slice(kind.indexOf(':')+1)];
+      if(group==='sx'){layout[value]=!layout[value];if(value==='chimney'&&layout.chimney)layout.roof=true;}
+      else if(group==='look')Object.assign(layout,looks[value]);
+      else layout[dressColorKey[group]]=value;
       commit(before);
     }else if(kind==='roof'){
       const before=structuredClone(layout);
@@ -352,7 +387,7 @@ export function createBuildMode({world,onSave,onClose}){
   // Live preview: show the piece exactly where it would land, redrawn only when the target cell or edge changes.
   const previewable=['wall','fence','stone','floor','planks','path','door','window','table','planter','shelf'];
   function previewAt(point){
-    if(stroke||!point||!(previewable.includes(tool)||tool.startsWith('f:'))){hoverKey='';return;}
+    if(stroke||!point||!(previewable.includes(tool)||isPlaceable(tool))){hoverKey='';return;}
     const [x,z]=point;
     const target=['wall','fence','stone','door','window'].includes(tool)?nearestEdge(x,z):Math.floor(x)+','+Math.floor(z);
     const key=tool+'|'+rotation+'|'+target+'|'+JSON.stringify(layout).length;
@@ -394,7 +429,7 @@ export function createBuildMode({world,onSave,onClose}){
       const dragging=stroke?.id===event.pointerId;
       const point=pointFor(event,dragging);
       if(surface===previewCanvas)highlight(point);
-      if(dragging&&point&&(['wall','fence','stone','floor','path','planks','move','door','window','table','planter','shelf'].includes(tool)||tool.startsWith('f:')))paint(point);
+      if(dragging&&point&&(['wall','fence','stone','floor','path','planks','move','door','window','table','planter','shelf'].includes(tool)||isPlaceable(tool)))paint(point);
       else if(!dragging&&surface===previewCanvas)previewAt(point);
     });
     surface.addEventListener('pointerleave',()=>{if(surface===previewCanvas){highlight(null);clearPreview();}});

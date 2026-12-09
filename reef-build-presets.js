@@ -108,6 +108,8 @@ export const PRESET_HOMES=[
     put(l,x,z+6,'flowerA');put(l,x+1,z+6,'flowerB');put(l,x+6,z+6,'flowerA');put(l,x+7,z+6,'flowerB');
     put(l,x,z+9,'bush');put(l,x+7,z+9,'bush');put(l,x+1,z+10,'parkTree');put(l,x+6,z+10,'parkTree');
     put(l,x+5,z+8,'parkBench');put(l,x+2,z+8,'streetLantern');
+    // yard pieces: veggie beds, a wishing well, a fire pit, a flower arch at the gate and a mailbox
+    put(l,x+1,z+8,'p:vegbed');put(l,x+1,z+9,'p:vegbed');put(l,x+5,z+7,'p:pergola');put(l,x+2,z+9,'p:well');put(l,x+4,z+9,'p:firepit');put(l,x+3,z+11,'p:arch');put(l,x+7,z+11,'p:mailbox');
     return l;
   }},
   {id:'reading',name:'Reading cottage',blurb:'Bookshelves, a writing desk and a reading chair by the window.',build(size){
@@ -145,6 +147,8 @@ export const PRESET_HOMES=[
     put(l,x+7,z+5,'roundTableB');put(l,x+8,z+5,'woodChair');put(l,x+6,z+5,'woodChair');
     put(l,x+4,z+5,'welcomeMat');put(l,x+9,z+6,'plantThree');
     frontYard(l,size,x+4,z+7,x,x+10);
+    // sidewalk seating and a chalkboard sign
+    put(l,x+1,z+7,'gc_cafe-sidewalk-table-set');put(l,x+7,z+7,'gc_cafe-sidewalk-table-set');put(l,x+5,z+7,'gc_cafe-menu-chalkboard-blank');
     return l;
   }}
 ];
@@ -176,14 +180,14 @@ export function drawPresetThumb(canvas,layout){
 
 // Each ready-made home gets its own look, so a new lot never starts as a plain beige box.
 const PRESET_LOOKS={
-  starter:{porch:true,roofColor:'#a05d55'},
-  studio:{porch:true,roofStyle:'hip',roofColor:'#5f7fa8',wallColor:'#c9dff0'},
-  oneBed:{porch:true,dormers:true,roofColor:'#5f9a58',wallColor:'#f6ead2'},
-  family:{porch:true,dormers:true,roofColor:'#8e62b4',wallColor:'#f4c9cf'},
-  garden:{porch:true,roofColor:'#d9a640',wallColor:'#cfe8d6',trimColor:'#fff6e8'},
-  bakery:{porch:true,roofStyle:'hip',roofColor:'#d8738f',wallColor:'#f7e3a1',trimColor:'#3d4f78'},
-  reading:{porch:true,dormers:true,roofColor:'#8e62b4',wallColor:'#d9cdee'},
-  kitchen:{porch:true,roofColor:'#d9a640',wallColor:'#f7e3a1',trimColor:'#82563f'}
+  starter:{porch:true,roofColor:'#a05d55',boxes:true,shutters:true,shutterColor:'#7aa37a'},
+  studio:{porch:true,roofStyle:'hip',roofColor:'#5f7fa8',wallColor:'#c9dff0',boxes:true,lights:true,shutterColor:'#fff6e8'},
+  oneBed:{porch:true,dormers:true,roofColor:'#5f9a58',wallColor:'#f6ead2',boxes:true,shutters:true,stoneBase:true,shutterColor:'#3f6b45'},
+  family:{chimney:true,porch:true,dormers:true,roofColor:'#8e62b4',wallColor:'#f4c9cf',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#fff6e8'},
+  garden:{chimney:true,porch:true,roofColor:'#d9a640',wallColor:'#cfe8d6',trimColor:'#fff6e8',boxes:true,shutters:true,lights:true,shutterColor:'#e79ab1',doorColor:'#f0a3b9'},
+  bakery:{chimney:true,porch:false,roofStyle:'hip',roofColor:'#d8738f',wallColor:'#f7e3a1',trimColor:'#3d4f78',awning:true,boxes:true,lights:true,awningColor:'#d8738f',doorColor:'#3d4f78'},
+  reading:{porch:true,dormers:true,roofColor:'#8e62b4',wallColor:'#d9cdee',boxes:true,shutters:true,shutterColor:'#7aa37a',doorColor:'#7fa07a'},
+  kitchen:{porch:true,roofColor:'#d9a640',wallColor:'#f7e3a1',trimColor:'#82563f',boxes:true,awning:true,awningColor:'#d65a4a'}
 };
 for(const preset of PRESET_HOMES){
   const build=preset.build,look=PRESET_LOOKS[preset.id];
