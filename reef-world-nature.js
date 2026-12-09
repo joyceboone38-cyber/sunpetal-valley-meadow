@@ -17,7 +17,8 @@ import {relief} from './reef-relief.js';
 import {worldPlan} from './reef-world-plan.js';
 import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
 import {onPathOrPlaza,nearHouse} from './reef-paths.js';
-import {seabedSamples} from './reef-seabed-layout.js';
+import {seabedSamples,homeLots,villageBuildings} from './reef-seabed-layout.js';
+import {HOUSE_DOOR_Z} from './reef-house-kit.js';
 import {FORESTS,TRAILS,TREE_SPOTS,buildForestDetail,trailNear,inClearing} from './reef-forests.js';
 import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples} from './reef-boardwalk.js';
 
@@ -158,6 +159,58 @@ export async function buildWorldNature(T,group,groundHeight){
   spread(90,0,10,150,140,(x,z)=>put(pick(['Flower_3_Single','Flower_4_Single','Clover_1']),x,z,.9+rng()*.6));
   spread(40,0,10,150,140,(x,z)=>put(pick(['Bush_Common','Bush_Common_Flowers']),x,z,.75+rng()*.4),6);
 
+  // The village ring (r 47 to 92) is planted on purpose, not left empty:
+  //  - street trees along the outer verge of the loop road, small shrubs and one-colour flower drifts on the inner verge
+  //  - every home has flowers along its front path, shrubs at the door and a shade tree behind
+  //  - two apple orchards on the green inside the loop; gaps stay open at spokes, trail heads, bus stops and boardwalks
+  {
+    const boardPts=[];for(const route of BOARDWALK_ROUTES)boardwalkSamples(T,route,2).forEach(sm=>{if(Math.hypot(sm.x,sm.z)<100)boardPts.push([sm.x,sm.z]);});
+    const okRing=(x,z,pad=0)=>!onPathOrPlaza(x,z,.4+pad)&&!nearSpoke(x,z)&&!trailNear(x,z,4)&&!nearWater(x,z,2)&&!inFarmField(x,z,2)&&!inPlaza(x,z)
+      &&!boardPts.some(b=>Math.hypot(b[0]-x,b[1]-z)<3.2)&&!homeLots.some(l=>Math.hypot(x-l.x,z-l.z)<l.r+1.2)&&!worldPlan.busStops.some(b=>Math.hypot(x-b[0],z-b[1])<7);
+    const R=worldPlan.ring.radius;
+    const tree=(x,z,k,id='village',kind='apple-tree')=>{put(kind,x,z,k);TREE_SPOTS.push([x,z,k,id]);};
+    // street trees, one every ~11 m, alternating apple and round canopy, with a shrub at the foot of each
+    {const step=11/(R+3.4);let n=0;for(let a=rng()*step;a<Math.PI*2;a+=step,n++){
+      const r=R+3.4+(rng()-.5)*.6,x=Math.cos(a)*r,z=Math.sin(a)*r;
+      if(!okRing(x,z))continue;
+      if(n%4===3)tree(x,z,.72+rng()*.1,'village','round_canopy_tree_lod');else tree(x,z,.9+rng()*.18);
+      const sa=a+.035;put(rng()<.5?'Bush_Common':'Bush_Common_Flowers',Math.cos(sa)*(r+.9),Math.sin(sa)*(r+.9),.8+rng()*.4);
+    }}
+    // inner verge: a shrub and a small drift of one colour every ~9 m
+    {const step=9/(R-3.2),drift=['Flower_3_Group','Flower_4_Group'];let n=0;for(let a=rng()*step;a<Math.PI*2;a+=step,n++){
+      const r=R-3.4,x=Math.cos(a)*r,z=Math.sin(a)*r;
+      if(!okRing(x,z))continue;
+      put(rng()<.6?'Bush_Common_Flowers':'Bush_Common',x,z,.85+rng()*.35);
+      const kind=drift[Math.floor(n/4)%2];
+      for(let k=0;k<3;k++){const aa=a+(k-1)*.012,rr=r-.9-rng()*.5;const fx=Math.cos(aa)*rr,fz=Math.sin(aa)*rr;if(okRing(fx,fz))put(kind,fx,fz,.8+rng()*.5);}
+    }}
+    // yards
+    for(const b of villageBuildings){
+      const lot=homeLots.find(l=>'house-'+l.id===b.id);if(!lot||lot.player)continue;
+      const toward=Math.sign(Math.cos(b.yaw))||1;                  // which way the front door faces (+z south, -z north)
+      const dz=lot.z+toward*HOUSE_DOOR_Z;
+      const tone=['Flower_3_Group','Flower_4_Group'][b.id.length%2];
+      // flowers either side of the front path, shrubs flanking the door
+      for(const side of [-1,1]){
+        for(let i=0;i<3;i++){const x=lot.x+side*(1.5+rng()*.5),z=dz+toward*(1.6+i*2.3+rng()*.6);if(okRing(x,z,-.1))put(tone,x,z,.8+rng()*.5);}
+        const bx=lot.x+side*3.2,bz=lot.z+toward*(2.7+rng()*.4);if(okRing(bx,bz,-.1))put('Bush_Common_Flowers',bx,bz,.95+rng()*.3);
+      }
+      // a shade tree behind the house and a smaller one at the corner
+      const tx=lot.x+(rng()<.5?-1:1)*(3+rng()*2),tz=lot.z-toward*(6.8+rng()*1.2);
+      if(okRing(tx,tz,-.4))tree(tx,tz,.95+rng()*.15,'village',rng()<.5?'apple-tree':'round_canopy_tree_lod');
+      const cx=lot.x+(tx>lot.x?-1:1)*6.2,cz=lot.z+toward*(-3+rng()*2);
+      if(okRing(cx,cz,-.4))tree(cx,cz,.7+rng()*.12);
+    }
+    // two apple orchards on the town green, staggered rows with fallen-apple colour underneath
+    for(const [oa,or] of [[157.5,56],[337.5,56]]){
+      const ox=Math.cos(oa*Math.PI/180)*or,oz=Math.sin(oa*Math.PI/180)*or;
+      for(let row=-2;row<=2;row++)for(let col=-2;col<=2;col++){
+        const x=ox+col*4.4+(row%2?2.2:0)+(rng()-.5)*.5,z=oz+row*3.8+(rng()-.5)*.5;
+        if(Math.hypot(x-ox,z-oz)>10.5||Math.hypot(x,z)<50||Math.hypot(x,z)>R-4.5||!okRing(x,z))continue;
+        tree(x,z,.88+rng()*.16,'bramble-thicket');
+      }
+    }
+  }
   buildForestDetail(holder,groundHeight);
   const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),up=new T.Vector3(0,1,0);
   await Promise.all([...placements.keys()].map(async name=>{

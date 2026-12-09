@@ -1206,6 +1206,7 @@ export function createReef(canvas, places) {
 
   const motes=Array.from({length:24},()=>mesh(scene,new T.OctahedronGeometry(.055),cyan));
   const reefLife=addReefLife(scene,haloTexture);
+  scene.traverse(o=>{if(o.name==='Reef fish school')o.visible=false;}); // the village is on land now: no fish floating over the meadow
   const farmArea=buildFarmIsland(scene,places,materials,bed);
   const plaza=buildPlaza(scene);
   plaza.ensureGround();
@@ -1298,7 +1299,7 @@ export function createReef(canvas, places) {
   const startSeaLife=()=>{
     if(seaRequested)return;
     seaRequested=true;
-    loadSeaLife(scene,{center:seaCenter,radius:24,floorY:-2,basePath:'./assets/sea-life/',quality}).then(life=>{seaLife=life;}).catch(()=>{});
+    loadSeaLife(scene,{center:seaCenter,radius:24,floorY:-2,basePath:'./assets/sea-life/',quality}).then(life=>{seaLife=life;scene.traverse(o=>{if(o.name==='Sea life'||o.name==='Jellyfish')o.visible=false;});}).catch(()=>{});
   };
   // The home garden: the plots beside the player's own lot, drawn in the village with the same field look as the farm.
   const homePlots=places.fieldPlots.filter(p=>p.home);

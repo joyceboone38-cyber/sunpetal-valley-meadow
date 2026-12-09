@@ -14,6 +14,7 @@ import {buildHouse,HOUSE_STYLES} from './reef-house-kit.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {buildBoardwalks} from './reef-boardwalk.js';
 import {buildForests} from './reef-forests.js';
+import {villageRise} from './reef-village-terrain.js';
 import {grassTile} from './reef-grass-tile.js';
 import {setTerrainHeight} from './reef-plaza-floor.js';
 import * as T from './vendor/three.module.min.js';
@@ -82,7 +83,9 @@ export function buildSeabed(scene) {
     const shore=lagoonRadius(x,z);
     const meadow=(dune-.1)*hold*smooth(2,28,Math.hypot(x,z-6)*.7+near*.3)
       *smooth(13,19,Math.hypot(x+75,z-2.2))*smooth(.95,1.4,shore)-.02;
-    return carveTo(meadow-lagoon.depth*(1-smooth(.72,1.45,shore))+relief(x,z),x,z);
+    // gentle rolling ground and hills: held flat near roads, pads and water, which carve in right after
+    const roll=villageRise(x,z)*smooth(2,15,near)*smooth(.95,1.5,shore)*(1-waterEdge(x,z));
+    return carveTo(meadow+roll-lagoon.depth*(1-smooth(.72,1.45,shore))+relief(x,z),x,z);
   }
 
   setTerrainHeight(groundHeight);
@@ -114,6 +117,7 @@ export function buildSeabed(scene) {
         // only where there really is water: dry hollows around the homes stay grass instead of turning pale like a lake bed
         if(dep>0&&(shore<1.6||waterEdge(x,z)>.02||nearWater(x,z,1)))c.copy(sandBed).lerp(deepBed,smooth(.1,1.1,dep));
       }
+      {const rv=villageRise(x,z);c.lerp(grassLight,smooth(.3,2.6,rv)*.35).lerp(grassDeep,smooth(.3,2.2,-rv)*.4);}
       const rl=relief(x,z);
       if(rl>.05){
         const slope=Math.hypot(relief(x+1,z)-relief(x-1,z),relief(x,z+1)-relief(x,z-1))*.5;
