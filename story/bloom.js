@@ -5,6 +5,7 @@ import * as T from '../vendor/three.module.min.js';
 import {story,flag,grantOnce,saveStory} from './state.js';
 import {on,emit,EVENTS} from './events.js';
 import {STORY_CONFIG} from './story-config.js';
+import {loadReefModel} from '../reef-model-loader.js';
 
 const cfg=()=>STORY_CONFIG.bloom;
 const mat=(c,e=0)=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,roughness:.75,flatShading:true});
@@ -36,10 +37,10 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
   const trunk=new T.Mesh(new T.CylinderGeometry(.26,.52,2.5,10),trunkMat);trunk.position.y=1.25;root.add(trunk);
   const crown=new T.Group();crown.position.y=2.35;root.add(crown);
   const branchGeo=new T.CylinderGeometry(.06,.14,1.5,6);
-  const tips=[];
+  const tips=[],branchMeshes=[];
   for(let i=0;i<7;i++){
     const a=i/7*Math.PI*2,b=new T.Mesh(branchGeo,trunkMat);
-    b.position.set(Math.cos(a)*.55,.5,Math.sin(a)*.55);b.rotation.set(Math.sin(a)*.75,0,-Math.cos(a)*.75);crown.add(b);
+    b.position.set(Math.cos(a)*.55,.5,Math.sin(a)*.55);b.rotation.set(Math.sin(a)*.75,0,-Math.cos(a)*.75);crown.add(b);branchMeshes.push(b);
     tips.push(new T.Vector3(Math.cos(a)*1.25,1.05,Math.sin(a)*1.25));
   }
   // foliage puffs: first half appear at stage 2, the rest at stage 3
@@ -65,12 +66,27 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
   const petals=new T.Points(petalGeo,new T.PointsMaterial({color:'#ffd0e4',size:.12,transparent:true,opacity:.9,depthWrite:false}));petals.visible=false;petals.frustumCulled=false;root.add(petals);
 
   let shown=-1,t=0,tick=0,popT=0;
+  // The special tree: bare grey branches while it sleeps (the code-built tree above), and the owner's tree model once the quest is done.
+  const tm={holder:null,loading:false};
+  const ensureModel=()=>{
+    if(tm.holder||tm.loading)return;tm.loading=true;
+    loadReefModel(cfg().model).then(({scene:src})=>{
+      const box=new T.Box3().setFromObject(src),size=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3());
+      const m=src.clone(true);m.position.set(-mid.x,-box.min.y,-mid.z);
+      const holder=new T.Group();holder.add(m);holder.userData.native=size.y;root.add(holder);tm.holder=holder;shown=-1;show(bloomStage());
+    }).catch(()=>{tm.loading=false;});
+  };
+  const stageHeight=st=>(cfg().stageHeights?.[Math.min(3,st)]??4)/(cfg().scale??.6);
   const show=st=>{
     if(st===shown)return;shown=st;
+    if(st>=1)ensureModel();
+    const useModel=st>=1&&!!tm.holder;
     trunkMat.color.copy(st>=1?barkAlive:barkDormant);
-    buds.forEach(m=>m.visible=st===1);
-    puffs.forEach(m=>m.visible=st>=m.userData.stage);
-    blossoms.forEach(m=>m.visible=st>=3);
+    trunk.visible=!useModel;branchMeshes.forEach(b=>{b.visible=!useModel;});
+    buds.forEach(m=>m.visible=!useModel&&st===1);
+    puffs.forEach(m=>m.visible=!useModel&&st>=m.userData.stage);
+    blossoms.forEach(m=>m.visible=!useModel&&st>=3);
+    if(tm.holder){tm.holder.visible=useModel;tm.holder.scale.setScalar(stageHeight(st)/tm.holder.userData.native);}
     petals.visible=st>=3;warm.visible=st>=3;light.intensity=st>=3?1.4:st>=2?.5:0;
     aura.material.color.set(st===0?'#bfb0e8':'#ffe6a8');aura.material.opacity=st===0?.45:.8;
   };
