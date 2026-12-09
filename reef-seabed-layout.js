@@ -128,7 +128,9 @@ export const seabedSolids=[
   ...eventSolids,
   ...farmSolids
 ];
-export const seabedSolidsWorld=seabedSolids.map(o=>({...o,x:seabedFrame.x+o.x,z:seabedFrame.z+o.z}));
+// The old seabed town was replaced by the town kit: these solids no longer match anything you can see.
+const RETIRED_SOLIDS=new Set(['fountain','boutique','inn','bakery','market-stall','park-fountain','kitchen-stove','kitchen-shop']);
+export const seabedSolidsWorld=seabedSolids.filter(o=>!RETIRED_SOLIDS.has(o.id)).map(o=>({...o,x:seabedFrame.x+o.x,z:seabedFrame.z+o.z}));
 
 // The Homebase footbridge: an arched deck over the lagoon. Walkers follow its height so she really crosses it.
 export const footbridge={x:-44,z:5.5,half:5,halfWidth:1.15,scaleY:2.0,drop:.296,lift:.02};
