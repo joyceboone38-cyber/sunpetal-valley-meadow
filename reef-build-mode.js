@@ -56,6 +56,41 @@ const isFurnitureKind=kind=>['table','planter','shelf'].includes(kind)||kind.sta
 const sizePx=512;
 const spacing=sizePx/size;
 
+// A door is blocked when solid furniture sits on the tile just inside or just outside it.
+const walkable=kind=>kind.startsWith('f:')&&/rug|mat|floor/i.test(kind);
+function blockedDoors(l){
+  const out=[];
+  for(const [key,kind] of Object.entries(l.edges)){
+    if(kind!=='door')continue;
+    const [axis,a,b]=key.split(','),i=+a,j=+b;
+    const sides=axis==='h'?[[i,j-1],[i,j]]:[[i-1,j],[i,j]];
+    if(sides.some(([ci,cj])=>{const it=l.items[ci+','+cj];return it&&!walkable(it.kind);}))out.push({axis,i,j});
+  }
+  return out;
+}
+
+// Saved blueprints live on this device. A home can also be shared as a short code and pasted on another device.
+const BLUEPRINTS='sunpetal-blueprints-v1';
+const readBlueprints=()=>{try{const v=JSON.parse(localStorage.getItem(BLUEPRINTS));return Array.isArray(v)?v:[];}catch{return [];}};
+const writeBlueprints=list=>localStorage.setItem(BLUEPRINTS,JSON.stringify(list.slice(0,12)));
+const encodeHome=l=>btoa(unescape(encodeURIComponent(JSON.stringify(l))));
+// Anything pasted in is untrusted: rebuild it from known pieces only.
+function decodeHome(code,grid){
+  try{
+    const raw=JSON.parse(decodeURIComponent(escape(atob(String(code).trim()))));
+    if(!raw||typeof raw!=='object'||raw.grid!==grid)return null;
+    const inGrid=(a,b)=>a>=0&&b>=0&&a<=grid&&b<=grid;
+    const out={tiles:{},edges:{},items:{},roof:!!raw.roof,grid};
+    for(const [k,v] of Object.entries(raw.tiles||{})){const m=/^(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&['floor','planks','path'].includes(v))out.tiles[k]=v;}
+    for(const [k,v] of Object.entries(raw.edges||{})){const m=/^[hv],(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&['wall','door','window','fence','stone'].includes(v))out.edges[k]=v;}
+    for(const [k,v] of Object.entries(raw.items||{})){const m=/^(\d{1,2}),(\d{1,2})$/.exec(k);if(m&&inGrid(+m[1],+m[2])&&v&&/^[A-Za-z0-9:_-]{1,40}$/.test(String(v.kind)))out.items[k]={kind:String(v.kind),rotation:[0,1,2,3].includes(v.rotation)?v.rotation:0};}
+    for(const key of ['wallColor','roofColor','trimColor'])if(/^#[0-9a-f]{6}$/i.test(raw[key]||''))out[key]=raw[key];
+    if(['gable','hip'].includes(raw.roofStyle))out.roofStyle=raw.roofStyle;
+    out.porch=!!raw.porch;out.dormers=!!raw.dormers;
+    return Object.keys(out.tiles).length?out:null;
+  }catch{return null;}
+}
+
 export function createBuildMode({world,onSave,onClose}){
   const dialog=document.createElement('dialog');
   dialog.className='build-mode glass';
@@ -84,12 +119,14 @@ export function createBuildMode({world,onSave,onClose}){
     </div>
     <div class="build-footer">
       <div class="build-history"><button type="button" data-undo>Undo</button><button type="button" data-redo>Redo</button><button type="button" data-rotate>Rotate</button><button type="button" data-move>Move</button><button type="button" data-erase>Erase</button></div>
+      <p class="build-warning" role="alert" hidden></p>
       <p class="build-status" role="status"></p>
       <button type="button" data-save>Save &amp; play</button>
     </div>`;
   document.body.append(dialog);
   const canvas=dialog.querySelector('canvas'),ctx=canvas.getContext('2d');
   const status=dialog.querySelector('.build-status');
+  const warning=dialog.querySelector('.build-warning');
   const selectors=dialog.querySelector('.build-tools');
   const undo=dialog.querySelector('[data-undo]'),redo=dialog.querySelector('[data-redo]');
   const rotate=dialog.querySelector('[data-rotate]');
@@ -171,6 +208,15 @@ export function createBuildMode({world,onSave,onClose}){
       ctx.setLineDash(kind==='door'?[6,5]:[]);
       ctx.stroke();ctx.setLineDash([]);
     }
+    const blockedNow=blockedDoors(layout);
+    for(const d of blockedNow){
+      const cx=(d.axis==='h'?d.i+.5:d.i)*spacing,cz=(d.axis==='h'?d.j:d.j+.5)*spacing;
+      ctx.beginPath();ctx.arc(cx,cz,spacing*.7,0,7);ctx.lineWidth=4;ctx.strokeStyle='#e5484d';ctx.stroke();
+    }
+    const doorCount=Object.values(layout.edges).filter(k=>k==='door').length;
+    const hasWalls=Object.values(layout.edges).some(k=>k==='wall');
+    warning.textContent=blockedNow.length?'A door is blocked by furniture. Move the piece so you can walk in.':hasWalls&&!doorCount?'This home has no door yet. Add one from Structure.':'';
+    warning.hidden=!warning.textContent;
     for(const [key,item] of Object.entries(layout.items)){
       const [x,z]=key.split(',').map(Number);
       const px=(x+.5)*spacing,pz=(z+.5)*spacing;
@@ -415,6 +461,49 @@ export function createBuildMode({world,onSave,onClose}){
       });
       grid.append(button);
     }
+    dialog.querySelector('.build-sidebar').append(wrap);
+  }
+  // My blueprints: save the design on this device, reload it later, or share it as a code.
+  {
+    const style=document.createElement('style');
+    style.textContent='.build-warning{margin:0;padding:5px 10px;border-radius:10px;background:#ffe3e3;color:#a02a2f;font:700 .8rem system-ui,sans-serif}.build-warning[hidden]{display:none}.build-bp{margin-top:6px}.build-bp summary{cursor:pointer;font:700 .85rem system-ui,sans-serif;padding:6px 2px}.build-bp-row{display:flex;gap:4px;align-items:center;margin:4px 0}.build-bp-row span{flex:1;font:600 .75rem system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.build-bp button{font-size:.72rem;padding:4px 8px;border-radius:8px}.build-bp-actions{display:flex;gap:6px;flex-wrap:wrap}';
+    document.head.append(style);
+    const wrap=document.createElement('details');wrap.className='build-bp';
+    wrap.innerHTML='<summary>My blueprints</summary><div class="build-bp-actions"><button type="button" data-bp-save>Save this home</button><button type="button" data-bp-import>Import code</button></div><div class="build-bp-list"></div>';
+    const list=wrap.querySelector('.build-bp-list');
+    const load=l=>{const before=structuredClone(layout);layout=structuredClone(l);commit(before);};
+    const render=()=>{
+      list.replaceChildren();
+      const all=readBlueprints();
+      if(!all.length){const p=document.createElement('p');p.textContent='Nothing saved yet.';p.style.cssText='margin:4px 0;font-size:.75rem';list.append(p);return;}
+      all.forEach((bp,index)=>{
+        const row=document.createElement('div');row.className='build-bp-row';
+        const name=document.createElement('span');name.textContent=bp.name;name.title=bp.name;
+        const use=document.createElement('button');use.type='button';use.textContent='Load';
+        use.addEventListener('click',()=>{if(Object.keys(layout.tiles).length&&!window.confirm('Replace your current design with "'+bp.name+'"? You can Undo.'))return;load(bp.layout);status.textContent='Loaded "'+bp.name+'".';});
+        const share=document.createElement('button');share.type='button';share.textContent='Share';
+        share.addEventListener('click',async()=>{const code=encodeHome(bp.layout);try{await navigator.clipboard.writeText(code);status.textContent='Home code copied. Send it to a friend.';}catch{window.prompt('Copy this home code',code);}});
+        const del=document.createElement('button');del.type='button';del.textContent='Delete';
+        del.addEventListener('click',()=>{if(!window.confirm('Delete "'+bp.name+'"?'))return;const next=readBlueprints();next.splice(index,1);writeBlueprints(next);render();});
+        row.append(name,use,share,del);list.append(row);
+      });
+    };
+    wrap.querySelector('[data-bp-save]').addEventListener('click',()=>{
+      if(!Object.keys(layout.tiles).length){status.textContent='Build something first, then save it.';return;}
+      const name=(window.prompt('Name this blueprint','My home')||'').trim().slice(0,30);
+      if(!name)return;
+      const next=readBlueprints().filter(bp=>bp.name!==name);
+      next.unshift({name,layout:structuredClone(layout),saved:Date.now()});
+      try{writeBlueprints(next);render();status.textContent='Saved "'+name+'".';}catch{status.textContent='Could not save on this device.';}
+    });
+    wrap.querySelector('[data-bp-import]').addEventListener('click',()=>{
+      const code=window.prompt('Paste a home code from a friend');
+      if(!code)return;
+      const imported=decodeHome(code,size);
+      if(!imported){status.textContent='That code did not work.';return;}
+      load(imported);status.textContent='Imported a home. Save it as a blueprint to keep it.';
+    });
+    render();
     dialog.querySelector('.build-sidebar').append(wrap);
   }
   templateButton.addEventListener('click',()=>{
