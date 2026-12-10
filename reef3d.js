@@ -323,6 +323,7 @@ function pickForage(node){
   const got=harvestForage(node);life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});storyEmit('clear-resource',{kind:node.type,count:1});
   let extra='';if(Math.random()<.06){life.cooking.add('honey',1);extra=' and a bit of honeycomb!';}
   life.report('Picked '+got.count+' '+ING[got.id].name.toLowerCase()+extra);view?.celebrate?.('harvest');
+  view?.playEmote?.('Collect_Object');
 }
 function castLine(spot){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;

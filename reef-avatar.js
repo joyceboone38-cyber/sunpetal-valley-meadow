@@ -169,7 +169,7 @@ export function createAvatar(scene) {
     tool=undefined;
   }
 
-  const onceEmotes=new Set(['Big_Wave_Hello','Wave_One_Hand','Hop','Angry_Stomp']);
+  const onceEmotes=new Set(['Big_Wave_Hello','Wave_One_Hand','Hop','Angry_Stomp','Collect_Object']);
   function playEmote(name){
     if(!current?.clips.has(name)||gesture)return false;
     emote={name,once:onceEmotes.has(name)};

@@ -21,8 +21,15 @@ export function mapAuthoredClips(animations,hips){
 }
 // The lower-body selection is an exclusive mesh set, not a clothing overlay.
 // V2 added the Elf Girl shorts (three looks). V3 replaces only the skirt mesh with the green pinafore skirt.
-// Rollback: point WARDROBE_FILE at V2 (or V1 with LOOKS skirt/trousers); both files are kept.
-export const WARDROBE_FILE='./characters/Sunpetal_Modular_Wardrobe_V3_GreenSkirt.glb';
+// V4 adds 23 clips copied from Elf Girl (same 52 bones): jumps, farming, gathering, social emotes, swim idle, cooking, chair sit.
+// Rollback: point WARDROBE_FILE at V3 (green skirt, 7 clips), V2 or V1; all files are kept.
+export const WARDROBE_FILE='./characters/Sunpetal_Modular_Wardrobe_V4_Animations.glb';
+// Game action name -> clip in the file (same names the game uses for Elf Girl).
+export const ACTION_CLIPS=Object.freeze({JumpStart:'Jump_Start',JumpAir:'Jump_Air',JumpLand:'Jump_Land',
+  Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1',
+  'Water Idle':'Swim_Idle',Cooking:'mage_soell_cast_3'});
+// Skirts and dresses sit cross-legged; trousers and shorts use the normal chair sit.
+const CROSSED_SIT_LOOKS=new Set(['skirt','dress']);
 export const LOOKS=Object.freeze(['skirt','trousers','shorts']);
 const GROUPS=Object.freeze({
   skirt:['Wardrobe_Skirt_Cover','Wardrobe_Skirt','Wardrobe_Skirt_Legs'],
@@ -35,15 +42,15 @@ export function createWardrobe(model,initial='skirt'){
     if(!part?.isSkinnedMesh)throw new Error('Missing skinned wardrobe part: '+name);
     return part;
   })]));
-  let current;
+  let current;const listeners=[];
   function equip(look){
     if(!LOOKS.includes(look))throw new Error('Unknown wardrobe look: '+look);
     for(const [key,meshes] of parts)for(const mesh of meshes)mesh.visible=key===look;
-    current=look;return current;
+    current=look;for(const fn of listeners)fn(look);return current;
   }
   function next(){return equip(LOOKS[(LOOKS.indexOf(current)+1)%LOOKS.length]);}
   equip(initial);
-  return {equip,next,get current(){return current;}};
+  return {equip,next,onChange(fn){listeners.push(fn);fn(current);},get current(){return current;}};
 }
 function addWardrobeControl(wardrobe){
   if(typeof document==='undefined'||new URLSearchParams(window.location.search).get('avatarTest')==='off')return;
@@ -65,6 +72,11 @@ export async function prepareRiggedAvatar(T,loadReefModel){
   if(!Number.isFinite(height)||height<=0)throw new Error('Invalid prototype bounds');
   const hips=model.getObjectByName('Hips');
   const clips=mapAuthoredClips(animations,hips);
+  // Game actions use the copied Elf Girl clips; horizontal hip travel is locked like hers so she stays on her spot.
+  const lockTravel=clip=>{const t=clip.tracks.find(k=>k.name===hips.name+'.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]=t.values[0];t.values[i+2]=t.values[2];}return clip;};
+  for(const [state,source] of Object.entries(ACTION_CLIPS)){const c=clips.get(source);if(!c)continue;const copy=lockTravel(c.clone());copy.name=state;clips.set(state,copy);}
+  const crossedSit=clips.get('Sit_Cross_Legged'),chairSit=clips.get('Chair_Sit_Idle_F');
+  const sitFor=look=>{const c=CROSSED_SIT_LOOKS.has(look)||!chairSit?crossedSit:chairSit;if(c){const copy=c===crossedSit?c:c.clone();copy.name='Sit_Cross_Legged';clips.set('Sit_Cross_Legged',copy);}};
   const head=model.getObjectByName('Head');
   const eyeLine=head?head.getWorldPosition(new T.Vector3()).y+height*.06-bounds.min.y:height*.87;
   if(!Number.isFinite(eyeLine)||eyeLine<=0)throw new Error('Invalid prototype eye line');
@@ -73,8 +85,9 @@ export async function prepareRiggedAvatar(T,loadReefModel){
   const pivot=new T.Group();pivot.add(model);pivot.scale.setScalar(factor);
   model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
   addWardrobeControl(wardrobe);
+  wardrobe.onChange(sitFor);
   return {soleSamples:[],wardrobe,pivot,clips,height:height*factor,mixer:new T.AnimationMixer(pivot),
     expression:{update(){}},wrist:model.getObjectByName('LeftHand'),
-    authoredRig:true,hasOwnRun:true,grounded:true,review:false,
+    authoredRig:true,hasOwnRun:true,grounded:true,review:clips.has('JumpStart')&&clips.has('Dig'),
     clipCount:animations.length,forward:'+Z'};
 }
