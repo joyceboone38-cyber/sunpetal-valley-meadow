@@ -10,13 +10,34 @@ import {inKitchen} from './reef-kitchen-plan.js';
 export const PLAZA={x:-8,z:4,rx:17,rz:13};
 const ringR=worldPlan.ring.radius;
 const toRing=(x,z)=>{const d=Math.hypot(x,z)||1;return [x/d*ringR,z/d*ringR];};
+// Give the western player cottage a garden walk that arrives squarely at the porch.
+function cottageApproach(building) {
+  const facing = Math.sign(Math.cos(building.yaw)) || 1;
+  const door = [building.x, building.z + facing * HOUSE_DOOR_Z];
+  const start = toRing(...door);
+  if (building.id !== 'house-lot3') return {pts: [start, door], half: .55};
+
+  const porch = [door[0], door[1] + facing * 2];
+  const bend = [porch[0], porch[1] + facing * 4];
+  const pts = [start];
+  for (let i = 1; i <= 6; i++) {
+    const t = i / 6, u = 1 - t;
+    pts.push([
+      u*u*start[0] + 2*u*t*bend[0] + t*t*porch[0],
+      u*u*start[1] + 2*u*t*bend[1] + t*t*porch[1]
+    ]);
+  }
+  pts.push(door);
+  return {pts, half: .8};
+}
+
 export const ROUTES=[
   {pts:villageLane.map(([x,z])=>[x,z]),half:1.9},
   {pts:[[0,50],[0,66],[0,92],[0,126]],half:1.5},
   {pts:[[0,-12],[0,-40],[0,-66],[0,-90]],half:1.5},
   {pts:[[-33,6],[-50,4],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]],half:1.5},
   {pts:[[38,7],[52,3],[66,0],[90,2],[110,4]],half:1.5},
-  ...villageBuildings.map(b=>{const toward=Math.sign(Math.cos(b.yaw))||1,door=[b.x,b.z+toward*HOUSE_DOOR_Z];return {pts:[toRing(door[0],door[1]),door],half:.55};})
+  ...villageBuildings.map(cottageApproach)
 ];
 const segDist=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-(ax+dx*t),z-(az+dz*t));};
 // How far inside a path the point is: 1 on the dirt, 0 beyond the feathered edge.
