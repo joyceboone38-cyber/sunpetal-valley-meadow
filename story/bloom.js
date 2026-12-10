@@ -27,7 +27,7 @@ export const STAGE_TEXT=[
   'The old tree stands silent, its branches bare. It feels like it is waiting.',
   'Tiny golden buds glow along the branches. Something is waking up.',
   'Soft green leaves are unfurling. The tree hums when you stand near it.',
-  'The Everlasting Bloom is in full flower, and petals drift on the air.'];
+  'The Everlasting Bloom glows in full orange flower, and petals drift on the air.'];
 
 export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
   const p=cfg().position,x=frame.x+p.x,z=frame.z+p.z;
@@ -72,13 +72,23 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
     root.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(vp),24,.03,5),veinMat));
   }
   const aura=glowSprite('#cbb8ff',4.5);aura.position.y=2.4;root.add(aura);
-  const warm=glowSprite('#ffd9a8',5.5);warm.position.y=3.2;warm.visible=false;root.add(warm);
-  const light=new T.PointLight('#ffd9b8',0,9,2);light.position.y=3;root.add(light);
+  const warm=glowSprite('#ffa94d',8.5);warm.position.y=5;warm.visible=false;root.add(warm);
+  const light=new T.PointLight('#ffb36b',0,12,2);light.position.y=4.5;root.add(light);
   // drifting petals (stage 3)
   const N=70,pos=new Float32Array(N*3),seedv=[];for(let i=0;i<N;i++){seedv.push([Math.random()*6.28,.5+Math.random()*2,Math.random()]);}
   const petalGeo=new T.BufferGeometry();petalGeo.setAttribute('position',new T.BufferAttribute(pos,3));
-  const petals=new T.Points(petalGeo,new T.PointsMaterial({color:'#ffd0e4',size:.12,transparent:true,opacity:.9,depthWrite:false}));petals.visible=false;petals.frustumCulled=false;root.add(petals);
+  const petalTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.fillStyle='#fff';g.beginPath();g.ellipse(16,16,14,8,.6,0,6.3);g.fill();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;})();
+  const petals=new T.Points(petalGeo,new T.PointsMaterial({color:'#ffb066',map:petalTex,alphaTest:.3,size:.16,transparent:true,opacity:.9,depthWrite:false}));petals.visible=false;petals.frustumCulled=false;root.add(petals);
 
+  // golden twinkles drifting inside the canopy (any stage with leaves)
+  const shimmer={t:{value:0},glow:{value:0}};
+  const SN=90,spos=new Float32Array(SN*3),sph=new Float32Array(SN);
+  for(let i=0;i<SN;i++){const a=Math.random()*6.28,r=Math.sqrt(Math.random())*2.9,y=3.6+Math.random()*3;spos.set([Math.cos(a)*r,y,Math.sin(a)*r],i*3);sph[i]=Math.random()*6.28;}
+  const sparkGeo=new T.BufferGeometry();sparkGeo.setAttribute('position',new T.BufferAttribute(spos,3));sparkGeo.setAttribute('ph',new T.BufferAttribute(sph,1));
+  const sparkMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{uT:shimmer.t,uO:{value:0}},
+    vertexShader:'attribute float ph;uniform float uT;varying float vA;void main(){vec3 p=position+vec3(sin(uT*.4+ph)*.25,sin(uT*.3+ph*2.)*.2,cos(uT*.35+ph)*.25);vA=pow(.5+.5*sin(uT*2.2+ph*3.),3.);vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=(26.+20.*vA)*4./-mv.z;gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform float uO;varying float vA;void main(){vec2 q=gl_PointCoord-.5;float d=length(q);float star=max(0.,1.-abs(q.x)*14.)*max(0.,1.-abs(q.y)*2.5)+max(0.,1.-abs(q.y)*14.)*max(0.,1.-abs(q.x)*2.5);float a=(smoothstep(.5,0.,d)*.6+star)*vA*uO;gl_FragColor=vec4(vec3(1.,.8,.45)*a,a);}'});
+  const sparks=new T.Points(sparkGeo,sparkMat);sparks.frustumCulled=false;sparks.visible=false;root.add(sparks);
   let shown=-1,t=0,tick=0,popT=0;
   // The special tree: bare grey branches while it sleeps (the code-built tree above), and the owner's tree model once the quest is done.
   const tm={holder:null,loading:false};
@@ -87,6 +97,16 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
     loadReefModel(cfg().model).then(({scene:src})=>{
       const box=new T.Box3().setFromObject(src),size=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3());
       const m=src.clone(true);m.position.set(-mid.x,-box.min.y,-mid.z);
+      // the orange leaves glow from inside and shimmer: a slow warm wave through the canopy plus tiny golden glints
+      m.traverse(o=>{if(!o.isMesh)return;o.material=o.material.clone();o.material.onBeforeCompile=sh=>{
+        sh.uniforms.uT=shimmer.t;sh.uniforms.uGlow=shimmer.glow;sh.uniforms.uCell={value:110/Math.max(size.y,1e-3)};
+        sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');
+        sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;uniform float uT,uGlow,uCell;float bh(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}')
+          .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+            vec3 lc=diffuseColor.rgb;float leaf=smoothstep(.14,.3,lc.r)*smoothstep(.0,.1,lc.r-lc.b);
+            float wave=.5+.5*sin(uT*1.2+vLP.y*1.6+vLP.x*.8+vLP.z*.6);
+            vec3 cell=floor(vLP*uCell);float glint=smoothstep(.975,1.,bh(cell+floor(uT*2.5+bh(cell)*4.)))*smoothstep(.32,.08,length(fract(vLP*uCell)-.5));
+            totalEmissiveRadiance+=uGlow*leaf*(lc*(.35+.3*wave)+vec3(1.,.72,.32)*glint*1.1);`);};});
       const holder=new T.Group();holder.add(m);holder.userData.native=size.y;root.add(holder);tm.holder=holder;shown=-1;show(bloomStage());
     }).catch(()=>{tm.loading=false;});
   };
@@ -101,7 +121,9 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
     puffs.forEach(m=>m.visible=!useModel&&st>=m.userData.stage);
     blossoms.forEach(m=>m.visible=!useModel&&st>=3);
     if(tm.holder){tm.holder.visible=useModel;tm.holder.scale.setScalar(stageHeight(st)/tm.holder.userData.native);}
-    petals.visible=st>=3;warm.visible=st>=3;light.intensity=st>=3?1.4:st>=2?.5:0;
+    petals.visible=st>=3;warm.visible=st>=2;light.intensity=st>=3?2.2:st>=2?.9:0;
+    shimmer.glow.value=st>=3?1:st===2?.6:st===1?.3:0;sparks.visible=st>=1;sparkMat.uniforms.uO.value=st>=3?1:st===2?.6:.3;
+    sparks.scale.setScalar(stageHeight(st)/stageHeight(3));
     veinMat.emissiveIntensity=st>=3?1.6:st>=1?1.0:.5;
     aura.material.color.set(st===0?'#bfb0e8':'#ffe6a8');aura.material.opacity=st===0?.45:.8;
   };
@@ -140,6 +162,8 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
       const st=shown;
       crown.rotation.z=Math.sin(t*.5)*.012*(st+1);crown.rotation.x=Math.cos(t*.4)*.01*(st+1);
       aura.scale.setScalar((st===0?4:4.8)*(1+Math.sin(t*(st?1.6:.8))*.05));
+      shimmer.t.value=t;
+      if(warm.visible){const k=st>=3?1:.7;warm.scale.setScalar(8.5*k*(1+Math.sin(t*.9)*.06));warm.material.opacity=(.55+.15*Math.sin(t*1.3))*k;light.intensity=(st>=3?2.2:.9)*(1+Math.sin(t*1.3)*.12);}
       if(popT>0){popT-=dt;aura.scale.setScalar(4.5+popT*3);}
       if(petals.visible){const a=petalGeo.attributes.position;
         for(let i=0;i<N;i++){const [ph,r,s]=seedv[i],k=(t*.12+s)%1;

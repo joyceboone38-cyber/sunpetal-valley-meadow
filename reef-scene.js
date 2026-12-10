@@ -1234,6 +1234,7 @@ export function createReef(canvas, places) {
     const wx=seabedFrame.x+(kx-kx/len*inward)*townKitScale,wz=seabedFrame.z+(kz-kz/len*inward)*townKitScale;
     createCaretaker(T,scene,{x:wx,z:wz,y:.12,model:STORY_CONFIG.caretaker.model,name:SHOP_NAMES[r.shop],range:2.4}).then(v=>{v.id=r.shop;shopkeepers.push(v);}).catch(()=>{});}};
   {const c=STORY_CONFIG.caretaker;createCaretaker(T,scene,{x:seabedFrame.x+c.position.x,z:seabedFrame.z+c.position.z,y:.12,model:c.model,name:c.displayName}).then(v=>{caretaker=v;}).catch(e=>console.warn('caretaker',e));}
+  // retireOldTown keeps running for 90 s: on slow loads the old tavern used to arrive after the check stopped and stand in the plaza
   const retireOldTown=()=>{
     const seabed=scene.getObjectByName('Sunpetal Seabed Town');if(!seabed)return;
     const gone=new Set(['Dirt paths and plaza cobbles','Shell Fountain','Sunpetal Park','Sunpetal Market Kitchen','Cottage kitchen gardens and plaza planters','Small settlement decorations','Layered cobble path','Foraging','Rosewood_Boutique.glb','Mosslight_Tavern.glb','Market_Stall.glb','creek-bakery','cloud-jelly.glb','Forest floor leaf litter']);
@@ -1243,7 +1244,8 @@ export function createReef(canvas, places) {
       if(!c.name||/^(bench|apple_bush|signpost|round_tree|pine_tree)$/.test(c.name)){c.getWorldPosition(wp);if(Math.hypot(wp.x-seabedFrame.x,wp.z-seabedFrame.z)<R)c.visible=false;}
     }
   };
-  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>12)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
+  {let rn=0;const early=setInterval(()=>{retireOldTown();if(++rn>90)clearInterval(early);},1000);}   // hide the old town pieces as soon as they load, not only after the new kit finishes
+  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>60)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
   const syncGrass=()=>plaza.setGrassLot?.(buildLot.id,(x,z)=>homeBuild.covered(x,z));
   syncGrass();
