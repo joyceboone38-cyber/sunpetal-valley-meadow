@@ -57,6 +57,14 @@ export function dailyShelf(now=Date.now()) {
   }
   return pool.slice(0,dailyPerShelf);
 }
+// Market day: each day one crop is in demand (sells for 35% more) and a different crop's seeds are 25% off. Same 8 am UTC reset as the shelf.
+export function dailyMarket(now=Date.now()) {
+  let seed=(shelfDay(now)*40503+977)*2654435761>>>0;
+  const random=()=>{seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};
+  const demand=Math.floor(random()*crops.length);
+  let sale=Math.floor(random()*(crops.length-1));if(sale>=demand)sale++;
+  return {demand:crops[demand].id,sale:crops[sale].id};
+}
 const msUntilNewShelf=now=>(shelfDay(now)+1)*864e5+8*3600e3-now;
 
 function validPlot(value) {
@@ -815,7 +823,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   function stallRoute() {}
 
   function buySeed(crop,count) {
-    const total=crop.seed*count;
+    const total=seedCost(crop)*count;
     if(state.shells<total)return;
     state.shells-=total;
     state.seeds[crop.id]=(state.seeds[crop.id]??0)+count;
@@ -828,9 +836,11 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
 
   // Quality counts can never exceed what is actually in the pantry (cooking uses crops too).
   const qualityOf=id=>{const q=state.cropQ[id],have=state.pantry[id]||0;q.g=Math.min(q.g,have);q.s=Math.min(q.s,have-q.g);return q;};
-  const cropWorth=(crop,count)=>{const q=qualityOf(crop.id);let g=Math.min(count,q.g),s=Math.min(count-g,q.s),n=count-g-s;return {g,s,n,gain:Math.round(g*crop.price*QUALITY_MULT.gold)+Math.round(s*crop.price*QUALITY_MULT.silver)+n*crop.price};};
+  const seedCost=crop=>crop.id===dailyMarket().sale?Math.max(1,Math.round(crop.seed*.75)):crop.seed;
+  const cropPrice=crop=>crop.id===dailyMarket().demand?Math.round(crop.price*1.35):crop.price;
+  const cropWorth=(crop,count)=>{const q=qualityOf(crop.id);let g=Math.min(count,q.g),s=Math.min(count-g,q.s),n=count-g-s;return {g,s,n,gain:Math.round(g*cropPrice(crop)*QUALITY_MULT.gold)+Math.round(s*cropPrice(crop)*QUALITY_MULT.silver)+n*cropPrice(crop)};};
   const sellable=()=>[
-    ...crops.map(crop=>({kind:'pantry',id:crop.id,label:crop.name,price:crop.price})),
+    ...crops.map(crop=>({kind:'pantry',id:crop.id,label:crop.name,price:cropPrice(crop)})),
     ...recipes.map(recipe=>({kind:'packed',id:recipe.id,label:recipe.name,price:recipe.price}))
   ].map(item=>({...item,count:state[item.kind][item.id]})).filter(item=>item.count>0);
 
@@ -853,6 +863,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     cookbookRow(null,'Market');
     infoLine('You have '+state.shells.toLocaleString()+' shells. Seeds cost shells, and everything you grow sells for more.');
     const seeds=atStall('seeds'),selling=atStall('sell');
+    {const dm=dailyMarket(),dn=cropById[dm.demand].name,ds=cropById[dm.sale].label;infoLine('Market day: '+dn+' sell for 35% more today, and '+ds+' seeds are 25% off. New specials in '+describeTime(msUntilNewShelf(Date.now()))+'.');}
     heading('Magic growth');
     {
       const row=give('Fast growth · '+(state.fastGrow?'ON':'OFF'),state.fastGrow?'Every crop grows 20 times faster.':'Crops grow at their normal pace.');
@@ -873,16 +884,16 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     heading('Seeds');
     if(!seeds)stallRoute('seeds','Walk to the Seed Stall');
     for(const crop of crops){
-      const row=give(crop.label+' seeds · '+crop.seed+' shells',
-        describeTime(crop.seconds*1000)+' · '+crop.waters+(crop.waters>1?' waterings':' watering')+' · sells '+crop.price+' · you have '+(state.seeds[crop.id]??0));
+      const row=give(crop.label+' seeds · '+seedCost(crop)+' shells'+(crop.id===dailyMarket().sale?' (25% off today)':''),
+        describeTime(crop.seconds*1000)+' · '+crop.waters+(crop.waters>1?' waterings':' watering')+' · sells '+cropPrice(crop)+(crop.id===dailyMarket().demand?' (in demand today)':'')+' · you have '+(state.seeds[crop.id]??0));
       const group=document.createElement('div');
       group.className='life-row-actions';
       const one=makeButton('Buy 1',()=>buySeed(crop,1));
       const five=makeButton('Buy 5',()=>buySeed(crop,5));
       const many=makeButton('Buy 25',()=>buySeed(crop,25));
-      many.disabled=!seeds||state.shells<crop.seed*25;
-      one.disabled=!seeds||state.shells<crop.seed;
-      five.disabled=!seeds||state.shells<crop.seed*5;
+      many.disabled=!seeds||state.shells<seedCost(crop)*25;
+      one.disabled=!seeds||state.shells<seedCost(crop);
+      five.disabled=!seeds||state.shells<seedCost(crop)*5;
       group.append(one,five,many);
       row.append(group);
       content.append(row);
