@@ -18,30 +18,43 @@ export function mapAuthoredClips(animations,hips){
   return clips;
 }
 // The lower-body selection is an exclusive mesh set, not a clothing overlay.
-export function createWardrobe(model){
-  const names=['Wardrobe_Skirt_Cover','Wardrobe_Skirt','Wardrobe_Skirt_Legs','Wardrobe_Trousers'];
-  const parts=names.map(name=>model.getObjectByName(name));
-  if(parts.some(p=>!p||!p.isSkinnedMesh))throw new Error('Missing modular wardrobe part');
-  let current='skirt';
+// V2 adds the Elf Girl shorts (three looks). Rollback: set WARDROBE_FILE back to V1 and LOOKS to skirt/trousers.
+export const WARDROBE_FILE='./characters/Sunpetal_Modular_Wardrobe_V2_ElfShorts.glb';
+export const LOOKS=Object.freeze(['skirt','trousers','shorts']);
+const GROUPS=Object.freeze({
+  skirt:['Wardrobe_Skirt_Cover','Wardrobe_Skirt','Wardrobe_Skirt_Legs'],
+  trousers:['Wardrobe_Trousers'],
+  shorts:['Wardrobe_Elf_Shorts','Wardrobe_Shorts_Legs']
+});
+export function createWardrobe(model,initial='skirt'){
+  const parts=new Map(Object.entries(GROUPS).map(([look,names])=>[look,names.map(name=>{
+    const part=model.getObjectByName(name);
+    if(!part?.isSkinnedMesh)throw new Error('Missing skinned wardrobe part: '+name);
+    return part;
+  })]));
+  let current;
   function equip(look){
-    if(!['skirt','trousers'].includes(look))throw new Error('Unknown wardrobe selection');
-    for(let i=0;i<parts.length;i++)parts[i].visible=look==='trousers'?i===3:i!==3;
+    if(!LOOKS.includes(look))throw new Error('Unknown wardrobe look: '+look);
+    for(const [key,meshes] of parts)for(const mesh of meshes)mesh.visible=key===look;
     current=look;return current;
   }
-  equip('skirt');return {equip,get current(){return current;}};
+  function next(){return equip(LOOKS[(LOOKS.indexOf(current)+1)%LOOKS.length]);}
+  equip(initial);
+  return {equip,next,get current(){return current;}};
 }
 function addWardrobeControl(wardrobe){
-  if(typeof document==='undefined'||new URLSearchParams(location.search).get('avatarTest')==='off')return;
+  if(typeof document==='undefined'||new URLSearchParams(window.location.search).get('avatarTest')==='off')return;
   document.getElementById('sunpetal-wardrobe-test')?.remove();
   const button=document.createElement('button');button.id='sunpetal-wardrobe-test';button.type='button';
   Object.assign(button.style,{position:'fixed',top:'50%',left:'12px',transform:'translateY(-50%)',zIndex:'10000',fontWeight:'700',boxShadow:'0 2px 8px #0005',padding:'12px',background:'#f5ebff',color:'#302344',border:'1px solid #9479ac',borderRadius:'8px'});
-  const refresh=()=>{button.textContent=wardrobe.current==='skirt'?'Try trousers':'Try skirt';};
+  const label={skirt:'Skirt',trousers:'Trousers',shorts:'Shorts'};
+  const refresh=()=>{const n=LOOKS[(LOOKS.indexOf(wardrobe.current)+1)%LOOKS.length];button.textContent='Try '+label[n].toLowerCase();};
   button.addEventListener('pointerdown',e=>e.stopPropagation());
-  button.addEventListener('click',e=>{e.stopPropagation();wardrobe.equip(wardrobe.current==='skirt'?'trousers':'skirt');refresh();});
-  wardrobe.equip(new URLSearchParams(location.search).get('wardrobe')==='trousers'?'trousers':'skirt');refresh();document.body.append(button);
+  button.addEventListener('click',e=>{e.stopPropagation();wardrobe.next();refresh();});
+  {const w=new URLSearchParams(window.location.search).get('wardrobe');wardrobe.equip(LOOKS.includes(w)?w:'skirt');}refresh();document.body.append(button);
 }
 export async function prepareRiggedAvatar(T,loadReefModel){
-  const {scene:model,animations}=await loadReefModel('./characters/Sunpetal_Modular_Wardrobe_V1.glb');
+  const {scene:model,animations}=await loadReefModel(WARDROBE_FILE);
   const wardrobe=createWardrobe(model);
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true),center=bounds.getCenter(new T.Vector3());
