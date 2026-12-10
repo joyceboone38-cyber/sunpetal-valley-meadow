@@ -336,7 +336,7 @@ const jobs2=[];{const pathCurb=new T.MeshStandardMaterial({color:'#efe3d6',rough
  for(const o of RG){const g=o.grp,sp=g.position.clone(),sr=g.rotation.y;g.updateMatrixWorld(true);let dl=null;g.traverse(q=>{if(q.userData&&q.userData.isDoor&&!dl){const w=new T.Vector3();q.getWorldPosition(w);dl=g.worldToLocal(w);}});g.position.set(0,0,0);g.rotation.y=0;g.updateMatrixWorld(true);const gardens=g.children.filter(c=>c.userData.garden);gardens.forEach(c=>g.remove(c));const bb=new T.Box3().setFromObject(g);gardens.forEach(c=>g.add(c));g.position.copy(sp);g.rotation.y=sr;g.updateMatrixWorld(true);
   const m=1.6,fz=bb.max.z+3.2,bz=bb.min.z-m;o.front=fz;{const kx=s.scale.x||1,bl={x0:(bb.min.x-s.position.x)/kx,x1:(bb.max.x-s.position.x)/kx,z0:(bb.min.z-s.position.z)/kx,z1:(bb.max.z-s.position.z)/kx};addBox(sp.x,sp.z,sr,bl.x0-.2,bl.x1+.2,bl.z0-.2,bl.z1+.2);}{const px=dl?dl.x:0,pz=(dl?dl.z:0)+1.8;for(const sgn of[-1,1]){const lx2=px+sgn*2.9;jobs2.push([sp.x+lx2*Math.cos(sr)+pz*Math.sin(sr),sp.z-lx2*Math.sin(sr)+pz*Math.cos(sr),sr]);}}{const lx=dl?dl.x:0,lz=fz-1.8;o.S=[sp.x+lx*Math.cos(sr)+lz*Math.sin(sr),sp.z-lx*Math.sin(sr)+lz*Math.cos(sr)];}
   const a=o.phi*D+PI;
-  flat(rr(bb.min.x-m,bb.max.x+m,-fz,-bz,1.8),flagMat,7,.065,a,sp.x,sp.z);}
+  /* no stone pads under buildings: each one has its own walk to the road, so a pad would only be a slab going nowhere */}
 
 
  // curved flagstone walkways with curbs
