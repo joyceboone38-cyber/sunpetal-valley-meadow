@@ -4,6 +4,8 @@ import {NARRATION,LETTER} from './prologue-text.js';
 import {levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {story,flag,setFlag,subscribe} from './state.js';
 import {HOBBIES,hobbyInfo,collectionData} from './hobbies.js';
+import {NEIGHBORS,friendInfo,TIERS} from './friends.js';
+import {ING} from '../reef-cook-data.js';
 import {allQuests,questStatus,trackQuest,trackedSummary} from './quests.js';
 
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
@@ -221,6 +223,16 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
     }
     if(tab==='People'){
       const c=el('div','q');c.append(el('b','','The Village Caretaker'),el('p','',flag('caretakerMet')?'Welcomed you to Sunpetal Valley and showed you to your cottage.':'You have not met yet.'));body.append(c);
+      body.append(el('div','note','Talk to a neighbor once a day and give one gift a day. Favorites mean more. Friendship never fades.'));
+      for(const id of Object.keys(NEIGHBORS)){
+        const f=friendInfo(id),c=el('div','q');
+        c.append(el('b','',NEIGHBORS[id].name+'  ·  '+'♥'.repeat(f.tier)+'♡'.repeat(TIERS.length-1-f.tier)+'  '+f.tierName));
+        const bar=el('div');bar.style.cssText='height:6px;background:#f3dfe6;border-radius:3px;margin:6px 0 4px';
+        const fill=el('div');fill.style.cssText='height:6px;border-radius:3px;background:#e9799b;width:'+(f.max?100:Math.round(f.into/Math.max(1,f.span)*100))+'%';bar.append(fill);
+        const fav=f.known.map(k=>ING[k]?.name).filter(Boolean);
+        c.append(bar,el('p','',(f.max?'Best friends.':f.into+' / '+f.span+' to '+TIERS[f.tier+1].name.toLowerCase()+'.')+(fav.length?' Loves: '+fav.join(', ')+'.':' Favorite gift not discovered yet.')+(f.canGift?'':' Gift given today.')));
+        body.append(c);
+      }
       if(flag('goldenSeedFound')){const d=el('div','q');d.append(el('b','','Discovery: the Golden Seed'),el('p','','A glowing seed left behind by a small, shy visitor.'));body.append(d);}
     }
   }

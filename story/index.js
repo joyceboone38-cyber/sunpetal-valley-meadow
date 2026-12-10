@@ -8,6 +8,7 @@ import {emit,on,EVENTS} from './events.js';
 import {STORY_CONFIG} from './story-config.js';
 import {startLeveling,addXp,levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {startHobbies} from './hobbies.js';
+import {startFriends,friendInfo,giveGift,preference,isNeighbor,NEIGHBORS} from './friends.js';
 import {homeLots} from '../reef-seabed-layout.js';
 
 let game={addShells:()=>{},grantItem:()=>false,notice:()=>{}};
@@ -28,6 +29,7 @@ export function initStory(api){
   registerDialogue(CARETAKER,{grant,assign:assignCottage});
   startQuestEngine();
   startLeveling({notify:n=>{if(n.type==='level'){game.notice('Level '+n.level+'!');showBanner('LEVEL UP','LEVEL '+n.level);}}});
+  startFriends({notify:text=>game.notice(text),addShells:n=>game.addShells(n)});
   startHobbies({notify:n=>{
     if(n.level)game.notice(n.label+' level '+n.level+': '+n.perk);
     else if(n.collected)game.notice('New in your Collection'+(n.name?': '+n.name:''));
@@ -54,5 +56,5 @@ export {createCoop} from './coop.js';
 export {startMailQuests,mailState,requestMail,claimMail,dropMail} from './mail-quests.js';
 export {runPrologue,createJournal,showBanner,showArrivalUi} from './ui.js';
 export {arrivalCamera,arrivalLength} from './cutscene.js';
-export {levelInfo,mermaidOpen,mermaidLevel,addXp};
+export {levelInfo,mermaidOpen,mermaidLevel,addXp,friendInfo,giveGift,preference,isNeighbor,NEIGHBORS};
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};

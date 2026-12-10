@@ -13,7 +13,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS } from './story/index.js';
 import { createCaretaker } from './story/caretaker.js';
 import { FORESTS } from './reef-forests.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
@@ -162,22 +162,43 @@ function talkElena(){
   const head='Elena, Mail Carrier';
   if(a?.ready){showHomeDialog({heading:head,text:'You delivered it! Here is your pay: '+a.reward+' shells. That is '+(st.done+1)+' of '+st.max+' parcels today.',buttons:[{label:'Collect '+a.reward+' shells',primary:true,run:()=>{claimMail();view?.celebrate?.('harvest');}}]});return;}
   if(a){showHomeDialog({heading:head,text:a.text+'\nProgress: '+a.have+' of '+a.need+'. Pays '+a.reward+' shells.',buttons:[{label:'On it!',primary:true},{label:'Drop this errand',run:()=>{dropMail();life.report('Errand dropped. Ask Elena for another any time.');}}]});return;}
-  if(st.finishedToday){showHomeDialog({heading:head,text:'That is all the mail for today. Five parcels, and you were wonderful. Come back tomorrow and I will have more.',buttons:[{label:'Thanks, Elena',primary:true}]});return;}
+  if(st.finishedToday){showHomeDialog({heading:head,text:'That is all the mail for today. Five parcels, and you were wonderful. Come back tomorrow and I will have more.',buttons:[{label:'Thanks, Elena',primary:true},{label:'Give a gift',run:()=>offerGift('elena',head)}]});return;}
   showHomeDialog({heading:head,text:'Hello there! I carry the mail all over Sunpetal Valley. Want an errand? The '+(st.done+1===1?'first':'next')+' one pays '+st.reward+' shells. You can do '+st.left+' more today.',buttons:[
     {label:'Any mail for me?',primary:true,run:()=>{const e=requestMail();if(e)showHomeDialog({heading:head,text:e.text+'\nIt pays '+e.reward+' shells.',buttons:[{label:'I will take it',primary:true}]});}},
+    {label:'Give a gift',run:()=>offerGift('elena','Elena, Mail Carrier')},
     {label:'Not right now'}]});
 }
-function showLine(session,heading){
+// Give a gift: lists what you carry, best matches first, one gift per neighbor per day.
+function offerGift(npcId,name){
+  const fi=friendInfo(npcId);
+  if(!fi.canGift){showHomeDialog({heading:name,text:'You already gave me a gift today. Come back tomorrow, and thank you again!',buttons:[{label:'See you tomorrow',primary:true}]});return;}
+  const ck=life.cooking,rank={love:0,like:1,nice:2};
+  const opts=[];
+  for(const i of Object.values(ck.ingredients)){const n=ck.stock(i.id);if(n>0)opts.push({kind:'item',id:i.id,label:i.icon+' '+i.name+' x'+n,pref:preference(npcId,i.id)});}
+  for(const [key,n] of Object.entries(ck.state.dishes||{})){if(n<1)continue;const [rid,st]=key.split(':'),r=ck.recipes.find(x=>x.id===rid);if(r)opts.push({kind:'dish',id:rid,key,stars:Number(st),label:r.icon+' '+r.name+' '+'★'.repeat(Number(st))+' x'+n,pref:'like'});}
+  if(!opts.length){showHomeDialog({heading:name,text:'You have nothing to give right now. Berries, herbs, fish and cooked dishes all make lovely gifts.',buttons:[{label:'Okay',primary:true}]});return;}
+  opts.sort((a,b)=>rank[a.pref]-rank[b.pref]||a.label.localeCompare(b.label));
+  const buttons=opts.slice(0,6).map((o,i)=>({label:o.label,primary:i===0,run:()=>{
+    if(o.kind==='dish'){ck.state.dishes[o.key]-=1;if(!ck.state.dishes[o.key])delete ck.state.dishes[o.key];}else ck.take(o.id,1);
+    ck.store();
+    const res=giveGift(npcId,o.id,{isDish:o.kind==='dish',stars:o.stars||0});if(!res)return;
+    storyEmit('give-gift',{item:o.id,to:npcId});view?.celebrate?.('harvest');
+    const fi2=friendInfo(npcId);
+    showHomeDialog({heading:name,text:res.reaction+(res.pref==='love'?' (Favorite! +'+res.gain+')':' (+'+res.gain+')'),buttons:[{label:'Friendship: '+fi2.tierName.toLowerCase(),primary:true}]});}}));
+  buttons.push({label:'Never mind'});
+  showHomeDialog({heading:name,text:'What would you like to give?'+(opts.length>6?' (Your best picks are shown.)':''),buttons});
+}
+function showLine(session,heading,npc){
   const line=session.current();if(!line)return;
   const speaker=line.speaker==='You'?'You':heading;
-  if(line.choices.length){showHomeDialog({heading:speaker,text:line.text,buttons:line.choices.map((c,i)=>({label:c.text,primary:i===0,run:()=>{session.choose(i);showLine(session,heading);}}))});return;}
-  showHomeDialog({heading:speaker,text:line.text,buttons:[{label:line.last?'Goodbye':'Next',primary:true,run:()=>{const nxt=session.advance();if(nxt)showLine(session,heading);}}]});
+  if(line.choices.length){showHomeDialog({heading:speaker,text:line.text,buttons:line.choices.map((c,i)=>({label:c.text,primary:i===0,run:()=>{session.choose(i);showLine(session,heading,npc);}}))});return;}
+  showHomeDialog({heading:speaker,text:line.text,buttons:[{label:line.last?'Goodbye':'Next',primary:true,run:()=>{const nxt=session.advance();if(nxt)showLine(session,heading,npc);}},...(line.last&&npc&&isNeighbor(npc)?[{label:'Give a gift',run:()=>offerGift(npc,heading)}]:[])]});
 }
 function talkCaretaker(){
   stopForAction();
   const session=startDialogue('caretaker',{byNpc:true});if(!session)return;
   storyEmit('talk-npc',{npc:'caretaker'});
-  showLine(session,view.caretaker.name);
+  showLine(session,view.caretaker.name,'caretaker');
 }
 const coop=createCoop({addShells:n=>life.addShells(n),getShells:()=>lifeState.shells,notice:text=>life.report(text),name:()=>storyFlag('coopName')||'Friend'});
 let yard=null,evening=null,bloom=null,coopReady=false;
@@ -214,7 +235,7 @@ function openStation(){
 }
 function talkShopkeeper(s){
   stopForAction();const session=startDialogue('shop-'+s.id);if(!session)return;
-  storyEmit('talk-npc',{npc:s.id,kind:'shopkeeper'});showLine(session,s.name);
+  storyEmit('talk-npc',{npc:s.id,kind:'shopkeeper'});showLine(session,s.name,s.id);
 }
 let lastPlace='',lastKitchen=false,lastYard=false,lastMirror=false;
 function trackPlace(){
@@ -358,7 +379,7 @@ function nearbyAreaAction(now=Date.now()){
   if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:talkElena};
   if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:talkCaretaker};
   const farmer=nearestFarmer(player.x-seabedFrame.x,player.z-seabedFrame.z);
-  if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);storyEmit('talk-npc',{npc:farmer.p.id});showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};
+  if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);storyEmit('talk-npc',{npc:farmer.p.id});showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true},...(isNeighbor(farmer.p.id)?[{label:'Give a gift',run:()=>offerGift(farmer.p.id,t.name)}]:[])]});}};
   const critter=nearestAnimal(player.x-seabedFrame.x,player.z-seabedFrame.z);
   if(critter)return {label:'Pet the '+critter.spec.label,run:()=>petAnimal(critter,player.x-seabedFrame.x,player.z-seabedFrame.z)};
   {

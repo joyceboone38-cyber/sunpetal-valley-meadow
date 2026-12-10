@@ -482,5 +482,5 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
       for(let i=0;i<3;i++)emojiAt(g,i<stage.stars?'⭐':'✩',320+i*60,86+Math.sin(performance.now()/300+i)*4,i<stage.stars?44:30,0,dd);
     }
   }
-  return {open,close,add,take,stock,level,canCook,resolve,get isOpen(){return !root.hidden;},recipes:RECIPES,ingredients:ING,state,render:()=>{if(!root.hidden)render();}};
+  return {store,open,close,add,take,stock,level,canCook,resolve,get isOpen(){return !root.hidden;},recipes:RECIPES,ingredients:ING,state,render:()=>{if(!root.hidden)render();}};
 }
