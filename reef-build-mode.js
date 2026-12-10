@@ -66,7 +66,7 @@ const looks={
   'Timber and green':{wallColor:'#c79a68',roofColor:'#5f9a58',trimColor:'#fff6e8',shutterColor:'#3f6b45',awningColor:'#5f9a58',doorColor:'#82563f'},
   'Cafe rose':{wallColor:'#f0c4cf',roofColor:'#5f9a58',trimColor:'#fff6e8',shutterColor:'#3f6b45',awningColor:'#e79ab1',doorColor:'#3f6b45'}
 };
-const dressToggles={boxes:['Window boxes','Toggle flower boxes under every window.'],shutters:['Shutters','Toggle shutters beside every window.'],arch:['Arched windows','Toggle round-topped windows.'],awning:['Awnings','Toggle striped awnings over doors and windows.'],stoneBase:['Stone base','Toggle a stone foundation along your walls.'],lights:['String lights','Toggle warm string lights across the front of the house.'],chimney:['Chimney','Toggle a brick chimney on the roof (needs a roof).']};
+const dressToggles={boxes:['Window boxes','Toggle flower boxes under every window.'],shutters:['Shutters','Toggle shutters beside every window.'],arch:['Arched windows','Toggle round-topped windows.'],siding:['Wall boards','Toggle painted wall boards.'],awning:['Awnings','Toggle striped awnings over doors and windows.'],stoneBase:['Stone base','Toggle a stone foundation along your walls.'],lights:['String lights','Toggle warm string lights across the front of the house.'],chimney:['Chimney','Toggle a brick chimney on the roof (needs a roof).']};
 for(const [id,[name,about]] of Object.entries(dressToggles))tools['sx:'+id]=[name,about];
 for(const [name,hex] of shutterPaints)tools['shutc:'+hex]=[name+' shutters','Tap to recolor the shutters.'];
 for(const [name,hex] of awningPaints)tools['awnc:'+hex]=[name+' awning','Tap to recolor the awnings.'];
@@ -136,7 +136,7 @@ function decodeHome(code,grid){
     if(['gable','hip'].includes(raw.roofStyle))out.roofStyle=raw.roofStyle;
     for(const key of ['shutterColor','awningColor','doorColor'])if(/^#[0-9a-f]{6}$/i.test(raw[key]||''))out[key]=raw[key];
     out.porch=!!raw.porch;out.dormers=!!raw.dormers;
-    for(const key of ['boxes','shutters','awning','stoneBase','lights','chimney','arch'])if(raw[key])out[key]=true;
+    for(const key of ['boxes','shutters','awning','stoneBase','lights','chimney','arch','siding'])if(raw[key])out[key]=true;
     return Object.keys(out.tiles).length?out:null;
   }catch{return null;}
 }

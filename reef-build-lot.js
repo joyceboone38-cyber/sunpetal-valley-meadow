@@ -87,6 +87,24 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   materials.awnA=new T.MeshStandardMaterial({color:'#d8738f',roughness:.9,side:T.DoubleSide});
   materials.awnB=new T.MeshStandardMaterial({color:'#fff6e8',roughness:.9,side:T.DoubleSide});
   materials.found=new T.MeshStandardMaterial({color:'#9a948a',roughness:.96});
+  const sidingTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');
+    g.fillStyle='#ffffff';g.fillRect(0,0,64,64);
+    for(let r=0;r<4;r++){const y=r*16;g.fillStyle='#e4dccc';g.fillRect(0,y+13,64,3);g.fillStyle='#fffdf6';g.fillRect(0,y,64,2);g.fillStyle='#f0e9d8';for(let k=0;k<3;k++)g.fillRect((k*23+r*11)%64,y+3,1,9);}
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;return t;})();
+  const sidingGeos=new Map();
+  // Wall boards: a box whose texture coordinates follow real size, so boards stay the same width on every wall piece.
+  function sidingGeo(w,h,d){
+    const key=[w,h,d].map(v=>v.toFixed(3)).join('x');
+    if(sidingGeos.has(key))return sidingGeos.get(key);
+    const g=new T.BoxGeometry(w,h,d),pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv,S=.64;
+    for(let i=0;i<pos.count;i++){
+      const nx=Math.abs(nor.getX(i)),ny=Math.abs(nor.getY(i));
+      if(nx>.5)uv.setXY(i,pos.getZ(i)/S,pos.getY(i)/S);
+      else if(ny>.5)uv.setXY(i,pos.getX(i)/S,pos.getZ(i)/S);
+      else uv.setXY(i,pos.getX(i)/S,pos.getY(i)/S);
+    }
+    sidingGeos.set(key,g);return g;
+  }
   {// A soft grey shingle-row texture; the roof colour tints it.
     const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');
     g.fillStyle='#ffffff';g.fillRect(0,0,64,64);
@@ -100,6 +118,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   materials.water=new T.MeshStandardMaterial({color:'#8fd0ea',roughness:.2});
   materials.flame=new T.MeshBasicMaterial({color:0xff9b3d});
   materials.wire=new T.LineBasicMaterial({color:0x3b2f2f});
+  materials.glassArch=new T.MeshStandardMaterial({color:'#bfe0f2',roughness:.2});
   materials.glassGH=new T.MeshStandardMaterial({color:'#cfe8e4',roughness:.15,transparent:true,opacity:.42,side:T.DoubleSide});
   const greenDome=new T.CylinderGeometry(1,1,1,20,1,true,Math.PI/2,Math.PI);
   materials.window.transparent=true;
@@ -206,11 +225,14 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       box(0,.17,D/2,W,.34,.08,'found',g);box(0,.17,-D/2,W,.34,.08,'found',g);
       for(const sx of [-1,1])box(sx*W/2,.17,0,.08,.34,D,'found',g);
       const glass=materials.glassGH;
-      const front=box(0,H/2+.17,D/2,W-.1,H-.34,.02,'glassGH',g),back=box(0,H/2+.17,-D/2,W-.1,H-.34,.02,'glassGH',g);
+      // The front has a doorway you can walk through; glass panes sit either side of it.
+      const gap=.8,pw=(W-gap)/2,pc=gap/2+pw/2;
+      for(const sg of [-1,1])box(sg*pc,H/2+.17,D/2,pw-.05,H-.34,.02,'glassGH',g);
+      box(0,H/2+.17,-D/2,W-.1,H-.34,.02,'glassGH',g);
       for(const sx of [-1,1])box(sx*W/2,H/2+.17,0,.02,H-.34,D-.1,'glassGH',g);
-      box(0,H/2+.17,D/2+.01,.04,H-.34,.04,'base',g);
-      // door-width gap marker (a white door frame on the front)
-      box(0,.8,D/2+.02,.5,1.5,.03,'base',g);box(0,.8,D/2+.035,.42,1.44,.02,'glassGH',g);
+      for(const sg of [-1,1])box(sg*gap/2,.85,D/2+.02,.06,1.7,.07,'base',g);
+      box(0,1.72,D/2+.02,gap+.06,.07,.07,'base',g);
+      box(0,.02,0,W-.08,.04,D-.08,'planks',g);
       // arched roof: curved glass plus ribs
       const dome=new T.Mesh(greenDome,glass);dome.rotation.x=Math.PI/2;dome.scale.set(R,D,R*.55);dome.position.y=H;g.add(dome);
       for(const z of [-D/2,-D/6,D/6,D/2]){
@@ -226,7 +248,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       // plants and a little table inside
       for(const [px,pz,r,m] of [[-.6,-.5,.2,'green'],[.55,-.55,.22,'green'],[-.55,.3,.17,'bloom'],[.1,-.6,.16,'bloom2'],[.62,.35,.2,'green']])ballM(px,.34+r*.6,pz,r,m,g);
       box(0,.4,.05,.6,.05,.4,'table',g);for(const dx of [-.25,.25])for(const dz of [-.15,.15])box(dx,.2,.05+dz,.04,.4,.04,'trim',g);
-      return {w:W+.1,d:D+.1};
+      // Solid walls with the doorway left open.
+      return {w:W,d:D,walls:[[0,-D/2,W,.12],[-W/2,0,.12,D],[W/2,0,.12,D],[-(gap/2+pw/2),D/2,pw,.12],[gap/2+pw/2,D/2,pw,.12]]};
     },
   };
 
@@ -391,7 +414,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       parent.add(eg);
       {const o=outward(axis,+gridX,+gridZ);wallPieces.push({g:eg,nx:horizontal?0:o,nz:horizontal?o:0,x,z,low:kind!=='fence'&&kind!=='stone'});}
       const section=new T.Group();
-      const segment=(along,y,len,height,material,depth=.11)=>box(along,y,0,len,height,depth,material,section);
+      const segment=(along,y,len,height,material,depth=.11)=>{
+        if(material==='wall'&&next.siding){const m=new T.Mesh(sidingGeo(len,height,depth),materials.wall);m.position.set(along,y,0);m.receiveShadow=true;section.add(m);return m;}
+        return box(along,y,0,len,height,depth,material,section);
+      };
       if(kind==='stone'){
         const fallback=box(0,.14,0,cell,.28,.15,'green',section);
         placeModel(kind,fallback,x,0,z,cell,.28,.15,rotation,eg,'span');
@@ -452,7 +478,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           segment(0,1.27,cell*.8,.035,'base',.15);
           segment(0,.76,cell+.08,.05,'base',.26);
           if(!next.arch){segment(0,1.84,cell*.96,.07,'base',.24);segment(0,1.9,cell*.8,.05,'base',.2);}
-          else{const o2=outward(axis,+gridX,+gridZ);const cap=new T.Mesh(greenDome,materials.window);cap.rotation.x=Math.PI/2;cap.scale.set(cell*.4,.03,cell*.42);cap.position.set(0,1.74,o2*.085);section.add(cap);const ring=new T.Mesh(arcGeo,materials.base);ring.scale.set(cell*.4/.34*1.04,cell*.42/.34*1.04,1);ring.position.set(0,1.74,o2*.09);section.add(ring);}
+          else{const o2=outward(axis,+gridX,+gridZ);const cap=new T.Mesh(greenDome,materials.glassArch);cap.rotation.x=Math.PI/2;cap.scale.set(cell*.4,.06,cell*.42);cap.position.set(0,1.74,o2*.095);section.add(cap);const ring=new T.Mesh(arcGeo,materials.base);ring.scale.set(cell*.4/.34*1.12,cell*.42/.34*1.12,2.2);ring.position.set(0,1.74,o2*.1);section.add(ring);segment(0,1.74,cell*.96,.04,'base',.2);}
           finish();
         }else{
           segment(0,1.05,width,2.1,'wall',depth);
@@ -524,7 +550,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           holder.rotation.y=item.rotation*Math.PI/2;
           const foot=make(holder);
           parent.add(holder);
-          if(foot)solid(x,z,rotated?foot.d:foot.w,rotated?foot.w:foot.d);
+          if(foot?.walls){
+            const th=(item.rotation%4)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th);
+            for(const [dx,dz,w,d] of foot.walls)solid(x+dx*c+dz*sn,z-dx*sn+dz*c,rotated?d:w,rotated?w:d);
+          }else if(foot)solid(x,z,rotated?foot.d:foot.w,rotated?foot.w:foot.d);
         }
         continue;
       }
@@ -549,6 +578,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   function set(next){
     layout=next;
     materials.wall.color.set(next?.wallColor||cottagePalette.wall);
+    materials.wall.map=next?.siding?sidingTex:null;materials.wall.needsUpdate=true;
     materials.roof.color.set(next?.roofColor||cottagePalette.roof);
     materials.roofHip.color.set(next?.roofColor||cottagePalette.roof);
     materials.roofShade.color.set(next?.roofColor?new T.Color(next.roofColor).multiplyScalar(.78):cottagePalette.roofShade);

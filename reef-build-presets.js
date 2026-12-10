@@ -223,7 +223,7 @@ export function drawPresetThumb(canvas,layout){
 
 // Each ready-made home gets its own look, so a new lot never starts as a plain beige box.
 const PRESET_LOOKS={
-  gardenhouse:{chimney:true,porch:false,arch:true,roofColor:'#cdbb94',wallColor:'#d9c39a',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa88a',doorColor:'#9a6b4b'},
+  gardenhouse:{chimney:true,porch:false,arch:true,siding:true,roofColor:'#cdbb94',wallColor:'#d9c39a',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa88a',doorColor:'#9a6b4b'},
   twostory:{chimney:true,porch:false,roofColor:'#8d8a6e',wallColor:'#e2d8ee',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa37a',doorColor:'#7fa07a'},
   starter:{porch:true,roofColor:'#a05d55',wallColor:'#f6dcc4',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa37a',doorColor:'#8a5a44'},
   studio:{porch:true,stoneBase:true,roofStyle:'hip',roofColor:'#5f7fa8',wallColor:'#c9dff0',boxes:true,lights:true,shutterColor:'#fff6e8'},
