@@ -1,6 +1,5 @@
 import {blockedByWater} from './reef-world-water.js';
 import * as T from './vendor/three.module.min.js';
-import { buildCobblePath } from './reef-cobble-path.js';
 import { HOUSE_DOOR_Z } from './reef-house-kit.js';
 import { buildGardenBorders } from './reef-garden-border.js';
 import { homeStore } from './reef-homes.js';
@@ -209,9 +208,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   leafLitter.count=leafCount;
   leafLitter.name='Forest floor leaf litter';
   if(leafCount>0)town.group.add(leafLitter);
-  const staged=[
-    ['creek-bakery',-17,-6,4.1,.15]
-  ];
+  const staged=[];   // the creek bakery was retired with the old town, so it is no longer downloaded
   for(const [id,x,z,height,yaw] of staged){
     for(const prop of town.group.children) if(['pine_tree','round_tree','apple_bush','bush'].includes(prop.name)&&Math.hypot(prop.position.x-x,prop.position.z-z)<2.6)prop.visible=false;
     stream.add(id+'.glb',{x,z,height,yaw,name:id});
@@ -347,7 +344,7 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   // The loop road, the four roads out to the coast, the mountains, the Events area and the farms, and a path from every front door to the loop.
   const ringR=worldPlan.ring.radius;
   const toRing=(x,z)=>{const d=Math.hypot(x,z)||1;return [x/d*ringR,z/d*ringR];};
-  buildCobblePath(town.group,{
+  if(false)buildCobblePath(town.group,{   // retired: the dirt roads in reef-paths.js draw the loop road, the roads out and every front path
     stones:false,
     heightAt:groundHeight,
     avoid:(x,z)=>blockedByWater(x,z),

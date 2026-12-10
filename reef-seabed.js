@@ -6,10 +6,8 @@ import {natureLod} from './reef-world-nature.js';
 import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
 import {buildSeaCreatures} from './reef-sea-creatures.js';
-import {buildPark} from './reef-park.js';
 import {buildGather} from './reef-gather.js';
 import {buildStoveFx} from './reef-stove-fx.js';
-import {buildKitchen} from './reef-kitchen-prop.js';
 import {buildPaths,onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {buildHouse,HOUSE_STYLES,NPC_HOME_STYLES} from './reef-house-kit.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
@@ -579,7 +577,9 @@ export function buildSeabed(scene) {
       house.position.set(building.x,groundHeight(building.x,building.z)-.05,building.z);house.rotation.y=building.yaw;
       house.userData.propertyId=building.id;group.add(house);
     });
-    for(const building of townBuildings){
+    // The old town buildings (boutique, tavern, market stalls) were retired by the town kit: not loaded at all, so they never
+    // download or pop up in the plaza before the kit hides them.
+    for(const building of []){
       const {x,z}=building;
       const holder=stream.add(building.file,{
         ...building,y:groundHeight(x,z),
@@ -856,8 +856,7 @@ export function buildSeabed(scene) {
     state.loaded=true;
     loadGround();
     buildFountain();
-    state.park=buildPark(group,groundHeight);
-    state.kitchen=buildKitchen(group,groundHeight);
+    // the old park and market kitchen are retired (the town kit replaced them), so they are not built or animated
     state.gather=buildGather(group,groundHeight);
     state.stoveFx=buildStoveFx(group,seabedFrame);
     buildSettlement();

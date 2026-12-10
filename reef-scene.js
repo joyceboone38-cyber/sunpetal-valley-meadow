@@ -1237,10 +1237,12 @@ export function createReef(canvas, places) {
   // retireOldTown keeps running for 90 s: on slow loads the old tavern used to arrive after the check stopped and stand in the plaza
   const retireOldTown=()=>{
     const seabed=scene.getObjectByName('Sunpetal Seabed Town');if(!seabed)return;
-    const gone=new Set(['Dirt paths and plaza cobbles','Shell Fountain','Sunpetal Park','Sunpetal Market Kitchen','Cottage kitchen gardens and plaza planters','Small settlement decorations','Layered cobble path','Foraging','Rosewood_Boutique.glb','Mosslight_Tavern.glb','Market_Stall.glb','creek-bakery','cloud-jelly.glb','Forest floor leaf litter']);
+    const gone=new Set(['Shell Fountain','Sunpetal Park','Sunpetal Market Kitchen','Cottage kitchen gardens and plaza planters','Small settlement decorations','Layered cobble path','Foraging','Rosewood_Boutique.glb','Mosslight_Tavern.glb','Market_Stall.glb','creek-bakery','cloud-jelly.glb','Forest floor leaf litter']);
     const wp=new T.Vector3(),R=36;
     for(const c of seabed.children){
       if(gone.has(c.name)){c.visible=false;continue;}
+      // the old plaza floor and cobbles go, but the dirt roads outside town stay: the loop road, the roads to the coast and every lot's front path
+      if(c.name==='Dirt paths and plaza cobbles'){c.visible=true;for(const k of c.children)k.visible=k.name==='Dirt ribbons';continue;}
       if(!c.name||/^(bench|apple_bush|signpost|round_tree|pine_tree)$/.test(c.name)){c.getWorldPosition(wp);if(Math.hypot(wp.x-seabedFrame.x,wp.z-seabedFrame.z)<R)c.visible=false;}
     }
   };

@@ -90,8 +90,10 @@ export function blockedByWater(x,z){
   return riverDistance(x,z)<2.3||z>seaStart;
 }
 // Deck height when the point is on one of the island bridges, else null.
+// An arched deck's ends sit on the bank on each side (measured when the water is built), so stepping on or off is level, never a step.
+const deckBase=(b,u)=>{const a=b.endA??b.base??.05,c=b.endB??b.base??.05,t=Math.min(1,Math.max(0,u/b.len+.5));return a+(c-a)*t;};
 export function bridgeTopAt(x,z){
-  for(const b of worldPlan.bridges||[]){const [u,v]=bridgeLocal(b,x,z);if(Math.abs(v)<(b.width||3.2)/2+.1&&Math.abs(u)<b.len/2)return (b.arch?b.base??.05:.24)+(b.arch||0)*(1-(2*u/b.len)**2);}
+  for(const b of worldPlan.bridges||[]){const [u,v]=bridgeLocal(b,x,z);if(Math.abs(v)<(b.width||3.2)/2+.1&&Math.abs(u)<b.len/2)return (b.arch?deckBase(b,u):.24)+(b.arch||0)*(1-(2*u/b.len)**2);}
   if(pierAt(x,z))return .24;
   if(iceAt(x,z))return iceY;
   return null;
@@ -205,7 +207,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
   foamStrip.renderOrder=3;foamStrip.name='Shore foam';holder.add(foamStrip);
   const wood=new T.MeshStandardMaterial({color:0xc99a62,roughness:.8}),rail=new T.MeshStandardMaterial({color:0x8a5a34,roughness:.85});
   for(const b of worldPlan.bridges||[]){
-    if(b.arch){holder.add(archedBridge(T,b,wood,rail));continue;}
+    if(b.arch){const ends=[-1,1].map(sg=>{const u=sg*b.len/2,x=b.x+u*Math.cos(-b.yaw),z=b.z+u*Math.sin(-b.yaw);return groundHeight(x,z)+.03;});b.endA=ends[0];b.endB=ends[1];holder.add(archedBridge(T,b,wood,rail));continue;}
     const g=new T.Group();g.name='Bridge '+b.id;
     const deck=new T.Mesh(new T.BoxGeometry(b.len,.2,3.2),wood);deck.position.y=.14;g.add(deck);
     for(const side of [-1,1]){
@@ -222,7 +224,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
 // A gently arched wooden footbridge: plank deck following the arch (no steps), curved handrails on posts.
 function archedBridge(T,b,wood,rail){
   const g=new T.Group();g.name='Bridge '+b.id;
-  const L=b.len,W=b.width||3.2,N=14,top=u=>(b.base??.05)+b.arch*(1-(2*u/L)**2);
+  const L=b.len,W=b.width||3.2,N=14,top=u=>deckBase(b,u)+b.arch*(1-(2*u/L)**2);
   // one smooth curved deck (no steps): plank bands are painted into the vertex colours
   {const NU=48,pos=[],col=[],idx=[],cA=new T.Color(0xcfa16a),cB=new T.Color(0xb98a52),cGap=new T.Color(0x7d5634);
    for(let i=0;i<=NU;i++){const u=-L/2+i*L/NU,y=top(u),band=Math.floor((u+L/2)/.42),edge=((u+L/2)/.42)%1;

@@ -93,6 +93,8 @@ export const streamLine=catmull(worldPlan.stream.pts);
 const segX=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-9)return null;
   const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t]:null;};
 // Every place a town road or the ring road crosses the stream gets an arched footbridge, laid along the road.
+// A road that meets the stream at a slant needs a longer bridge, so both ends land on dry bank past the carved channel.
+const spanFor=(dx,dz,[ax,az],[bx,bz])=>{const sx=bx-ax,sz=bz-az,sin=Math.abs(dx*sz-dz*sx)/((Math.hypot(dx,dz)*Math.hypot(sx,sz))||1);return +Math.min(14,Math.max(7.6,5.8/Math.max(sin,.3)+1.2)).toFixed(2);};
 {
   const roads=worldPlan.townRoads.map(r=>({id:r.id,pts:catmull(townRoadPoints(r),4)}));
   const ring=[];for(let i=0;i<=96;i++){const a=i/96*Math.PI*2;ring.push([worldPlan.ring.radius*Math.cos(a),worldPlan.ring.radius*Math.sin(a)]);}
@@ -102,7 +104,7 @@ const segX=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den
       const hit=segX(r.pts[i],r.pts[i+1],streamLine[j],streamLine[j+1]);if(!hit)continue;
       const dx=r.pts[i+1][0]-r.pts[i][0],dz=r.pts[i+1][1]-r.pts[i][1];
       const n=worldPlan.bridges.filter(b=>b.id.startsWith('stream-'+r.id)).length;
-      worldPlan.bridges.push({id:'stream-'+r.id+(n?'-'+(n+1):''),x:+hit[0].toFixed(2),z:+hit[1].toFixed(2),len:7.6,yaw:-Math.atan2(dz,dx),arch:.5,base:.05,width:r.id==='brook-walk'?2.4:3.2,stream:true});
+      worldPlan.bridges.push({id:'stream-'+r.id+(n?'-'+(n+1):''),x:+hit[0].toFixed(2),z:+hit[1].toFixed(2),len:spanFor(dx,dz,streamLine[j],streamLine[j+1]),yaw:-Math.atan2(dz,dx),arch:.5,base:.05,width:r.id==='brook-walk'?2.4:3.2,stream:true});
     }
   }
 }
