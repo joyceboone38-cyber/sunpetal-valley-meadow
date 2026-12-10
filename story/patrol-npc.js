@@ -12,7 +12,13 @@ export async function createPatrolNpc(T,parent,{model,name,title='',route,speed=
   let dist=0,stride=1,facing=0;
   const at=d=>{d=((d%total)+total)%total;let i=0;while(d>seg[i]){d-=seg[i];i++;}const a=pts[i],b=pts[(i+1)%pts.length],k=d/seg[i];return {x:a.x+(b.x-a.x)*k,z:a.y+(b.y-a.y)*k,yaw:Math.atan2(b.x-a.x,b.y-a.y)};};
   try{
-    const {scene:m,animations}=await loadReefModel(model);
+    // A one-off network error (like a 503) should not leave the village without its mail carrier, so try again a few times.
+    let loaded=null;
+    for(let attempt=0;attempt<4&&!loaded;attempt++){
+      try{loaded=await loadReefModel(model);}
+      catch(error){if(attempt===3)throw error;console.warn('patrol npc model retry',attempt+1,error?.message||error);await new Promise(r=>setTimeout(r,1500*(attempt+1)));}
+    }
+    const {scene:m,animations}=loaded;
     m.updateMatrixWorld(true);
     const box=new T.Box3().setFromObject(m,true),h=box.max.y-box.min.y;
     pivot=new T.Group();m.position.y=-box.min.y;pivot.add(m);pivot.scale.setScalar(height/h);
