@@ -177,15 +177,16 @@ function withRemark(npcId,name,next){
 // The Starry Notice Board: five neighbor requests a day. Bring the item, get shells and friendship.
 function openBoard(){
   const ck=life.cooking,st=boardState();
-  const dishKeys=()=>Object.entries(ck.state.dishes||{}).filter(([,n])=>n>0).map(([k])=>k).sort((a,b)=>Number(a.split(':')[1])-Number(b.split(':')[1]));
-  const have=q=>q.kind==='dish'?dishKeys().length:ck.stock(q.item);
+  const holidayKey=k=>ck.recipes.find(r=>r.id===k.split(':')[0])?.cat==='Holiday';
+  const dishKeys=(holiday)=>Object.entries(ck.state.dishes||{}).filter(([k,n])=>n>0&&(!holiday||holidayKey(k))).map(([k])=>k).sort((a,b)=>Number(a.split(':')[1])-Number(b.split(':')[1]));
+  const have=q=>q.kind==='dish'?dishKeys(q.holiday).length:ck.stock(q.item);
   const buttons=st.requests.map(q=>({
-    label:(q.done?'Done: ':'')+q.npcName+' wants '+(q.kind==='dish'?'a cooked dish':q.count+' '+q.label)+' ('+q.reward+' shells)'+(q.done?'':' · you have '+have(q)),
+    label:(q.done?'Done: ':'')+q.npcName+' wants '+(q.kind==='dish'?q.label:q.count+' '+q.label)+' ('+q.reward+' shells)'+(q.done?'':' · you have '+have(q)),
     primary:!q.done&&have(q)>=q.count,
     run:()=>{
       if(q.done){openBoard();return;}
-      if(have(q)<q.count){showHomeDialog({heading:'Notice Board',text:q.npcName+' needs '+(q.kind==='dish'?'a cooked dish':q.count+' '+q.label)+'. You have '+have(q)+'. Berries, herbs, mushrooms, fish and your garden crops all turn up while you explore.',buttons:[{label:'Back to the board',primary:true,run:openBoard}]});return;}
-      if(q.kind==='dish'){const k=dishKeys()[0];ck.state.dishes[k]-=1;if(!ck.state.dishes[k])delete ck.state.dishes[k];}else ck.take(q.item,q.count);
+      if(have(q)<q.count){showHomeDialog({heading:'Notice Board',text:q.npcName+' needs '+(q.kind==='dish'?q.label:q.count+' '+q.label)+'. You have '+have(q)+'. '+(q.holiday?'Gingerbread cookies, eggnog, peppermint hot chocolate and more are in the Holiday section of your recipes.':'Berries, herbs, mushrooms, fish and your garden crops all turn up while you explore.'),buttons:[{label:'Back to the board',primary:true,run:openBoard}]});return;}
+      if(q.kind==='dish'){const k=dishKeys(q.holiday)[0];ck.state.dishes[k]-=1;if(!ck.state.dishes[k])delete ck.state.dishes[k];}else ck.take(q.item,q.count);
       ck.store();
       const res=completeRequest(q.idx);if(!res)return;
       view?.celebrate?.('harvest');

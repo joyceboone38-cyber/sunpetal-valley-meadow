@@ -9,6 +9,7 @@ import {STORY_CONFIG} from './story-config.js';
 import {startLeveling,addXp,levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {startHobbies} from './hobbies.js';
 import {remarkFor} from './remarks.js';
+import {winterFestival,WINTER} from './seasonal.js';
 import {startBoard,boardState,completeRequest} from './board.js';
 import {startFriends,friendInfo,giveGift,preference,isNeighbor,NEIGHBORS} from './friends.js';
 import {homeLots} from '../reef-seabed-layout.js';
@@ -31,6 +32,7 @@ export function initStory(api){
   registerDialogue(CARETAKER,{grant,assign:assignCottage});
   startQuestEngine();
   startLeveling({notify:n=>{if(n.type==='level'){game.notice('Level '+n.level+'!');showBanner('LEVEL UP','LEVEL '+n.level);}}});
+  {const w=winterFestival();if(w.active)setTimeout(()=>game.notice('The Winter Festival is on! Holiday dishes sell for '+Math.round(WINTER.dishBonus*100)+'% more. '+w.daysLeft+' days left.'),6000);}
   startBoard({addShells:n=>game.addShells(n),notice:text=>game.notice(text)});
   startFriends({notify:text=>game.notice(text),addShells:n=>game.addShells(n)});
   startHobbies({notify:n=>{
