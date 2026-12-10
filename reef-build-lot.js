@@ -37,6 +37,8 @@ export function retargetBuildLot(house){
 }
 // World spots of placed kitchen pieces, so the game can offer Cook and Larder at them.
 export const homeKitchen={stoves:[],fridges:[]};
+// Every ground floor door of the player's home: where it is and whether it is shut. Tap it in the game to open or close it.
+export const homeDoors=[];
 const {size,cell}=buildLot;
 // The avatar is small, so house furniture is drawn a little smaller than its catalog size.
 const FURNITURE_SCALE=.7;
@@ -373,14 +375,24 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           segment(0,1.99,cell,.23,'wall',depth);
           segment(0,1.90,cell,.075,'base',trimDepth);
           segment(0,2.08,width,.08,'base',trimDepth+.02);
-          // An open door leaf swung back against the jamb, so a doorway reads as a door.
-          const leaf=new T.Group();
-          const panel=box(0,0,0,cell*.78,1.86,.045,'doorLeaf',leaf);
-          panel.position.set(cell*.39,.93,0);
-          box(cell*.62,.95,.03,.05,.05,.04,'trim',leaf);
-          leaf.position.set(-cell*.43,0,.07);
-          leaf.rotation.y=-1.25;
-          section.add(leaf);
+          const dk=level+':'+key,shut=!!next.doorsClosed?.[dk];
+          if(level===0)homeDoors.push({key:dk,x:buildLot.x+x,z:buildLot.z+z,closed:shut});
+          if(shut){
+            // A shut door fills the doorway with a panelled leaf and a knob, and blocks the way until it is opened.
+            box(0,.93,0,cell-.1,1.86,.05,'doorLeaf',section);
+            box(0,1.35,.03,cell*.62,.5,.02,'base',section);box(0,.55,.03,cell*.62,.62,.02,'base',section);
+            box(cell*.3,.95,.045,.05,.05,.04,'trim',section);
+            solid(x,z,horizontal?cell:.11,horizontal?.11:cell);
+          }else{
+            // An open door leaf swung back against the jamb, so a doorway reads as a door.
+            const leaf=new T.Group();
+            const panel=box(0,0,0,cell*.78,1.86,.045,'doorLeaf',leaf);
+            panel.position.set(cell*.39,.93,0);
+            box(cell*.62,.95,.03,.05,.05,.04,'trim',leaf);
+            leaf.position.set(-cell*.43,0,.07);
+            leaf.rotation.y=-1.25;
+            section.add(leaf);
+          }
         }else if(kind==='window'){
           segment(0,.4,width,.8,'wall',depth);
           segment(0,1.92,width,.36,'wall',depth);
@@ -498,7 +510,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     lightGeoms=[];
     structures.clear();
     upper.clear();
-    homeKitchen.stoves.length=0;homeKitchen.fridges.length=0;
+    homeKitchen.stoves.length=0;homeKitchen.fridges.length=0;homeDoors.length=0;
     roofs.clear();
     blockers=[];
     ramps=[];
@@ -699,6 +711,15 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   set(initialLayout);
   const api={
     set,blocked,
+    // Open or close one door of the home. Returns true when it is now shut.
+    toggleDoor(dk){
+      if(!layout)return null;
+      const doors={...(layout.doorsClosed||{})};
+      if(doors[dk])delete doors[dk];else doors[dk]=true;
+      const nextLayout={...layout,doorsClosed:doors};
+      saveBuildLot(nextLayout);set(nextLayout);
+      return !!doors[dk];
+    },
     moveTo(x,z){group.position.set(x,.025,z);},
     get active(){return !!layout;},
     // o: {level, editing, cutaway, floor}. Roof and upper story hide while you are inside the house.

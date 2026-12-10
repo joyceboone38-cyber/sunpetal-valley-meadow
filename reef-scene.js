@@ -1810,6 +1810,7 @@ export function createReef(canvas, places) {
       clearedBuild=false;
     },
     buildLotBlocked:(x,z,level)=>homeBuild.blocked(x,z,level|0),
+    toggleHomeDoor:(key)=>homeBuild.toggleDoor(key),
     beginBuild(){
       editingLot=true;
       lastDraftLayout=null;

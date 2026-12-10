@@ -1,7 +1,7 @@
 import {cottagePalette} from './reef-build-palette.js';
 import {buildLot,emptyLot,loadBuildLot,saveBuildLot,STAIR_RUN} from './reef-build-lot.js';
 import {furnitureCatalog,furnitureCategories,furnitureCategory} from './reef-furniture.js';
-import {PRESET_HOMES,drawPresetThumb} from './reef-build-presets.js';
+import {PRESET_HOMES,drawPresetThumb,mirrorForLot} from './reef-build-presets.js';
 
 const {size}=buildLot;
 const tools={
@@ -590,6 +590,7 @@ export function createBuildMode({world,onSave,onClose}){
         if(Object.keys(layout.tiles).length&&!window.confirm('Replace your current design with the '+preset.name+'? You can Undo.'))return;
         const before=structuredClone(layout);
         layout=preset.build(size);
+        if(buildLot.toward<0)layout=mirrorForLot(layout,size);
         commit(before);
         status.textContent=preset.name+': '+preset.blurb;
         closeSheet();

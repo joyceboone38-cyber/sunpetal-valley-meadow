@@ -228,3 +228,18 @@ for(const preset of PRESET_HOMES){
     return l;
   };
 }
+
+// Presets are drawn with the front door on the south edge. A lot on the south side of the loop road faces north, so its preset is
+// flipped front to back, otherwise the door would face away from the street and the path.
+export function mirrorForLot(layout,size){
+  const flip=story=>{
+    const o={tiles:{},edges:{},items:{}};
+    for(const [k,v] of Object.entries(story.tiles||{})){const [i,j]=k.split(',').map(Number);o.tiles[i+','+(size-1-j)]=v;}
+    for(const [k,v] of Object.entries(story.edges||{})){const [a,i,j]=k.split(',');o.edges[a+','+i+','+(a==='h'?size-(+j):size-1-(+j))]=v;}
+    for(const [k,v] of Object.entries(story.items||{})){const [i,j]=k.split(',').map(Number),r=v.rotation|0;o.items[i+','+(size-1-j)]={...v,rotation:r%2===0?(r+2)%4:r};}
+    return o;
+  };
+  const out={...layout,...flip(layout)};
+  if(layout.up)out.up={...layout.up,...flip(layout.up)};
+  return out;
+}

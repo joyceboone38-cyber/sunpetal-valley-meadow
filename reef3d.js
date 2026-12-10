@@ -1,6 +1,6 @@
 import "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
-import {buildLot,loadBuildLot,homeKitchen} from './reef-build-lot.js';
+import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
@@ -352,6 +352,7 @@ function nearbyAreaAction(now=Date.now()){
   if(evening?.nearSeed(player.x,player.z))return {label:'Pick up the golden seed',run:()=>{stopForAction();evening.pickSeed();view?.celebrate?.('harvest');}};
   {const ba=bloom?.action(player.x,player.z);if(ba)return ba;}
   if(yard){const d=yard.nearestDebris(player.x,player.z);if(d)return {label:'Clear the '+({branch:'fallen branch',rock:'loose rock',weed:'weeds'}[d.type]),run:()=>clearDebris(d)};if(yard.nearStation(player.x,player.z))return {label:'Use crafting station',run:openStation};}
+  {const hd=homeDoors.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<1.35);if(hd)return {label:hd.closed?'Open the door':'Close the door',run:()=>{view?.toggleHomeDoor(hd.key);}};}
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
   if(shopper)return {label:'Talk to the '+shopper.name,run:()=>talkShopkeeper(shopper)};
   if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:talkElena};
