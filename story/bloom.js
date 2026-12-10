@@ -32,8 +32,8 @@ export const STAGE_TEXT=[
 export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
   const p=cfg().position,x=frame.x+p.x,z=frame.z+p.z;
   const root=new T.Group();root.name='Everlasting Bloom';root.position.set(x,.12,z);root.scale.setScalar(cfg().scale??.6);parent.add(root);
-  const barkDormant=new T.Color('#a39aae'),barkAlive=new T.Color('#8a6250');
-  const trunkMat=mat('#a39aae');
+  const barkDormant=new T.Color('#8c7768'),barkAlive=new T.Color('#8a6250');
+  const trunkMat=mat('#8c7768');
   const trunk=new T.Mesh(new T.CylinderGeometry(.26,.52,2.5,10),trunkMat);trunk.position.y=1.25;root.add(trunk);
   const crown=new T.Group();crown.position.y=2.35;root.add(crown);
   const branchGeo=new T.CylinderGeometry(.06,.14,1.5,6);
@@ -57,6 +57,20 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
     m.position.set(Math.cos(a)*r,y,Math.sin(a)*r);m.visible=false;crown.add(m);blossoms.push(m);
   }
   const buds=tips.map(t=>{const m=new T.Mesh(new T.SphereGeometry(.09,8,6),mat('#ffd24a',.95));m.position.copy(t);m.visible=false;crown.add(m);return m;});
+  // Great roots spreading over the plaza, with glowing blue veins like the valley tree in the video. They glow faintly
+  // while the tree sleeps and brighter as it wakes.
+  const rootBark=mat('#7b5a44'),veinMat=new T.MeshStandardMaterial({color:'#7fd7ff',emissive:'#4fb8ff',emissiveIntensity:.5,roughness:.4});
+  for(let i=0;i<9;i++){
+    const a=i/9*Math.PI*2+((i*37)%10)/40,len=1.05+((i*53)%10)/10*.55,bend=((i*29)%10)/10*.9-.45;
+    const pts=[];for(let k=0;k<=8;k++){const t=k/8,r=.35+t*len,aa=a+bend*t*t;pts.push(new T.Vector3(Math.cos(aa)*r,.32*(1-t)**1.6+.02,Math.sin(aa)*r));}
+    const curve=new T.CatmullRomCurve3(pts);
+    const tube=new T.TubeGeometry(curve,24,1,7);const p=tube.attributes.position,c=new T.Vector3();
+    // taper: thick at the trunk, thin at the tip
+    for(let v=0;v<p.count;v++){const seg=Math.floor(v/8)/24;curve.getPoint(Math.min(1,seg),c);const k=.26*(1-seg)+.04;p.setXYZ(v,c.x+(p.getX(v)-c.x)*k,c.y+(p.getY(v)-c.y)*k,c.z+(p.getZ(v)-c.z)*k);}
+    tube.computeVertexNormals();root.add(new T.Mesh(tube,rootBark));
+    const vp=pts.map(q=>q.clone().add(new T.Vector3(0,.1*(1-q.length()/(len+.4))+.05,0)));
+    root.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(vp),24,.03,5),veinMat));
+  }
   const aura=glowSprite('#cbb8ff',4.5);aura.position.y=2.4;root.add(aura);
   const warm=glowSprite('#ffd9a8',5.5);warm.position.y=3.2;warm.visible=false;root.add(warm);
   const light=new T.PointLight('#ffd9b8',0,9,2);light.position.y=3;root.add(light);
@@ -88,6 +102,7 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
     blossoms.forEach(m=>m.visible=!useModel&&st>=3);
     if(tm.holder){tm.holder.visible=useModel;tm.holder.scale.setScalar(stageHeight(st)/tm.holder.userData.native);}
     petals.visible=st>=3;warm.visible=st>=3;light.intensity=st>=3?1.4:st>=2?.5:0;
+    veinMat.emissiveIntensity=st>=3?1.6:st>=1?1.0:.5;
     aura.material.color.set(st===0?'#bfb0e8':'#ffe6a8');aura.material.opacity=st===0?.45:.8;
   };
   const advance=()=>{

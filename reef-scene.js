@@ -79,7 +79,7 @@ export function createReef(canvas, places) {
   const nearWater=new T.Color('#1b4a6b').lerp(new T.Color('#2b8fb8'),glam),deepWater=new T.Color('#252250').lerp(new T.Color('#4b2c86'),glam);
   scene.background=nearWater.clone();
   scene.fog=new T.Fog(nearWater,11,41);
-  const skyFog=new T.Color('#d4ebf8');
+  const skyFog=new T.Color('#f1dcbd'); // warm late-afternoon haze, like the valley in the video
   if(renderer.supportsHDR!==false) scene.environment=makeUnderwaterProbe();
   scene.environmentIntensity=.55+.15*glam;
   const materials=makeReefMaterials();
@@ -94,10 +94,11 @@ export function createReef(canvas, places) {
   const pink = glow('#ff80dc');
   const cyan = glow('#70edff');
   const rockMats = ['#354869','#464971','#405e74','#423a65','#315267'].map(materials.limestone);
-  const skylight=new T.HemisphereLight(new T.Color('#fff8ee').lerp(new T.Color('#fff0f2'),glam),new T.Color('#c9b36a').lerp(new T.Color('#d8bd84'),glam),.8+.2*glam);
+  const skylight=new T.HemisphereLight(new T.Color('#ffe9cc').lerp(new T.Color('#fff0f2'),glam),new T.Color('#b9a25e').lerp(new T.Color('#d8bd84'),glam),.78+.2*glam);
   scene.add(skylight);
-  const sun = new T.DirectionalLight('#ffe1b0',2.25);
-  sun.position.set(-12.5,30,-4.5);
+  // golden hour: a warmer, lower sun for longer soft shadows
+  const sun = new T.DirectionalLight('#ffd49c',2.35);
+  sun.position.set(-27,21,-13);
   sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-28,right:28,bottom:-19,top:21,near:1,far:60});
@@ -108,10 +109,10 @@ export function createReef(canvas, places) {
   scene.add(sun);
   // Storybook sky: a soft gradient dome with a warm sun glow and slow puffy clouds. Only shown above water.
   const sky=new T.Group();sky.renderOrder=-10;
-  const sunDir=new T.Vector3(-.55,.3,-.78).normalize();
+  const sunDir=new T.Vector3(-.62,.2,-.76).normalize();
   const skyMat=new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,fog:false,
-    uniforms:{top:{value:new T.Color('#7fc2ee')},mid:{value:new T.Color('#b9e1f6')},low:{value:skyFog.clone()},sunDir:{value:sunDir},sunColor:{value:new T.Color('#ffe7b8')},time:{value:0}},
+    uniforms:{top:{value:new T.Color('#86bfe4')},mid:{value:new T.Color('#f3e4c8')},low:{value:skyFog.clone()},sunDir:{value:sunDir},sunColor:{value:new T.Color('#ffd79a')},time:{value:0}},
     vertexShader:'varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 vDir;uniform vec3 top,mid,low,sunColor,sunDir;
       void main(){
@@ -157,15 +158,15 @@ export function createReef(canvas, places) {
     src.traverse(o=>{
       if(!o.isMesh)return;
       const m=o.material;
-      if(!mats.has(m))mats.set(m,new T.MeshBasicMaterial({map:m.map,color:m.color.clone().lerp(new T.Color('#ffffff'),.42),fog:false,depthWrite:false,transparent:true,opacity:.97}));
+      if(!mats.has(m))mats.set(m,new T.MeshBasicMaterial({map:null,color:new T.Color('#fffaf1'),fog:false,depthWrite:false,transparent:true,opacity:.97}));
       o.material=mats.get(m);o.castShadow=o.receiveShadow=false;o.renderOrder=-9;o.frustumCulled=false;
     });
     for(const c of [...cloudGroup.children])cloudGroup.remove(c);
     const n=quality==='low'?8:14;
     for(let i=0;i<n;i++){
-      const a=i/n*Math.PI*2+Math.sin(i*4.3)*.25,elev=.05+((i*29)%9)/9*.27,R=90;
+      const a=i/n*Math.PI*2+Math.sin(i*4.3)*.25,elev=.2+((i*29)%9)/9*.24,R=90;
       const model=src.clone(true),holder=new T.Group();
-      const width=34+((i*17)%7)*7;
+      const width=26+((i*17)%7)*5;
       model.scale.setScalar(width/Math.max(size.x,size.z,1e-6));
       model.position.set(-(box.min.x+box.max.x)/2*model.scale.x,-box.min.y*model.scale.y,-(box.min.z+box.max.z)/2*model.scale.z);
       holder.add(model);
@@ -174,7 +175,7 @@ export function createReef(canvas, places) {
       cloudGroup.add(holder);
     }
   }).catch(()=>{});
-  const fill = new T.DirectionalLight(new T.Color('#b4b0ff').lerp(new T.Color('#c4b0ff'),glam),.6+.25*glam);
+  const fill = new T.DirectionalLight(new T.Color('#c9b8ff').lerp(new T.Color('#c4b0ff'),glam),.45+.25*glam);
   fill.position.set(12,6,6);
   scene.add(fill);
   const porchLight=new T.PointLight('#ffd1a5',15,9,2);

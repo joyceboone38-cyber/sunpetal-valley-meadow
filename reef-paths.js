@@ -13,7 +13,7 @@ const toRing=(x,z)=>{const d=Math.hypot(x,z)||1;return [x/d*ringR,z/d*ringR];};
 export const ROUTES=[
   {pts:villageLane.map(([x,z])=>[x,z]),half:1.9},
   {pts:[[0,50],[0,66],[0,92],[0,126]],half:1.5},
-  {pts:[[0,-12],[0,-40],[0,-66],[0,-90]],half:1.5},
+  {pts:[[0,-34],[0,-40],[0,-66],[0,-90]],half:1.5},
   {pts:[[-33,6],[-50,4],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]],half:1.5},
   {pts:[[38,7],[52,3],[66,0],[90,2],[110,4]],half:1.5},
   ...villageBuildings.map(b=>{const toward=Math.sign(Math.cos(b.yaw))||1,door=[b.x,b.z+toward*HOUSE_DOOR_Z];return {pts:[toRing(door[0],door[1]),door],half:.55};})

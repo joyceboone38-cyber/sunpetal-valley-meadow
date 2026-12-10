@@ -15,18 +15,20 @@ const smoothPoints=(pts,steps=6)=>{
   out.push(pts[pts.length-1]);
   return out;
 };
-const riverLines=worldPlan.rivers.map(r=>({id:r.id,pts:smoothPoints(r.pts),half:r.half||2.6}));
+const riverLines=[...worldPlan.rivers,...(worldPlan.stream?[worldPlan.stream]:[])].map(r=>({id:r.id,pts:smoothPoints(r.pts),half:r.half||2.6}));
 export const riverPaths=riverLines;
 const lakeRadius=(l,x,z)=>Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz);
-// Distance from a point to the nearest river centre line.
+// Distance from a point to the nearest river centre line. Narrower water (the village stream) counts as
+// proportionally further away, so every rule below written for the 2.6 m rivers scales to its width.
 export const riverDistance=(x,z)=>{
   let best=1e9;
   for(const r of riverLines){
+    const k=2.6/r.half;
     const p=r.pts;
     for(let i=0;i<p.length-1;i++){
       const ax=p[i][0],az=p[i][1],bx=p[i+1][0],bz=p[i+1][1],dx=bx-ax,dz=bz-az;
       const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
-      const d=Math.hypot(x-(ax+dx*t),z-(az+dz*t));
+      const d=Math.hypot(x-(ax+dx*t),z-(az+dz*t))*k;
       if(d<best)best=d;
     }
   }
@@ -78,16 +80,18 @@ export const nearWater=(x,z,margin=0)=>{
 };
 // True where a walker would be standing in water: deep lake, river channel or the sea. Bridges are the gaps.
 export const pierAt=(x,z)=>(worldPlan.piers||[]).some(p=>Math.abs(x-p.x)<p.half&&z<=Math.max(p.za,p.zb)&&z>=Math.min(p.za,p.zb));
+// A point in a bridge's own frame: u along the deck, v across it.
+const bridgeLocal=(b,x,z)=>{const c=Math.cos(b.yaw||0),s=Math.sin(b.yaw||0),dx=x-b.x,dz=z-b.z;return [dx*c-dz*s,dx*s+dz*c];};
 export function blockedByWater(x,z){
   if(pierAt(x,z))return false;
-  for(const b of worldPlan.bridges||[])if(Math.abs(z-b.z)<2&&Math.abs(x-b.x)<b.len/2)return false;
+  for(const b of worldPlan.bridges||[]){const [u,v]=bridgeLocal(b,x,z);if(Math.abs(v)<(b.width||3.2)/2+.4&&Math.abs(u)<b.len/2)return false;}
   if(iceAt(x,z))return false;
   for(const l of worldPlan.lakes)if(lakeRadius(l,x,z)<.96)return true;
   return riverDistance(x,z)<2.3||z>seaStart;
 }
 // Deck height when the point is on one of the island bridges, else null.
 export function bridgeTopAt(x,z){
-  for(const b of worldPlan.bridges||[])if(Math.abs(z-b.z)<1.7&&Math.abs(x-b.x)<b.len/2)return .24;
+  for(const b of worldPlan.bridges||[]){const [u,v]=bridgeLocal(b,x,z);if(Math.abs(v)<(b.width||3.2)/2+.1&&Math.abs(u)<b.len/2)return (b.arch?b.base??.05:.24)+(b.arch||0)*(1-(2*u/b.len)**2);}
   if(pierAt(x,z))return .24;
   if(iceAt(x,z))return iceY;
   return null;
@@ -201,6 +205,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
   foamStrip.renderOrder=3;foamStrip.name='Shore foam';holder.add(foamStrip);
   const wood=new T.MeshStandardMaterial({color:0xc99a62,roughness:.8}),rail=new T.MeshStandardMaterial({color:0x8a5a34,roughness:.85});
   for(const b of worldPlan.bridges||[]){
+    if(b.arch){holder.add(archedBridge(T,b,wood,rail));continue;}
     const g=new T.Group();g.name='Bridge '+b.id;
     const deck=new T.Mesh(new T.BoxGeometry(b.len,.2,3.2),wood);deck.position.y=.14;g.add(deck);
     for(const side of [-1,1]){
@@ -212,4 +217,30 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
   group.add(holder);
   holder.userData.update=t=>{uTime.value=t;foamU.value=t;};
   return holder;
+}
+
+// A gently arched wooden footbridge: plank deck following the arch (no steps), curved handrails on posts.
+function archedBridge(T,b,wood,rail){
+  const g=new T.Group();g.name='Bridge '+b.id;
+  const L=b.len,W=b.width||3.2,N=14,top=u=>(b.base??.05)+b.arch*(1-(2*u/L)**2);
+  // one smooth curved deck (no steps): plank bands are painted into the vertex colours
+  {const NU=48,pos=[],col=[],idx=[],cA=new T.Color(0xcfa16a),cB=new T.Color(0xb98a52),cGap=new T.Color(0x7d5634);
+   for(let i=0;i<=NU;i++){const u=-L/2+i*L/NU,y=top(u),band=Math.floor((u+L/2)/.42),edge=((u+L/2)/.42)%1;
+     const c=edge<.08?cGap:(band%2?cA:cB);
+     for(const v of [-W/2,W/2]){pos.push(u,y,v);col.push(c.r,c.g,c.b);}
+     for(const v of [-W/2,W/2]){pos.push(u,y-.16,v);col.push(cGap.r,cGap.g,cGap.b);}}
+   for(let i=0;i<NU;i++){const a=i*4,b=a+4;idx.push(a,a+1,b, a+1,b+1,b);   // top
+     idx.push(a,b,a+2, b,b+2,a+2); idx.push(a+1,a+3,b+1, b+1,a+3,b+3);}      // two edge skirts
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
+   g.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide})));}
+  // side beams under the deck edge
+  for(const side of [-1,1]){
+    const pts=[];for(let i=0;i<=24;i++){const u=-L/2+i*L/24;pts.push(new T.Vector3(u,top(u)-.16,side*(W/2-.05)));}
+    g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,.09,6),wood));
+    const rp=[];for(let i=0;i<=24;i++){const u=-L/2+.25+i*(L-.5)/24;rp.push(new T.Vector3(u,top(u)+.82,side*(W/2-.08)));}
+    g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(rp),24,.055,6),rail));
+    for(let i=0;i<=6;i++){const u=-L/2+.25+i*(L-.5)/6;const post=new T.Mesh(new T.BoxGeometry(.12,.86,.12),rail);post.position.set(u,top(u)+.4,side*(W/2-.08));g.add(post);}
+  }
+  g.position.set(b.x,0,b.z);g.rotation.y=b.yaw||0;
+  return g;
 }

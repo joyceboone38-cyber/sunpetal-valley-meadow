@@ -15,7 +15,9 @@ import {buildHouse,HOUSE_STYLES,NPC_HOME_STYLES} from './reef-house-kit.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {buildBoardwalks} from './reef-boardwalk.js';
 import {buildForests} from './reef-forests.js';
-import {villageRise} from './reef-village-terrain.js';
+import {villageRise,ledgeRise} from './reef-village-terrain.js';
+import {worldPlan,townRoadPoints} from './reef-world-plan.js';
+import {buildVillageStream} from './reef-village-stream.js';
 import {grassTile} from './reef-grass-tile.js';
 import {setTerrainHeight} from './reef-plaza-floor.js';
 import * as T from './vendor/three.module.min.js';
@@ -55,6 +57,8 @@ export function buildSeabed(scene) {
   // Distance from a local point to the nearest wooden floor, used to flatten the sand and to keep props off the boards.
   const walkPoints=[];
   for(const path of seabedSamples)for(let i=0;i<path.samples.length;i+=2)walkPoints.push([path.samples[i].x,path.samples[i].z,path.w/2]);
+  // the town's flagstone roads hold the ground flat too, so the dunes and hills never bury them
+  for(const r of worldPlan.townRoads){const pts=townRoadPoints(r);for(let i=0;i<pts.length-1;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)));for(let k=0;k<n;k++)walkPoints.push([ax+(bx-ax)*k/n,az+(bz-az)*k/n,r.half+.3]);}}
   const walkDistance=(x,z)=>{
     let best=1e9;
     for(const pad of [...seabedPads,...homeLots])best=Math.min(best,Math.hypot(x-pad.x,z-pad.z)-pad.r);
@@ -86,7 +90,7 @@ export function buildSeabed(scene) {
       *smooth(13,19,Math.hypot(x+75,z-2.2))*smooth(.95,1.4,shore)-.02;
     // gentle rolling ground and hills: held flat near roads, pads and water, which carve in right after
     const roll=villageRise(x,z)*smooth(2,15,near)*smooth(.95,1.5,shore)*(1-waterEdge(x,z));
-    return carveTo(meadow+roll-lagoon.depth*(1-smooth(.72,1.45,shore))+relief(x,z),x,z);
+    return carveTo(meadow+roll-lagoon.depth*(1-smooth(.72,1.45,shore))+relief(x,z)+ledgeRise(x,z),x,z);
   }
 
   setTerrainHeight(groundHeight);
@@ -810,7 +814,7 @@ export function buildSeabed(scene) {
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.boardwalk=buildBoardwalks(T,group,groundHeight);state.forests=buildForests(group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildSeaCreatures(T,group).then(a=>{state.sea=a;}).catch(()=>{});buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.stream=buildVillageStream(T,group,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.boardwalk=buildBoardwalks(T,group,groundHeight);state.forests=buildForests(group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildSeaCreatures(T,group).then(a=>{state.sea=a;}).catch(()=>{});buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{
@@ -873,7 +877,7 @@ export function buildSeabed(scene) {
     refreshGrass(){const g=state.grassFollow;if(g)g.userData.refresh();},
     group,
     tick(time,px,pz){
-      state.water?.userData.update?.(time);
+      state.water?.userData.update?.(time);state.stream?.userData.update?.(time);
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       natureLod.update(px-seabedFrame.x,pz-seabedFrame.z,time);
       state.animals?.update(time,px-seabedFrame.x,pz-seabedFrame.z);

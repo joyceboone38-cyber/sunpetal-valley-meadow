@@ -18,9 +18,9 @@ const FOREST_BIAS={'mushroom-hollow':-1.5,'herb-glen':-1,'chestnut-grove':2.1,'b
 export function villageRise(x,z){
   const r=Math.hypot(x,z);
   // rolling ground, wide soft swells; none at all inside the old town hub
-  let h=(noise(x*.42+11,z*.42-7)*.8+noise(x*.9,z*.9+3)*.25)*1.6*smooth(50,74,r);
+  let h=(noise(x*.42+11,z*.42-7)*.8+noise(x*.9,z*.9+3)*.25)*2.3*smooth(46,72,r);
   // low hills behind the homes, growing outward
-  h+=smooth(90,140,r)*(1.4+3.4*(noise(x*.3+5,z*.3)*.5+.5));
+  h+=smooth(80,135,r)*(1.8+4.2*(noise(x*.3+5,z*.3)*.5+.5)); // rolling hills close around the village, as in the video
   // forests: raised mounds and hollows
   for(const f of FORESTS){
     const b=FOREST_BIAS[f.id]||0;if(!b)continue;
@@ -35,4 +35,14 @@ export function villageRise(x,z){
   for(const [bx,bz] of worldPlan.busStops)flat=Math.min(flat,smooth(3,12,Math.hypot(x-bx,z-bz)));
   flat=Math.min(flat,1-smooth(92,120,z));
   return h*flat;
+}
+
+// The rocky ledge the village waterfall drops from: a steep-sided rise north-east of town, flat on top.
+export function ledgeRise(x,z){
+  const L=worldPlan.stream?.ledge;if(!L)return 0;
+  const d=Math.hypot(x-L.x,(z-L.z)*1.15);
+  const lip=1-smooth(L.r*.62,L.r,d);           // steep sides
+  const shoulder=(1-smooth(L.r,L.r*2.4,d))*.35; // a soft grassy skirt so it sits in the land
+  const bumps=.18*Math.sin(x*1.7)*Math.cos(z*1.3);
+  return L.h*Math.max(lip,shoulder)+lip*bumps;
 }
