@@ -1001,7 +1001,8 @@ export function startReef({safeMode=false}={}) {
   hasStarted=true;
   const quality=safeMode?'low':lifeState.quality;
   try {
-    view=createReef(canvas,{...reefLayout,quality,simpleGraphics:safeMode,playerOutfit:lifeState.outfit});
+    const testAvatar=new URLSearchParams(window.location.search).get('avatarTest')==='sunpetal';
+    view=createReef(canvas,{...reefLayout,quality,simpleGraphics:safeMode,playerOutfit:testAvatar?'Sunpetal_Rigged_Base_Skirt_V1':lifeState.outfit,fallbackPlayerOutfit:lifeState.outfit});
   } catch(error) {
     console.error(error);
     showStartupError(safeMode?'3D graphics are still unavailable here. You can try the illustrated reef.'
