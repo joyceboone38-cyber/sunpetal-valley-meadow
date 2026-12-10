@@ -99,38 +99,57 @@ export function createWardrobe(model,initial='skirt'){
   equip(initial);
   return {equip,next,onChange(fn){listeners.push(fn);fn(current);},get current(){return current;}};
 }
-function addShoeControl(shoes){
-  if(typeof document==='undefined'||new URLSearchParams(window.location.search).get('avatarTest')==='off')return;
-  document.getElementById('sunpetal-shoe-test')?.remove();
-  const button=document.createElement('button');button.id='sunpetal-shoe-test';button.type='button';
-  Object.assign(button.style,{position:'fixed',top:'calc(50% + 116px)',left:'12px',transform:'translateY(-50%)',zIndex:'10000',fontWeight:'700',boxShadow:'0 2px 8px #0005',padding:'12px',background:'#fbf1e3',color:'#4a3420',border:'1px solid #b08a5c',borderRadius:'8px'});
-  const label={original:'Mary Janes',sneakers:'sneakers',boots:'boots',flats:'flats',sandals:'sandals'};
-  const refresh=()=>{button.textContent='Try '+label[SHOES[(SHOES.indexOf(shoes.current)+1)%SHOES.length]];};
-  button.addEventListener('pointerdown',e=>e.stopPropagation());
-  button.addEventListener('click',e=>{e.stopPropagation();shoes.next();refresh();});
-  {const v=new URLSearchParams(window.location.search).get('shoes');shoes.equip(SHOES.includes(v)?v:'original');}refresh();document.body.append(button);
+// ---- The closet: what the Dress Up app on the phone lists and puts on ----
+// Pieces per slot. A dress (once there are dresses) replaces the top and the bottom together.
+export const CLOSET=Object.freeze({
+  top:[{id:'blouse',name:'Blouse',shape:'blouse'},{id:'short',name:'T-shirt',shape:'tee'},{id:'long',name:'Long sleeve',shape:'long'}],
+  bottom:[{id:'skirt',name:'Green skirt',shape:'skirt'},{id:'trousers',name:'Trousers',shape:'trousers'},{id:'shorts',name:'Shorts',shape:'shorts'}],
+  dress:[],
+  shoes:[{id:'original',name:'Mary Janes',shape:'flat'},{id:'sneakers',name:'Sneakers',shape:'sneaker'},{id:'boots',name:'Boots',shape:'boot'},{id:'flats',name:'Flats',shape:'flat'},{id:'sandals',name:'Sandals',shape:'sandal'}]
+});
+const CLOSET_KEY='sunpetal-closet-v1';
+// Each piece's swatch colour is read from its own texture (sampled at the piece's UVs), so new clothes get the right colour on their icon.
+function pieceColour(objects){
+  const meshes=[];for(const o of objects)o?.traverse?.(m=>{if(m.isMesh)meshes.push(m);});
+  let r=0,g=0,b=0,n=0;
+  for(const m of meshes){
+    const mat=Array.isArray(m.material)?m.material[0]:m.material,img=mat?.map?.image,uv=m.geometry.attributes.uv;
+    const tint=mat?.color??{r:1,g:1,b:1};
+    let data=null,w=0,h=0;
+    if(img&&uv&&typeof document!=='undefined'){
+      try{const c=pieceColour.cache.get(img);if(c){({data,w,h}=c);}else{w=Math.min(256,img.width||256);h=Math.min(256,img.height||256);const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);data=x.getImageData(0,0,w,h).data;pieceColour.cache.set(img,{data,w,h});}}catch{data=null;}
+    }
+    const count=uv?uv.count:0,step=Math.max(1,Math.floor(count/240));
+    if(data&&count){for(let i=0;i<count;i+=step){const u=((uv.getX(i)%1)+1)%1,v=((uv.getY(i)%1)+1)%1,k=(Math.min(h-1,v*h|0)*w+Math.min(w-1,u*w|0))*4;r+=data[k]/255*tint.r;g+=data[k+1]/255*tint.g;b+=data[k+2]/255*tint.b;n++;}}
+    else{r+=tint.r;g+=tint.g;b+=tint.b;n++;}
+  }
+  if(!n)return '#e8d8cf';
+  const hex=v=>Math.round(Math.min(1,v/n)*255).toString(16).padStart(2,'0');
+  return '#'+hex(r)+hex(g)+hex(b);
 }
-function addTopControl(tops){
-  if(typeof document==='undefined'||new URLSearchParams(window.location.search).get('avatarTest')==='off')return;
-  document.getElementById('sunpetal-top-test')?.remove();
-  const button=document.createElement('button');button.id='sunpetal-top-test';button.type='button';
-  Object.assign(button.style,{position:'fixed',top:'calc(50% + 58px)',left:'12px',transform:'translateY(-50%)',zIndex:'10000',fontWeight:'700',boxShadow:'0 2px 8px #0005',padding:'12px',background:'#e8f6f4',color:'#203c3a',border:'1px solid #5d9c96',borderRadius:'8px'});
-  const label={blouse:'blouse',short:'T-shirt',long:'long sleeve'};
-  const refresh=()=>{button.textContent='Try '+label[TOPS[(TOPS.indexOf(tops.current)+1)%TOPS.length]];};
-  button.addEventListener('pointerdown',e=>e.stopPropagation());
-  button.addEventListener('click',e=>{e.stopPropagation();tops.next();refresh();});
-  {const t=new URLSearchParams(window.location.search).get('top');tops.equip(TOPS.includes(t)?t:'blouse');}refresh();document.body.append(button);
-}
-function addWardrobeControl(wardrobe){
-  if(typeof document==='undefined'||new URLSearchParams(window.location.search).get('avatarTest')==='off')return;
-  document.getElementById('sunpetal-wardrobe-test')?.remove();
-  const button=document.createElement('button');button.id='sunpetal-wardrobe-test';button.type='button';
-  Object.assign(button.style,{position:'fixed',top:'50%',left:'12px',transform:'translateY(-50%)',zIndex:'10000',fontWeight:'700',boxShadow:'0 2px 8px #0005',padding:'12px',background:'#f5ebff',color:'#302344',border:'1px solid #9479ac',borderRadius:'8px'});
-  const label={skirt:'Skirt',trousers:'Trousers',shorts:'Shorts'};
-  const refresh=()=>{const n=LOOKS[(LOOKS.indexOf(wardrobe.current)+1)%LOOKS.length];button.textContent='Try '+label[n].toLowerCase();};
-  button.addEventListener('pointerdown',e=>e.stopPropagation());
-  button.addEventListener('click',e=>{e.stopPropagation();wardrobe.next();refresh();});
-  {const w=new URLSearchParams(window.location.search).get('wardrobe');wardrobe.equip(LOOKS.includes(w)?w:'skirt');}refresh();document.body.append(button);
+pieceColour.cache=new Map();
+export function createCloset(model,{wardrobe,tops,shoes}){
+  const get=(...names)=>names.map(n=>model.getObjectByName(n)).find(Boolean);
+  const objects={
+    top:{blouse:[get('root3','root.3')],short:[get('Wardrobe_Top_BasicShort')],long:[get('Wardrobe_Top_BasicLong')]},
+    bottom:{skirt:[get('Wardrobe_Skirt')],trousers:[get('Wardrobe_Trousers')],shorts:[get('Wardrobe_Elf_Shorts')]},
+    shoes:{original:[get('root1','root.1')],sneakers:[get('Wardrobe_Shoes_Sneakers_Right')],boots:[get('Wardrobe_Shoes_Boots_Right')],flats:[get('Wardrobe_Shoes_Flats_Right')],sandals:[get('Wardrobe_Shoes_Sandals_Right')]}
+  };
+  const colours=new Map();
+  const colour=(slot,id)=>{const k=slot+':'+id;if(!colours.has(k))colours.set(k,pieceColour(objects[slot]?.[id]??[]));return colours.get(k);};
+  const look=()=>({top:tops.current,bottom:wardrobe.current,dress:null,shoes:shoes.current});
+  function wear(l={}){
+    if(TOPS.includes(l.top))tops.equip(l.top);
+    if(LOOKS.includes(l.bottom))wardrobe.equip(l.bottom);
+    if(SHOES.includes(l.shoes))shoes.equip(l.shoes);
+    return look();
+  }
+  const saved=()=>{try{return JSON.parse(localStorage.getItem(CLOSET_KEY))||null;}catch{return null;}};
+  function save(){try{localStorage.setItem(CLOSET_KEY,JSON.stringify(look()));}catch{}return look();}
+  // Start in the saved outfit. Test links can still pick pieces: ?top=long&wardrobe=shorts&shoes=boots
+  wear(saved()??{});
+  if(typeof window!=='undefined'){const q=new URLSearchParams(window.location.search);wear({top:q.get('top'),bottom:q.get('wardrobe'),shoes:q.get('shoes')});}
+  return {items:CLOSET,look,wear,save,saved,colour};
 }
 export async function prepareRiggedAvatar(T,loadReefModel){
   const {scene:model,animations}=await loadReefModel(WARDROBE_FILE);
@@ -155,9 +174,11 @@ export async function prepareRiggedAvatar(T,loadReefModel){
   model.position.set(-center.x,-bounds.min.y,-center.z);
   const pivot=new T.Group();pivot.add(model);pivot.scale.setScalar(factor);
   model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
-  addWardrobeControl(wardrobe);addTopControl(tops);addShoeControl(shoes);
   wardrobe.onChange(sitFor);
-  return {soleSamples:[],wardrobe,tops,shoes,pivot,clips,height:height*factor,mixer:new T.AnimationMixer(pivot),
+  // The Dress Up app on the phone finds the closet here (the old test buttons are gone).
+  const closet=createCloset(model,{wardrobe,tops,shoes});
+  if(typeof window!=='undefined'){window.sunpetalCloset=closet;window.dispatchEvent(new Event('sunpetal-closet'));}
+  return {soleSamples:[],wardrobe,tops,shoes,closet,pivot,clips,height:height*factor,mixer:new T.AnimationMixer(pivot),
     expression:{update(){}},wrist:model.getObjectByName('LeftHand'),
     authoredRig:true,hasOwnRun:true,grounded:true,review:clips.has('JumpStart')&&clips.has('Dig'),
     clipCount:animations.length,forward:'+Z'};

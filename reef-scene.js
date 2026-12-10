@@ -1375,7 +1375,7 @@ export function createReef(canvas, places) {
   let viewWidth=0,viewHeight=0;
   let channelFraming=0,floorFollow=0;
   let lumaFollow=0;
-  let fitting=false,fittingBlend=0,cookingBlend=0;
+  let fitting=false,fittingBlend=0,cookingBlend=0,fittingHeading=.15,fittingShift=0;   // shift: 0 centred, 1 framed in the top half of the screen (phone docked below)
   const aim=new T.Vector3(),offset=new T.Vector3();
   const cookingAim=new T.Vector3(),cookingCamera=new T.Vector3();
   const wrapAngle=angle=>T.MathUtils.euclideanModulo(angle+Math.PI,tau)-Math.PI;
@@ -1619,7 +1619,7 @@ export function createReef(canvas, places) {
     if(current||cooking||Math.hypot(player.vx,player.vz)>.34) fitting=false;
     fittingBlend+=((fitting?1:0)-fittingBlend)*(1-Math.exp(-dt*(reduceMotion?18:5.6)));
     if(avatar){
-      const pose=fitting?{...player,heading:.15}:player;
+      const pose=fitting?{...player,heading:fittingHeading}:player;
       const loaded=avatar.update(pose,time,dt,inWater,current,reduceMotion,style.charmEquipped,cooking,floorNow);
       character.visible=!loaded&&avatar.usePlaceholder();
     }
@@ -1668,9 +1668,9 @@ export function createReef(canvas, places) {
         aim.set(player.x,.78,player.z);
       }
     } else if(fittingBlend>.002){
-      const distance=Math.max(2.8,2.9/camera.aspect**.51);
-      camera.position.lerp(new T.Vector3(player.x+.52,1.56,player.z+distance),fittingBlend);
-      aim.lerp(new T.Vector3(player.x,.80,player.z),fittingBlend);
+      const distance=Math.max(2.8,2.9/camera.aspect**.51)*(1+.85*fittingShift);
+      camera.position.lerp(new T.Vector3(player.x+.52*(1-fittingShift),1.56-.25*fittingShift,player.z+distance),fittingBlend);
+      aim.lerp(new T.Vector3(player.x,.80-.68*fittingShift,player.z),fittingBlend);
     }
     if(!review){
       const response=reduceMotion?1:1-Math.exp(-dt*15);
@@ -1801,7 +1801,7 @@ export function createReef(canvas, places) {
     cancelFarm:()=>avatar?.cancelFarm(),
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
-    swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:value=>{fitting=value;},
+    swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:(value,{heading=.15,shift=0}={})=>{fitting=value;fittingHeading=heading;fittingShift=shift;},
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,
     prepareArea:area=>regionalArt?.ensure(area),
     isBuildLotActive:()=>homeBuild.active,

@@ -347,6 +347,45 @@ html.glam .build-mode.world-build,.build-mode.world-build{
 :is(html,html.glam) .world-build .build-footer [data-template],:is(html,html.glam) .world-build .build-footer [data-template]+button{display:inline-flex;margin:0}
 :is(html,html.glam) .world-build .build-footer .build-status{font-size:.78rem;max-width:34vw}
 @media(max-width:560px){:is(html,html.glam) .world-build .build-footer .build-status{max-width:none;order:2;flex-basis:100%}}
+
+/* ---- The phone: the Life menu as a phone with an app per activity (like the NookPhone or Heartopia's watch) ---- */
+.life-open .phone-glyph{display:inline-block;width:.72em;height:1.12em;border:2.5px solid currentColor;border-radius:.24em;margin-right:.42em;vertical-align:-.2em;box-sizing:border-box;position:relative}
+.life-open .phone-glyph::after{content:"";position:absolute;left:50%;bottom:.08em;width:.2em;height:.2em;margin-left:-.1em;border-radius:50%;background:currentColor}
+:is(html,html.glam) #life-panel.phone{width:min(392px,calc(100vw - 20px));height:min(760px,calc(100dvh - 20px));max-height:none;padding:0 14px 14px;border:9px solid #ffd3df;border-radius:42px;
+  background:linear-gradient(180deg,#fffaf3 0%,#fff1ec 100%);box-shadow:0 0 0 2px #fff inset,0 10px 0 #efb6c6,0 24px 50px #a9738440;overflow:auto;overscroll-behavior:contain}
+#life-panel.phone .phone-status{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:9px 8px 6px;margin:0 -6px;font-size:.78rem;font-weight:800;color:#9c6f7c;background:linear-gradient(180deg,#fffaf3 70%,#fffaf300)}
+#life-panel.phone .phone-notch{width:84px;height:20px;border-radius:999px;background:#f6c4d2}
+#life-panel.phone .life-heading{position:sticky;top:33px;z-index:2;background:#fffaf3ee;padding:4px 0 8px;margin-bottom:4px}
+#life-panel.phone .life-heading h2{flex:1;font-size:1.32rem;text-align:center}
+#life-panel.phone #phone-back,#life-panel.phone #life-close{padding:.36rem .7rem;font-size:.82rem;border-radius:999px}
+#phone-home{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px;padding:14px 6px 10px}
+#phone-home[hidden]{display:none}
+#life-tabs[hidden]{display:none!important}
+#phone-home .app{all:unset;cursor:pointer;display:grid;justify-items:center;gap:7px;font-size:.84rem;font-weight:800;color:#7a5560;text-align:center}
+#phone-home .app i{display:grid;place-items:center;width:68px;height:68px;border-radius:21px;font-style:normal;font-size:2.05rem;line-height:1;
+  box-shadow:0 4px 0 #0000001c,inset 0 2px 0 #ffffff99;border:2px solid #fff}
+#phone-home .app:focus-visible i,#phone-home .app:hover i{transform:translateY(-2px);box-shadow:0 6px 0 #0000001c,inset 0 2px 0 #ffffff99}
+#phone-home .app:active i{transform:scale(.94)}
+#phone-home .greeting{grid-column:1/-1;margin:0 0 2px;font-size:.95rem;font-weight:700;color:#9c7d85;text-align:center}
+#life-panel.phone[open]{display:flex;flex-direction:column}
+#life-panel.phone .phone-homebar{flex:none;margin:auto auto 0;position:relative;top:6px;width:120px;height:5px;border-radius:9px;background:#e9b9c7}
+#life-panel.phone #life-note{margin-top:8px}
+#life-panel.phone .outfit-grid{grid-template-columns:repeat(3,1fr)}
+/* Dress Up: the phone moves aside so you can see her while you choose */
+:is(html,html.glam) #life-panel.phone.dressing{position:fixed;inset:10px 10px 10px auto;margin:0;width:min(372px,calc(100vw - 20px));height:calc(100dvh - 20px)}
+#life-panel.phone.dressing::backdrop{background:transparent}
+@media(max-width:700px){:is(html,html.glam) #life-panel.phone.dressing{inset:auto 6px 6px 6px;width:auto;height:min(52dvh,520px);border-radius:32px;border-width:6px}}
+.dress-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:4px 0 12px}
+.dress-tabs button{padding:.5rem .3rem;font-size:.84rem;border-radius:999px}
+.dress-tabs button[aria-pressed="true"]{background:linear-gradient(180deg,#ffc9d6,#ff9fb6);color:#fff;text-shadow:0 1px 0 #d9647f}
+.dress-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.dress-item{display:grid;justify-items:center;gap:5px;padding:9px 4px 8px;border-radius:18px;font-size:.78rem;font-weight:700;line-height:1.15}
+.dress-item svg{width:54px;height:54px}
+.dress-item[aria-pressed="true"]{outline:3px solid #ff9fb6;outline-offset:-3px;background:#fff0f4}
+.dress-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+:is(html,html.glam) .dress-actions .save{background:linear-gradient(180deg,#ff9fbd,#f2789c);color:#fff;text-shadow:0 1px 0 #c2506f;border-color:#fff;box-shadow:0 4px 0 #d9607f}
+.dress-turn{display:flex;justify-content:center;gap:8px;margin:0 0 10px}
+.dress-turn button{padding:.36rem .9rem;border-radius:999px;font-size:.8rem}
 </style>
 </head>
 <body>
@@ -389,17 +428,20 @@ html.glam .build-mode.world-build,.build-mode.world-build{
   <button type="button" id="jump">Jump</button>
   <button type="button" id="map-open">Map</button>
   <button type="button" id="emote-open">Emotes</button>
-  <button type="button" id="life-open" class="life-open">Life</button>
+  <button type="button" id="life-open" class="life-open" aria-label="Open your phone"><span class="phone-glyph" aria-hidden="true"></span>Phone</button>
   <button type="button" id="help" aria-label="Controls and help">?</button>
 </div>
 <dialog id="home-dialog" class="glass" aria-labelledby="home-title"><h2 id="home-title"></h2><p></p><div class="home-actions"></div></dialog>
 <div id="emote-panel" class="glass" hidden role="menu" aria-label="Emotes"></div>
 <div id="life-feedback" role="status" hidden></div>
-<dialog id="life-panel" class="glass" aria-labelledby="life-title">
-  <div class="life-heading"><h2 id="life-title">Sunpetal Life</h2><button type="button" id="life-close">Close</button></div>
-  <nav id="life-tabs" aria-label="Activities"></nav>
+<dialog id="life-panel" class="glass phone" aria-labelledby="life-title">
+  <div class="phone-status" aria-hidden="true"><span id="phone-clock"></span><span class="phone-notch"></span><span id="phone-shells"></span></div>
+  <div class="life-heading"><button type="button" id="phone-back" aria-label="Back to home screen" hidden>&#8249; Home</button><h2 id="life-title">Sunpetal Phone</h2><button type="button" id="life-close">Close</button></div>
+  <nav id="phone-home" aria-label="Apps"></nav>
+  <nav id="life-tabs" aria-label="Activities" hidden></nav>
   <div id="life-content"></div>
   <p id="life-note" role="status"></p>
+  <div class="phone-homebar" aria-hidden="true"></div>
 </dialog>
 <dialog id="guide" class="glass">
   <h2>Swimming &amp; farming</h2>
