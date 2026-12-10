@@ -23,7 +23,31 @@ export function mapAuthoredClips(animations,hips){
 // V2 added the Elf Girl shorts (three looks). V3 replaces only the skirt mesh with the green pinafore skirt.
 // V4 adds 23 clips copied from Elf Girl (same 52 bones): jumps, farming, gathering, social emotes, swim idle, cooking, chair sit.
 // Rollback: point WARDROBE_FILE at V3 (green skirt, 7 clips), V2 or V1; all files are kept.
-export const WARDROBE_FILE='./characters/Sunpetal_Modular_Wardrobe_V4_Animations.glb';
+// V5 adds two basic tops (cream T-shirt, teal long sleeve) as extra meshes on the same skin. Rollback: point at V4.
+export const WARDROBE_FILE='./characters/Sunpetal_Modular_Wardrobe_V5_BasicTops.glb';
+// Top slot, independent of the bottoms. Long sleeves hide the bare arms and show replacement hands.
+export const TOPS=Object.freeze(['blouse','short','long']);
+export function createTopWardrobe(model){
+  const get=n=>model.getObjectByName(n);
+  const choices={blouse:get('root3')??get('root.3'),short:get('Wardrobe_Top_BasicShort'),long:get('Wardrobe_Top_BasicLong')};
+  const arms=[get('root0')??get('root.0'),get('root9')??get('root.9')];
+  const hands=[get('Wardrobe_LongSleeve_RightHand'),get('Wardrobe_LongSleeve_LeftHand')];
+  const all=[...Object.values(choices),...arms,...hands];
+  if(all.some(m=>!m?.isSkinnedMesh))throw new Error('Missing skinned top, arm or hand mesh');
+  const bones=choices.blouse.skeleton.bones;
+  if(bones.length!==52||all.some(m=>m.skeleton.bones.some((b,i)=>b!==bones[i])))throw new Error('Tops must share the live 52-bone rig');
+  let current;
+  function equip(id){
+    if(!TOPS.includes(id))throw new Error('Unknown top '+id);
+    for(const [key,mesh] of Object.entries(choices))mesh.visible=key===id;
+    for(const mesh of arms)mesh.visible=id!=='long';
+    for(const mesh of hands)mesh.visible=id==='long';
+    current=id;return id;
+  }
+  function next(){return equip(TOPS[(TOPS.indexOf(current)+1)%TOPS.length]);}
+  equip('blouse');
+  return {equip,next,get current(){return current;}};
+}
 // Game action name -> clip in the file (same names the game uses for Elf Girl).
 export const ACTION_CLIPS=Object.freeze({JumpStart:'Jump_Start',JumpAir:'Jump_Air',JumpLand:'Jump_Land',
   Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1',
@@ -52,6 +76,17 @@ export function createWardrobe(model,initial='skirt'){
   equip(initial);
   return {equip,next,onChange(fn){listeners.push(fn);fn(current);},get current(){return current;}};
 }
+function addTopControl(tops){
+  if(typeof document==='undefined'||new URLSearchParams(window.location.search).get('avatarTest')==='off')return;
+  document.getElementById('sunpetal-top-test')?.remove();
+  const button=document.createElement('button');button.id='sunpetal-top-test';button.type='button';
+  Object.assign(button.style,{position:'fixed',top:'calc(50% + 58px)',left:'12px',transform:'translateY(-50%)',zIndex:'10000',fontWeight:'700',boxShadow:'0 2px 8px #0005',padding:'12px',background:'#e8f6f4',color:'#203c3a',border:'1px solid #5d9c96',borderRadius:'8px'});
+  const label={blouse:'blouse',short:'T-shirt',long:'long sleeve'};
+  const refresh=()=>{button.textContent='Try '+label[TOPS[(TOPS.indexOf(tops.current)+1)%TOPS.length]];};
+  button.addEventListener('pointerdown',e=>e.stopPropagation());
+  button.addEventListener('click',e=>{e.stopPropagation();tops.next();refresh();});
+  {const t=new URLSearchParams(window.location.search).get('top');tops.equip(TOPS.includes(t)?t:'blouse');}refresh();document.body.append(button);
+}
 function addWardrobeControl(wardrobe){
   if(typeof document==='undefined'||new URLSearchParams(window.location.search).get('avatarTest')==='off')return;
   document.getElementById('sunpetal-wardrobe-test')?.remove();
@@ -66,6 +101,7 @@ function addWardrobeControl(wardrobe){
 export async function prepareRiggedAvatar(T,loadReefModel){
   const {scene:model,animations}=await loadReefModel(WARDROBE_FILE);
   const wardrobe=createWardrobe(model);
+  const tops=createTopWardrobe(model);
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true),center=bounds.getCenter(new T.Vector3());
   const height=bounds.max.y-bounds.min.y;
@@ -84,9 +120,9 @@ export async function prepareRiggedAvatar(T,loadReefModel){
   model.position.set(-center.x,-bounds.min.y,-center.z);
   const pivot=new T.Group();pivot.add(model);pivot.scale.setScalar(factor);
   model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
-  addWardrobeControl(wardrobe);
+  addWardrobeControl(wardrobe);addTopControl(tops);
   wardrobe.onChange(sitFor);
-  return {soleSamples:[],wardrobe,pivot,clips,height:height*factor,mixer:new T.AnimationMixer(pivot),
+  return {soleSamples:[],wardrobe,tops,pivot,clips,height:height*factor,mixer:new T.AnimationMixer(pivot),
     expression:{update(){}},wrist:model.getObjectByName('LeftHand'),
     authoredRig:true,hasOwnRun:true,grounded:true,review:clips.has('JumpStart')&&clips.has('Dig'),
     clipCount:animations.length,forward:'+Z'};
