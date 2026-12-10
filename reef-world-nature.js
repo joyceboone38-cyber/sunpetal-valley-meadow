@@ -28,7 +28,7 @@ import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
 import {onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {seabedSamples,homeLots,villageBuildings} from './reef-seabed-layout.js';
 import {HOUSE_DOOR_Z} from './reef-house-kit.js';
-import {FORESTS,TRAILS,TREE_SPOTS,buildForestDetail,trailNear,inClearing,doorLine,homePathNear} from './reef-forests.js';
+import {FORESTS,TRAILS,TREE_SPOTS,NATURE_SOLIDS,buildForestDetail,trailNear,inClearing,doorLine,homePathNear} from './reef-forests.js';
 import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples} from './reef-boardwalk.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
@@ -40,7 +40,7 @@ const PIECES={
   Grass_Common_Tall:.8,Grass_Common_Short:.5,Grass_Wispy_Tall:.9,
   Mushroom_Common:.45,Mushroom_Laetiporus:.5,Rock_Medium_1:1.3,Rock_Medium_2:1.1,Rock_Medium_3:1.5,Pebble_Round_1:.35,Pebble_Round_2:.3
 };
-for(const k of Object.keys(PIECES))PIECES[k]*=TREE_SET.has(k)?1:/Bush/.test(k)?.75:/Rock/.test(k)?.62:/Pebble/.test(k)?.8:.78;
+for(const k of Object.keys(PIECES))PIECES[k]*=/^(tp|tt)-tree|low-poly-grove|forest-grove/.test(k)?.82:TREE_SET.has(k)?1:/Bush/.test(k)?.75:/Rock/.test(k)?.42:/Pebble/.test(k)?.8:.78;
 const dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
 const ringBand=(x,z)=>{const r=Math.hypot(x,z);return r>47&&r<92;};      // hub, loop road and home lots stay clear
 const entrance=(x,z)=>false;
@@ -59,6 +59,8 @@ export async function buildWorldNature(T,group,groundHeight){
     if(/^Flower_/.test(name))name=storyFlower(name,x,z); // banned trees never placed; grass is its own system now
     if(!placements.has(name))placements.set(name,[]);
     placements.get(name).push([x,z,scale,yaw,sink]);
+    if(TREE_SET.has(name)||/^(tp|tt)-tree|grove/.test(name)){if(scale>=.55)NATURE_SOLIDS.push([x,z,Math.max(.2,Math.min(.6,.06*(PIECES[name]||3)*scale))]);}
+    else if(/^Rock_/.test(name))NATURE_SOLIDS.push([x,z,.5*(PIECES[name]||1)*scale]);
   };
   const rng=rngFrom(4242);
   const pick=(a)=>a[Math.floor(rng()*a.length)];

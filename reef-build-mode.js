@@ -23,7 +23,7 @@ const tools={
 const catalog={
   Structure:['wall','door','window','roof','p:stairs'],
   Surfaces:['floor','planks','path'],
-  Outdoors:['fence','stone','planter','p:well','p:firepit','p:picnic','p:pergola','p:arch','p:mailbox','p:lamp','p:vegbed'],
+  Outdoors:['fence','stone','planter','p:well','p:firepit','p:picnic','p:pergola','p:arch','p:mailbox','p:lamp','p:vegbed','p:lattice','p:greenhouse'],
   Furniture:['table','shelf']
 };
 // The whole furniture catalog, grouped into tabs. Pieces are stored as kind 'f:<id>'.
@@ -52,7 +52,7 @@ for(const [name,hex] of trimPaints)tools['trimc:'+hex]=[name,'Tap to recolor win
 catalog['Roof & Porch']=['rs:gable','rs:hip','porch','dormers',...roofPaints.map(([,h])=>'roofc:'+h),...trimPaints.map(([,h])=>'trimc:'+h)];
 
 // Yard pieces drawn from simple shapes (see yardProps in reef-build-lot.js).
-const yardInfo={well:['Wishing well','A stone well with a little roof.','#9a948a'],firepit:['Fire pit','A ring of stones with a cozy fire.','#ff9b3d'],picnic:['Picnic table','Table with two benches.','#ae7d56'],arch:['Flower arch','A blooming arch to walk through. Place it at your gate.','#ff8fb8'],mailbox:['Mailbox','A little mailbox on a post.','#a96f55'],pergola:['Pergola','A vine-covered wooden pergola for a patio. You can walk under it.','#b8864e'],lamp:['Lamp post','A glowing lamp for your path.','#ffd98a'],vegbed:['Veggie bed','A raised bed of sprouting veggies.','#7e995e'],stairs:['Staircase','Climbs to Floor 2. It runs 5 tiles the way you rotate it. Lay a Floor 2 tile where it ends and keep Floor 2 clear above it. Floor 1 only.','#c79f76']};
+const yardInfo={well:['Wishing well','A stone well with a little roof.','#9a948a'],firepit:['Fire pit','A ring of stones with a cozy fire.','#ff9b3d'],picnic:['Picnic table','Table with two benches.','#ae7d56'],arch:['Flower arch','A blooming arch to walk through. Place it at your gate.','#ff8fb8'],mailbox:['Mailbox','A little mailbox on a post.','#a96f55'],pergola:['Pergola','A vine-covered wooden pergola for a patio. You can walk under it.','#b8864e'],lamp:['Lamp post','A glowing lamp for your path.','#ffd98a'],vegbed:['Veggie bed','A raised bed of sprouting veggies.','#7e995e'],lattice:['Lattice fence','A white diamond-pattern garden fence section. Rotate to line it up.','#fff6e8'],greenhouse:['Greenhouse','A glass house with an arched roof and plants inside. Place it beside your home.','#cfe8e4'],stairs:['Staircase','Climbs to Floor 2. It runs 5 tiles the way you rotate it. Lay a Floor 2 tile where it ends and keep Floor 2 clear above it. Floor 1 only.','#c79f76']};
 for(const [id,[name,about]] of Object.entries(yardInfo))tools['p:'+id]=[name,about+' Rotate turns it.'];
 // House dressing: toggles and colors for window boxes, shutters, awnings, stone base and string lights.
 const shutterPaints=[['Sage','#7aa37a'],['Navy','#3d4f78'],['Rose','#e79ab1'],['Cream','#fff6e8'],['Brown','#82563f'],['Forest','#3f6b45']];
@@ -66,7 +66,7 @@ const looks={
   'Timber and green':{wallColor:'#c79a68',roofColor:'#5f9a58',trimColor:'#fff6e8',shutterColor:'#3f6b45',awningColor:'#5f9a58',doorColor:'#82563f'},
   'Cafe rose':{wallColor:'#f0c4cf',roofColor:'#5f9a58',trimColor:'#fff6e8',shutterColor:'#3f6b45',awningColor:'#e79ab1',doorColor:'#3f6b45'}
 };
-const dressToggles={boxes:['Window boxes','Toggle flower boxes under every window.'],shutters:['Shutters','Toggle shutters beside every window.'],awning:['Awnings','Toggle striped awnings over doors and windows.'],stoneBase:['Stone base','Toggle a stone foundation along your walls.'],lights:['String lights','Toggle warm string lights across the front of the house.'],chimney:['Chimney','Toggle a brick chimney on the roof (needs a roof).']};
+const dressToggles={boxes:['Window boxes','Toggle flower boxes under every window.'],shutters:['Shutters','Toggle shutters beside every window.'],arch:['Arched windows','Toggle round-topped windows.'],siding:['Wall boards','Toggle painted wall boards.'],awning:['Awnings','Toggle striped awnings over doors and windows.'],stoneBase:['Stone base','Toggle a stone foundation along your walls.'],lights:['String lights','Toggle warm string lights across the front of the house.'],chimney:['Chimney','Toggle a brick chimney on the roof (needs a roof).']};
 for(const [id,[name,about]] of Object.entries(dressToggles))tools['sx:'+id]=[name,about];
 for(const [name,hex] of shutterPaints)tools['shutc:'+hex]=[name+' shutters','Tap to recolor the shutters.'];
 for(const [name,hex] of awningPaints)tools['awnc:'+hex]=[name+' awning','Tap to recolor the awnings.'];
@@ -136,7 +136,7 @@ function decodeHome(code,grid){
     if(['gable','hip'].includes(raw.roofStyle))out.roofStyle=raw.roofStyle;
     for(const key of ['shutterColor','awningColor','doorColor'])if(/^#[0-9a-f]{6}$/i.test(raw[key]||''))out[key]=raw[key];
     out.porch=!!raw.porch;out.dormers=!!raw.dormers;
-    for(const key of ['boxes','shutters','awning','stoneBase','lights','chimney'])if(raw[key])out[key]=true;
+    for(const key of ['boxes','shutters','awning','stoneBase','lights','chimney','arch','siding'])if(raw[key])out[key]=true;
     return Object.keys(out.tiles).length?out:null;
   }catch{return null;}
 }

@@ -6,7 +6,7 @@
 import * as T from './vendor/three.module.min.js';
 import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples,BOARDWALK_FROM} from './reef-boardwalk.js';
 import {blockedByWater,bridgeTopAt,nearWater} from './reef-world-water.js';
-import {villageBuildings} from './reef-seabed-layout.js';
+import {villageBuildings,playerLotIds} from './reef-seabed-layout.js';
 import {HOUSE_DOOR_Z} from './reef-house-kit.js';
 
 const ringPt=(deg,r)=>{const a=deg*Math.PI/180;return [Math.cos(a)*r,Math.sin(a)*r];};
@@ -39,11 +39,16 @@ export function trailNear(x,z,pad=0){
 // ---- the home ring: a dirt path from every front door to the loop road, and a stone garden walk joining each home to the next
 const RING_R=66,LOT_R=80;
 export const doorLine=(b)=>{
-  const toward=Math.sign(Math.cos(b.yaw))||1,ax=b.x,az=b.z+toward*(HOUSE_DOOR_Z+.1);
+  const toward=Math.sign(Math.cos(b.yaw))||1,ax=b.x+(playerLotIds.includes(b.id)?.375:0),az=b.z+toward*(HOUSE_DOOR_Z+.1);   // player homes have their door in grid cell 8, half a cell off the lot axis
   const d=Math.hypot(ax,az)||1;return {a:[ax,az],b:[ax/d*(RING_R+1.2),az/d*(RING_R+1.2)]};
 };
 const sampleLine=(a,b,step=1)=>{const n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/step)),out=[];for(let i=0;i<=n;i++)out.push({x:a[0]+(b[0]-a[0])*i/n,z:a[1]+(b[1]-a[1])*i/n});return out;};
-export const DOOR_PATHS=villageBuildings.map(b=>{const l=doorLine(b);return {id:b.id,pts:sampleLine(l.a,l.b,1)};});
+export const DOOR_PATHS=villageBuildings.map(b=>{
+  const l=doorLine(b);
+  // A player lot has a straight stone walk down to its gate, so the dirt path meets the lot edge head-on and then bends toward the ring road.
+  if(playerLotIds.includes(b.id)){const toward=Math.sign(Math.cos(b.yaw))||1,w=[l.a[0],b.z+toward*7.6];return {id:b.id,pts:[...sampleLine(l.a,w,1),...sampleLine(w,l.b,1).slice(1)]};}
+  return {id:b.id,pts:sampleLine(l.a,l.b,1)};
+});
 export const HOME_WALKS=[];
 for(let i=0;i<8;i++){
   const a0=(22.5+45*i+5.8)*Math.PI/180,a1=(22.5+45*(i+1)-5.8)*Math.PI/180,pts=[];
@@ -188,6 +193,7 @@ export function createForestLife(scene,frame){
 
 // ---- the small details that make a wood feel lived in: shade under every tree, bare earth and leaf litter round the trunks,
 // fallen logs and stumps, and a few pools of sunlight where the canopy opens. Every piece is one instanced mesh.
+export const NATURE_SOLIDS=[];   // trunks, rocks, stumps and logs the player cannot walk through: [x,z,r] in plan coordinates
 export const TREE_SPOTS=[];   // filled by reef-world-nature as it plants: [x,z,scale,forestId]
 const radialTexture=(stops)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);for(const [o,col] of stops)r.addColorStop(o,col);g.fillStyle=r;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;};
 const mottledTexture=()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=rngFrom(9);
@@ -237,11 +243,11 @@ export function buildForestDetail(group,groundHeight){
     for(let i=0,tries=0;i<6&&tries<80;tries++){const a=rand()*6.28,d=5.5+rand()*(f.radius-7),x=f.center[0]+Math.cos(a)*d,z=f.center[1]+Math.sin(a)*d;
       if(blockedByWater(x,z)||trailNear(x,z,.6)||inClearing(x,z,1))continue;
       if(TREE_SPOTS.some(t=>t[3]===f.id&&Math.hypot(t[0]-x,t[1]-z)<1.4))continue;
-      logs.push([x,z,rand()*3.14,1.6+rand()*1.4,.2+rand()*.1]);i++;}
+      {const yaw=rand()*3.14,len=1.6+rand()*1.4,r=.2+rand()*.1;logs.push([x,z,yaw,len,r]);for(const u of [-.35,0,.35])NATURE_SOLIDS.push([x+Math.sin(yaw)*len*u,z+Math.cos(yaw)*len*u,r+.05]);}i++;}
     for(let i=0,tries=0;i<5&&tries<80;tries++){const a=rand()*6.28,d=3.8+rand()*(f.radius-5),x=f.center[0]+Math.cos(a)*d,z=f.center[1]+Math.sin(a)*d;
       if(blockedByWater(x,z)||trailNear(x,z,.8)||inClearing(x,z,.4))continue;
       if(TREE_SPOTS.some(t=>t[3]===f.id&&Math.hypot(t[0]-x,t[1]-z)<1.2))continue;
-      stumps.push([x,z,.28+rand()*.18,.28+rand()*.22]);i++;}
+      {const sr=.18+rand()*.1;stumps.push([x,z,sr,.24+rand()*.16]);NATURE_SOLIDS.push([x,z,sr+.04]);}i++;}
   }
   if(logs.length){
     const body=new T.InstancedMesh(new T.CylinderGeometry(1,1.06,1,7),bark,logs.length),top=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,7,1,false,0,Math.PI),moss,logs.length);

@@ -5,6 +5,7 @@ import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 import { homeStore, createHomeDialog } from './reef-homes.js';
+import { NATURE_SOLIDS } from './reef-forests.js';
 import { townSolids } from './reef-town-solids.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -13,7 +14,9 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor } from './story/index.js';
+import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
+import { worldPlan } from './reef-world-plan.js';
 import { createCaretaker } from './story/caretaker.js';
 import { FORESTS } from './reef-forests.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
@@ -84,7 +87,7 @@ const { farm, jelly, shelf, station, grotto, glass, secondBed, displaySpots, tra
 const inBoutique=()=>player.space==='cottage'&&player.room==='boutique';
 const roomBounds=()=>player.space!=='cottage'?outdoorBounds:inBoutique()?boutiqueRoom.bounds:cottageRoom.bounds;
 const quests = [
-  { ...jelly, name: 'Meet Luma', text: 'Swim to the jellyfish in the channel.', action: 'Meet Luma' },
+  { ...jelly, name: 'Meet Luma', text: 'Swim to the pufferfish in the channel.', action: 'Meet Luma' },
   { ...jelly, name: 'Ride the current', text: 'Let Luma guide you to Moonlace Reef.', action: 'Ride current' },
   { ...shelf, name: 'Find a moonlace seed', text: 'Collect the seed on the reef shelf.', action: 'Collect seed' },
   { ...farm, name: 'Plant at home', text: 'Bring your seed to the glowing bed at home. Use Travel to return quickly.', action: 'Plant seed' },
@@ -104,7 +107,7 @@ function showStartupError(message) {
   document.dispatchEvent(new CustomEvent('sunpetal-startup-error',{detail:message}));
 }
 
-let view;
+let view,natureGrid,natureCount=-1;
 
 let step = 0;
 try {
@@ -162,24 +165,93 @@ function talkElena(){
   const head='Elena, Mail Carrier';
   if(a?.ready){showHomeDialog({heading:head,text:'You delivered it! Here is your pay: '+a.reward+' shells. That is '+(st.done+1)+' of '+st.max+' parcels today.',buttons:[{label:'Collect '+a.reward+' shells',primary:true,run:()=>{claimMail();view?.celebrate?.('harvest');}}]});return;}
   if(a){showHomeDialog({heading:head,text:a.text+'\nProgress: '+a.have+' of '+a.need+'. Pays '+a.reward+' shells.',buttons:[{label:'On it!',primary:true},{label:'Drop this errand',run:()=>{dropMail();life.report('Errand dropped. Ask Elena for another any time.');}}]});return;}
-  if(st.finishedToday){showHomeDialog({heading:head,text:'That is all the mail for today. Five parcels, and you were wonderful. Come back tomorrow and I will have more.',buttons:[{label:'Thanks, Elena',primary:true}]});return;}
+  if(st.finishedToday){showHomeDialog({heading:head,text:'That is all the mail for today. Five parcels, and you were wonderful. Come back tomorrow and I will have more.',buttons:[{label:'Thanks, Elena',primary:true},{label:'Give a gift',run:()=>offerGift('elena',head)}]});return;}
   showHomeDialog({heading:head,text:'Hello there! I carry the mail all over Sunpetal Valley. Want an errand? The '+(st.done+1===1?'first':'next')+' one pays '+st.reward+' shells. You can do '+st.left+' more today.',buttons:[
     {label:'Any mail for me?',primary:true,run:()=>{const e=requestMail();if(e)showHomeDialog({heading:head,text:e.text+'\nIt pays '+e.reward+' shells.',buttons:[{label:'I will take it',primary:true}]});}},
+    {label:'Give a gift',run:()=>offerGift('elena','Elena, Mail Carrier')},
     {label:'Not right now'}]});
 }
-function showLine(session,heading){
+// Neighbors comment on what you have been up to (hobby levels, friendship, Collection), once per piece of news, then the normal chat.
+function withRemark(npcId,name,next){
+  const text=remarkFor(npcId);
+  if(!text){next();return;}
+  showHomeDialog({heading:name,text,buttons:[{label:'Thank you',primary:true,run:next}]});
+}
+// The Festival Tree in the Events area: hang a holiday dish on it, and the tree grows for everyone.
+function openTree(){
+  const ck=life.cooking,t=treeInfo();
+  const holidayKeys=()=>Object.entries(ck.state.dishes||{}).filter(([k,n])=>n>0&&ck.recipes.find(r=>r.id===k.split(':')[0])?.cat==='Holiday').map(([k])=>k).sort((a,b)=>Number(a.split(':')[1])-Number(b.split(':')[1]));
+  const have=holidayKeys().length;
+  const progress=t.next?t.count+' of '+t.next+' offerings for the next stage':'The tree is shining at full glow';
+  const who='You '+t.mine+(t.theirs?' · your friend '+t.theirs:'');
+  const head='Festival Tree';
+  if(!t.festival){showHomeDialog({heading:head,text:(t.full?'The tree shines at full glow. Thank you, everyone!':'The Winter Festival is over, but the tree stays just as you decorated it.')+' ('+who+')',buttons:[{label:'Lovely',primary:true}]});return;}
+  const text='Everyone in the valley is decorating it together. Stage: '+t.stageName+'. '+progress+'. ('+who+')\nYou can hang '+t.left+' more today.';
+  const buttons=[];
+  if(t.left>0&&have>0&&!t.full)buttons.push({label:'Hang a holiday dish ('+TREE.offerReward+' shells)',primary:true,run:()=>{
+    const k=holidayKeys()[0];ck.state.dishes[k]-=1;if(!ck.state.dishes[k])delete ck.state.dishes[k];ck.store();
+    const res=offerToTree();if(!res.ok)return;
+    view?.celebrate?.('harvest');
+    showHomeDialog({heading:head,text:res.grew?'The tree just grew! Look how it shines.':'You hung it on a branch. +'+res.reward+' shells.',buttons:[{label:'Hang another',run:openTree},{label:'Done',primary:true}]});}});
+  const hint=t.full?'The tree is already at full glow.':t.left<=0?'You hung all '+TREE.perDay+' for today. Come back tomorrow!':have<=0?'You need a holiday dish. Gingerbread cookies, eggnog and peppermint hot chocolate are good first ones.':'';
+  buttons.push({label:hint?'Okay':'Not now',primary:!buttons.length});
+  showHomeDialog({heading:head,text:text+(hint?'\n'+hint:''),buttons});
+}
+// The Starry Notice Board: five neighbor requests a day. Bring the item, get shells and friendship.
+function openBoard(){
+  const ck=life.cooking,st=boardState();
+  const holidayKey=k=>ck.recipes.find(r=>r.id===k.split(':')[0])?.cat==='Holiday';
+  const dishKeys=(holiday)=>Object.entries(ck.state.dishes||{}).filter(([k,n])=>n>0&&(!holiday||holidayKey(k))).map(([k])=>k).sort((a,b)=>Number(a.split(':')[1])-Number(b.split(':')[1]));
+  const have=q=>q.kind==='dish'?dishKeys(q.holiday).length:ck.stock(q.item);
+  const buttons=st.requests.map(q=>({
+    label:(q.done?'Done: ':'')+q.npcName+' wants '+(q.kind==='dish'?q.label:q.count+' '+q.label)+' ('+q.reward+' shells)'+(q.done?'':' · you have '+have(q)),
+    primary:!q.done&&have(q)>=q.count,
+    run:()=>{
+      if(q.done){openBoard();return;}
+      if(have(q)<q.count){showHomeDialog({heading:'Notice Board',text:q.npcName+' needs '+(q.kind==='dish'?q.label:q.count+' '+q.label)+'. You have '+have(q)+'. '+(q.holiday?'Gingerbread cookies, eggnog, peppermint hot chocolate and more are in the Holiday section of your recipes.':'Berries, herbs, mushrooms, fish and your garden crops all turn up while you explore.'),buttons:[{label:'Back to the board',primary:true,run:openBoard}]});return;}
+      if(q.kind==='dish'){const k=dishKeys(q.holiday)[0];ck.state.dishes[k]-=1;if(!ck.state.dishes[k])delete ck.state.dishes[k];}else ck.take(q.item,q.count);
+      ck.store();
+      const res=completeRequest(q.idx);if(!res)return;
+      view?.celebrate?.('harvest');
+      showHomeDialog({heading:'Notice Board',text:q.npcName+' says thank you! You earned '+res.reward+' shells and a little friendship.'+(res.bonus?' The whole board is done, so there is a bonus of '+res.bonus+' shells too!':''),buttons:[{label:'Back to the board',primary:true,run:openBoard},{label:'Done'}]});
+    }}));
+  buttons.push({label:'Close'});
+  showHomeDialog({heading:'Starry Notice Board',text:'Neighbors ask for something new every day. '+st.doneCount+' of '+st.requests.length+' done today.',buttons});
+}
+// Give a gift: lists what you carry, best matches first, one gift per neighbor per day.
+function offerGift(npcId,name){
+  const fi=friendInfo(npcId);
+  if(!fi.canGift){showHomeDialog({heading:name,text:'You already gave me a gift today. Come back tomorrow, and thank you again!',buttons:[{label:'See you tomorrow',primary:true}]});return;}
+  const ck=life.cooking,rank={love:0,like:1,nice:2};
+  const opts=[];
+  for(const i of Object.values(ck.ingredients)){const n=ck.stock(i.id);if(n>0)opts.push({kind:'item',id:i.id,label:i.icon+' '+i.name+' x'+n,pref:preference(npcId,i.id)});}
+  for(const [key,n] of Object.entries(ck.state.dishes||{})){if(n<1)continue;const [rid,st]=key.split(':'),r=ck.recipes.find(x=>x.id===rid);if(r)opts.push({kind:'dish',id:rid,key,stars:Number(st),label:r.icon+' '+r.name+' '+'★'.repeat(Number(st))+' x'+n,pref:'like'});}
+  if(!opts.length){showHomeDialog({heading:name,text:'You have nothing to give right now. Berries, herbs, fish and cooked dishes all make lovely gifts.',buttons:[{label:'Okay',primary:true}]});return;}
+  opts.sort((a,b)=>rank[a.pref]-rank[b.pref]||a.label.localeCompare(b.label));
+  const buttons=opts.slice(0,6).map((o,i)=>({label:o.label,primary:i===0,run:()=>{
+    if(o.kind==='dish'){ck.state.dishes[o.key]-=1;if(!ck.state.dishes[o.key])delete ck.state.dishes[o.key];}else ck.take(o.id,1);
+    ck.store();
+    const res=giveGift(npcId,o.id,{isDish:o.kind==='dish',stars:o.stars||0});if(!res)return;
+    storyEmit('give-gift',{item:o.id,to:npcId});view?.celebrate?.('harvest');
+    const fi2=friendInfo(npcId);
+    showHomeDialog({heading:name,text:res.reaction+(res.pref==='love'?' (Favorite! +'+res.gain+')':' (+'+res.gain+')'),buttons:[{label:'Friendship: '+fi2.tierName.toLowerCase(),primary:true}]});}}));
+  buttons.push({label:'Never mind'});
+  showHomeDialog({heading:name,text:'What would you like to give?'+(opts.length>6?' (Your best picks are shown.)':''),buttons});
+}
+function showLine(session,heading,npc){
   const line=session.current();if(!line)return;
   const speaker=line.speaker==='You'?'You':heading;
-  if(line.choices.length){showHomeDialog({heading:speaker,text:line.text,buttons:line.choices.map((c,i)=>({label:c.text,primary:i===0,run:()=>{session.choose(i);showLine(session,heading);}}))});return;}
-  showHomeDialog({heading:speaker,text:line.text,buttons:[{label:line.last?'Goodbye':'Next',primary:true,run:()=>{const nxt=session.advance();if(nxt)showLine(session,heading);}}]});
+  if(line.choices.length){showHomeDialog({heading:speaker,text:line.text,buttons:line.choices.map((c,i)=>({label:c.text,primary:i===0,run:()=>{session.choose(i);showLine(session,heading,npc);}}))});return;}
+  showHomeDialog({heading:speaker,text:line.text,buttons:[{label:line.last?'Goodbye':'Next',primary:true,run:()=>{const nxt=session.advance();if(nxt)showLine(session,heading,npc);}},...(line.last&&npc&&isNeighbor(npc)?[{label:'Give a gift',run:()=>offerGift(npc,heading)}]:[])]});
 }
 function talkCaretaker(){
   stopForAction();
   const session=startDialogue('caretaker',{byNpc:true});if(!session)return;
   storyEmit('talk-npc',{npc:'caretaker'});
-  showLine(session,view.caretaker.name);
+  showLine(session,view.caretaker.name,'caretaker');
 }
 const coop=createCoop({addShells:n=>life.addShells(n),getShells:()=>lifeState.shells,notice:text=>life.report(text),name:()=>storyFlag('coopName')||'Friend'});
+startFestival({addShells:n=>life.addShells(n),notice:text=>life.report(text),sendCount:n=>coop.sendTree(n)});
 let yard=null,evening=null,bloom=null,coopReady=false;
 // The arrival cutscene: locks the controls, flies the camera over the village, then hands everything back. Skippable and replayable.
 function playArrival({replay=false}={}){
@@ -214,7 +286,7 @@ function openStation(){
 }
 function talkShopkeeper(s){
   stopForAction();const session=startDialogue('shop-'+s.id);if(!session)return;
-  storyEmit('talk-npc',{npc:s.id,kind:'shopkeeper'});showLine(session,s.name);
+  storyEmit('talk-npc',{npc:s.id,kind:'shopkeeper'});showLine(session,s.name,s.id);
 }
 let lastPlace='',lastKitchen=false,lastYard=false,lastMirror=false;
 function trackPlace(){
@@ -355,11 +427,13 @@ function nearbyAreaAction(now=Date.now()){
   if(yard){const d=yard.nearestDebris(player.x,player.z);if(d)return {label:'Clear the '+({branch:'fallen branch',rock:'loose rock',weed:'weeds'}[d.type]),run:()=>clearDebris(d)};if(yard.nearStation(player.x,player.z))return {label:'Use crafting station',run:openStation};}
   {const hd=homeDoors.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<1.35);if(hd)return {label:hd.closed?'Open the door':'Close the door',run:()=>{view?.toggleHomeDoor(hd.key);}};}
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
-  if(shopper)return {label:'Talk to the '+shopper.name,run:()=>talkShopkeeper(shopper)};
-  if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:talkElena};
-  if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:talkCaretaker};
+  if(shopper)return {label:'Talk to the '+shopper.name,run:()=>withRemark(shopper.id,'The '+shopper.name,()=>talkShopkeeper(shopper))};
+  {const ft=worldPlan.events.tree;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
+  {const nb=view?.noticeBoard;if(nb&&Math.hypot(player.x-nb.x,player.z-nb.z)<2.4)return {label:'Read the notice board',run:openBoard};}
+  if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:()=>withRemark('elena','Elena, Mail Carrier',talkElena)};
+  if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:()=>withRemark('caretaker',view.caretaker.name,talkCaretaker)};
   const farmer=nearestFarmer(player.x-seabedFrame.x,player.z-seabedFrame.z);
-  if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>{const t=talkToFarmer(farmer);storyEmit('talk-npc',{npc:farmer.p.id});showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true}]});}};
+  if(farmer)return {label:'Chat with '+farmer.p.name,run:()=>withRemark(farmer.p.id,farmer.p.name,()=>{const t=talkToFarmer(farmer);storyEmit('talk-npc',{npc:farmer.p.id});showHomeDialog({heading:t.name,text:t.line,buttons:[{label:'See you around',primary:true},...(isNeighbor(farmer.p.id)?[{label:'Give a gift',run:()=>offerGift(farmer.p.id,t.name)}]:[])]});})};
   const critter=nearestAnimal(player.x-seabedFrame.x,player.z-seabedFrame.z);
   if(critter)return {label:'Pet the '+critter.spec.label,run:()=>petAnimal(critter,player.x-seabedFrame.x,player.z-seabedFrame.z)};
   {
@@ -671,6 +745,9 @@ function move(now, dt) {
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
   }
   if(player.space==='outdoor'){
+    if(!natureGrid||natureCount!==NATURE_SOLIDS.length){natureCount=NATURE_SOLIDS.length;natureGrid=new Map();for(const [x,z,r] of NATURE_SOLIDS){const wx=x+seabedFrame.x,wz=z+seabedFrame.z,key=Math.floor(wx/6)+','+Math.floor(wz/6);(natureGrid.get(key)||natureGrid.set(key,[]).get(key)).push([wx,wz,r]);}}
+    const gx=Math.floor(player.x/6),gz=Math.floor(player.z/6);
+    for(let i=gx-1;i<=gx+1;i++)for(let j=gz-1;j<=gz+1;j++){const cell=natureGrid.get(i+','+j);if(!cell)continue;for(const [cx,cz,cr] of cell){const dx=player.x-cx,dz=player.z-cz,d=Math.hypot(dx,dz),m=cr+.28;if(d<m){const k=m/(d||.001);player.x=cx+dx*k;player.z=cz+dz*k;}}}
     for(const c of townSolids.circles){const dx=player.x-c.x,dz=player.z-c.z,d=Math.hypot(dx,dz);if(d<c.r+.3){const k=(c.r+.3)/(d||.001);player.x=c.x+dx*k;player.z=c.z+dz*k;}}
     for(const b of townSolids.boxes){
       const dx=player.x-b.x,dz=player.z-b.z,lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,m=.3;

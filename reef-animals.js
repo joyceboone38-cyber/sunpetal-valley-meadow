@@ -40,6 +40,14 @@ const SPEC=[
   {model:'cp-panda',s:.45,label:'swan',lake:'south',n:2,speed:.35,kind:'swim'},
   {model:'cp-chick',s:.4,label:'duck',tint:'#ffd0a0',lake:'suburban',n:3,speed:.45,kind:'swim'},
   {model:'cp-panda',s:.45,label:'swan',lake:'forest',n:1,speed:.35,kind:'swim'},
+  // ponds and the south beach
+  {model:'cp-fish',s:.32,label:'koi',tint:'#ff9a5a',lake:'pond-ne',n:3,speed:.4,kind:'swim'},
+  {model:'cp-fish',s:.32,label:'koi',tint:'#f4f0e6',lake:'pond-sw',n:3,speed:.4,kind:'swim'},
+  {model:'cp-fish',s:.32,label:'koi',tint:'#ffb36b',lake:'pond-se',n:3,speed:.4,kind:'swim'},
+  {model:'cp-fish',s:.32,label:'koi',tint:'#ff8a4a',lake:'suburban',n:3,speed:.4,kind:'swim'},
+  {model:'cp-crab',s:.22,label:'beach crab',at:[-46,132.6,1.6],n:3,speed:.5,kind:'walk'},
+  {model:'cp-crab',s:.22,label:'beach crab',at:[56,132.6,1.6],n:3,speed:.5,kind:'walk'},
+  {model:'cp-crab',s:.22,label:'beach crab',at:[-92,132.6,1.6],n:2,speed:.5,kind:'walk'},
   // pollinators and birds in the air
   {model:'cp-bee',s:.2,label:'bee',at:[-108,82,14],n:5,speed:2.2,kind:'fly',alt:[1.1,2.6],jitter:true},
   {model:'cp-bee',s:.24,label:'butterfly',tint:'#ffb36b',at:[-108,82,18],n:3,speed:1.1,kind:'fly',alt:[1.2,3.2]},
@@ -135,7 +143,7 @@ export async function buildAnimals(T,group,groundHeight){
           if(time>a.until){const h=a.home,ang=rnd(time*3+a.i,11)*6.28,rr=Math.sqrt(rnd(time*3+a.i,12));a.tx=h.x+Math.cos(ang)*h.rx*rr;a.tz=h.z+Math.sin(ang)*h.rz*rr;a.until=time+8+rnd(a.i+time,13)*8;}
           const ddx=a.tx-a.x,ddz=a.tz-a.z,d=Math.hypot(ddx,ddz);
           if(d>.4){const sp=spec.speed*dt;a.x+=ddx/d*sp;a.z+=ddz/d*sp;a.heading=Math.atan2(ddx,ddz);moving=true;}
-          y=waterY-.03-(spec.label==='swan'?.22:.1)+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;
+          y=waterY-.03-(spec.label==='swan'?.22:spec.label==='koi'?.3:.1)+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;
         }else{
           // walkers
           const talk=a.petUntil>0;

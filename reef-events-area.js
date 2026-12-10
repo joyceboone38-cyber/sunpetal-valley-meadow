@@ -2,6 +2,7 @@
 // snowy firs, a skating pond (the ice sheet itself lives in reef-world-water.js) and falling snow near the player.
 import {worldPlan} from './reef-world-plan.js';
 import {loadReefModel} from './reef-model-loader.js';
+import {treeStage} from './story/festival.js';
 
 const E=worldPlan.events;
 const smooth=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
@@ -112,15 +113,15 @@ export function buildEventsArea(T,group,groundHeight){
   const poleCount=8,poleR=P.r+1.5;
   for(let i=0;i<poleCount;i++){
     const a=i/poleCount*Math.PI*2+.08,x=P.x+Math.cos(a)*poleR,z=P.z+Math.sin(a)*poleR,y=gy(x,z);
-    const pole=new T.Mesh(new T.CylinderGeometry(.12,.17,4.2,8),poleMat);pole.position.set(x,y+2.1,z);root.add(pole);
-    const cap=new T.Mesh(new T.ConeGeometry(.4,.4,8),snowMat);cap.position.set(x,y+4.35,z);root.add(cap);
-    polePts.push(new T.Vector3(x,y+4,z));
+    const pole=new T.Mesh(new T.CylinderGeometry(.08,.11,3.2,8),poleMat);pole.position.set(x,y+1.6,z);root.add(pole);
+    const cap=new T.Mesh(new T.ConeGeometry(.26,.28,8),snowMat);cap.position.set(x,y+3.3,z);root.add(cap);
+    polePts.push(new T.Vector3(x,y+3,z));
   }
-  const swagN=14,swag=new T.InstancedMesh(new T.SphereGeometry(.13,8,6),new T.MeshBasicMaterial({color:'#ffffff'}),poleCount*swagN);
+  const swagN=14,swag=new T.InstancedMesh(new T.SphereGeometry(.07,8,6),new T.MeshBasicMaterial({color:'#ffffff'}),poleCount*swagN);
   for(let i=0;i<poleCount;i++){
     const A=polePts[i],B=polePts[(i+1)%poleCount];
     for(let k=0;k<swagN;k++){
-      const t=(k+.5)/swagN,p=A.clone().lerp(B,t);p.y-=Math.sin(t*Math.PI)*1.1;
+      const t=(k+.5)/swagN,p=A.clone().lerp(B,t);p.y-=Math.sin(t*Math.PI)*.8;
       m4.setPosition(p);swag.setMatrixAt(i*swagN+k,m4);swag.setColorAt(i*swagN+k,bulbColors[(i+k)%5]);
     }
   }
@@ -158,6 +159,7 @@ export function buildEventsArea(T,group,groundHeight){
   });
 
 
+  let applyTreeStage=null,wantStage=-1,stagePoll=0;
   // The Holiday Pack models dress the plaza. The simple shapes stay until the models arrive, then step aside.
   {
     const cache=new Map(),base='./environment/holiday/';
@@ -174,13 +176,20 @@ export function buildEventsArea(T,group,groundHeight){
     };
     const free=(x,z,r=2)=>roadDistance(x,z)>4&&Math.hypot(x-P.x,z-P.z)>5.5&&(()=>{const l=worldPlan.lakes[2];return Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz)>1.5;})();
     (async()=>{
-      // the tree
-      const model=await get('christmas_tree_decorated');
-      if(model){
+      // the tree: bare, ornaments, lights, full glow (the Festival Tree stages)
+      const STAGE_MODEL=['christmas_tree_base','christmas_tree_withoutLights','christmas_tree','christmas_tree_decorated'];
+      let current=null,shownStage=-1;
+      const glowLight=tree.children.find(c=>c.isLight);
+      applyTreeStage=async stage=>{
+        const model=await get(STAGE_MODEL[stage]);
+        if(!model||stage!==wantStage)return;
         model.scale.setScalar(1.5);
-        for(const child of [...tree.children])if(!child.isLight)child.visible=false;
-        tree.add(model);
-      }
+        for(const child of [...tree.children])if(!child.isLight&&child!==current)child.visible=false;
+        if(current)tree.remove(current);
+        tree.add(model);current=model;shownStage=stage;
+        if(glowLight)glowLight.intensity=[4,10,22,45][stage];
+      };
+      if(wantStage>=0)applyTreeStage(wantStage);
       // presents around the base
       const kinds=['A','B','C','D','E','F'],colors=['red','green','blue','yellow','white'];
       for(let i=0;i<15;i++){
@@ -246,6 +255,7 @@ export function buildEventsArea(T,group,groundHeight){
     update(time,lx,lz){
       const dt=Math.min(.1,Math.max(0,time-last));last=time;
       const inside=inEventsArea(lx,lz);
+      stagePoll-=dt;if(stagePoll<=0){stagePoll=1.2;const w=treeStage();if(w!==wantStage){wantStage=w;applyTreeStage?.(w);}}
       flakeMat.opacity+=((inside?.9:0)-flakeMat.opacity)*Math.min(1,dt*2.5);
       flakes.visible=flakeMat.opacity>.02;
       if(flakes.visible){

@@ -5,7 +5,8 @@ import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
 import { createReefRenderer } from './reef-renderer.js';
 import { buildOpalCottage } from './opal-cottage.js';
-import { buildLuma } from './luma.js';
+import { buildLuma } from './puffer.js';
+import { createGlimmer } from './reef-glimmer.js';
 import { addReefLife } from './reef-life.js';
 import { makeReefMaterials, makeUnderwaterProbe } from './reef-surfaces.js';
 import { glam } from './reef-glam.js'; // [sunpetal-glam]
@@ -78,7 +79,7 @@ export function createReef(canvas, places) {
   const nearWater=new T.Color('#1b4a6b').lerp(new T.Color('#2b8fb8'),glam),deepWater=new T.Color('#252250').lerp(new T.Color('#4b2c86'),glam);
   scene.background=nearWater.clone();
   scene.fog=new T.Fog(nearWater,11,41);
-  const skyFog=new T.Color('#d4ebf8');
+  const skyFog=new T.Color('#f1dcbd'); // warm late-afternoon haze, like the valley in the video
   if(renderer.supportsHDR!==false) scene.environment=makeUnderwaterProbe();
   scene.environmentIntensity=.55+.15*glam;
   const materials=makeReefMaterials();
@@ -93,10 +94,11 @@ export function createReef(canvas, places) {
   const pink = glow('#ff80dc');
   const cyan = glow('#70edff');
   const rockMats = ['#354869','#464971','#405e74','#423a65','#315267'].map(materials.limestone);
-  const skylight=new T.HemisphereLight(new T.Color('#fff8ee').lerp(new T.Color('#fff0f2'),glam),new T.Color('#c9b36a').lerp(new T.Color('#d8bd84'),glam),.8+.2*glam);
+  const skylight=new T.HemisphereLight(new T.Color('#ffe9cc').lerp(new T.Color('#fff0f2'),glam),new T.Color('#b9a25e').lerp(new T.Color('#d8bd84'),glam),.78+.2*glam);
   scene.add(skylight);
-  const sun = new T.DirectionalLight('#ffe1b0',2.25);
-  sun.position.set(-12.5,30,-4.5);
+  // golden hour: a warmer, lower sun for longer soft shadows
+  const sun = new T.DirectionalLight('#ffd49c',2.35);
+  sun.position.set(-27,21,-13);
   sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-28,right:28,bottom:-19,top:21,near:1,far:60});
@@ -107,10 +109,10 @@ export function createReef(canvas, places) {
   scene.add(sun);
   // Storybook sky: a soft gradient dome with a warm sun glow and slow puffy clouds. Only shown above water.
   const sky=new T.Group();sky.renderOrder=-10;
-  const sunDir=new T.Vector3(-.55,.3,-.78).normalize();
+  const sunDir=new T.Vector3(-.62,.2,-.76).normalize();
   const skyMat=new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,fog:false,
-    uniforms:{top:{value:new T.Color('#7fc2ee')},mid:{value:new T.Color('#b9e1f6')},low:{value:skyFog.clone()},sunDir:{value:sunDir},sunColor:{value:new T.Color('#ffe7b8')},time:{value:0}},
+    uniforms:{top:{value:new T.Color('#86bfe4')},mid:{value:new T.Color('#f3e4c8')},low:{value:skyFog.clone()},sunDir:{value:sunDir},sunColor:{value:new T.Color('#ffd79a')},time:{value:0}},
     vertexShader:'varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 vDir;uniform vec3 top,mid,low,sunColor,sunDir;
       void main(){
@@ -156,15 +158,15 @@ export function createReef(canvas, places) {
     src.traverse(o=>{
       if(!o.isMesh)return;
       const m=o.material;
-      if(!mats.has(m))mats.set(m,new T.MeshBasicMaterial({map:m.map,color:m.color.clone().lerp(new T.Color('#ffffff'),.42),fog:false,depthWrite:false,transparent:true,opacity:.97}));
+      if(!mats.has(m))mats.set(m,new T.MeshBasicMaterial({map:null,color:new T.Color('#fffaf1'),fog:false,depthWrite:false,transparent:true,opacity:.97}));
       o.material=mats.get(m);o.castShadow=o.receiveShadow=false;o.renderOrder=-9;o.frustumCulled=false;
     });
     for(const c of [...cloudGroup.children])cloudGroup.remove(c);
     const n=quality==='low'?8:14;
     for(let i=0;i<n;i++){
-      const a=i/n*Math.PI*2+Math.sin(i*4.3)*.25,elev=.05+((i*29)%9)/9*.27,R=90;
+      const a=i/n*Math.PI*2+Math.sin(i*4.3)*.25,elev=.2+((i*29)%9)/9*.24,R=90;
       const model=src.clone(true),holder=new T.Group();
-      const width=34+((i*17)%7)*7;
+      const width=26+((i*17)%7)*5;
       model.scale.setScalar(width/Math.max(size.x,size.z,1e-6));
       model.position.set(-(box.min.x+box.max.x)/2*model.scale.x,-box.min.y*model.scale.y,-(box.min.z+box.max.z)/2*model.scale.z);
       holder.add(model);
@@ -173,7 +175,7 @@ export function createReef(canvas, places) {
       cloudGroup.add(holder);
     }
   }).catch(()=>{});
-  const fill = new T.DirectionalLight(new T.Color('#b4b0ff').lerp(new T.Color('#c4b0ff'),glam),.6+.25*glam);
+  const fill = new T.DirectionalLight(new T.Color('#c9b8ff').lerp(new T.Color('#c4b0ff'),glam),.45+.25*glam);
   fill.position.set(12,6,6);
   scene.add(fill);
   const porchLight=new T.PointLight('#ffd1a5',15,9,2);
@@ -1219,12 +1221,12 @@ export function createReef(canvas, places) {
   // The new town replaces the old seabed-town buildings, cobbles, park and planters inside its footprint.
   let caretaker=null;const shopkeepers=[];
   // Elena the Park Ranger walks a loop around the plaza; the Starry Notice Board stands at the plaza's front, facing the arriving road.
-  let elena=null;const forestLife=createForestLife(scene,seabedFrame);
+  let elena=null,noticeBoardPos=null;const forestLife=createForestLife(scene,seabedFrame);const glimmer=createGlimmer(scene);
   {const route=[];for(let i=0;i<28;i++){const a=i/28*Math.PI*2;route.push([seabedFrame.x+Math.cos(a)*8.2,seabedFrame.z+Math.sin(a)*8.2]);}
    createPatrolNpc(T,scene,{model:'./environment/meshy/elena_park_ranger.glb',name:'Elena',title:'Mail Carrier',route,speed:.9,height:1.42,y:.12,sweepName:'Elena Park Ranger'}).then(v=>{elena=v;}).catch(e=>console.warn('elena',e));}
   loadReefModel('./environment/meshy/starry_notice_board.glb').then(({scene:src})=>{
     const board=new T.Group();board.name='Starry Notice Board';board.add(src);
-    board.position.set(seabedFrame.x-5,.12,seabedFrame.z+13);board.scale.setScalar(.85);board.rotation.y=0;scene.add(board);
+    board.position.set(seabedFrame.x-5,.12,seabedFrame.z+13);noticeBoardPos={x:board.position.x,z:board.position.z};board.scale.setScalar(.85);board.rotation.y=0;scene.add(board);
   }).catch(e=>console.warn('notice board',e));
   const SHOP_NAMES={bakery:'Baker',cafe:'Cafe Keeper',flower_shop:'Florist',general_store:'Shopkeeper',boutique:'Boutique Keeper',craft_workshop:'Crafter'};
   const placeShopkeepers=kit=>{for(const r of kit.RG||[]){if(!r.shop||!SHOP_NAMES[r.shop])continue;
@@ -1232,16 +1234,20 @@ export function createReef(canvas, places) {
     const wx=seabedFrame.x+(kx-kx/len*inward)*townKitScale,wz=seabedFrame.z+(kz-kz/len*inward)*townKitScale;
     createCaretaker(T,scene,{x:wx,z:wz,y:.12,model:STORY_CONFIG.caretaker.model,name:SHOP_NAMES[r.shop],range:2.4}).then(v=>{v.id=r.shop;shopkeepers.push(v);}).catch(()=>{});}};
   {const c=STORY_CONFIG.caretaker;createCaretaker(T,scene,{x:seabedFrame.x+c.position.x,z:seabedFrame.z+c.position.z,y:.12,model:c.model,name:c.displayName}).then(v=>{caretaker=v;}).catch(e=>console.warn('caretaker',e));}
+  // retireOldTown keeps running for 90 s: on slow loads the old tavern used to arrive after the check stopped and stand in the plaza
   const retireOldTown=()=>{
     const seabed=scene.getObjectByName('Sunpetal Seabed Town');if(!seabed)return;
-    const gone=new Set(['Dirt paths and plaza cobbles','Shell Fountain','Sunpetal Park','Sunpetal Market Kitchen','Cottage kitchen gardens and plaza planters','Small settlement decorations','Layered cobble path','Foraging','Rosewood_Boutique.glb','Mosslight_Tavern.glb','Market_Stall.glb','creek-bakery','cloud-jelly.glb','Forest floor leaf litter']);
+    const gone=new Set(['Shell Fountain','Sunpetal Park','Sunpetal Market Kitchen','Cottage kitchen gardens and plaza planters','Small settlement decorations','Layered cobble path','Foraging','Rosewood_Boutique.glb','Mosslight_Tavern.glb','Market_Stall.glb','creek-bakery','cloud-jelly.glb','Forest floor leaf litter']);
     const wp=new T.Vector3(),R=36;
     for(const c of seabed.children){
       if(gone.has(c.name)){c.visible=false;continue;}
+      // the old plaza floor and cobbles go, but the dirt roads outside town stay: the loop road, the roads to the coast and every lot's front path
+      if(c.name==='Dirt paths and plaza cobbles'){c.visible=true;for(const k of c.children)k.visible=k.name==='Dirt ribbons';continue;}
       if(!c.name||/^(bench|apple_bush|signpost|round_tree|pine_tree)$/.test(c.name)){c.getWorldPosition(wp);if(Math.hypot(wp.x-seabedFrame.x,wp.z-seabedFrame.z)<R)c.visible=false;}
     }
   };
-  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>12)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
+  {let rn=0;const early=setInterval(()=>{retireOldTown();if(++rn>90)clearInterval(early);},1000);}   // hide the old town pieces as soon as they load, not only after the new kit finishes
+  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>60)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
   const syncGrass=()=>plaza.setGrassLot?.(buildLot.id,(x,z)=>homeBuild.covered(x,z));
   syncGrass();
@@ -1396,7 +1402,7 @@ export function createReef(canvas, places) {
   let cineCam=null;
   function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,farmBed=-1,farmTargets=[] }) {
     effectsReduced=Boolean(reduceMotion);
-    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);forestLife.update(dt||.016,player.x,player.z);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
+    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(width!==viewWidth||height!==viewHeight){
       viewWidth=width;viewHeight=height;
@@ -1787,7 +1793,7 @@ export function createReef(canvas, places) {
   }
   return {
     setCinematic(fn){cineCam=fn||null;},
-    get caretaker(){return caretaker;},get elena(){return elena;},get shopkeepers(){return shopkeepers;},get scene(){return scene;},
+    get caretaker(){return caretaker;},get elena(){return elena;},get noticeBoard(){return noticeBoardPos;},get shopkeepers(){return shopkeepers;},get scene(){return scene;},
     playFarm:(...args)=>avatar?.playFarm(...args),
     playEmote:name=>avatar?.playEmote(name)??false,
     stopEmote:()=>avatar?.stopEmote(),

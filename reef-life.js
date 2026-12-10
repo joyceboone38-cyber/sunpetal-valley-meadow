@@ -186,9 +186,6 @@ export function addReefLife(scene, haloTexture) {
         #include <colorspace_fragment>
       }`
   }));
-  bubbles.name='Rising bubbles near shelters';
-  bubbles.frustumCulled=false;
-  scene.add(bubbles);
 
   function animate(time,viewportHeight,player) {
     clock.value=time;

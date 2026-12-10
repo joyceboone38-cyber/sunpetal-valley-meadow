@@ -87,9 +87,40 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   materials.awnA=new T.MeshStandardMaterial({color:'#d8738f',roughness:.9,side:T.DoubleSide});
   materials.awnB=new T.MeshStandardMaterial({color:'#fff6e8',roughness:.9,side:T.DoubleSide});
   materials.found=new T.MeshStandardMaterial({color:'#9a948a',roughness:.96});
+  const sidingTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');
+    g.fillStyle='#ffffff';g.fillRect(0,0,64,64);
+    for(let r=0;r<4;r++){const y=r*16;g.fillStyle='#e4dccc';g.fillRect(0,y+13,64,3);g.fillStyle='#fffdf6';g.fillRect(0,y,64,2);g.fillStyle='#f0e9d8';for(let k=0;k<3;k++)g.fillRect((k*23+r*11)%64,y+3,1,9);}
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;return t;})();
+  const sidingGeos=new Map();
+  // Wall boards: a box whose texture coordinates follow real size, so boards stay the same width on every wall piece.
+  function sidingGeo(w,h,d){
+    const key=[w,h,d].map(v=>v.toFixed(3)).join('x');
+    if(sidingGeos.has(key))return sidingGeos.get(key);
+    const g=new T.BoxGeometry(w,h,d),pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv,S=.64;
+    for(let i=0;i<pos.count;i++){
+      const nx=Math.abs(nor.getX(i)),ny=Math.abs(nor.getY(i));
+      if(nx>.5)uv.setXY(i,pos.getZ(i)/S,pos.getY(i)/S);
+      else if(ny>.5)uv.setXY(i,pos.getX(i)/S,pos.getZ(i)/S);
+      else uv.setXY(i,pos.getX(i)/S,pos.getY(i)/S);
+    }
+    sidingGeos.set(key,g);return g;
+  }
+  {// A soft grey shingle-row texture; the roof colour tints it.
+    const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');
+    g.fillStyle='#ffffff';g.fillRect(0,0,64,64);
+    for(let r=0;r<2;r++){const y=r*32;
+      g.fillStyle='#e6e0e0';g.fillRect(0,y+26,64,6);
+      g.fillStyle='#c9c0c0';g.fillRect(0,y+30,64,2);
+      g.fillStyle='#d6cfcf';for(let k=0;k<2;k++)g.fillRect(((k*32)+(r?16:0))%64,y,2,26);}
+    const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;
+    materials.roofHip=new T.MeshStandardMaterial({color:cottagePalette.roof,roughness:.93,map:tex,side:T.DoubleSide});
+  }
   materials.water=new T.MeshStandardMaterial({color:'#8fd0ea',roughness:.2});
   materials.flame=new T.MeshBasicMaterial({color:0xff9b3d});
   materials.wire=new T.LineBasicMaterial({color:0x3b2f2f});
+  materials.glassArch=new T.MeshStandardMaterial({color:'#bfe0f2',roughness:.2});
+  materials.glassGH=new T.MeshStandardMaterial({color:'#cfe8e4',roughness:.15,transparent:true,opacity:.42,side:T.DoubleSide});
+  const greenDome=new T.CylinderGeometry(1,1,1,20,1,true,Math.PI/2,Math.PI);
   materials.window.transparent=true;
   materials.window.opacity=.62;
   materials.window.roughness=.25;
@@ -180,7 +211,46 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       box(0,.14,0,.62,.2,.55,'trim',g);
       for(const sx of [-1,0,1])for(const sz of [-1,0,1])coneM(sx*.2,.24,sz*.18,.05,.16+((sx+sz+2)%2)*.05,'green',g);
       return {w:.72,d:.68};
-    }
+    },
+    lattice(g){
+      for(const sx of [-1,1])box(sx*.36,.5,0,.05,1.0,.06,'base',g);
+      box(0,.98,0,.75,.05,.06,'base',g);box(0,.06,0,.75,.05,.06,'base',g);
+      for(let k=-3;k<=3;k++){for(const sg of [-1,1]){const d=box(k*.1,.52,0,.02,.9,.025,'base',g);d.rotation.z=sg*.62;}}
+      return {w:.75,d:.1};
+    },
+    greenhouse(g){
+      // A glass house with an arched roof: a low stone wall, white frame, curved glass and plants inside. Not enterable yet.
+      const W=2.1,D=2.1,H=1.5,R=W/2;
+      for(const sx of [-1,1])for(const sz of [-1,1]){box(sx*W/2,H/2,sz*D/2,.07,H,.07,'base',g);}
+      box(0,.17,D/2,W,.34,.08,'found',g);box(0,.17,-D/2,W,.34,.08,'found',g);
+      for(const sx of [-1,1])box(sx*W/2,.17,0,.08,.34,D,'found',g);
+      const glass=materials.glassGH;
+      // The front has a doorway you can walk through; glass panes sit either side of it.
+      const gap=.8,pw=(W-gap)/2,pc=gap/2+pw/2;
+      for(const sg of [-1,1])box(sg*pc,H/2+.17,D/2,pw-.05,H-.34,.02,'glassGH',g);
+      box(0,H/2+.17,-D/2,W-.1,H-.34,.02,'glassGH',g);
+      for(const sx of [-1,1])box(sx*W/2,H/2+.17,0,.02,H-.34,D-.1,'glassGH',g);
+      for(const sg of [-1,1])box(sg*gap/2,.85,D/2+.02,.06,1.7,.07,'base',g);
+      box(0,1.72,D/2+.02,gap+.06,.07,.07,'base',g);
+      box(0,.02,0,W-.08,.04,D-.08,'planks',g);
+      // arched roof: curved glass plus ribs
+      const dome=new T.Mesh(greenDome,glass);dome.rotation.x=Math.PI/2;dome.scale.set(R,D,R*.55);dome.position.y=H;g.add(dome);
+      for(const z of [-D/2,-D/6,D/6,D/2]){
+        const N=12;
+        for(let k=0;k<N;k++){
+          const a0=Math.PI*k/N,a1=Math.PI*(k+1)/N,am=(a0+a1)/2;
+          const x=Math.cos(am)*R,y=H+Math.sin(am)*R*.55;
+          const len=Math.hypot(Math.cos(a1)*R-Math.cos(a0)*R,Math.sin(a1)*R*.55-Math.sin(a0)*R*.55)+.02;
+          const seg=box(x,y,z,len,.05,.05,'base',g);seg.rotation.z=Math.atan2(Math.sin(a1)*.55-Math.sin(a0)*.55,Math.cos(a1)-Math.cos(a0));
+        }
+      }
+      box(0,H+R*.55+.02,0,.05,.05,D+.04,'base',g);
+      // plants and a little table inside
+      for(const [px,pz,r,m] of [[-.6,-.5,.2,'green'],[.55,-.55,.22,'green'],[-.55,.3,.17,'bloom'],[.1,-.6,.16,'bloom2'],[.62,.35,.2,'green']])ballM(px,.34+r*.6,pz,r,m,g);
+      box(0,.4,.05,.6,.05,.4,'table',g);for(const dx of [-.25,.25])for(const dz of [-.15,.15])box(dx,.2,.05+dz,.04,.4,.04,'trim',g);
+      // Solid walls with the doorway left open.
+      return {w:W,d:D,walls:[[0,-D/2,W,.12],[-W/2,0,.12,D],[W/2,0,.12,D],[-(gap/2+pw/2),D/2,pw,.12],[gap/2+pw/2,D/2,pw,.12]]};
+    },
   };
 
   function box(x,y,z,w,h,d,material,parent=cur){
@@ -344,7 +414,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       parent.add(eg);
       {const o=outward(axis,+gridX,+gridZ);wallPieces.push({g:eg,nx:horizontal?0:o,nz:horizontal?o:0,x,z,low:kind!=='fence'&&kind!=='stone'});}
       const section=new T.Group();
-      const segment=(along,y,len,height,material,depth=.11)=>box(along,y,0,len,height,depth,material,section);
+      const segment=(along,y,len,height,material,depth=.11)=>{
+        if(material==='wall'&&next.siding){const m=new T.Mesh(sidingGeo(len,height,depth),materials.wall);m.position.set(along,y,0);m.receiveShadow=true;section.add(m);return m;}
+        return box(along,y,0,len,height,depth,material,section);
+      };
       if(kind==='stone'){
         const fallback=box(0,.14,0,cell,.28,.15,'green',section);
         placeModel(kind,fallback,x,0,z,cell,.28,.15,rotation,eg,'span');
@@ -404,6 +477,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           segment(0,1.27,.035,.94,'base',.15);
           segment(0,1.27,cell*.8,.035,'base',.15);
           segment(0,.76,cell+.08,.05,'base',.26);
+          if(!next.arch){segment(0,1.84,cell*.96,.07,'base',.24);segment(0,1.9,cell*.8,.05,'base',.2);}
+          else{const o2=outward(axis,+gridX,+gridZ);const cap=new T.Mesh(greenDome,materials.glassArch);cap.rotation.x=Math.PI/2;cap.scale.set(cell*.4,.06,cell*.42);cap.position.set(0,1.74,o2*.095);section.add(cap);const ring=new T.Mesh(arcGeo,materials.base);ring.scale.set(cell*.4/.34*1.12,cell*.42/.34*1.12,2.2);ring.position.set(0,1.74,o2*.1);section.add(ring);segment(0,1.74,cell*.96,.04,'base',.2);}
           finish();
         }else{
           segment(0,1.05,width,2.1,'wall',depth);
@@ -475,7 +550,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           holder.rotation.y=item.rotation*Math.PI/2;
           const foot=make(holder);
           parent.add(holder);
-          if(foot)solid(x,z,rotated?foot.d:foot.w,rotated?foot.w:foot.d);
+          if(foot?.walls){
+            const th=(item.rotation%4)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th);
+            for(const [dx,dz,w,d] of foot.walls)solid(x+dx*c+dz*sn,z-dx*sn+dz*c,rotated?d:w,rotated?w:d);
+          }else if(foot)solid(x,z,rotated?foot.d:foot.w,rotated?foot.w:foot.d);
         }
         continue;
       }
@@ -500,7 +578,9 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   function set(next){
     layout=next;
     materials.wall.color.set(next?.wallColor||cottagePalette.wall);
+    materials.wall.map=next?.siding?sidingTex:null;materials.wall.needsUpdate=true;
     materials.roof.color.set(next?.roofColor||cottagePalette.roof);
+    materials.roofHip.color.set(next?.roofColor||cottagePalette.roof);
     materials.roofShade.color.set(next?.roofColor?new T.Color(next.roofColor).multiplyScalar(.78):cottagePalette.roofShade);
     materials.base.color.set(next?.trimColor||cottagePalette.base);
     materials.doorLeaf.color.set(next?.doorColor||cottagePalette.planks);
@@ -531,7 +611,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       const tl=Math.min(...topCells.map(([a])=>a)),tr=Math.max(...topCells.map(([a])=>a))+1;
       const tf=Math.min(...topCells.map(([,b])=>b)),tb=Math.max(...topCells.map(([,b])=>b))+1;
       const x=(tl+tr)*cell/2-half,z=(tf+tb)*cell/2-half;
-      const width=(tr-tl)*cell+.34,depth=(tb-tf)*cell+.34;
+      const OV=.62;// roof overhang: .31 m past each wall, so the eaves shade the walls like a cottage roof
+      const width=(tr-tl)*cell+OV,depth=(tb-tf)*cell+OV;
       const eave=2.08+topBase;
       if(upOcc.length&&next.roof){
         const covered=new Set(upOcc.map(([a,b])=>a+','+b));
@@ -574,8 +655,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           const geometry=new T.BufferGeometry();
           geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));
           geometry.computeVertexNormals();
-          const hip=new T.Mesh(geometry,materials.roof);
-          hip.material.side=T.DoubleSide;
+          // Shingle rows: rows run level around every slope, so v follows height and u follows x+z.
+          const uv=[];for(let k=0;k<pts.length;k+=3)uv.push((pts[k]+pts[k+2])/.5,pts[k+1]/Math.sin(pitch)/.2);
+          geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+          const hip=new T.Mesh(geometry,materials.roofHip);
           hip.position.set(x,eave,z);
           roofs.add(hip);
         }else{
@@ -584,8 +667,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
             const panel=box(side*width/4,rise/2,0,slope,.10,depth,'roof',fallback);
             panel.rotation.z=-side*pitch;
             const gable=new T.Mesh(gableGeometry,materials.wall);
-            gable.position.set(0,0,side*(depth-.34)/2-.05);
-            gable.scale.set(width-.34,rise,.10);
+            gable.position.set(0,0,side*(depth-OV)/2-.05);
+            gable.scale.set(width-OV,rise,.10);
             gable.receiveShadow=true;
             fallback.add(gable);
           }
@@ -611,6 +694,15 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
               roofs.add(dormer);
             }
           }
+        }
+      }
+      if(next.roof){
+        // Fascia boards along the eaves and a ridge cap, so the roof reads as a finished edge.
+        const fy=eave-.03;
+        if(next.roofStyle==='hip'){
+          for(const side of [-1,1]){box(x,fy,z+side*depth/2,width+.04,.12,.06,'base',roofs);box(x+side*width/2,fy,z,.06,.12,depth+.04,'base',roofs);}
+        }else{
+          for(const side of [-1,1])box(x+side*width/2*.995,fy,z,.07,.14,depth+.05,'base',roofs);
         }
       }
       if(next.roof&&next.chimney){

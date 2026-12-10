@@ -3,6 +3,9 @@
 import {NARRATION,LETTER} from './prologue-text.js';
 import {levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {story,flag,setFlag,subscribe} from './state.js';
+import {HOBBIES,hobbyInfo,collectionData} from './hobbies.js';
+import {NEIGHBORS,friendInfo,TIERS} from './friends.js';
+import {ING} from '../reef-cook-data.js';
 import {allQuests,questStatus,trackQuest,trackedSummary} from './quests.js';
 
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
@@ -117,7 +120,7 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
   const card=el('div','card');box.append(card);
   const head=el('h2','','Magical Journal'),tabs=el('div','tabs'),body=el('div','body'),foot=el('div','row');
   const close=el('button','','Close');foot.append(close);const lvl=el('div','note','');card.append(head,lvl,tabs,body,foot);document.body.append(box);
-  const TABS=['Story','Active','Completed','Together','Letters','People'];
+  const TABS=['Story','Active','Completed','Hobbies','Collection','Together','Letters','People'];
   let tab='Story';
   const questCard=(q,{track}={})=>{
     const r=story().quests[q.id]||{status:'locked',progress:{}},c=el('div','q');
@@ -176,6 +179,37 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
     }
     if(tab==='Active')list(q=>['active','ready'].includes(questStatus(q.id)),{track:true});
     if(tab==='Completed')list(q=>questStatus(q.id)==='completed');
+    if(tab==='Hobbies'){
+      body.append(el('div','note','Every hobby levels on its own as you play. Each level makes that hobby a little better.'));
+      const COLORS={gardening:'#6fbf73',fishing:'#5aa9e6',foraging:'#e0a43a',cooking:'#c77dd6'};
+      for(const id of Object.keys(HOBBIES)){
+        const h=HOBBIES[id],i=hobbyInfo(id),c=el('div','q');
+        const head=el('b','',h.icon+'  '+h.label+'  ·  Level '+i.level+(i.max?' (max)':''));
+        const bar=el('div');bar.style.cssText='height:8px;background:#f3dfe6;border-radius:4px;margin:8px 0 4px';
+        const fill=el('div');fill.style.cssText='height:8px;border-radius:4px;background:'+COLORS[id]+';width:'+(i.max?100:Math.round(i.into/Math.max(1,i.span)*100))+'%';bar.append(fill);
+        c.append(head,bar,el('p','',i.max?'You have mastered this hobby.':i.into+' / '+i.span+' xp. Level '+(i.level+1)+': '+i.next));
+        if(i.now){const nw=el('p','','Now: '+i.now);nw.style.cssText='color:#3b8f5a;font-weight:600;margin:4px 0 0';c.append(nw);}
+        body.append(c);
+      }
+    }
+    if(tab==='Collection'){
+      body.append(el('div','note','Everything you catch, grow, pick and cook is logged here. Question marks are still waiting to be found.'));
+      for(const sec of collectionData()){
+        const have=sec.items.filter(x=>x.got).length,c=el('div','q');
+        c.append(el('b','',sec.title+'  ·  '+have+' of '+sec.items.length));
+        const grid=el('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:8px';
+        for(const x of sec.items){
+          const cell=el('div');
+          cell.style.cssText='border-radius:10px;padding:6px 4px;text-align:center;font-size:.7rem;line-height:1.25;min-height:58px;'+(x.got?'background:#fff0f4;border:1px solid #f0c9d6':'border:1px dashed #e0c3cd;color:#c9a9b6');
+          if(x.got){
+            const ic=el('div','',x.icon);ic.style.cssText='font-size:1.3rem'+(x.color?';color:'+x.color:'');
+            cell.append(ic,el('div','',x.name),el('div','',(x.got.stars?'★'.repeat(x.got.stars)+' ':'')+'x'+x.got.n));cell.title=x.name;
+          }else{const q=el('div','','?');q.style.cssText='font-size:1.3rem;margin-top:8px';cell.append(q);}
+          grid.append(cell);
+        }
+        c.append(grid);body.append(c);
+      }
+    }
     if(tab==='Together'){
       if(coop)coopPanel();
       body.append(el('div','note','Optional. These are for the two of you, and the main story never waits on them.'));
@@ -189,6 +223,16 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
     }
     if(tab==='People'){
       const c=el('div','q');c.append(el('b','','The Village Caretaker'),el('p','',flag('caretakerMet')?'Welcomed you to Sunpetal Valley and showed you to your cottage.':'You have not met yet.'));body.append(c);
+      body.append(el('div','note','Talk to a neighbor once a day and give one gift a day. Favorites mean more. Friendship never fades.'));
+      for(const id of Object.keys(NEIGHBORS)){
+        const f=friendInfo(id),c=el('div','q');
+        c.append(el('b','',NEIGHBORS[id].name+'  ·  '+'♥'.repeat(f.tier)+'♡'.repeat(TIERS.length-1-f.tier)+'  '+f.tierName));
+        const bar=el('div');bar.style.cssText='height:6px;background:#f3dfe6;border-radius:3px;margin:6px 0 4px';
+        const fill=el('div');fill.style.cssText='height:6px;border-radius:3px;background:#e9799b;width:'+(f.max?100:Math.round(f.into/Math.max(1,f.span)*100))+'%';bar.append(fill);
+        const fav=f.known.map(k=>ING[k]?.name).filter(Boolean);
+        c.append(bar,el('p','',(f.max?'Best friends.':f.into+' / '+f.span+' to '+TIERS[f.tier+1].name.toLowerCase()+'.')+(fav.length?' Loves: '+fav.join(', ')+'.':' Favorite gift not discovered yet.')+(f.canGift?'':' Gift given today.')));
+        body.append(c);
+      }
       if(flag('goldenSeedFound')){const d=el('div','q');d.append(el('b','','Discovery: the Golden Seed'),el('p','','A glowing seed left behind by a small, shy visitor.'));body.append(d);}
     }
   }

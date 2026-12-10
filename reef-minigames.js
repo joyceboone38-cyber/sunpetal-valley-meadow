@@ -2,6 +2,7 @@
 import {ING,FISH} from './reef-cook-data.js';
 import {setBusy} from './reef-busy.js';
 import {bobberApi} from './reef-gather.js';
+import {fishBarBonus} from './story/hobbies.js';
 
 const CSS=`
 .mg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:55;background:rgba(255,248,243,.96);border-radius:20px;box-shadow:0 10px 40px rgba(90,40,70,.35);padding:12px 16px;width:min(94vw,360px);text-align:center;color:#5a3a4a;font-family:inherit}
@@ -74,10 +75,10 @@ export function startFishing({kind,target,from,onCatch,onEnd}){
       fnext-=dt;if(fnext<=0){ftarget=.1+Math.random()*.8;fnext=.7+Math.random()*(1.4-fish.diff);}
       fpos+=(ftarget-fpos)*Math.min(1,dt*(1.5+fish.diff*3));
       zv+=(held?1.9:-1.5)*dt*1.4;zv*=.93;zone=Math.max(.1,Math.min(.9,zone+zv*dt));if(zone<=.1||zone>=.9)zv=0;
-      const inside=Math.abs(fpos-zone)<.14;
+      const half=.14+fishBarBonus(),inside=Math.abs(fpos-zone)<half;
       progress+=(inside?.28:-.16-fish.diff*.08)*dt;
       g.clearRect(0,0,96,230);g.fillStyle='#d9ecf7';g.beginPath();g.roundRect(28,6,40,218,12);g.fill();
-      g.fillStyle=inside?'#6fcf9a':'#8ad3ab';g.beginPath();g.roundRect(28,6+(1-(zone+.15))*218,40,.3*218,10);g.fill();
+      g.fillStyle=inside?'#6fcf9a':'#8ad3ab';g.beginPath();g.roundRect(28,6+(1-(zone+half+.01))*218,40,(half*2+.02)*218,10);g.fill();
       g.font='26px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🐟',48,6+(1-fpos)*218);
       g.fillStyle='#ffd3e0';g.fillRect(74,6,8,218);g.fillStyle='#ff6f9e';g.fillRect(74,6+(1-Math.max(0,Math.min(1,progress)))*218,8,Math.max(0,Math.min(1,progress))*218);
       if(progress>=1)return end(true),undefined;

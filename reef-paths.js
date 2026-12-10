@@ -3,19 +3,20 @@
 import {worldPlan} from './reef-world-plan.js';
 import {HOUSE_DOOR_Z} from './reef-house-kit.js';
 import {villageLane,villageBuildings,seabedSolids} from './reef-seabed-layout.js';
-import {blockedByWater,bridgeTopAt,waterY} from './reef-world-water.js';
+import {blockedByWater,bridgeTopAt,waterY,nearWater} from './reef-world-water.js';
 import {inPark} from './reef-park-plan.js';
 import {inKitchen} from './reef-kitchen-plan.js';
 
 export const PLAZA={x:-8,z:4,rx:17,rz:13};
+const OLD_PLAZA=false;
 const ringR=worldPlan.ring.radius;
 const toRing=(x,z)=>{const d=Math.hypot(x,z)||1;return [x/d*ringR,z/d*ringR];};
 export const ROUTES=[
   {pts:villageLane.map(([x,z])=>[x,z]),half:1.9},
   {pts:[[0,50],[0,66],[0,92],[0,126]],half:1.5},
-  {pts:[[0,-12],[0,-40],[0,-66],[0,-90]],half:1.5},
-  {pts:[[-33,6],[-50,4],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]],half:1.5},
-  {pts:[[38,7],[52,3],[66,0],[90,2],[110,4]],half:1.5},
+  {pts:[[0,-46],[0,-66],[0,-90]],half:1.5},
+  {pts:[[-46.8,4.4],[-50,4],[-66,0],[-86,2],[-100,10],[-108,30],[-112,52]],half:1.5},
+  {pts:[[46.3,4.6],[52,3],[66,0],[90,2],[110,4]],half:1.5},
   ...villageBuildings.map(b=>{const toward=Math.sign(Math.cos(b.yaw))||1,door=[b.x,b.z+toward*HOUSE_DOOR_Z];return {pts:[toRing(door[0],door[1]),door],half:.55};})
 ];
 const segDist=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-(ax+dx*t),z-(az+dz*t));};
@@ -45,6 +46,8 @@ export function nearHouse(x,z,pad=0){
 export const onPathOrPlaza=(x,z,margin=0)=>nearHouse(x,z,margin)||inPark(x,z,margin)||inKitchen(x,z,margin)||plazaWeight(x,z)>0||pathWeight(x,z)>0||(margin>0&&(plazaWeight(x+margin,z)>0||plazaWeight(x-margin,z)>0||plazaWeight(x,z+margin)>0||plazaWeight(x,z-margin)>0));
 
 const rng=seed=>{let s=seed>>>0;return()=>((s=Math.imul(s^s>>>15,2246822519)+1013904223>>>0)/4294967296);};
+// Dirt runs over low meadow and down stream banks right to a bridge end; it only stops at open water and under a bridge.
+const dirtOk=(x,z,gh)=>!blockedByWater(x,z)&&bridgeTopAt(x,z)===null&&!(nearWater(x,z,.8)&&gh(x,z)<waterY+.3);
 const dry=(x,z,gh)=>!blockedByWater(x,z)&&bridgeTopAt(x,z)===null&&gh(x,z)>waterY+.06;
 
 export function buildPaths(T,group,groundHeight){
@@ -73,7 +76,7 @@ export function buildPaths(T,group,groundHeight){
         const edge=Math.abs(u)*(r.half+.55);
         const a=edge<r.half-.1?1:Math.max(0,1-(edge-(r.half-.1))/.65);
         tmp.copy(dirtA).lerp(dirtB,Math.min(1,Math.max(0,.5+(Math.sin(px*1.7)+Math.sin(pz*1.3+px*.4))*.25)));
-        col.push(tmp.r,tmp.g,tmp.b,dry(px,pz,groundHeight)?a:0);
+        col.push(tmp.r,tmp.g,tmp.b,dirtOk(px,pz,groundHeight)?a:0);
       }
     });
     for(let i=0;i<pts.length-1;i++)for(let c=0;c<cols-1;c++){
@@ -86,8 +89,11 @@ export function buildPaths(T,group,groundHeight){
   geo.setAttribute('color',new T.Float32BufferAttribute(col,4));
   geo.setIndex(idx);geo.computeVertexNormals();
   const dirtMat=new T.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-  const dirt=new T.Mesh(geo,dirtMat);dirt.receiveShadow=true;dirt.renderOrder=1;root.add(dirt);
+  const dirt=new T.Mesh(geo,dirtMat);dirt.name='Dirt ribbons';dirt.receiveShadow=true;dirt.renderOrder=1;root.add(dirt);
 
+  // The old plaza floor and its cobbles were retired when the town kit took over the centre, so they are not built at all
+  // (building them and hiding them later only slowed the load).
+  if(!OLD_PLAZA)return root;
   // plaza mortar floor: a polar ellipse with a feathered rim
   const rings=8,segs=72,ppos=[],pcol=[],pidx=[];
   const mortarA=new T.Color('#a49a88'),mortarB=new T.Color('#c0b39c'),mortar=new T.Color();

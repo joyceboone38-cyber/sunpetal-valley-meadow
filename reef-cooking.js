@@ -1,4 +1,6 @@
 import { emit as storyEmit } from './story/events.js';
+import { dishPriceFactor } from './story/hobbies.js';
+import { festivalDishFactor } from './story/seasonal.js';
 // The cookbook, larder, market and the stove scene. One overlay with three tabs (Cook, Larder, Market); cooking
 // itself plays a little animated stove scene (chopping, sizzling, simmering, baking) with a timing mini-game that
 // decides how many stars the dish earns. Ingredients come from foraging, fishing, hunting, the garden or the market.
@@ -197,7 +199,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
     pane.append(el('div','cook-sec','Dishes'));
     if(!dishes.length)pane.append(el('div','cook-hint','No dishes yet. Cook something at a stove.'));
     for(const [key,n] of dishes){
-      const [id,s]=key.split(':');const r=RECIPE_BY_ID[id];const stars_=Number(s);const price=Math.round(r.price*starMultiplier(stars_));
+      const [id,s]=key.split(':');const r=RECIPE_BY_ID[id];const stars_=Number(s);const price=Math.round(r.price*starMultiplier(stars_)*dishPriceFactor()*festivalDishFactor(r));
       const line=el('div','cook-line');line.append(el('div','ic',r.icon));
       const t=el('div');t.append(el('div','nm',r.name+' '+stars(stars_)),el('div','sub','x'+n+' · sells '+price));line.append(t);
       const act=el('div','act');
@@ -228,7 +230,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
   function sellDish(key,n){
     const [id,s]=key.split(':');const r=RECIPE_BY_ID[id];const amount=Math.min(n,state.dishes[key]||0);if(amount<1)return;
     state.dishes[key]-=amount;if(!state.dishes[key])delete state.dishes[key];
-    const gain=amount*Math.round(r.price*starMultiplier(Number(s)));addShells(gain);report('Sold '+amount+' '+r.name.toLowerCase()+' for '+gain+' shells');getView()?.celebrate?.('harvest');render();
+    const gain=amount*Math.round(r.price*starMultiplier(Number(s))*dishPriceFactor()*festivalDishFactor(r));addShells(gain);report('Sold '+amount+' '+r.name.toLowerCase()+' for '+gain+' shells');getView()?.celebrate?.('harvest');render();
   }
   function sellItem(id,n){
     const amount=Math.min(n,stock(id));if(amount<1)return;take(id,amount);addShells(amount*ING[id].sell);report('Sold '+amount+' '+ING[id].name.toLowerCase()+' for '+amount*ING[id].sell+' shells');getView()?.celebrate?.('harvest');store();render();
@@ -256,7 +258,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
       const dishes=Object.entries(state.dishes).filter(([,n])=>n>0);
       if(!owned.length&&!dishes.length)pane.append(el('div','cook-hint','Nothing to sell yet.'));
       for(const [key,n] of dishes){
-        const [id,s]=key.split(':');const r=RECIPE_BY_ID[id];const price=Math.round(r.price*starMultiplier(Number(s)));
+        const [id,s]=key.split(':');const r=RECIPE_BY_ID[id];const price=Math.round(r.price*starMultiplier(Number(s))*dishPriceFactor()*festivalDishFactor(r));
         const line=el('div','cook-line');line.append(el('div','ic',r.icon));const t=el('div');t.append(el('div','nm',r.name+' '+stars(Number(s))),el('div','sub','x'+n+' · '+price+' each'));line.append(t);
         const act=el('div','act');act.append(btn('Sell 1',()=>sellDish(key,1)));if(n>1)act.append(btn('Sell all',()=>sellDish(key,n)));line.append(act);pane.append(line);
       }
@@ -481,5 +483,5 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
       for(let i=0;i<3;i++)emojiAt(g,i<stage.stars?'⭐':'✩',320+i*60,86+Math.sin(performance.now()/300+i)*4,i<stage.stars?44:30,0,dd);
     }
   }
-  return {open,close,add,take,stock,level,canCook,resolve,get isOpen(){return !root.hidden;},recipes:RECIPES,ingredients:ING,state,render:()=>{if(!root.hidden)render();}};
+  return {store,open,close,add,take,stock,level,canCook,resolve,get isOpen(){return !root.hidden;},recipes:RECIPES,ingredients:ING,state,render:()=>{if(!root.hidden)render();}};
 }
