@@ -87,6 +87,16 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   materials.awnA=new T.MeshStandardMaterial({color:'#d8738f',roughness:.9,side:T.DoubleSide});
   materials.awnB=new T.MeshStandardMaterial({color:'#fff6e8',roughness:.9,side:T.DoubleSide});
   materials.found=new T.MeshStandardMaterial({color:'#9a948a',roughness:.96});
+  {// A soft grey shingle-row texture; the roof colour tints it.
+    const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');
+    g.fillStyle='#ffffff';g.fillRect(0,0,64,64);
+    for(let r=0;r<2;r++){const y=r*32;
+      g.fillStyle='#e6e0e0';g.fillRect(0,y+26,64,6);
+      g.fillStyle='#c9c0c0';g.fillRect(0,y+30,64,2);
+      g.fillStyle='#d6cfcf';for(let k=0;k<2;k++)g.fillRect(((k*32)+(r?16:0))%64,y,2,26);}
+    const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;
+    materials.roofHip=new T.MeshStandardMaterial({color:cottagePalette.roof,roughness:.93,map:tex,side:T.DoubleSide});
+  }
   materials.water=new T.MeshStandardMaterial({color:'#8fd0ea',roughness:.2});
   materials.flame=new T.MeshBasicMaterial({color:0xff9b3d});
   materials.wire=new T.LineBasicMaterial({color:0x3b2f2f});
@@ -404,6 +414,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           segment(0,1.27,.035,.94,'base',.15);
           segment(0,1.27,cell*.8,.035,'base',.15);
           segment(0,.76,cell+.08,.05,'base',.26);
+          segment(0,1.84,cell*.96,.07,'base',.24);segment(0,1.9,cell*.8,.05,'base',.2);
           finish();
         }else{
           segment(0,1.05,width,2.1,'wall',depth);
@@ -501,6 +512,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     layout=next;
     materials.wall.color.set(next?.wallColor||cottagePalette.wall);
     materials.roof.color.set(next?.roofColor||cottagePalette.roof);
+    materials.roofHip.color.set(next?.roofColor||cottagePalette.roof);
     materials.roofShade.color.set(next?.roofColor?new T.Color(next.roofColor).multiplyScalar(.78):cottagePalette.roofShade);
     materials.base.color.set(next?.trimColor||cottagePalette.base);
     materials.doorLeaf.color.set(next?.doorColor||cottagePalette.planks);
@@ -531,7 +543,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       const tl=Math.min(...topCells.map(([a])=>a)),tr=Math.max(...topCells.map(([a])=>a))+1;
       const tf=Math.min(...topCells.map(([,b])=>b)),tb=Math.max(...topCells.map(([,b])=>b))+1;
       const x=(tl+tr)*cell/2-half,z=(tf+tb)*cell/2-half;
-      const width=(tr-tl)*cell+.34,depth=(tb-tf)*cell+.34;
+      const OV=.62;// roof overhang: .31 m past each wall, so the eaves shade the walls like a cottage roof
+      const width=(tr-tl)*cell+OV,depth=(tb-tf)*cell+OV;
       const eave=2.08+topBase;
       if(upOcc.length&&next.roof){
         const covered=new Set(upOcc.map(([a,b])=>a+','+b));
@@ -574,8 +587,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           const geometry=new T.BufferGeometry();
           geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));
           geometry.computeVertexNormals();
-          const hip=new T.Mesh(geometry,materials.roof);
-          hip.material.side=T.DoubleSide;
+          // Shingle rows: rows run level around every slope, so v follows height and u follows x+z.
+          const uv=[];for(let k=0;k<pts.length;k+=3)uv.push((pts[k]+pts[k+2])/.5,pts[k+1]/Math.sin(pitch)/.2);
+          geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+          const hip=new T.Mesh(geometry,materials.roofHip);
           hip.position.set(x,eave,z);
           roofs.add(hip);
         }else{
@@ -584,8 +599,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
             const panel=box(side*width/4,rise/2,0,slope,.10,depth,'roof',fallback);
             panel.rotation.z=-side*pitch;
             const gable=new T.Mesh(gableGeometry,materials.wall);
-            gable.position.set(0,0,side*(depth-.34)/2-.05);
-            gable.scale.set(width-.34,rise,.10);
+            gable.position.set(0,0,side*(depth-OV)/2-.05);
+            gable.scale.set(width-OV,rise,.10);
             gable.receiveShadow=true;
             fallback.add(gable);
           }
@@ -611,6 +626,15 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
               roofs.add(dormer);
             }
           }
+        }
+      }
+      if(next.roof){
+        // Fascia boards along the eaves and a ridge cap, so the roof reads as a finished edge.
+        const fy=eave-.03;
+        if(next.roofStyle==='hip'){
+          for(const side of [-1,1]){box(x,fy,z+side*depth/2,width+.04,.12,.06,'base',roofs);box(x+side*width/2,fy,z,.06,.12,depth+.04,'base',roofs);}
+        }else{
+          for(const side of [-1,1])box(x+side*width/2*.995,fy,z,.07,.14,depth+.05,'base',roofs);
         }
       }
       if(next.roof&&next.chimney){

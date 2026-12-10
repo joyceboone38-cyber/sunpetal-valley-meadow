@@ -210,14 +210,14 @@ export function drawPresetThumb(canvas,layout){
 // Each ready-made home gets its own look, so a new lot never starts as a plain beige box.
 const PRESET_LOOKS={
   twostory:{chimney:true,porch:false,roofColor:'#8d8a6e',wallColor:'#e2d8ee',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa37a',doorColor:'#7fa07a'},
-  starter:{porch:true,roofColor:'#a05d55',boxes:true,shutters:true,shutterColor:'#7aa37a'},
-  studio:{porch:true,roofStyle:'hip',roofColor:'#5f7fa8',wallColor:'#c9dff0',boxes:true,lights:true,shutterColor:'#fff6e8'},
+  starter:{porch:true,roofColor:'#a05d55',wallColor:'#f6dcc4',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa37a',doorColor:'#8a5a44'},
+  studio:{porch:true,stoneBase:true,roofStyle:'hip',roofColor:'#5f7fa8',wallColor:'#c9dff0',boxes:true,lights:true,shutterColor:'#fff6e8'},
   oneBed:{porch:true,dormers:true,roofColor:'#5f9a58',wallColor:'#f6ead2',boxes:true,shutters:true,stoneBase:true,shutterColor:'#3f6b45'},
   family:{chimney:true,porch:true,dormers:true,roofColor:'#8e62b4',wallColor:'#f4c9cf',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#fff6e8'},
-  garden:{chimney:true,porch:true,roofColor:'#d9a640',wallColor:'#cfe8d6',trimColor:'#fff6e8',boxes:true,shutters:true,lights:true,shutterColor:'#e79ab1',doorColor:'#f0a3b9'},
+  garden:{chimney:true,porch:true,stoneBase:true,roofColor:'#d9a640',wallColor:'#cfe8d6',trimColor:'#fff6e8',boxes:true,shutters:true,lights:true,shutterColor:'#e79ab1',doorColor:'#f0a3b9'},
   bakery:{chimney:true,porch:false,roofStyle:'hip',roofColor:'#d8738f',wallColor:'#f7e3a1',trimColor:'#3d4f78',awning:true,boxes:true,lights:true,awningColor:'#d8738f',doorColor:'#3d4f78'},
   reading:{porch:true,dormers:true,roofColor:'#8e62b4',wallColor:'#d9cdee',boxes:true,shutters:true,shutterColor:'#7aa37a',doorColor:'#7fa07a'},
-  kitchen:{porch:true,roofColor:'#d9a640',wallColor:'#f7e3a1',trimColor:'#82563f',boxes:true,awning:true,awningColor:'#d65a4a'}
+  kitchen:{porch:true,stoneBase:true,roofColor:'#d9a640',wallColor:'#f7e3a1',trimColor:'#82563f',boxes:true,awning:true,awningColor:'#d65a4a'}
 };
 for(const preset of PRESET_HOMES){
   const build=preset.build,look=PRESET_LOOKS[preset.id];
