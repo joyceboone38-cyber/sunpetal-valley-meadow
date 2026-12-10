@@ -72,10 +72,10 @@ export async function buildSeaCreatures(T,group){
   const S=seaStart;
   const items=[];
   const add=(obj,o)=>{root.add(obj);items.push({g:obj,i:items.length,phase:rnd(items.length,3)*6.28,...o});};
-  for(let k=0;k<3;k++)add(makeDolphin(),{kind:'dolphin',cx:-26+k*20,cz:S+58+k*6,rx:20+k*3,rz:11,speed:.16+k*.02,period:9+k*2.5});
-  for(let k=0;k<3;k++)add(makeTurtle(),{kind:'turtle',cx:-50+k*45,cz:S+30+k*9,rx:9,rz:6,speed:.07+k*.01});
-  add(makeShark(),{kind:'shark',cx:35,cz:S+66,rx:24,rz:14,speed:.09});
-  for(let k=0;k<2;k++)add(makeManta(),{kind:'manta',cx:-45+k*70,cz:S+80,rx:17,rz:9,speed:.07+k*.015});
+  for(let k=0;k<3;k++)add(makeDolphin(),{kind:'dolphin',cx:-22+k*22,cz:S+32+k*5,rx:14+k*2,rz:8,speed:.16+k*.02,period:9+k*2.5});
+  for(let k=0;k<3;k++)add(makeTurtle(),{kind:'turtle',cx:-40+k*36,cz:S+14+k*6,rx:7,rz:4,speed:.07+k*.01});
+  add(makeShark(),{kind:'shark',cx:30,cz:S+44,rx:16,rz:9,speed:.09});
+  for(let k=0;k<2;k++)add(makeManta(),{kind:'manta',cx:-34+k*56,cz:S+52,rx:12,rz:7,speed:.07+k*.015});
 
   // The whales are loaded afterwards; the others are already in the water.
   const placeWhale=async(file,len,o)=>{
@@ -90,8 +90,8 @@ export async function buildSeaCreatures(T,group){
       add(wrap,{kind:'whale',...o});
     }catch{}
   };
-  placeWhale('humpback-whale.glb',11,{cx:-18,cz:S+98,rx:26,rz:12,speed:.035});
-  placeWhale('sperm-whale.glb',8,{cx:42,cz:S+110,rx:22,rz:10,speed:.03});
+  placeWhale('humpback-whale.glb',11,{cx:-20,cz:S+68,rx:20,rz:9,speed:.035});
+  placeWhale('sperm-whale.glb',8,{cx:38,cz:S+80,rx:16,rz:8,speed:.03});
 
   const surface=waterY;
   return {
