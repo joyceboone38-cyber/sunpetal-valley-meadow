@@ -5,6 +5,7 @@ import {buildBusStops} from './reef-bus.js';
 import {natureLod} from './reef-world-nature.js';
 import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
+import {buildSeaCreatures} from './reef-sea-creatures.js';
 import {buildPark} from './reef-park.js';
 import {buildGather} from './reef-gather.js';
 import {buildStoveFx} from './reef-stove-fx.js';
@@ -809,7 +810,7 @@ export function buildSeabed(scene) {
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.boardwalk=buildBoardwalks(T,group,groundHeight);state.forests=buildForests(group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.boardwalk=buildBoardwalks(T,group,groundHeight);state.forests=buildForests(group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildSeaCreatures(T,group).then(a=>{state.sea=a;}).catch(()=>{});buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{
@@ -876,6 +877,7 @@ export function buildSeabed(scene) {
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       natureLod.update(px-seabedFrame.x,pz-seabedFrame.z,time);
       state.animals?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
+      state.sea?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.farmZone?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.park?.update(time);
       state.kitchen?.update(time);
