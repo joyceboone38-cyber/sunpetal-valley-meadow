@@ -5,7 +5,9 @@
 // Local metres, hub at the origin (the same frame as reef-world-plan).
 import * as T from './vendor/three.module.min.js';
 import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples,BOARDWALK_FROM} from './reef-boardwalk.js';
-import {blockedByWater,bridgeTopAt} from './reef-world-water.js';
+import {blockedByWater,bridgeTopAt,nearWater} from './reef-world-water.js';
+import {villageBuildings} from './reef-seabed-layout.js';
+import {HOUSE_DOOR_Z} from './reef-house-kit.js';
 
 const ringPt=(deg,r)=>{const a=deg*Math.PI/180;return [Math.cos(a)*r,Math.sin(a)*r];};
 // kind is what grows in the park. The trail starts on the ring road in the gap between two home lots.
@@ -33,6 +35,24 @@ export function trailNear(x,z,pad=0){
   for(const t of TRAILS)for(const p of t.pts)if(Math.abs(p.x-x)<lim&&Math.abs(p.z-z)<lim&&Math.hypot(p.x-x,p.z-z)<lim)return true;
   return false;
 }
+
+// ---- the home ring: a dirt path from every front door to the loop road, and a stone garden walk joining each home to the next
+const RING_R=66,LOT_R=80;
+export const doorLine=(b)=>{
+  const toward=Math.sign(Math.cos(b.yaw))||1,ax=b.x,az=b.z+toward*(HOUSE_DOOR_Z+.1);
+  const d=Math.hypot(ax,az)||1;return {a:[ax,az],b:[ax/d*(RING_R+1.2),az/d*(RING_R+1.2)]};
+};
+const sampleLine=(a,b,step=1)=>{const n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/step)),out=[];for(let i=0;i<=n;i++)out.push({x:a[0]+(b[0]-a[0])*i/n,z:a[1]+(b[1]-a[1])*i/n});return out;};
+export const DOOR_PATHS=villageBuildings.map(b=>{const l=doorLine(b);return {id:b.id,pts:sampleLine(l.a,l.b,1)};});
+export const HOME_WALKS=[];
+for(let i=0;i<8;i++){
+  const a0=(22.5+45*i+5.8)*Math.PI/180,a1=(22.5+45*(i+1)-5.8)*Math.PI/180,pts=[];
+  for(let k=0;k<=44;k++){const a=a0+(a1-a0)*k/44;pts.push({x:Math.cos(a)*LOT_R,z:Math.sin(a)*LOT_R});}
+  if(pts.some(p=>blockedByWater(p.x,p.z)||nearWater(p.x,p.z,2.5)))continue;   // a walk never runs into a river or lake
+  HOME_WALKS.push({i,pts});
+}
+const nearPts=(lists,x,z,r)=>lists.some(l=>l.pts.some(p=>Math.abs(p.x-x)<r&&Math.abs(p.z-z)<r&&Math.hypot(p.x-x,p.z-z)<r));
+export const homePathNear=(x,z,pad=0)=>nearPts(DOOR_PATHS,x,z,.8+pad)||nearPts(HOME_WALKS,x,z,.9+pad);
 export const forestAt=(x,z,pad=0)=>FORESTS.find(f=>Math.hypot(x-f.center[0],z-f.center[1])<f.radius+pad)||null;
 export const inClearing=(x,z,pad=0)=>FORESTS.some(f=>Math.hypot(x-f.center[0],z-f.center[1])<4.6+pad);
 
@@ -121,6 +141,20 @@ export function buildForests(group,groundHeight){
     const x=sm.x-sm.tz*2.3,z=sm.z+sm.tx*2.3;
     sign.position.set(x,groundHeight(x,z),z);sign.rotation.y=Math.atan2(-sm.tx,-sm.tz);root.add(sign);
   });
+  // home ring: door paths (dirt) and stone garden walks between neighbours, with lamps along the walks
+  {
+    for(const [k,dp] of DOOR_PATHS.entries()){const r=ribbon(dp.pts,1.6,groundHeight,{seed:700+k,y:.04,jitter:.12});if(r)root.add(r);}
+    const stone=['#b9b3a6','#c6c0b2','#aca698'];
+    const lampPost=new T.MeshStandardMaterial({color:'#4b4a52',roughness:.8}),lampGlow=new T.MeshStandardMaterial({color:'#fff2c4',emissive:'#ffd98a',emissiveIntensity:1});
+    const lamps=[];
+    for(const w of HOME_WALKS){
+      const edge=ribbon(w.pts,2.5,groundHeight,{seed:800+w.i,y:.03,jitter:.2,colors:['#a89466','#9b8a5e'],opacity:.4});if(edge)root.add(edge);
+      const r=ribbon(w.pts,1.7,groundHeight,{seed:900+w.i,y:.045,jitter:.08,colors:stone});if(r)root.add(r);
+      for(const f of [.27,.73]){const p=w.pts[Math.round(f*(w.pts.length-1))],d=Math.hypot(p.x,p.z)||1;lamps.push([p.x+p.x/d*1.5,p.z+p.z/d*1.5]);}
+    }
+    for(const [x,z] of lamps){const y=groundHeight(x,z);const post=new T.Mesh(new T.CylinderGeometry(.05,.07,1.6,6),lampPost);post.position.set(x,y+.8,z);const glow=new T.Mesh(new T.SphereGeometry(.15,8,6),lampGlow);glow.position.set(x,y+1.7,z);root.add(post,glow);}
+  }
+
   return root;
 }
 export {BOARDWALK_FROM};

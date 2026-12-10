@@ -10,7 +10,7 @@ import {buildGather} from './reef-gather.js';
 import {buildStoveFx} from './reef-stove-fx.js';
 import {buildKitchen} from './reef-kitchen-prop.js';
 import {buildPaths,onPathOrPlaza,nearHouse} from './reef-paths.js';
-import {buildHouse,HOUSE_STYLES} from './reef-house-kit.js';
+import {buildHouse,HOUSE_STYLES,NPC_HOME_STYLES} from './reef-house-kit.js';
 import {buildWorldNature,replaceOldTrees} from './reef-world-nature.js';
 import {buildBoardwalks} from './reef-boardwalk.js';
 import {buildForests} from './reef-forests.js';
@@ -570,7 +570,7 @@ export function buildSeabed(scene) {
     let npc=0;
     villageBuildings.forEach((building,i)=>{
       if(playerLotIds.includes(building.id))return;
-      const house=buildHouse(HOUSE_STYLES[npc++%HOUSE_STYLES.length]);
+      const house=buildHouse(NPC_HOME_STYLES[npc++%NPC_HOME_STYLES.length]);
       house.position.set(building.x,groundHeight(building.x,building.z)-.05,building.z);house.rotation.y=building.yaw;
       house.userData.propertyId=building.id;group.add(house);
     });

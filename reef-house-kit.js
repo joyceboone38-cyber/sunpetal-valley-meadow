@@ -88,13 +88,21 @@ export const HOUSE_STYLES=[
   {name:'Butter house',w:6.0,d:4.4,plaster:'#fbf0cc',roof:'#cc8c4e',timber:'#8f6040',shutter:'#5b97b8',door:'#4f7f9c',flowers:['#ff8fa8','#ffd36e'],chimney:'right',porch:true,vines:false,wing:{side:-1,w:2.4,d:2.4},halfTimber:true,awning:'#5b97b8',seed:4},
   {name:'Sage cottage',w:5.6,d:4.4,plaster:'#f3e8d0',roof:'#6f9d58',timber:'#8a5a3c',shutter:'#7fae6d',door:'#8d5b3a',flowers:['#ff9fc4','#fff2f6'],chimney:'left',porch:true,vines:true,roofFlowers:true,wing:null,seed:1},
   {name:'Mint house',w:5.8,d:4.6,plaster:'#e6f4e6',roof:'#da9460',timber:'#86644a',shutter:'#6eaaa2',door:'#58908a',flowers:['#ff9fc4','#ffd36e'],chimney:'right',porch:true,vines:true,turret:{x:3.1,z:-.5},awning:'#58a89a',seed:6},
+  {name:'Round hobbit house',round:true,w:5.8,d:5.8,plaster:'#efe3c6',roof:'#6f9d58',timber:'#7a5a3c',shutter:'#8cc1a0',door:'#d58a3c',flowers:['#ffd36e','#ff9fc4'],mushrooms:true,seed:11},
+  {name:'Tower house',tower:true,w:4.4,d:4.4,plaster:'#f0e6f4',roof:'#8e62b4',timber:'#6e4f66',shutter:'#b898d8',door:'#7a5aa0',flowers:['#c9a6ff','#ffffff'],seed:12},
+  {name:'Bakehouse',w:7.0,d:4.4,plaster:'#fbf0cc',roof:'#cc8c4e',timber:'#8f6040',shutter:'#d86f4d',door:'#a8462f',flowers:['#ffd36e','#ff8fa8'],chimney:'left',porch:true,vines:false,halfTimber:true,awning:'#d86f4d',bakery:true,seed:13},
+  {name:'Long farmhouse',w:8.6,d:4.6,plaster:'#eef3f7',roof:'#5483b2',timber:'#7a6048',shutter:'#f3c56f',door:'#c98a4a',flowers:['#ffffff','#ffd36e'],chimney:'left',twinChimney:true,porch:true,longPorch:true,vines:true,wing:{side:1,w:2.2,d:2.4},seed:14},
   {name:'Sky cottage',w:5.4,d:4.4,plaster:'#e4f0f6',roof:'#5483b2',timber:'#7a6048',shutter:'#f3c56f',door:'#c98a4a',flowers:['#ffffff','#c9e6ff'],chimney:'left',porch:true,vines:true,mushrooms:true,bay:true,roofFlowers:true,seed:5}
 ];
+
+// The six neighbour homes, in lot order. Every one has its own shape: a cottage with a wing, an A-frame, a round hobbit house,
+// a three storey tower, a bakehouse with an oven, and a long farmhouse with a deep porch.
+export const NPC_HOME_STYLES=['Rose mushroom','Lakeside A-frame','Round hobbit house','Tower house','Bakehouse','Long farmhouse'].map(n=>HOUSE_STYLES.find(h=>h.name===n));
 
 export function buildHouse(style){
   const tx=getTextures(),H=2.35,plinth=.4,seed=style.seed;
   const lists={};const add=(key,g)=>{(lists[key]||(lists[key]=[])).push(g);};
-  const {w,d}=style;
+  const {w,d}=style;const custom=!!(style.round||style.tower);
   const oh=.42,Rmain=d/2*.82,Hm=style.floors===2?H+2.05:H;
   // --- one body (walls, gable, roof) in its own frame: ridge along x, front is +z ---
   function body(bw,bd,cx,cz,ry,withDoor,Hb=H){
@@ -256,28 +264,128 @@ export function buildHouse(style){
     const cx=(style.chimney==='left'?-1:1)*1.15;
     add('stone',place(boxG(.7,4.5,.7,.8),cx,2.25,-.6));add('stone',place(boxG(.88,.16,.88,.8),cx,4.55,-.6));add('timber',place(boxG(.46,.3,.46),cx,4.8,-.6));
   }
+
+  // ---- round hobbit house: a drum of plaster under a turf-green cone roof, a round door, round windows, a stone chimney
+  function roundHouse(){
+    const Rr=w/2,Wh=2.5,y0=.55,rim=y0+Wh;
+    add('stone',place(new T.CylinderGeometry(Rr+.28,Rr+.34,y0,20),0,y0/2,0));
+    add('plaster',place(new T.CylinderGeometry(Rr,Rr,Wh,20),0,y0+Wh/2,0));
+    for(const yy of [y0+.02,rim-.05])add('timber',place(new T.TorusGeometry(Rr+.03,.09,5,28),0,yy,0,0,Math.PI/2));
+    add('roof',place(new T.ConeGeometry(Rr+.8,2.7,20,1,true),0,rim+1.35,0));
+    add('ridge',place(new T.SphereGeometry(.2,8,6),0,rim+2.75,0));
+    add('timber',place(new T.CylinderGeometry(.04,.04,.7,5),0,rim+3.0,0));
+    // round door and step on the +z side
+    const dz=Rr+.04,dy=y0+.62;
+    add('door',place(new T.CircleGeometry(.62,20),0,dy,dz));
+    add('trim',place(new T.TorusGeometry(.66,.07,6,22),0,dy,dz+.01));
+    for(const k of [-1,0,1])add('timber',place(boxG(.04,1.15,.04),k*.3,dy,dz+.03));
+    add('timber',place(boxG(1.1,.05,.04),0,dy,dz+.03));
+    add('knob',place(new T.SphereGeometry(.05,6,5),.32,dy,dz+.06));
+    add('stone',place(boxG(1.7,.18,.9,.9),0,.09,dz+.4));
+    add('stone',place(boxG(1.3,.12,.6,.9),0,.06,dz+.95));
+    // round windows with shutters and flower boxes, set round the drum
+    for(const a of [-.95,.95,Math.PI-.7,Math.PI+.7,Math.PI/2*0+Math.PI]){
+      const sx=Math.sin(a),sz=Math.cos(a),wy=y0+1.35,wr=.36;
+      add('glass',place(new T.CircleGeometry(wr,14),sx*(Rr+.03),wy,sz*(Rr+.03),a));
+      add('trim',place(new T.TorusGeometry(wr+.05,.05,6,16),sx*(Rr+.04),wy,sz*(Rr+.04),a));
+      add('trim',place(boxG(.04,wr*2,.05),sx*(Rr+.05),wy,sz*(Rr+.05),a));add('trim',place(boxG(wr*2,.04,.05),sx*(Rr+.05),wy,sz*(Rr+.05),a));
+      for(const o of [-1,1]){const lx=Math.cos(a)*o*(wr+.3),lz=-Math.sin(a)*o*(wr+.3);add('shutter',place(boxG(.3,.7,.06),sx*(Rr+.06)+lx,wy,sz*(Rr+.06)+lz,a));}
+      add('timber',place(boxG(.8,.14,.24),sx*(Rr+.15),wy-wr-.18,sz*(Rr+.15),a));
+      for(let k=0;k<4;k++){const o=(k-1.5)*.2;add(k%2?'bloomA':'bloomB',place(new T.IcosahedronGeometry(.07,0),sx*(Rr+.17)+Math.cos(a)*o,wy-wr-.07,sz*(Rr+.17)-Math.sin(a)*o));}
+    }
+    // a stone chimney through the roof and a ring of flowers along the eave
+    add('stone',place(boxG(.62,5.4,.62,.8),1.35,2.7,-.9));add('stone',place(boxG(.8,.16,.8,.8),1.35,5.45,-.9));add('timber',place(boxG(.4,.3,.4),1.35,5.7,-.9));
+    for(let k=0;k<18;k++){const a=k/18*Math.PI*2,r=Rr+.62;add(k%2?'leaf':(k%4?'bloomA':'bloomB'),place(new T.IcosahedronGeometry(.11,0),Math.sin(a)*r,rim+.2,Math.cos(a)*r));}
+    // lantern by the door
+    add('timber',place(boxG(.05,.05,.28),1.05,1.75,Rr+.18));add('glow',place(new T.SphereGeometry(.09,8,6),1.05,1.65,Rr+.3));
+  }
+  // ---- three storey tower house: a tall plaster shaft, a French window balcony, a round attic window and a pyramid roof
+  function towerHouse(){
+    const Wt=w,Ht=6.7,y0=.7;
+    add('stone',place(boxG(Wt+.5,y0+.3,Wt+.5,.9),0,(y0-.3)/2,0));
+    add('plaster',place(boxG(Wt,Ht,Wt),0,y0+Ht/2-.3,0));
+    for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])add('timber',place(boxG(.3,Ht+.1,.3),sx*Wt/2,y0+Ht/2-.3,sz*Wt/2));
+    const top=y0+Ht-.3;
+    for(const yy of [y0+2.25,y0+4.3,top])add('timber',place(boxG(Wt+.32,.16,Wt+.32),0,yy,0));
+    add('roof',place(new T.ConeGeometry((Wt/2)*1.4142+.75,3.1,4,1,true),0,top+1.55,0,Math.PI/4));
+    add('ridge',place(new T.SphereGeometry(.18,8,6),0,top+3.2,0));add('timber',place(new T.CylinderGeometry(.04,.04,.9,5),0,top+3.6,0));
+    const face=(key,geo,lx,ly,lz,f)=>{place(geo,lx,ly,lz);geo.applyMatrix4(new T.Matrix4().makeRotationY(f));place(geo,Math.sin(f)*Wt/2,0,Math.cos(f)*Wt/2);add(key,geo);};
+    const win=(f,lx,ly,ww=.8,hh=1.05,shutters=true)=>{
+      face('glass',boxG(ww,hh,.06),lx,ly,.02,f);
+      for(const sx of [-1,1])face('trim',boxG(.07,hh+.12,.12),lx+sx*(ww/2+.01),ly,.03,f);
+      face('trim',boxG(ww+.2,.08,.14),lx,ly+hh/2+.05,.03,f);face('trim',boxG(ww+.3,.09,.3),lx,ly-hh/2-.04,.08,f);
+      face('trim',boxG(.04,hh,.08),lx,ly,.04,f);face('trim',boxG(ww,.04,.08),lx,ly,.04,f);
+      if(shutters)for(const sx of [-1,1])face('shutter',boxG(ww*.42,hh+.04,.07),lx+sx*(ww/2+ww*.23),ly,.14,f);
+      face('timber',boxG(ww+.1,.18,.2),lx,ly-hh/2-.16,.14,f);
+      for(let k=0;k<4;k++)face(k%2?'bloomA':'bloomB',new T.IcosahedronGeometry(.07,0),lx+(k-1.5)*ww*.25,ly-hh/2-.05,.16,f);
+    };
+    // front door
+    const dh=1.75,dw=1.05;
+    face('door',boxG(dw,dh,.1),0,y0+dh/2,.04,0);
+    face('door',new T.CircleGeometry(dw/2,16,0,Math.PI),0,y0+dh,.1,0);
+    face('trim',new T.TorusGeometry(dw/2+.06,.055,6,16,Math.PI),0,y0+dh,.11,0);
+    for(const sx of [-1,1])face('trim',boxG(.09,dh,.12),sx*(dw/2+.05),y0+dh/2,.05,0);
+    face('knob',new T.SphereGeometry(.045,6,5),dw*.34,y0+dh*.5,.12,0);
+    face('stone',boxG(2.2,.16,.9,.9),0,.08,.5,0);
+    // windows on every floor and every side
+    win(0,-1.3,y0+2.2);win(0,1.3,y0+2.2);                  // first floor, either side of the door
+    win(0,-1.35,y0+3.85);win(0,1.35,y0+3.85);              // second floor
+    face('glass',new T.CircleGeometry(.4,14),0,y0+5.5,.03,0);face('trim',new T.TorusGeometry(.45,.06,6,16),0,y0+5.5,.05,0);   // round attic window
+    for(const f of [Math.PI/2,-Math.PI/2,Math.PI]){win(f,0,y0+1.5);win(f,0,y0+3.2);win(f,0,y0+5.0,.7,.9);}
+    // a small balcony in front of the second floor French window
+    const by=y0+2.9,bz=Wt/2+.55;
+    add('timber',place(boxG(2.4,.14,1.1),0,by-.4,bz));
+    for(let k=0;k<=9;k++)add('trim',place(boxG(.04,.62,.04),-1.15+k*.255,by,bz+.5));
+    add('trim',place(boxG(2.4,.06,.08),0,by+.32,bz+.52));
+    for(const sx of [-1,1]){add('trim',place(boxG(.08,.06,1.1),sx*1.18,by+.32,bz));add('timber',place(boxG(.12,.9,.12),sx*1.15,by-.8,bz+.45));}
+    for(let k=0;k<7;k++)add(k%2?'bloomA':'bloomB',place(new T.IcosahedronGeometry(.08,0),-1.0+k*.33,by+.4,bz+.5));
+    for(const sx of [-1,1]){add('glow',place(new T.SphereGeometry(.09,8,6),sx*.95,y0+1.6,Wt/2+.28));add('timber',place(boxG(.05,.05,.28),sx*.95,y0+1.7,Wt/2+.15));}
+  }
   function uvFix(geo){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1.5,uv.getY(i)*1.5);}
-  if(style.aframe)aFrame();else body(w,d,0,0,0,true,Hm);
-  if(style.wing&&!style.aframe){
+  if(style.aframe)aFrame();else if(style.round)roundHouse();else if(style.tower)towerHouse();else body(w,d,0,0,0,true,Hm);
+  if(style.wing&&!style.aframe&&!custom){
     const ww=style.wing,wing=ww.w,wd=ww.d;
     // cross gable: ridge pointing to the front, set against the main front wall
     body(wd+1.1,wing+.4,ww.side*(w/2-wing/2-.2-.07),d/2+(wd+1.1)/2-1.1,-Math.PI/2,false);
   }
   // chimney (stone) against a gable end, rising through the roof
-  if(!style.aframe){
+  if(!style.aframe&&!custom){
     const cxp=(style.chimney==='left'?-1:1)*(w/2-.1),h=Rmain+Hm+.9;
     add('stone',place(boxG(.62,h,.62,.8),cxp+(style.chimney==='left'?-.18:.18),h/2,-.2));
     add('stone',place(boxG(.78,.16,.78,.8),cxp+(style.chimney==='left'?-.18:.18),h+.08,-.2));
     add('timber',place(boxG(.4,.3,.4),cxp+(style.chimney==='left'?-.18:.18),h+.26,-.2));
   }
   // lean-to porch roof over the door, two posts
-  if(style.porch&&!style.aframe&&style.floors!==2){
+  if(style.porch&&!style.aframe&&!custom&&style.floors!==2&&!style.longPorch){
     const px=w*.12;
     const lean=slopeG(2.5,.9,2.0,.5,.25,1);lean.translate(px,0,d/2+.05);
     add('roof',lean);
     for(const sx of [-1,1])add('timber',place(boxG(.14,2.1,.14),px+sx*1.0,1.05,d/2+1.0));
     add('timber',place(boxG(2.3,.14,.18),px,2.14,d/2+1.0));
     add('timber',place(boxG(2.5,.1,.1),px,2.25,d/2+1.0));
+  }
+  // long farmhouse porch across the whole front
+  if(style.longPorch&&!custom){
+    const lean=slopeG(w+.4,.95,2.05,.5,.25,1);lean.translate(0,0,d/2+.05);add('roof',lean);
+    for(const px of [-w/2+.25,-w/6,w/6,w/2-.25])add('timber',place(boxG(.14,2.15,.14),px,1.07,d/2+1.05));
+    add('timber',place(boxG(w+.1,.14,.18),0,2.2,d/2+1.05));
+    add('stone',place(boxG(w-.2,.14,1.5,.9),0,.07,d/2+.85));
+    for(let k=0;k<6;k++)add(k%2?'bloomA':'bloomB',place(new T.IcosahedronGeometry(.08,0),-w/2+.8+k*(w-1.6)/5,.28,d/2+1.65));
+  }
+  if(style.twinChimney&&!custom){
+    const cxp=(style.chimney==='left'?1:-1)*(w/2-.1),h=Rmain+Hm+.9;
+    add('stone',place(boxG(.62,h,.62,.8),cxp+(style.chimney==='left'?.18:-.18),h/2,-.2));add('stone',place(boxG(.78,.16,.78,.8),cxp+(style.chimney==='left'?.18:-.18),h+.08,-.2));add('timber',place(boxG(.4,.3,.4),cxp+(style.chimney==='left'?.18:-.18),h+.26,-.2));
+  }
+  // bakehouse: a domed brick oven with a tall chimney, a hanging sign and crates of loaves by the door
+  if(style.bakery){
+    const ox=w/2+1.2,oz=-.3;
+    add('stone',place(boxG(2.3,.55,2.3,.9),ox,.27,oz));
+    add('stone',place(new T.SphereGeometry(1.1,14,8,0,Math.PI*2,0,Math.PI/2),ox,.55,oz));
+    add('timber',place(boxG(.9,.7,.1),ox,.62,oz+1.07));add('glow',place(new T.SphereGeometry(.22,8,6),ox,.62,oz+1.1));
+    add('stone',place(boxG(.5,3.4,.5,.8),ox,1.7,oz-.8));add('stone',place(boxG(.66,.14,.66,.8),ox,3.45,oz-.8));
+    add('timber',place(boxG(.06,.06,1.1),-w/2+.45,2.45,d/2+.55));add('timber',place(boxG(.04,.4,.04),-w/2+.45,2.25,d/2+1.05));
+    add('door',place(boxG(.8,.5,.06),-w/2+.45,1.9,d/2+1.05));add('bloomB',place(new T.IcosahedronGeometry(.1,0),-w/2+.45,1.9,d/2+1.09));
+    for(const [cx,cz] of [[w*.12+2.3,d/2+.6],[w*.12+2.9,d/2+.95]]){add('timber',place(boxG(.7,.35,.5),cx,.18,cz));for(let k=0;k<4;k++)add('bloomB',place(new T.IcosahedronGeometry(.11,0),cx-.25+k*.17,.42,cz));}
   }
   // turret: a round tower with a pointed roof tucked on the back corner
   if(style.turret){
@@ -307,7 +415,7 @@ export function buildHouse(style){
     }
   }
   // lanterns by the door, a mailbox on the path
-  if(!style.aframe){
+  if(!style.aframe&&!custom){
     const dx=w*.12+.78;
     add('timber',place(boxG(.05,.05,.28),dx,1.55,d/2+.26));
     add('glow',place(new T.SphereGeometry(.09,8,6),dx,1.45,d/2+.38));
@@ -318,7 +426,7 @@ export function buildHouse(style){
     add('door',place(boxG(.3,.2,.46),mx,.98,mz));
   }
   // climbing vines and mushrooms
-  if(style.vines&&!style.aframe)for(let k=0;k<26;k++){
+  if(style.vines&&!style.aframe&&!custom)for(let k=0;k<26;k++){
     const side=rnd(seed*9+k,20)<.5?-1:1,y=.5+rnd(seed*9+k,21)*Hm*.9;
     const zz=d/2+.17,xx=side*(w/2-.1-rnd(seed*9+k,22)*1.1);
     add('vine',place(new T.IcosahedronGeometry(.07+rnd(k,23)*.06,0),xx,y,zz));

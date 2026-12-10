@@ -28,7 +28,7 @@ import {nearWater,waterEdge,blockedByWater} from './reef-world-water.js';
 import {onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {seabedSamples,homeLots,villageBuildings} from './reef-seabed-layout.js';
 import {HOUSE_DOOR_Z} from './reef-house-kit.js';
-import {FORESTS,TRAILS,TREE_SPOTS,buildForestDetail,trailNear,inClearing} from './reef-forests.js';
+import {FORESTS,TRAILS,TREE_SPOTS,buildForestDetail,trailNear,inClearing,doorLine,homePathNear} from './reef-forests.js';
 import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples} from './reef-boardwalk.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296);};
@@ -175,7 +175,7 @@ export async function buildWorldNature(T,group,groundHeight){
   //  - two apple orchards on the green inside the loop; gaps stay open at spokes, trail heads, bus stops and boardwalks
   {
     const boardPts=[];for(const route of BOARDWALK_ROUTES)boardwalkSamples(T,route,2).forEach(sm=>{if(Math.hypot(sm.x,sm.z)<100)boardPts.push([sm.x,sm.z]);});
-    const okRing=(x,z,pad=0)=>!onPathOrPlaza(x,z,.4+pad)&&!nearSpoke(x,z)&&!trailNear(x,z,4)&&!nearWater(x,z,2)&&!inFarmField(x,z,2)&&!inPlaza(x,z)
+    const okRing=(x,z,pad=0)=>!homePathNear(x,z,Math.max(0,pad+.4))&&!onPathOrPlaza(x,z,.4+pad)&&!nearSpoke(x,z)&&!trailNear(x,z,4)&&!nearWater(x,z,2)&&!inFarmField(x,z,2)&&!inPlaza(x,z)
       &&!boardPts.some(b=>Math.hypot(b[0]-x,b[1]-z)<3.2)&&!homeLots.some(l=>Math.hypot(x-l.x,z-l.z)<l.r+1.2)&&!worldPlan.busStops.some(b=>Math.hypot(x-b[0],z-b[1])<7);
     const R=worldPlan.ring.radius;
     const tree=(x,z,k,id='village',kind='apple-tree')=>{put(kind,x,z,k);TREE_SPOTS.push([x,z,k,id]);};
@@ -200,10 +200,11 @@ export async function buildWorldNature(T,group,groundHeight){
       const toward=Math.sign(Math.cos(b.yaw))||1;                  // which way the front door faces (+z south, -z north)
       const dz=lot.z+toward*HOUSE_DOOR_Z;
       const tone=['Flower_3_Group','Flower_4_Group'][b.id.length%2];
-      // flowers either side of the front path, shrubs flanking the door
+      // flowers either side of the front path (which runs from the door to the loop road), shrubs flanking its start
+      const dl=doorLine(b),ux=dl.b[0]-dl.a[0],uz=dl.b[1]-dl.a[1],ul=Math.hypot(ux,uz)||1,ex=ux/ul,ez=uz/ul,qx=-ez,qz=ex;
       for(const side of [-1,1]){
-        for(let i=0;i<3;i++){const x=lot.x+side*(1.5+rng()*.5),z=dz+toward*(1.6+i*2.3+rng()*.6);if(okRing(x,z,-.1))put(tone,x,z,.8+rng()*.5);}
-        const bx=lot.x+side*3.2,bz=lot.z+toward*(2.7+rng()*.4);if(okRing(bx,bz,-.1))put('Bush_Common_Flowers',bx,bz,.95+rng()*.3);
+        for(let i=0;i<3;i++){const t=2.4+i*3.2+rng()*.6,o=side*(1.7+rng()*.4),x=dl.a[0]+ex*t+qx*o,z=dl.a[1]+ez*t+qz*o;if(okRing(x,z,-.1))put(tone,x,z,.8+rng()*.5);}
+        const t=1.3,o=side*1.7,bx=dl.a[0]+ex*t+qx*o,bz=dl.a[1]+ez*t+qz*o;if(okRing(bx,bz,-.1))put('Bush_Common_Flowers',bx,bz,.95+rng()*.3);
       }
       // a shade tree behind the house and a smaller one at the corner
       const tx=lot.x+(rng()<.5?-1:1)*(3+rng()*2),tz=lot.z-toward*(6.8+rng()*1.2);
