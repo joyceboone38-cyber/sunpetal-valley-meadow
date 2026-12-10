@@ -30,9 +30,14 @@ export function buildBusStops(T,group,groundHeight){
   const root=new T.Group();root.name='Bus stops';group.add(root);
   const std=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.75,flatShading:true,...o});
   const wood=std('#8a5a38'),roof=std('#c0394f'),blue=std('#2f7fc4'),cream=std('#fff3dc');
+  // a worn, sandy patch with a soft edge, so the shelter stands on trodden ground and not on a flat disc stuck on the grass
+  const padCanvas=document.createElement('canvas');padCanvas.width=padCanvas.height=128;
+  {const c=padCanvas.getContext('2d'),gr=c.createRadialGradient(64,64,8,64,64,63);gr.addColorStop(0,'rgba(214,196,160,.92)');gr.addColorStop(.62,'rgba(210,190,152,.78)');gr.addColorStop(1,'rgba(205,185,148,0)');c.fillStyle=gr;c.fillRect(0,0,128,128);}
+  const padTex=new T.CanvasTexture(padCanvas);padTex.colorSpace=T.SRGBColorSpace;
+  const padMat=new T.MeshStandardMaterial({map:padTex,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   for(const s of BUS_STOPS){
     const g=new T.Group();g.position.set(s.x,groundHeight(s.x,s.z),s.z);g.rotation.y=s.yaw;g.scale.setScalar(.62);
-    const pad=new T.Mesh(new T.CylinderGeometry(2.7,2.9,.12,20),std('#e8dcc4'));pad.position.y=.06;g.add(pad);
+    const pad=new T.Mesh(new T.CircleGeometry(3.1,32),padMat);pad.rotation.x=-Math.PI/2;pad.position.y=.05;pad.renderOrder=2;g.add(pad);
     for(const sx of [-1.4,1.4]){const post=new T.Mesh(new T.BoxGeometry(.18,2.5,.18),wood);post.position.set(sx,1.3,-.6);g.add(post);}
     const top=new T.Mesh(new T.BoxGeometry(3.4,.18,1.8),roof);top.position.set(0,2.62,-.2);top.rotation.x=-.12;g.add(top);
     const back=new T.Mesh(new T.BoxGeometry(2.9,1.3,.08),std('#cfe6f2',{transparent:true,opacity:.55}));back.position.set(0,1.45,-.62);g.add(back);

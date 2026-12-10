@@ -32,22 +32,30 @@ export function buildBoardwalks(T,group,groundHeight){
   const deck=[],postAt=[];
   for(const route of BOARDWALK_ROUTES){
     const samples=boardwalkSamples(T,route);
+    // one smooth ramp: average the ground height over about 2.5 m and tilt every plank to match, so a slope never turns into a staircase of flat boards
+    const raw=samples.map(s=>groundHeight(s.x,s.z)),W=3;
+    const smooth=raw.map((_,i)=>{let t=0,c=0;for(let k=Math.max(0,i-W);k<=Math.min(raw.length-1,i+W);k++){t+=raw[k];c++;}return t/c;});
     samples.forEach((s,i)=>{
       const pier=pierAt(s.x,s.z);
       const wet=blockedByWater(s.x,s.z)||bridgeTopAt(s.x,s.z)!==null;
-      const gh=pier?.12-.075+.075:groundHeight(s.x,s.z);
-      if(!pier&&(wet||gh<=waterY+.06))return;
-      deck.push({...s,y:gh,len:.3+rand()*.07,wid:BOARDWALK_HALF*2+(rand()-.5)*.3,off:(rand()-.5)*.14,yaw:(rand()-.5)*.07,tone:Math.floor(rand()*woods.length),tilt:(rand()-.5)*.02});
+      if(!pier&&wet)return;
+      // on the low sand just before a pier the ground sits at sea level: keep the deck going just above the wet sand so the walkway meets the pier
+      const gh=pier?.12-.075+.075:Math.max(smooth[i]+.03,waterY+.12);
+      const i0=Math.max(0,i-3),i1=Math.min(samples.length-1,i+3);
+      const pitch=pier?0:Math.atan2(smooth[i1]-smooth[i0],Math.hypot(samples[i1].x-samples[i0].x,samples[i1].z-samples[i0].z)||1);
+      deck.push({...s,pitch,y:gh,len:.3+rand()*.07,wid:BOARDWALK_HALF*2+(rand()-.5)*.3,off:(rand()-.5)*.14,yaw:(rand()-.5)*.07,tone:Math.floor(rand()*woods.length),tilt:(rand()-.5)*.02});
       if(i%6===0)postAt.push({...s,y:gh,pier});
     });
   }
   if(!deck.length)return root;
   const plankMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.88,flatShading:true});
   const planks=new T.InstancedMesh(new T.BoxGeometry(1,1,1),plankMat,deck.length);planks.name='Boardwalk planks';
+  const qp=new T.Quaternion(),zAxis=new T.Vector3(0,0,1);
   const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),sc=new T.Vector3();
   deck.forEach((d,i)=>{
     const yaw=Math.atan2(-d.tz,d.tx)+d.yaw;
     e.set(d.tilt,yaw,0);q.setFromEuler(e);
+    q.multiply(qp.setFromAxisAngle(zAxis,d.pitch));
     // slide the plank sideways a little so the edge is not a ruler line
     p.set(d.x-d.tz*d.off,d.y+.075,d.z+d.tx*d.off);sc.set(d.len,.09,d.wid);
     m.compose(p,q,sc);planks.setMatrixAt(i,m);planks.setColorAt(i,woods[d.tone]);

@@ -1,5 +1,5 @@
 import { boardwalkAt, deckHeight, bridgeDeckAt, seabedFrame } from './reef-seabed-layout.js';
-import { bridgeTopAt } from './reef-world-water.js';
+import { bridgeTopAt, pierAt } from './reef-world-water.js';
 // Floor heights of the Underwater Plaza, measured from its model: the highest upward-facing
 // surface in every 1 cm square of model space (192 x 192 cells over -0.96..0.96), in thousandths
 // of a model unit. -32768 marks open water. Cells are stored row by row (z, then x).
@@ -46,6 +46,7 @@ const hubFloor=.047;
 let terrainHeight=null;
 export function onPlazaFloor(x,z){
   if(boardwalkAt(x,z))return true;
+  if(pierAt(x-seabedFrame.x,z-seabedFrame.z))return true;   // the fishing piers are floors too: she walks out on them instead of swimming through the planks
   if(!terrainHeight)return false;
   const lx=x-seabedFrame.x,lz=z-seabedFrame.z;
   return lx>-132&&lx<150&&lz>-130&&lz<131&&terrainHeight(lx,lz)>-.62;
