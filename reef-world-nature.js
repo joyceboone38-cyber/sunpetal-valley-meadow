@@ -229,7 +229,7 @@ export async function buildWorldNature(T,group,groundHeight){
       if(name.startsWith('fl:')){const node=await flowerNode(name);if(!node)return;scene=new T.Group();const c=node.clone(true);c.position.set(0,0,0);scene.add(c);}
       else scene=(await loadReefModel(sourceOf(name)+name+'.glb')).scene;
       scene.updateMatrixWorld(true);
-      const box=new T.Box3().setFromObject(scene),height=Math.max(.001,box.max.y-box.min.y),base=(PIECES[name]??.6)/height;
+      const box=new T.Box3().setFromObject(scene),height=Math.max(.001,box.max.y-box.min.y),base=(PIECES[name]??(name.startsWith("fl:")?.3:.6))/height;
       const list=placements.get(name),made=[];
       scene.traverse(mesh=>{
         if(!mesh.isMesh)return;
