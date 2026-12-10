@@ -4,6 +4,7 @@
 import {story,flag,setFlag,grantOnce,saveStory} from './state.js';
 import {emit} from './events.js';
 import {bloomStage} from './bloom.js';
+import {myOfferings,setPartnerOfferings} from './festival.js';
 
 const ICE=[{urls:'stun:stun.l.google.com:19302'}];
 const MEET_DISTANCE=5,GIVE_AMOUNTS=[10,25,50];
@@ -46,7 +47,7 @@ export function createCoop(game={}){
 
   function wire(ch){
     dc=ch;
-    ch.onopen=()=>{st.status='connected';st.error='';send({t:'hello',name:api.name(),slot:role==='guest'?1:0,level:story().level,bloom:bloomStage()});sentBloom=bloomStage();changed();};
+    ch.onopen=()=>{st.status='connected';st.error='';send({t:'hello',name:api.name(),slot:role==='guest'?1:0,level:story().level,bloom:bloomStage(),tree:myOfferings()});sentBloom=bloomStage();changed();};
     ch.onclose=()=>{if(st.status==='connected')notify('Your friend has left the village.');st.status='off';st.partner=null;removeAvatar();changed();};
     ch.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}receive(m);};
   }
@@ -54,10 +55,11 @@ export function createCoop(game={}){
     if(m.t==='hello'){
       st.partner={name:String(m.name||'Friend').slice(0,20),slot:m.slot,level:m.level||1,x:0,z:0,h:0,space:'',seen:Date.now(),moved:false};
       setFlag('coopPartner',st.partner.name);
-      mergeBloom(m.bloom);notify(st.partner.name+' joined your village!');changed();
+      mergeBloom(m.bloom);setPartnerOfferings(m.tree);notify(st.partner.name+' joined your village!');changed();
     }else if(m.t==='pos'&&st.partner){
       Object.assign(st.partner,{x:m.x,z:m.z,h:m.h,space:m.space,seen:Date.now(),moved:true});
     }else if(m.t==='bloom'){mergeBloom(m.stage);}
+    else if(m.t==='tree'){setPartnerOfferings(m.mine);}
     else if(m.t==='gift'&&Number.isFinite(m.amount)&&m.amount>0&&m.amount<=100){
       grantOnce('gift:'+m.id,()=>{api.addShells(m.amount);notify((st.partner?.name||'A friend')+' sent you '+m.amount+' shells!');emit('give-gift',{item:'shells',count:m.amount,from:st.partner?.name||'friend',received:true});});
       send({t:'ack',id:m.id});                          // always ack, even a repeat, so the sender stops retrying
@@ -132,7 +134,7 @@ export function createCoop(game={}){
     }
     updateAvatar(dt,player);
   }
-  return {state:st,host,acceptAnswer,join,close,sendGift,attachWorld,update,GIVE_AMOUNTS,
+  return {state:st,host,acceptAnswer,join,close,sendGift,sendTree:n=>send({t:'tree',mine:n}),attachWorld,update,GIVE_AMOUNTS,
     subscribe:f=>{listeners.add(f);return()=>listeners.delete(f);},
     // test seam: feed a message as if it arrived from the friend
     _receive:receive,_setConnected(name){st.status='connected';st.partner={name,slot:1,level:1,x:0,z:0,h:0,space:'',seen:Date.now(),moved:false};},_pending:()=>pending,_attach:(f)=>{dc={readyState:'open',send:f,close(){}};}};

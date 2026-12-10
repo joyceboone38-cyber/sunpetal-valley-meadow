@@ -14,6 +14,8 @@ import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
 import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor } from './story/index.js';
+import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
+import { worldPlan } from './reef-world-plan.js';
 import { createCaretaker } from './story/caretaker.js';
 import { FORESTS } from './reef-forests.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
@@ -174,6 +176,26 @@ function withRemark(npcId,name,next){
   if(!text){next();return;}
   showHomeDialog({heading:name,text,buttons:[{label:'Thank you',primary:true,run:next}]});
 }
+// The Festival Tree in the Events area: hang a holiday dish on it, and the tree grows for everyone.
+function openTree(){
+  const ck=life.cooking,t=treeInfo();
+  const holidayKeys=()=>Object.entries(ck.state.dishes||{}).filter(([k,n])=>n>0&&ck.recipes.find(r=>r.id===k.split(':')[0])?.cat==='Holiday').map(([k])=>k).sort((a,b)=>Number(a.split(':')[1])-Number(b.split(':')[1]));
+  const have=holidayKeys().length;
+  const progress=t.next?t.count+' of '+t.next+' offerings for the next stage':'The tree is shining at full glow';
+  const who='You '+t.mine+(t.theirs?' · your friend '+t.theirs:'');
+  const head='Festival Tree';
+  if(!t.festival){showHomeDialog({heading:head,text:(t.full?'The tree shines at full glow. Thank you, everyone!':'The Winter Festival is over, but the tree stays just as you decorated it.')+' ('+who+')',buttons:[{label:'Lovely',primary:true}]});return;}
+  const text='Everyone in the valley is decorating it together. Stage: '+t.stageName+'. '+progress+'. ('+who+')\nYou can hang '+t.left+' more today.';
+  const buttons=[];
+  if(t.left>0&&have>0&&!t.full)buttons.push({label:'Hang a holiday dish ('+TREE.offerReward+' shells)',primary:true,run:()=>{
+    const k=holidayKeys()[0];ck.state.dishes[k]-=1;if(!ck.state.dishes[k])delete ck.state.dishes[k];ck.store();
+    const res=offerToTree();if(!res.ok)return;
+    view?.celebrate?.('harvest');
+    showHomeDialog({heading:head,text:res.grew?'The tree just grew! Look how it shines.':'You hung it on a branch. +'+res.reward+' shells.',buttons:[{label:'Hang another',run:openTree},{label:'Done',primary:true}]});}});
+  const hint=t.full?'The tree is already at full glow.':t.left<=0?'You hung all '+TREE.perDay+' for today. Come back tomorrow!':have<=0?'You need a holiday dish. Gingerbread cookies, eggnog and peppermint hot chocolate are good first ones.':'';
+  buttons.push({label:hint?'Okay':'Not now',primary:!buttons.length});
+  showHomeDialog({heading:head,text:text+(hint?'\n'+hint:''),buttons});
+}
 // The Starry Notice Board: five neighbor requests a day. Bring the item, get shells and friendship.
 function openBoard(){
   const ck=life.cooking,st=boardState();
@@ -228,6 +250,7 @@ function talkCaretaker(){
   showLine(session,view.caretaker.name,'caretaker');
 }
 const coop=createCoop({addShells:n=>life.addShells(n),getShells:()=>lifeState.shells,notice:text=>life.report(text),name:()=>storyFlag('coopName')||'Friend'});
+startFestival({addShells:n=>life.addShells(n),notice:text=>life.report(text),sendCount:n=>coop.sendTree(n)});
 let yard=null,evening=null,bloom=null,coopReady=false;
 // The arrival cutscene: locks the controls, flies the camera over the village, then hands everything back. Skippable and replayable.
 function playArrival({replay=false}={}){
@@ -403,6 +426,7 @@ function nearbyAreaAction(now=Date.now()){
   {const hd=homeDoors.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<1.35);if(hd)return {label:hd.closed?'Open the door':'Close the door',run:()=>{view?.toggleHomeDoor(hd.key);}};}
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
   if(shopper)return {label:'Talk to the '+shopper.name,run:()=>withRemark(shopper.id,'The '+shopper.name,()=>talkShopkeeper(shopper))};
+  {const ft=worldPlan.events.tree;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
   {const nb=view?.noticeBoard;if(nb&&Math.hypot(player.x-nb.x,player.z-nb.z)<2.4)return {label:'Read the notice board',run:openBoard};}
   if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:()=>withRemark('elena','Elena, Mail Carrier',talkElena)};
   if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:()=>withRemark('caretaker',view.caretaker.name,talkCaretaker)};
