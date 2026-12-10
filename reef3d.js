@@ -86,7 +86,7 @@ const { farm, jelly, shelf, station, grotto, glass, secondBed, displaySpots, tra
 const inBoutique=()=>player.space==='cottage'&&player.room==='boutique';
 const roomBounds=()=>player.space!=='cottage'?outdoorBounds:inBoutique()?boutiqueRoom.bounds:cottageRoom.bounds;
 const quests = [
-  { ...jelly, name: 'Meet Luma', text: 'Swim to the jellyfish in the channel.', action: 'Meet Luma' },
+  { ...jelly, name: 'Meet Luma', text: 'Swim to the pufferfish in the channel.', action: 'Meet Luma' },
   { ...jelly, name: 'Ride the current', text: 'Let Luma guide you to Moonlace Reef.', action: 'Ride current' },
   { ...shelf, name: 'Find a moonlace seed', text: 'Collect the seed on the reef shelf.', action: 'Collect seed' },
   { ...farm, name: 'Plant at home', text: 'Bring your seed to the glowing bed at home. Use Travel to return quickly.', action: 'Plant seed' },

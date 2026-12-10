@@ -117,10 +117,11 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
       diffuseColor.a=mix(.12,.97,smoothstep(.0,mix(.85,2.6,sea),vDepth));`);
   };
   const foamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,side:T.DoubleSide,depthWrite:false});
+  const lakeFoamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false});
   const deep=new T.Color('#276f9c'),shallow=new T.Color('#86d2d2'),white=new T.Color('#ffffff');
   const holder=new T.Group();holder.name='World water';
   const fan=(l,rIn,rOut,colorAt,y,material,name)=>{
-    const seg=48,pos=[],col=[],idx=[],dep=[],c=new T.Color();
+    const seg=l.rx>20?120:72,pos=[],col=[],idx=[],dep=[],c=new T.Color();
     // rings from the centre out to rOut so each vertex can be coloured by how close it is to the shore
     const rings=rIn>0?[rIn,rOut]:[0,.25,.45,.6,.72,.82,.9,.96,1].map(k=>k*rOut);
     for(let r=0;r<rings.length;r++)for(let k=0;k<=seg;k++){
@@ -131,7 +132,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
     }
     for(let r=0;r<rings.length-1;r++)for(let k=0;k<seg;k++){const i=r*(seg+1)+k,j=(r+1)*(seg+1)+k;idx.push(i,j,i+1,i+1,j,j+1);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setAttribute('flow',new T.Float32BufferAttribute(dep.map(()=>.12),1));g.setIndex(idx);g.computeVertexNormals();
-    const m=new T.Mesh(g,material);m.name=name;m.renderOrder=material===foamMat?2:1;return m;
+    const m=new T.Mesh(g,material);m.name=name;m.renderOrder=material===mat?1:2;return m;
   };
   const winter=worldPlan.events.season==='winter';
   for(const l of worldPlan.lakes){
@@ -145,7 +146,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
     }
     holder.add(fan(l,0,1.1,(t,c,d)=>c.copy(shallow).lerp(deep,smooth(.05,1.1,d)),waterY,mat,'Lake '+l.id));
     // foam where the ground meets the water: a soft pale ring, lighter than the water
-    holder.add(fan(l,.8,.98,(t,c)=>c.copy(white).lerp(shallow,.25),waterY+.012,foamMat,'Foam '+l.id));
+    holder.add(fan(l,.8,.98,(t,c)=>c.copy(white).lerp(shallow,.25),waterY+.012,lakeFoamMat,'Foam '+l.id));
   }
   for(const r of riverLines){
     const pos=[],col=[],idx=[],dep=[],p=r.pts,c=new T.Color(),COLS=[-1,-.78,-.55,-.3,0,.3,.55,.78,1],N=COLS.length;

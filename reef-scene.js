@@ -5,7 +5,8 @@ import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
 import { createReefRenderer } from './reef-renderer.js';
 import { buildOpalCottage } from './opal-cottage.js';
-import { buildLuma } from './luma.js';
+import { buildLuma } from './puffer.js';
+import { createGlimmer } from './reef-glimmer.js';
 import { addReefLife } from './reef-life.js';
 import { makeReefMaterials, makeUnderwaterProbe } from './reef-surfaces.js';
 import { glam } from './reef-glam.js'; // [sunpetal-glam]
@@ -1219,7 +1220,7 @@ export function createReef(canvas, places) {
   // The new town replaces the old seabed-town buildings, cobbles, park and planters inside its footprint.
   let caretaker=null;const shopkeepers=[];
   // Elena the Park Ranger walks a loop around the plaza; the Starry Notice Board stands at the plaza's front, facing the arriving road.
-  let elena=null,noticeBoardPos=null;const forestLife=createForestLife(scene,seabedFrame);
+  let elena=null,noticeBoardPos=null;const forestLife=createForestLife(scene,seabedFrame);const glimmer=createGlimmer(scene);
   {const route=[];for(let i=0;i<28;i++){const a=i/28*Math.PI*2;route.push([seabedFrame.x+Math.cos(a)*8.2,seabedFrame.z+Math.sin(a)*8.2]);}
    createPatrolNpc(T,scene,{model:'./environment/meshy/elena_park_ranger.glb',name:'Elena',title:'Mail Carrier',route,speed:.9,height:1.42,y:.12,sweepName:'Elena Park Ranger'}).then(v=>{elena=v;}).catch(e=>console.warn('elena',e));}
   loadReefModel('./environment/meshy/starry_notice_board.glb').then(({scene:src})=>{
@@ -1396,7 +1397,7 @@ export function createReef(canvas, places) {
   let cineCam=null;
   function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,farmBed=-1,farmTargets=[] }) {
     effectsReduced=Boolean(reduceMotion);
-    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);forestLife.update(dt||.016,player.x,player.z);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
+    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(width!==viewWidth||height!==viewHeight){
       viewWidth=width;viewHeight=height;

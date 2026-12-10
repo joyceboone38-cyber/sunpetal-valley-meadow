@@ -6,7 +6,7 @@ const interactButton = document.querySelector('#interact');
 const guide = document.querySelector('#guide');
 const storageKey = 'sunpetal-reef-preview-v1';
 const stops = [
-  { x: 840, y: 350, name: 'Meet Luma', text: 'Swim to the jellyfish and ask it to guide you through the current.', action: 'Meet Luma' },
+  { x: 840, y: 350, name: 'Meet Luma', text: 'Swim to the pufferfish and ask it to guide you through the current.', action: 'Meet Luma' },
   { x: 840, y: 350, name: 'Ride the current', text: 'Luma found a current through the kelp. Follow its light to Moonlace Reef.', action: 'Ride current' },
   { x: 1250, y: 511, name: 'Find a moonlace seed', text: 'Look for the golden glow on the reef shelf.', action: 'Collect seed' },
   { x: 395, y: 560, name: 'Plant at home', text: 'Bring the seed to the marked bed at Sunpetal Homebase.', action: 'Plant moonlace' },
