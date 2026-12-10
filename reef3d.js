@@ -5,6 +5,7 @@ import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 import { homeStore, createHomeDialog } from './reef-homes.js';
+import { NATURE_SOLIDS } from './reef-forests.js';
 import { townSolids } from './reef-town-solids.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -106,7 +107,7 @@ function showStartupError(message) {
   document.dispatchEvent(new CustomEvent('sunpetal-startup-error',{detail:message}));
 }
 
-let view;
+let view,natureGrid,natureCount=-1;
 
 let step = 0;
 try {
@@ -743,6 +744,9 @@ function move(now, dt) {
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
   }
   if(player.space==='outdoor'){
+    if(!natureGrid||natureCount!==NATURE_SOLIDS.length){natureCount=NATURE_SOLIDS.length;natureGrid=new Map();for(const [x,z,r] of NATURE_SOLIDS){const wx=x+seabedFrame.x,wz=z+seabedFrame.z,key=Math.floor(wx/6)+','+Math.floor(wz/6);(natureGrid.get(key)||natureGrid.set(key,[]).get(key)).push([wx,wz,r]);}}
+    const gx=Math.floor(player.x/6),gz=Math.floor(player.z/6);
+    for(let i=gx-1;i<=gx+1;i++)for(let j=gz-1;j<=gz+1;j++){const cell=natureGrid.get(i+','+j);if(!cell)continue;for(const [cx,cz,cr] of cell){const dx=player.x-cx,dz=player.z-cz,d=Math.hypot(dx,dz),m=cr+.28;if(d<m){const k=m/(d||.001);player.x=cx+dx*k;player.z=cz+dz*k;}}}
     for(const c of townSolids.circles){const dx=player.x-c.x,dz=player.z-c.z,d=Math.hypot(dx,dz);if(d<c.r+.3){const k=(c.r+.3)/(d||.001);player.x=c.x+dx*k;player.z=c.z+dz*k;}}
     for(const b of townSolids.boxes){
       const dx=player.x-b.x,dz=player.z-b.z,lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,m=.3;

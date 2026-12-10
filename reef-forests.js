@@ -193,6 +193,7 @@ export function createForestLife(scene,frame){
 
 // ---- the small details that make a wood feel lived in: shade under every tree, bare earth and leaf litter round the trunks,
 // fallen logs and stumps, and a few pools of sunlight where the canopy opens. Every piece is one instanced mesh.
+export const NATURE_SOLIDS=[];   // trunks, rocks, stumps and logs the player cannot walk through: [x,z,r] in plan coordinates
 export const TREE_SPOTS=[];   // filled by reef-world-nature as it plants: [x,z,scale,forestId]
 const radialTexture=(stops)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);for(const [o,col] of stops)r.addColorStop(o,col);g.fillStyle=r;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;};
 const mottledTexture=()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=rngFrom(9);
@@ -242,11 +243,11 @@ export function buildForestDetail(group,groundHeight){
     for(let i=0,tries=0;i<6&&tries<80;tries++){const a=rand()*6.28,d=5.5+rand()*(f.radius-7),x=f.center[0]+Math.cos(a)*d,z=f.center[1]+Math.sin(a)*d;
       if(blockedByWater(x,z)||trailNear(x,z,.6)||inClearing(x,z,1))continue;
       if(TREE_SPOTS.some(t=>t[3]===f.id&&Math.hypot(t[0]-x,t[1]-z)<1.4))continue;
-      logs.push([x,z,rand()*3.14,1.6+rand()*1.4,.2+rand()*.1]);i++;}
+      {const yaw=rand()*3.14,len=1.6+rand()*1.4,r=.2+rand()*.1;logs.push([x,z,yaw,len,r]);for(const u of [-.35,0,.35])NATURE_SOLIDS.push([x+Math.sin(yaw)*len*u,z+Math.cos(yaw)*len*u,r+.05]);}i++;}
     for(let i=0,tries=0;i<5&&tries<80;tries++){const a=rand()*6.28,d=3.8+rand()*(f.radius-5),x=f.center[0]+Math.cos(a)*d,z=f.center[1]+Math.sin(a)*d;
       if(blockedByWater(x,z)||trailNear(x,z,.8)||inClearing(x,z,.4))continue;
       if(TREE_SPOTS.some(t=>t[3]===f.id&&Math.hypot(t[0]-x,t[1]-z)<1.2))continue;
-      stumps.push([x,z,.28+rand()*.18,.28+rand()*.22]);i++;}
+      {const sr=.18+rand()*.1;stumps.push([x,z,sr,.24+rand()*.16]);NATURE_SOLIDS.push([x,z,sr+.04]);}i++;}
   }
   if(logs.length){
     const body=new T.InstancedMesh(new T.CylinderGeometry(1,1.06,1,7),bark,logs.length),top=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,7,1,false,0,Math.PI),moss,logs.length);
