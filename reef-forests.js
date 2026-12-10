@@ -6,7 +6,7 @@
 import * as T from './vendor/three.module.min.js';
 import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples,BOARDWALK_FROM} from './reef-boardwalk.js';
 import {blockedByWater,bridgeTopAt,nearWater} from './reef-world-water.js';
-import {villageBuildings} from './reef-seabed-layout.js';
+import {villageBuildings,playerLotIds} from './reef-seabed-layout.js';
 import {HOUSE_DOOR_Z} from './reef-house-kit.js';
 
 const ringPt=(deg,r)=>{const a=deg*Math.PI/180;return [Math.cos(a)*r,Math.sin(a)*r];};
@@ -39,11 +39,16 @@ export function trailNear(x,z,pad=0){
 // ---- the home ring: a dirt path from every front door to the loop road, and a stone garden walk joining each home to the next
 const RING_R=66,LOT_R=80;
 export const doorLine=(b)=>{
-  const toward=Math.sign(Math.cos(b.yaw))||1,ax=b.x,az=b.z+toward*(HOUSE_DOOR_Z+.1);
+  const toward=Math.sign(Math.cos(b.yaw))||1,ax=b.x+(playerLotIds.includes(b.id)?.375:0),az=b.z+toward*(HOUSE_DOOR_Z+.1);   // player homes have their door in grid cell 8, half a cell off the lot axis
   const d=Math.hypot(ax,az)||1;return {a:[ax,az],b:[ax/d*(RING_R+1.2),az/d*(RING_R+1.2)]};
 };
 const sampleLine=(a,b,step=1)=>{const n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/step)),out=[];for(let i=0;i<=n;i++)out.push({x:a[0]+(b[0]-a[0])*i/n,z:a[1]+(b[1]-a[1])*i/n});return out;};
-export const DOOR_PATHS=villageBuildings.map(b=>{const l=doorLine(b);return {id:b.id,pts:sampleLine(l.a,l.b,1)};});
+export const DOOR_PATHS=villageBuildings.map(b=>{
+  const l=doorLine(b);
+  // A player lot has a straight stone walk down to its gate, so the dirt path meets the lot edge head-on and then bends toward the ring road.
+  if(playerLotIds.includes(b.id)){const toward=Math.sign(Math.cos(b.yaw))||1,w=[l.a[0],b.z+toward*7.6];return {id:b.id,pts:[...sampleLine(l.a,w,1),...sampleLine(w,l.b,1).slice(1)]};}
+  return {id:b.id,pts:sampleLine(l.a,l.b,1)};
+});
 export const HOME_WALKS=[];
 for(let i=0;i<8;i++){
   const a0=(22.5+45*i+5.8)*Math.PI/180,a1=(22.5+45*(i+1)-5.8)*Math.PI/180,pts=[];

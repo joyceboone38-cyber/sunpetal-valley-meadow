@@ -73,13 +73,18 @@ export const PRESET_HOMES=[
     // greenhouse wing on the east side
     tiles(l,x+8,z+2,3,3,'path');
     put(l,x+9,z+4,'p:greenhouse');
-    // lattice fence along both sides of the front gate, a wishing well, veggie beds and plenty of planting
+    // lattice fence along both sides of the front gate
     for(let i=x-1;i<x+8;i++){if(Math.abs(i-(x+4))<=1)continue;delete l.items[i+','+(z+10)];}
     for(let i=x-1;i<=x+3;i++)if(i!==x+3)put(l,i,z+10,'p:lattice');
     for(let i=x+5;i<=x+8;i++)put(l,i,z+10,'p:lattice');
-    put(l,x+7,z+8,'p:well');put(l,x+9,z+8,'p:vegbed');put(l,x+9,z+9,'p:vegbed');
-    for(const [i,j] of [[x-1,z+7],[x-1,z+8],[x+7,z+7],[x+9,z+7],[x+1,z+9],[x+2,z+9],[x+6,z+9]])put(l,i,j,'bush');
-    for(const [i,j,k] of [[x,z+8,'flowerA'],[x+1,z+8,'flowerB'],[x+2,z+8,'flowerA'],[x+6,z+8,'flowerB'],[x,z+9,'flowerB'],[x+3,z+9,'flowerA'],[x+5,z+9,'flowerB']])put(l,i,j,k);
+    // The greenhouse door must open onto a path: clear its doorstep, lay a path to the front walk, and flank it with veg beds.
+    for(const k of [[x+9,z+7],[x+8,z+6],[x+9,z+8],[x+9,z+9],[x+5,z+9],[x+6,z+9],[x+7,z+9],[x+8,z+9],[x+9,z+9]])delete l.items[k[0]+','+k[1]];
+    for(let j=z+6;j<=z+9;j++)l.tiles[(x+9)+','+j]='path';
+    for(let i=x+5;i<=x+9;i++)l.tiles[i+','+(z+9)]='path';
+    put(l,x+7,z+8,'p:well');
+    for(const [i,j] of [[x+8,z+8],[x+8,z+7],[x+10,z+7],[x+10,z+8]])put(l,i,j,'p:vegbed');
+    for(const [i,j] of [[x-1,z+7],[x-1,z+8],[x+1,z+9],[x+2,z+9]])put(l,i,j,'bush');
+    for(const [i,j,k] of [[x,z+8,'flowerA'],[x+1,z+8,'flowerB'],[x+2,z+8,'flowerA'],[x,z+9,'flowerB'],[x+3,z+8,'flowerB'],[x+10,z+9,'flowerA'],[x+10,z+6,'flowerB']])put(l,i,j,k);
     return l;
   }},
   {id:'starter',name:'Starter cottage',blurb:'One small room with a table and a planter. A blank page.',build(size){
@@ -223,7 +228,7 @@ export function drawPresetThumb(canvas,layout){
 
 // Each ready-made home gets its own look, so a new lot never starts as a plain beige box.
 const PRESET_LOOKS={
-  gardenhouse:{chimney:true,porch:false,arch:true,siding:true,roofColor:'#cdbb94',wallColor:'#d9c39a',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa88a',doorColor:'#9a6b4b'},
+  gardenhouse:{chimney:true,porch:false,arch:true,siding:true,roofColor:'#9c6b57',wallColor:'#e6d3a8',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa88a',doorColor:'#9a6b4b'},
   twostory:{chimney:true,porch:false,roofColor:'#8d8a6e',wallColor:'#e2d8ee',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa37a',doorColor:'#7fa07a'},
   starter:{porch:true,roofColor:'#a05d55',wallColor:'#f6dcc4',trimColor:'#fff6e8',boxes:true,shutters:true,stoneBase:true,lights:true,shutterColor:'#7aa37a',doorColor:'#8a5a44'},
   studio:{porch:true,stoneBase:true,roofStyle:'hip',roofColor:'#5f7fa8',wallColor:'#c9dff0',boxes:true,lights:true,shutterColor:'#fff6e8'},
