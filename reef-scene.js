@@ -1347,7 +1347,7 @@ export function createReef(canvas, places) {
   const regionalArt=staticArt?createRegionalArt(scene,staticArt.load,waterTime,artFallbacks,renderer):null;
   let lastArea,lastSpace;
   const avatar=places.playerOutfit&&!review?createAvatar(scene):null;
-  const avatarReady=avatar?.equip(places.playerOutfit).then(ok=>ok||((places.playerOutfit==='Sunpetal_Rigged_Base_Skirt_V1')?avatar.equip(places.fallbackPlayerOutfit==='Sunpetal_Rigged_Base_Skirt_V1'?'Elf_Girl':(places.fallbackPlayerOutfit||'Elf_Girl')):false));
+  const avatarReady=avatar?.equip(places.playerOutfit);
   // [sunpetal-juice] effects and drop-in props
   const juice=createJuice(scene);
   juice.setQuality(quality);
