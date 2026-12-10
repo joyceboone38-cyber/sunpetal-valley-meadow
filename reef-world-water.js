@@ -158,7 +158,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
         pos.push(x,waterY,z);dep.push(d);
         c.copy(shallow).lerp(deep,smooth(.05,1.3,d));col.push(c.r,c.g,c.b);
       }
-      if(i<p.length-1){for(let k=0;k<N-1;k++){const q=i*N+k;idx.push(q,q+1,q+N,q+1,q+N+1,q+N);}}
+      if(i<p.length-1&&p[i+1][1]<seaStart+3){for(let k=0;k<N-1;k++){const q=i*N+k;idx.push(q,q+1,q+N,q+1,q+N+1,q+N);}}
     }
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setAttribute('flow',new T.Float32BufferAttribute(dep.map(()=>1),1));g.setIndex(idx);g.computeVertexNormals();
     const m=new T.Mesh(g,mat);m.name='River '+r.id;m.renderOrder=1;holder.add(m);

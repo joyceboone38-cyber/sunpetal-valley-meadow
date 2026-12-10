@@ -45,9 +45,9 @@ const SPEC=[
   {model:'cp-fish',s:.32,label:'koi',tint:'#f4f0e6',lake:'pond-sw',n:3,speed:.4,kind:'swim'},
   {model:'cp-fish',s:.32,label:'koi',tint:'#ffb36b',lake:'pond-se',n:3,speed:.4,kind:'swim'},
   {model:'cp-fish',s:.32,label:'koi',tint:'#ff8a4a',lake:'suburban',n:3,speed:.4,kind:'swim'},
-  {model:'cp-crab',s:.22,label:'beach crab',at:[-46,130.7,2],n:3,speed:.5,kind:'walk'},
-  {model:'cp-crab',s:.22,label:'beach crab',at:[56,130.7,2],n:3,speed:.5,kind:'walk'},
-  {model:'cp-crab',s:.22,label:'beach crab',at:[-92,130.7,2],n:2,speed:.5,kind:'walk'},
+  {model:'cp-crab',s:.22,label:'beach crab',at:[-46,132.6,1.6],n:3,speed:.5,kind:'walk'},
+  {model:'cp-crab',s:.22,label:'beach crab',at:[56,132.6,1.6],n:3,speed:.5,kind:'walk'},
+  {model:'cp-crab',s:.22,label:'beach crab',at:[-92,132.6,1.6],n:2,speed:.5,kind:'walk'},
   // pollinators and birds in the air
   {model:'cp-bee',s:.2,label:'bee',at:[-108,82,14],n:5,speed:2.2,kind:'fly',alt:[1.1,2.6],jitter:true},
   {model:'cp-bee',s:.24,label:'butterfly',tint:'#ffb36b',at:[-108,82,18],n:3,speed:1.1,kind:'fly',alt:[1.2,3.2]},
