@@ -13,7 +13,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest } from './story/index.js';
 import { createCaretaker } from './story/caretaker.js';
 import { FORESTS } from './reef-forests.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
@@ -167,6 +167,26 @@ function talkElena(){
     {label:'Any mail for me?',primary:true,run:()=>{const e=requestMail();if(e)showHomeDialog({heading:head,text:e.text+'\nIt pays '+e.reward+' shells.',buttons:[{label:'I will take it',primary:true}]});}},
     {label:'Give a gift',run:()=>offerGift('elena','Elena, Mail Carrier')},
     {label:'Not right now'}]});
+}
+// The Starry Notice Board: five neighbor requests a day. Bring the item, get shells and friendship.
+function openBoard(){
+  const ck=life.cooking,st=boardState();
+  const dishKeys=()=>Object.entries(ck.state.dishes||{}).filter(([,n])=>n>0).map(([k])=>k).sort((a,b)=>Number(a.split(':')[1])-Number(b.split(':')[1]));
+  const have=q=>q.kind==='dish'?dishKeys().length:ck.stock(q.item);
+  const buttons=st.requests.map(q=>({
+    label:(q.done?'Done: ':'')+q.npcName+' wants '+(q.kind==='dish'?'a cooked dish':q.count+' '+q.label)+' ('+q.reward+' shells)'+(q.done?'':' · you have '+have(q)),
+    primary:!q.done&&have(q)>=q.count,
+    run:()=>{
+      if(q.done){openBoard();return;}
+      if(have(q)<q.count){showHomeDialog({heading:'Notice Board',text:q.npcName+' needs '+(q.kind==='dish'?'a cooked dish':q.count+' '+q.label)+'. You have '+have(q)+'. Berries, herbs, mushrooms, fish and your garden crops all turn up while you explore.',buttons:[{label:'Back to the board',primary:true,run:openBoard}]});return;}
+      if(q.kind==='dish'){const k=dishKeys()[0];ck.state.dishes[k]-=1;if(!ck.state.dishes[k])delete ck.state.dishes[k];}else ck.take(q.item,q.count);
+      ck.store();
+      const res=completeRequest(q.idx);if(!res)return;
+      view?.celebrate?.('harvest');
+      showHomeDialog({heading:'Notice Board',text:q.npcName+' says thank you! You earned '+res.reward+' shells and a little friendship.'+(res.bonus?' The whole board is done, so there is a bonus of '+res.bonus+' shells too!':''),buttons:[{label:'Back to the board',primary:true,run:openBoard},{label:'Done'}]});
+    }}));
+  buttons.push({label:'Close'});
+  showHomeDialog({heading:'Starry Notice Board',text:'Neighbors ask for something new every day. '+st.doneCount+' of '+st.requests.length+' done today.',buttons});
 }
 // Give a gift: lists what you carry, best matches first, one gift per neighbor per day.
 function offerGift(npcId,name){
@@ -376,6 +396,7 @@ function nearbyAreaAction(now=Date.now()){
   {const hd=homeDoors.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<1.35);if(hd)return {label:hd.closed?'Open the door':'Close the door',run:()=>{view?.toggleHomeDoor(hd.key);}};}
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
   if(shopper)return {label:'Talk to the '+shopper.name,run:()=>talkShopkeeper(shopper)};
+  {const nb=view?.noticeBoard;if(nb&&Math.hypot(player.x-nb.x,player.z-nb.z)<2.4)return {label:'Read the notice board',run:openBoard};}
   if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:talkElena};
   if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:talkCaretaker};
   const farmer=nearestFarmer(player.x-seabedFrame.x,player.z-seabedFrame.z);

@@ -32,6 +32,7 @@ export function friendInfo(id){
 export const isNeighbor=id=>Boolean(NEIGHBORS[id]);
 
 let hooks={notify:()=>{},addShells:()=>{}};
+export const addFriendship=(id,n)=>addPoints(id,n);
 function addPoints(id,n){
   const before=tierOf(id);
   story().relations[id]=points(id)+n;saveStory();
