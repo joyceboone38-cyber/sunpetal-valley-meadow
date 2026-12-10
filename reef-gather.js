@@ -8,6 +8,7 @@ import {nearWater,blockedByWater,waterY,seaStart} from './reef-world-water.js';
 import {inFarmField} from './reef-farm-plan.js';
 import {worldPlan} from './reef-world-plan.js';
 import {FORESTS,trailNear} from './reef-forests.js';
+import {forageExtra} from './story/hobbies.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
 const hex=c=>new T.Color(c);
@@ -114,7 +115,7 @@ export function buildGather(group,groundHeight){
     nearest(lx,lz,range=1.9){let best=null,bd=range;for(const n of nodes){if(!n.ready)continue;const d=Math.hypot(n.x-lx,n.z-lz);if(d<bd){bd=d;best=n;}}return best;},
     harvest(n){
       n.readyAt=performance.now()/1000+FORAGE[n.type].respawn*(.8+Math.random()*.5);setReady(n,false);
-      const [lo,hi]=FORAGE[n.type].yield;let count=lo+Math.floor(Math.random()*(hi-lo+1));
+      const [lo,hi]=FORAGE[n.type].yield;let count=lo+Math.floor(Math.random()*(hi-lo+1))+forageExtra();
       return {id:n.variant.id,count};
     },
     showBobber(x,z,fromX,fromZ){bobber.on=true;bobber.x=x;bobber.z=z;bobber.fromX=fromX;bobber.fromZ=fromZ;bob.position.set(x,waterY,z);bob.visible=true;line.visible=true;},

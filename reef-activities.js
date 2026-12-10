@@ -8,6 +8,7 @@ import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureC
 import { sanitizeCooking } from './reef-cook-data.js';
 import { createCooking } from './reef-cooking.js';
 import { emit as storyEmit } from './story/events.js';
+import { luckyHarvestBonus } from './story/hobbies.js';
 import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost } from './reef-crops.js';
 
 const makeButton=(label,action)=>{
@@ -418,7 +419,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
         // Crop rotation: a plot that grew something different last time is richer, so its luck is better.
         const rotated=Boolean(state.plots[i].last)&&state.plots[i].last!==crop.id;
         rotatedAny=rotatedAny||rotated;
-        const lucky=Math.random()<(rotated?.22:.12);
+        const lucky=Math.random()<(rotated?.22:.12)+luckyHarvestBonus();
         critical=critical||lucky;
         const amount=lucky?3:1;
         state.pantry[crop.id]+=amount;

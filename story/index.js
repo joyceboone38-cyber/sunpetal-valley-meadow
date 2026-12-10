@@ -7,6 +7,7 @@ import {CARETAKER} from './dialogue-data.js';
 import {emit,on,EVENTS} from './events.js';
 import {STORY_CONFIG} from './story-config.js';
 import {startLeveling,addXp,levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
+import {startHobbies} from './hobbies.js';
 import {homeLots} from '../reef-seabed-layout.js';
 
 let game={addShells:()=>{},grantItem:()=>false,notice:()=>{}};
@@ -27,6 +28,10 @@ export function initStory(api){
   registerDialogue(CARETAKER,{grant,assign:assignCottage});
   startQuestEngine();
   startLeveling({notify:n=>{if(n.type==='level'){game.notice('Level '+n.level+'!');showBanner('LEVEL UP','LEVEL '+n.level);}}});
+  startHobbies({notify:n=>{
+    if(n.level)game.notice(n.label+' level '+n.level+': '+n.perk);
+    else if(n.collected)game.notice('New in your Collection'+(n.name?': '+n.name:''));
+  }});
   return api;
 }
 // Each resident gets their own player lot. Assigned once; the starter kit is granted once per player.
