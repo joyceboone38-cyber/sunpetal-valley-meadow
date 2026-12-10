@@ -8,11 +8,18 @@ import {ING,FISH,INGREDIENTS,RECIPES} from '../reef-cook-data.js';
 
 export const HOBBY_MAX=10;
 export const HOBBIES={
-  gardening:{label:'Gardening',icon:'🌱',perk:L=>'Lucky harvests are '+(L-1)*2+'% more likely'},
+  gardening:{label:'Gardening',icon:'🌱',perk:L=>{const q=qualityChances(L);return 'Lucky harvests '+(L-1)*2+'% more likely'+(q.silver?'. Silver crops '+Math.round(q.silver*100)+'%':'')+(q.gold?', gold '+Math.round(q.gold*100)+'%':'');}},
   fishing:{label:'Fishing',icon:'🎣',perk:L=>'The green reeling bar is '+Math.round((L-1)*8.6)+'% wider'},
   foraging:{label:'Foraging',icon:'🧺',perk:L=>L>=3?'Every pick gives '+perkPick(L)+' extra':'Extra picks start at level 3'},
   cooking:{label:'Cooking',icon:'🍳',perk:L=>'Dishes sell for '+(L-1)*4+'% more'}
 };
+// Crop quality: silver sells for 25% more, gold for 50% more. Silver starts at gardening level 3, gold at level 6.
+export const QUALITY_MULT={silver:1.25,gold:1.5};
+export const qualityChances=L=>({silver:L>=3?.05*(L-2):0,gold:L>=6?.03*(L-5):0});
+export function rollCropQuality(){
+  const q=qualityChances(hobbyLevel('gardening')),r=Math.random();
+  return r<q.gold?'gold':r<q.gold+q.silver?'silver':null;
+}
 const perkPick=L=>(L>=3?1:0)+(L>=6?1:0)+(L>=9?1:0);
 export const xpForHobbyLevel=L=>L<=1?0:25*(L-1)*L/2;   // total xp to reach level L: 25, 75, 150, 250 ...
 

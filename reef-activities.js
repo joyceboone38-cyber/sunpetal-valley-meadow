@@ -8,7 +8,7 @@ import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureC
 import { sanitizeCooking } from './reef-cook-data.js';
 import { createCooking } from './reef-cooking.js';
 import { emit as storyEmit } from './story/events.js';
-import { luckyHarvestBonus } from './story/hobbies.js';
+import { luckyHarvestBonus, rollCropQuality, QUALITY_MULT } from './story/hobbies.js';
 import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost } from './reef-crops.js';
 
 const makeButton=(label,action)=>{
@@ -76,7 +76,7 @@ function validPlot(value) {
 
 export function loadLife() {
   const start={outfit:outfits[0].id,quality:'low',
-    pantry:Object.fromEntries(crops.map(crop=>[crop.id,0])),seeds:{...starterSeeds},seedPick:'',
+    pantry:Object.fromEntries(crops.map(crop=>[crop.id,0])),cropQ:Object.fromEntries(crops.map(crop=>[crop.id,{s:0,g:0}])),seeds:{...starterSeeds},seedPick:'',
     packed:{moonlaceTea:0,tideglowStew:0},plots:reefLayout.fieldPlots.map(()=>null),discovered:[],meal:null,
     style:{pearlFound:false,charmMade:false,charmEquipped:false},
     shells:starterShells,owned:{outfits:outfits.map(o=>o.id)},home:[],stash:{},sirenDefault:true,fastGrow:true};
@@ -88,6 +88,8 @@ export function loadLife() {
       if(saved.fastGrow===false) start.fastGrow=false;
       for(const {id} of crops){
         if(wholeNumber(saved.pantry?.[id])) start.pantry[id]=saved.pantry[id];
+        if(wholeNumber(saved.cropQ?.[id]?.s)) start.cropQ[id].s=saved.cropQ[id].s;
+        if(wholeNumber(saved.cropQ?.[id]?.g)) start.cropQ[id].g=saved.cropQ[id].g;
       }
       for(const {id} of recipes){
         if(wholeNumber(saved.packed?.[id])) start.packed[id]=saved.packed[id];
@@ -412,7 +414,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       return indexes.length===1?'Watered.':'Watered '+indexes.length+' tiles.';
     }
     if(stage===4){
-      const found={},savedSeeds={};
+      const found={},savedSeeds={},qualityFound={};
       let critical=false,rotatedAny=false;
       for(const i of indexes){
         const crop=cropById[state.plots[i].crop];
@@ -423,6 +425,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
         critical=critical||lucky;
         const amount=lucky?3:1;
         state.pantry[crop.id]+=amount;
+        for(let u=0;u<amount;u++){const q=rollCropQuality();if(q){state.cropQ[crop.id][q==='gold'?'g':'s']++;qualityFound[q]=(qualityFound[q]||0)+1;}}
         found[crop.label]=(found[crop.label]??0)+amount;
         // Seed saving: now and then a harvest hands the seed back.
         if(Math.random()<.15){state.seeds[crop.id]=(state.seeds[crop.id]??0)+1;savedSeeds[crop.label]=(savedSeeds[crop.label]??0)+1;}
@@ -431,7 +434,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       }
       const text=Object.entries(found).map(([name,count])=>count+' '+name.toLowerCase()).join(', ');
       const saved=Object.entries(savedSeeds).map(([name,count])=>count+' '+name.toLowerCase()+' seed'+(count>1?'s':'')).join(', ');
-      return (critical?'Critical harvest! ':'Harvested ')+text+'.'+(saved?' Saved '+saved+'.':'')+(critical&&rotatedAny?' Rotating crops paid off.':'');
+      return (critical?'Critical harvest! ':'Harvested ')+text+'.'+(qualityFound.gold||qualityFound.silver?' '+[qualityFound.gold&&qualityFound.gold+' gold',qualityFound.silver&&qualityFound.silver+' silver'].filter(Boolean).join(' and ')+' quality.':'')+(saved?' Saved '+saved+'.':'')+(critical&&rotatedAny?' Rotating crops paid off.':'');
     }
     return '';
   }
@@ -823,6 +826,9 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     update();
   }
 
+  // Quality counts can never exceed what is actually in the pantry (cooking uses crops too).
+  const qualityOf=id=>{const q=state.cropQ[id],have=state.pantry[id]||0;q.g=Math.min(q.g,have);q.s=Math.min(q.s,have-q.g);return q;};
+  const cropWorth=(crop,count)=>{const q=qualityOf(crop.id);let g=Math.min(count,q.g),s=Math.min(count-g,q.s),n=count-g-s;return {g,s,n,gain:Math.round(g*crop.price*QUALITY_MULT.gold)+Math.round(s*crop.price*QUALITY_MULT.silver)+n*crop.price};};
   const sellable=()=>[
     ...crops.map(crop=>({kind:'pantry',id:crop.id,label:crop.name,price:crop.price})),
     ...recipes.map(recipe=>({kind:'packed',id:recipe.id,label:recipe.name,price:recipe.price}))
@@ -832,10 +838,12 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     if(!atStall('sell'))return;
     const amount=Math.min(count,state[item.kind][item.id]);
     if(amount<1)return;
+    let gain=amount*item.price;
+    if(item.kind==='pantry'){const w=cropWorth(cropById[item.id],amount);gain=w.gain;const q=state.cropQ[item.id];q.g-=w.g;q.s-=w.s;}
     state[item.kind][item.id]-=amount;
-    state.shells=Math.min(shellCap,state.shells+amount*item.price);
+    state.shells=Math.min(shellCap,state.shells+gain);
     store();
-    note.textContent='Sold '+amount+' '+item.label.toLowerCase()+' for '+amount*item.price+' shells.';
+    note.textContent='Sold '+amount+' '+item.label.toLowerCase()+' for '+gain+' shells.';
     report(note.textContent);
     getView()?.celebrate?.('harvest');
     update();
@@ -884,7 +892,8 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     const items=sellable();
     if(!items.length)infoLine('Nothing to sell yet. Harvest crops or pack a dish in the kitchen.');
     for(const item of items){
-      const row=give(item.label,item.count+' · '+item.price+' shells each');
+      const qa=item.kind==='pantry'?qualityOf(item.id):null;
+      const row=give(item.label,item.count+' · '+item.price+' shells each'+(qa&&(qa.g||qa.s)?' · '+[qa.g&&qa.g+' gold (+50%)',qa.s&&qa.s+' silver (+25%)'].filter(Boolean).join(', ')+', best sold first':''));
       const group=document.createElement('div');
       group.className='life-row-actions';
       const one=makeButton('Sell 1',()=>sell(item,1));
