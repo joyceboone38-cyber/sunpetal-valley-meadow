@@ -100,6 +100,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   materials.water=new T.MeshStandardMaterial({color:'#8fd0ea',roughness:.2});
   materials.flame=new T.MeshBasicMaterial({color:0xff9b3d});
   materials.wire=new T.LineBasicMaterial({color:0x3b2f2f});
+  materials.glassGH=new T.MeshStandardMaterial({color:'#cfe8e4',roughness:.15,transparent:true,opacity:.42,side:T.DoubleSide});
+  const greenDome=new T.CylinderGeometry(1,1,1,20,1,true,Math.PI/2,Math.PI);
   materials.window.transparent=true;
   materials.window.opacity=.62;
   materials.window.roughness=.25;
@@ -190,7 +192,42 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       box(0,.14,0,.62,.2,.55,'trim',g);
       for(const sx of [-1,0,1])for(const sz of [-1,0,1])coneM(sx*.2,.24,sz*.18,.05,.16+((sx+sz+2)%2)*.05,'green',g);
       return {w:.72,d:.68};
-    }
+    },
+    lattice(g){
+      for(const sx of [-1,1])box(sx*.36,.5,0,.05,1.0,.06,'base',g);
+      box(0,.98,0,.75,.05,.06,'base',g);box(0,.06,0,.75,.05,.06,'base',g);
+      for(let k=-3;k<=3;k++){for(const sg of [-1,1]){const d=box(k*.1,.52,0,.02,.9,.025,'base',g);d.rotation.z=sg*.62;}}
+      return {w:.75,d:.1};
+    },
+    greenhouse(g){
+      // A glass house with an arched roof: a low stone wall, white frame, curved glass and plants inside. Not enterable yet.
+      const W=2.1,D=2.1,H=1.5,R=W/2;
+      for(const sx of [-1,1])for(const sz of [-1,1]){box(sx*W/2,H/2,sz*D/2,.07,H,.07,'base',g);}
+      box(0,.17,D/2,W,.34,.08,'found',g);box(0,.17,-D/2,W,.34,.08,'found',g);
+      for(const sx of [-1,1])box(sx*W/2,.17,0,.08,.34,D,'found',g);
+      const glass=materials.glassGH;
+      const front=box(0,H/2+.17,D/2,W-.1,H-.34,.02,'glassGH',g),back=box(0,H/2+.17,-D/2,W-.1,H-.34,.02,'glassGH',g);
+      for(const sx of [-1,1])box(sx*W/2,H/2+.17,0,.02,H-.34,D-.1,'glassGH',g);
+      box(0,H/2+.17,D/2+.01,.04,H-.34,.04,'base',g);
+      // door-width gap marker (a white door frame on the front)
+      box(0,.8,D/2+.02,.5,1.5,.03,'base',g);box(0,.8,D/2+.035,.42,1.44,.02,'glassGH',g);
+      // arched roof: curved glass plus ribs
+      const dome=new T.Mesh(greenDome,glass);dome.rotation.x=Math.PI/2;dome.scale.set(R,D,R*.55);dome.position.y=H;g.add(dome);
+      for(const z of [-D/2,-D/6,D/6,D/2]){
+        const N=12;
+        for(let k=0;k<N;k++){
+          const a0=Math.PI*k/N,a1=Math.PI*(k+1)/N,am=(a0+a1)/2;
+          const x=Math.cos(am)*R,y=H+Math.sin(am)*R*.55;
+          const len=Math.hypot(Math.cos(a1)*R-Math.cos(a0)*R,Math.sin(a1)*R*.55-Math.sin(a0)*R*.55)+.02;
+          const seg=box(x,y,z,len,.05,.05,'base',g);seg.rotation.z=Math.atan2(Math.sin(a1)*.55-Math.sin(a0)*.55,Math.cos(a1)-Math.cos(a0));
+        }
+      }
+      box(0,H+R*.55+.02,0,.05,.05,D+.04,'base',g);
+      // plants and a little table inside
+      for(const [px,pz,r,m] of [[-.6,-.5,.2,'green'],[.55,-.55,.22,'green'],[-.55,.3,.17,'bloom'],[.1,-.6,.16,'bloom2'],[.62,.35,.2,'green']])ballM(px,.34+r*.6,pz,r,m,g);
+      box(0,.4,.05,.6,.05,.4,'table',g);for(const dx of [-.25,.25])for(const dz of [-.15,.15])box(dx,.2,.05+dz,.04,.4,.04,'trim',g);
+      return {w:W+.1,d:D+.1};
+    },
   };
 
   function box(x,y,z,w,h,d,material,parent=cur){
@@ -414,7 +451,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           segment(0,1.27,.035,.94,'base',.15);
           segment(0,1.27,cell*.8,.035,'base',.15);
           segment(0,.76,cell+.08,.05,'base',.26);
-          segment(0,1.84,cell*.96,.07,'base',.24);segment(0,1.9,cell*.8,.05,'base',.2);
+          if(!next.arch){segment(0,1.84,cell*.96,.07,'base',.24);segment(0,1.9,cell*.8,.05,'base',.2);}
+          else{const o2=outward(axis,+gridX,+gridZ);const cap=new T.Mesh(greenDome,materials.window);cap.rotation.x=Math.PI/2;cap.scale.set(cell*.4,.03,cell*.42);cap.position.set(0,1.74,o2*.085);section.add(cap);const ring=new T.Mesh(arcGeo,materials.base);ring.scale.set(cell*.4/.34*1.04,cell*.42/.34*1.04,1);ring.position.set(0,1.74,o2*.09);section.add(ring);}
           finish();
         }else{
           segment(0,1.05,width,2.1,'wall',depth);
