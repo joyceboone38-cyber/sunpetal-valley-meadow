@@ -1,7 +1,7 @@
 // Save system: one place that backs up every Sunpetal key, restores after a wipe, and lets Joyce export or import a save file.
 const PREFIX='sunpetal-';
 const SKIP=/^sunpetal-(startup-error|ready|illustrated-ready|backup-)/;
-const DB='sunpetal-save-db',STORE='slots',META='sunpetal-backup-meta';
+const DB='sunpetal-wardrobe-test-db',STORE='slots',META='sunpetal-backup-meta';
 const gameKeys=()=>{const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREFIX)&&!SKIP.test(k))out.push(k);}}catch{}return out;};
 export function snapshot(){
   const data={};

@@ -1001,7 +1001,8 @@ export function startReef({safeMode=false}={}) {
   hasStarted=true;
   const quality=safeMode?'low':lifeState.quality;
   try {
-    const testAvatar=new URLSearchParams(window.location.search).get('avatarTest')==='sunpetal';
+    // Wardrobe test copy: the prototype avatar is on by default (add ?avatarTest=off for Elf Girl).
+    const testAvatar=new URLSearchParams(window.location.search).get('avatarTest')!=='off';
     view=createReef(canvas,{...reefLayout,quality,simpleGraphics:safeMode,playerOutfit:testAvatar?'Sunpetal_Rigged_Base_Skirt_V1':lifeState.outfit,fallbackPlayerOutfit:lifeState.outfit});
   } catch(error) {
     console.error(error);

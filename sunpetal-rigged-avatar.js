@@ -31,10 +31,10 @@ export function createWardrobe(model){
   equip('skirt');return {equip,get current(){return current;}};
 }
 function addWardrobeControl(wardrobe){
-  if(typeof document==='undefined'||new URLSearchParams(location.search).get('avatarTest')!=='sunpetal')return;
+  if(typeof document==='undefined'||new URLSearchParams(location.search).get('avatarTest')==='off')return;
   document.getElementById('sunpetal-wardrobe-test')?.remove();
   const button=document.createElement('button');button.id='sunpetal-wardrobe-test';button.type='button';
-  Object.assign(button.style,{position:'fixed',top:'12px',right:'12px',zIndex:'10000',padding:'12px',background:'#f5ebff',color:'#302344',border:'1px solid #9479ac',borderRadius:'8px'});
+  Object.assign(button.style,{position:'fixed',top:'50%',left:'12px',transform:'translateY(-50%)',zIndex:'10000',fontWeight:'700',boxShadow:'0 2px 8px #0005',padding:'12px',background:'#f5ebff',color:'#302344',border:'1px solid #9479ac',borderRadius:'8px'});
   const refresh=()=>{button.textContent=wardrobe.current==='skirt'?'Try trousers':'Try skirt';};
   button.addEventListener('pointerdown',e=>e.stopPropagation());
   button.addEventListener('click',e=>{e.stopPropagation();wardrobe.equip(wardrobe.current==='skirt'?'trousers':'skirt');refresh();});
