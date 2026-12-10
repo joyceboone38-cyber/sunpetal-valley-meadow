@@ -1,6 +1,8 @@
 // Sunpetal prototype: keep the original authored skeleton and morph tracks.
 export const TEST_OUTFIT='Sunpetal_Rigged_Base_Skirt_V1';
-export const CLIP_MAP=Object.freeze({Idle:'human_000093',Walk:'human_000089',Run:'human_000029','Channel Swim':'human_000061'});
+export const CLIP_MAP=Object.freeze({Idle:'human_000093',Walk:'human_000089',Run:'human_000029','Channel Swim':'human_000061',
+  // Sit rule: in the skirt she uses the crossed-leg sit. This file has no other sit, so the other looks use it too.
+  Sit_Cross_Legged:'human_000085'});
 export function mapAuthoredClips(animations,hips){
   const clips=new Map(animations.map(clip=>[clip.name,clip]));
   if(!hips)throw new Error('Prototype Hips bone missing');
@@ -18,8 +20,9 @@ export function mapAuthoredClips(animations,hips){
   return clips;
 }
 // The lower-body selection is an exclusive mesh set, not a clothing overlay.
-// V2 adds the Elf Girl shorts (three looks). Rollback: set WARDROBE_FILE back to V1 and LOOKS to skirt/trousers.
-export const WARDROBE_FILE='./characters/Sunpetal_Modular_Wardrobe_V2_ElfShorts.glb';
+// V2 added the Elf Girl shorts (three looks). V3 replaces only the skirt mesh with the green pinafore skirt.
+// Rollback: point WARDROBE_FILE at V2 (or V1 with LOOKS skirt/trousers); both files are kept.
+export const WARDROBE_FILE='./characters/Sunpetal_Modular_Wardrobe_V3_GreenSkirt.glb';
 export const LOOKS=Object.freeze(['skirt','trousers','shorts']);
 const GROUPS=Object.freeze({
   skirt:['Wardrobe_Skirt_Cover','Wardrobe_Skirt','Wardrobe_Skirt_Legs'],
