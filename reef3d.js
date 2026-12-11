@@ -406,9 +406,15 @@ const HUNT_ICON={rabbit:'🐇','arctic hare':'🐇',deer:'🦌',duck:'🦆'};
 const stopForAction=()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;player.vx=player.vz=0;};
 function pickForage(node){
   stopForAction();
-  const got=harvestForage(node);life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});storyEmit('clear-resource',{kind:node.type,count:1});
-  let extra='';if(Math.random()<.06){life.cooking.add('honey',1);extra=' and a bit of honeycomb!';}
-  life.report('Picked '+got.count+' '+ING[got.id].name.toLowerCase()+extra);view?.celebrate?.('harvest');
+  const commit=()=>{
+    const got=harvestForage(node);life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});storyEmit('clear-resource',{kind:node.type,count:1});
+    let extra='';if(Math.random()<.06){life.cooking.add('honey',1);extra=' and a bit of honeycomb!';}
+    life.report('Picked '+got.count+' '+ING[got.id].name.toLowerCase()+extra);view?.celebrate?.('harvest');
+  };
+  // She turns to the plant, bends down and pulls (the farm harvest clip); the pick lands at the moment her hands close on it.
+  if(!view||view.isFarming()||player.jump||!view.canJump()){commit();return;}
+  player.heading=Math.atan2(node.x-(player.x-seabedFrame.x),node.z-(player.z-seabedFrame.z));
+  if(!view.playFarm('Harvest',1.5,commit))commit();
 }
 function castLine(spot){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
@@ -851,7 +857,10 @@ function frame(now) {
     const doors=[{p:cottageDoor,spaces:['outdoor','farm'],r:1.15,run:openCottage},{p:boutiqueDoor,spaces:['outdoor'],r:1.3,run:openBoutique}];
     const near=doors.find(d=>d.spaces.includes(player.space)&&distance(player,d.p)<d.r);
     if(!near&&!doorBusy&&!doors.some(d=>d.spaces.includes(player.space)&&distance(player,d.p)<d.r+.9))doorArmed=true;
-    if(near&&doorArmed&&!doorBusy&&!current&&!cooking&&!buildMode.active){
+    // Only walk in on purpose: she has to be heading toward the door (or have tapped it), and a jump past the door never counts.
+    const toward=near&&(()=>{const dx=near.p.x-player.x,dz=near.p.z-player.z,L=Math.hypot(dx,dz)||1,sp=Math.hypot(player.vx,player.vz);return sp>.3&&(player.vx*dx+player.vz*dz)/(sp*L)>.5;})();
+    const tapped=near&&target&&Math.hypot((target.x??1e9)-near.p.x,(target.z??1e9)-near.p.z)<1.8;
+    if(near&&(toward||tapped)&&!player.jump&&doorArmed&&!doorBusy&&!current&&!cooking&&!buildMode.active){
       doorBusy=true;keys.clear();target=pendingAction=pendingVisit=undefined;
       view.swingDoor?.(near.p.x,near.p.z,true);
       setTimeout(()=>{near.run();view.swingDoor?.(near.p.x,near.p.z,false);doorBusy=false;},520);
