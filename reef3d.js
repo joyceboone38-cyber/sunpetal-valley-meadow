@@ -1080,8 +1080,12 @@ export function startReef({safeMode=false}={}) {
   const quality=safeMode?'low':lifeState.quality;
   try {
     // Wardrobe test copy: the prototype avatar is on by default (add ?avatarTest=off for Elf Girl).
-    const testAvatar=new URLSearchParams(window.location.search).get('avatarTest')!=='off';
-    view=createReef(canvas,{...reefLayout,quality,simpleGraphics:safeMode,playerOutfit:testAvatar?'Sunpetal_Rigged_Base_Skirt_V1':lifeState.outfit,fallbackPlayerOutfit:lifeState.outfit});
+    // The Characters tab in Dress Up remembers which character you picked.
+    let picked=null;try{picked=localStorage.getItem('sunpetal-model-v1');}catch{}
+    const testAvatar=new URLSearchParams(window.location.search).get('avatarTest')!=='off'&&picked!=='Elf_Girl';
+    const startModel=testAvatar?'Sunpetal_Rigged_Base_Skirt_V1':(picked||lifeState.outfit);
+    window.sunpetalModel=startModel;
+    view=createReef(canvas,{...reefLayout,quality,simpleGraphics:safeMode,playerOutfit:startModel,fallbackPlayerOutfit:lifeState.outfit});
   } catch(error) {
     console.error(error);
     showStartupError(safeMode?'3D graphics are still unavailable here. You can try the illustrated reef.'

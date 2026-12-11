@@ -297,28 +297,66 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   // ---- Dress Up: pick a top, a bottom (or a dress) and shoes, see them on her right away, then save ----
   function dressUpReady(){return Boolean(globalThis.sunpetalCloset);}
   let dressTab='top',dressHeading=.15,dressSession=null;
-  const SLOT_TABS=[['top','Tops'],['bottom','Bottoms'],['dress','Dresses'],['shoes','Shoes']];
+  const SLOT_TABS=[['top','Tops'],['bottom','Bottoms'],['dress','Dresses'],['shoes','Shoes'],['model','Characters']];
+  // Mix-and-match clothes belong to the Sunpetal character; the Characters tab switches between whole character models.
+  const MODULAR='Sunpetal_Rigged_Base_Skirt_V1',MODEL_KEY='sunpetal-model-v1';
+  const currentModel=()=>globalThis.sunpetalModel||MODULAR;
   function dressUp(){
     const closet=globalThis.sunpetalCloset,view=getView();
     // One session per visit to the app: the panel redraws now and then, but "before" stays what she had on when you opened it.
     if(!dressSession){
-      dressSession={before:closet.look()};
-      onLeave(()=>{closet.wear(dressSession.before);dressSession=null;view?.setFitting(false);});
+      dressSession={before:closet.look(),isModular:currentModel()===MODULAR};
+      const refit=()=>dressSession?.fit?.();addEventListener('resize',refit);
+      onLeave(()=>{removeEventListener('resize',refit);if(dressSession.isModular)closet.wear(dressSession.before);dressSession=null;view?.setFitting(false);});
     }
     const before=dressSession.before;
-    const fit=()=>view?.setFitting(true,{heading:dressHeading,shift:innerWidth<=700?1:0});
+    // Frame her in the part of the screen the phone leaves free: left of it when docked at the side, above it when docked below.
+    const fit=()=>{
+      const r=panel.getBoundingClientRect(),W=innerWidth,H=innerHeight;
+      const below=r.top>H*.3;
+      const frame=below?{x:.5,y:Math.max(.2,r.top/2/H)}:{x:Math.max(.2,r.left/2/W),y:.5};
+      const room=below?r.top/H:r.left/W;
+      view?.setFitting(true,{heading:dressHeading,frame,zoom:Math.min(2.2,Math.max(1,.62/Math.max(.25,room)))});
+    };
+    dressSession.fit=fit;requestAnimationFrame(fit);
     fit();
     const turn=document.createElement('div');turn.className='dress-turn';
     turn.append(makeButton('\u21BA Turn',()=>{dressHeading+=Math.PI/4;fit();}),makeButton('Front',()=>{dressHeading=.15;fit();}),makeButton('Turn \u21BB',()=>{dressHeading-=Math.PI/4;fit();}));
     content.append(turn);
     const bar=document.createElement('div');bar.className='dress-tabs';
     const grid=document.createElement('div');grid.className='dress-grid';
-    const slots=SLOT_TABS.filter(([slot])=>closet.items[slot]?.length);
+    const slots=SLOT_TABS.filter(([slot])=>slot==='model'||closet.items[slot]?.length);
     if(!slots.some(([slot])=>slot===dressTab))dressTab=slots[0][0];
     const paint=()=>{
       [...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(slots[i][0]===dressTab)));
       grid.replaceChildren();
       const now=closet.look();
+      if(dressTab==='model'){
+        for(const outfit of outfits){
+          const card=makeButton('',async()=>{
+            if(outfit.id===currentModel())return;
+            note.textContent='Changing character…';
+            const ok=await view?.equip(outfit.id);
+            if(!ok){note.textContent='That character could not load. Try again.';return;}
+            globalThis.sunpetalModel=outfit.id;state.outfit=outfit.id;store();
+            try{localStorage.setItem(MODEL_KEY,outfit.id);}catch{}
+            if(outfit.id===MODULAR&&dressSession)dressSession.isModular=true;
+            note.textContent=outfit.id===MODULAR?'Sunpetal is back. Her clothes can be mixed and matched.':outfit.name+' wears her own outfit. Switch back to Sunpetal to mix and match clothes.';
+            fit();paint();
+          });
+          card.className='dress-item';
+          card.setAttribute('aria-pressed',String(outfit.id===currentModel()));
+          card.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="20" r="11" fill="'+(outfit.id===MODULAR?'#f3b3c6':'#b9d9a8')+'" stroke="#7a5560" stroke-width="2.2"/><path d="M14 58 Q16 34 32 33 Q48 34 50 58 Z" fill="'+(outfit.id===MODULAR?'#f3b3c6':'#b9d9a8')+'" stroke="#7a5560" stroke-width="2.2"/></svg>';
+          const label=document.createElement('span');label.textContent=outfit.id===MODULAR?'Sunpetal':outfit.name;card.append(label);
+          grid.append(card);
+        }
+        return;
+      }
+      if(currentModel()!==MODULAR){
+        const p=document.createElement('p');p.className='life-summary';p.style.gridColumn='1/-1';
+        p.textContent='Mix-and-match clothes are for the Sunpetal character. Open Characters to switch back to her.';
+        grid.append(p);return;
+      }
       for(const item of closet.items[dressTab]){
         const card=makeButton('',()=>{
           closet.wear({[dressTab]:item.id});fit();

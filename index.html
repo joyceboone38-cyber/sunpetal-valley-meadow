@@ -385,6 +385,20 @@ html.glam .build-mode.world-build,.build-mode.world-build{
 .dress-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 :is(html,html.glam) .dress-actions .save{background:linear-gradient(180deg,#ff9fbd,#f2789c);color:#fff;text-shadow:0 1px 0 #c2506f;border-color:#fff;box-shadow:0 4px 0 #d9607f}
 .dress-turn{display:flex;justify-content:center;gap:8px;margin:0 0 10px}
+#life-panel.phone .dress-actions{position:sticky;bottom:-14px;z-index:2;margin:12px -14px -14px;padding:10px 14px 14px;background:linear-gradient(180deg,#fff1ec00,#fff1ec 30%)}
+/* Short screens (a phone turned sideways): tighter phone, smaller cards, so Save and the pieces fit */
+@media(max-height:520px){
+  :is(html,html.glam) #life-panel.phone{border-width:6px;border-radius:28px;padding:0 10px 10px}
+  #life-panel.phone .phone-status{padding:5px 6px 2px;font-size:.7rem}#life-panel.phone .phone-notch{height:14px;width:64px}
+  #life-panel.phone .life-heading{top:22px;padding:2px 0 4px}#life-panel.phone .life-heading h2{font-size:1.05rem}
+  #life-panel.phone #phone-back,#life-panel.phone #life-close{padding:.26rem .6rem;font-size:.74rem}
+  .dress-turn{margin:0 0 6px}.dress-turn button{padding:.24rem .7rem;font-size:.72rem}
+  .dress-tabs{margin:2px 0 8px;gap:4px}.dress-tabs button{padding:.32rem .2rem;font-size:.74rem}
+  .dress-grid{grid-template-columns:repeat(4,1fr);gap:6px}.dress-item{padding:5px 2px;font-size:.66rem;border-radius:14px}.dress-item svg{width:36px;height:36px}
+  #life-panel.phone .dress-actions{margin-top:8px;padding:6px 10px 10px;margin-left:-10px;margin-right:-10px;margin-bottom:-10px}
+  #life-panel.phone .dress-actions button{padding:.42rem .4rem;font-size:.8rem}
+  #phone-home{grid-template-columns:repeat(4,1fr);gap:8px 6px;padding:4px}#phone-home .app i{width:50px;height:50px;font-size:1.5rem;border-radius:15px}#phone-home .app{font-size:.72rem}
+}
 .dress-turn button{padding:.36rem .9rem;border-radius:999px;font-size:.8rem}
 </style>
 </head>

@@ -1375,7 +1375,7 @@ export function createReef(canvas, places) {
   let viewWidth=0,viewHeight=0;
   let channelFraming=0,floorFollow=0;
   let lumaFollow=0;
-  let fitting=false,fittingBlend=0,cookingBlend=0,fittingHeading=.15,fittingShift=0;   // shift: 0 centred, 1 framed in the top half of the screen (phone docked below)
+  let fitting=false,fittingBlend=0,cookingBlend=0,fittingHeading=.15,fittingFrame=null,fittingZoom=1,viewShifted=false;   // frame: where on screen she should stand (0..1), so an open phone never covers her
   const aim=new T.Vector3(),offset=new T.Vector3();
   const cookingAim=new T.Vector3(),cookingCamera=new T.Vector3();
   const wrapAngle=angle=>T.MathUtils.euclideanModulo(angle+Math.PI,tau)-Math.PI;
@@ -1668,9 +1668,9 @@ export function createReef(canvas, places) {
         aim.set(player.x,.78,player.z);
       }
     } else if(fittingBlend>.002){
-      const distance=Math.max(2.8,2.9/camera.aspect**.51)*(1+.85*fittingShift);
-      camera.position.lerp(new T.Vector3(player.x+.52*(1-fittingShift),1.56-.25*fittingShift,player.z+distance),fittingBlend);
-      aim.lerp(new T.Vector3(player.x,.80-.68*fittingShift,player.z),fittingBlend);
+      const distance=Math.max(2.8,2.9/camera.aspect**.51)*fittingZoom;
+      camera.position.lerp(new T.Vector3(player.x+(fittingFrame?0:.52),1.56,player.z+distance),fittingBlend);
+      aim.lerp(new T.Vector3(player.x,.80,player.z),fittingBlend);
     }
     if(!review){
       const response=reduceMotion?1:1-Math.exp(-dt*15);
@@ -1690,6 +1690,11 @@ export function createReef(canvas, places) {
         camera.position.y=Math.max(lastSpace==='cottage'?1.02:.55,camera.position.y);
       }
     }
+    // Dress Up: slide the picture so she stands in the part of the screen the phone leaves free.
+    if(fittingFrame&&fittingBlend>.002){
+      const w=viewWidth||canvas.clientWidth,h=viewHeight||canvas.clientHeight;
+      camera.setViewOffset(w,h,(w/2-fittingFrame.x*w)*fittingBlend,(h/2-fittingFrame.y*h)*fittingBlend,w,h);viewShifted=true;
+    }else if(viewShifted){camera.clearViewOffset();viewShifted=false;}
     const cookingTarget=inCottage&&cooking?1:0;
     cookingBlend=T.MathUtils.lerp(cookingBlend,cookingTarget,reduceMotion?1:1-Math.exp(-dt*6.3));
     if(cookingBlend>.002){
@@ -1801,7 +1806,7 @@ export function createReef(canvas, places) {
     cancelFarm:()=>avatar?.cancelFarm(),
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
-    swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:(value,{heading=.15,shift=0}={})=>{fitting=value;fittingHeading=heading;fittingShift=shift;},
+    swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:(value,{heading=.15,frame=null,zoom=1}={})=>{fitting=value;fittingHeading=heading;fittingFrame=frame;fittingZoom=zoom;},
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,
     prepareArea:area=>regionalArt?.ensure(area),
     isBuildLotActive:()=>homeBuild.active,
