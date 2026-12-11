@@ -9,6 +9,7 @@ import {inFarmField} from './reef-farm-plan.js';
 import {worldPlan} from './reef-world-plan.js';
 import {FORESTS,trailNear} from './reef-forests.js';
 import {forageExtra} from './story/hobbies.js';
+import {makeCatch,makeShadow,animateSpecies} from './reef-fish-species.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
 const hex=c=>new T.Color(c);
@@ -125,12 +126,12 @@ export function buildGather(group,groundHeight){
   }
   // the fish shadow under the water
   const shadow=new T.Group();shadow.visible=false;fxRoot.add(shadow);
-  {
-    const sm=new T.MeshBasicMaterial({color:0x0f2f48,transparent:true,opacity:.5,depthWrite:false,toneMapped:false});
-    const body=new T.Mesh(new T.CircleGeometry(.5,20).rotateX(-Math.PI/2).scale(1,1,.42),sm);body.renderOrder=5;shadow.add(body);
-    const tg=new T.BufferGeometry();tg.setAttribute('position',new T.Float32BufferAttribute([-.4,0,0,-.88,0,.2,-.88,0,-.2],3));tg.setIndex([0,1,2]);
-    const tail=new T.Mesh(tg,new T.MeshBasicMaterial({color:0x0f2f48,transparent:true,opacity:.5,depthWrite:false,toneMapped:false,side:T.DoubleSide}));tail.renderOrder=5;shadow.add(tail);shadow.userData.tail=tail;
-    shadow.userData.mat=sm;
+  const shadowCache={};let shadowCur=null;
+  function setShadowSpecies(id){
+    id=id||'carp';if(shadowCur&&shadowCur.userData.species===id)return;
+    if(shadowCur)shadowCur.visible=false;
+    const sg=shadowCache[id]||(shadowCache[id]=makeShadow(id));sg.visible=true;sg.scale.setScalar((sg.userData.size||1)*.9);
+    if(sg.parent!==shadow)shadow.add(sg);shadowCur=sg;
   }
   // the caught fish that arcs out of the water and hangs from the rod tip
   const catchState={on:false,t:0,onArrive:null,arrived:false,start:new T.Vector3(),fish:null,size:.4};
@@ -180,7 +181,7 @@ export function buildGather(group,groundHeight){
     for(const d of DROPS){if(d.t>=2){d.m.visible=false;continue;}d.t+=dt;d.vy-=9*dt;d.m.position.x+=d.vx*dt;d.m.position.y+=d.vy*dt;d.m.position.z+=d.vz*dt;if(d.m.position.y<waterY){d.t=9;d.m.visible=false;}}
     bang.visible=bobber.on&&bobber.bang&&bobber.mode==='sit';if(bang.visible){bang.position.set(bob.position.x,bob.position.y+.8+Math.sin(time*14)*.04,bob.position.z);bang.scale.setScalar(.5+Math.sin(time*14)*.04);}
     for(const sp of sparkles){if(sp.t>=1){sp.m.visible=false;continue;}sp.t+=dt;sp.vy-=2*dt;sp.m.position.x+=sp.vx*dt;sp.m.position.y+=sp.vy*dt;sp.m.position.z+=sp.vz*dt;sp.m.material.opacity=1-sp.t;}
-    if(shadow.visible){const o=(shadow.userData.alpha??.42)*1.15;shadow.userData.mat.opacity=o;shadow.userData.tail.material.opacity=o;}
+    if(shadow.visible&&shadowCur){const o=(shadow.userData.alpha??.42)*1.15;for(const m of shadowCur.userData.mats)m.opacity=o;animateSpecies(shadowCur,time,.4);}
     if(bobber.on&&bobber.mode!=='hidden'){
       const hasTip=tipLocal(tipV);
       if(bobber.mode==='flight'){
@@ -219,7 +220,7 @@ export function buildGather(group,groundHeight){
         const k=catchState.t/.65;f.position.lerpVectors(catchState.start,hang,k);f.position.y+=Math.sin(Math.PI*k)*1.0;f.rotation.z=(1-k)*-.6+.8*k;f.rotation.y+=dt*8;
       }else{
         if(!catchState.arrived){catchState.arrived=true;splash(catchState.start.x,catchState.start.z,1.1);catchState.onArrive?.();}
-        f.position.copy(hang);f.position.x+=Math.sin(time*3)*.04;f.rotation.z=.8+Math.sin(time*5)*.12;f.rotation.y=Math.sin(time*2)*.5;
+        animateSpecies(f,time*1.6,.8);f.position.copy(hang);f.position.x+=Math.sin(time*3)*.04;f.rotation.z=.8+Math.sin(time*5)*.12;f.rotation.y=Math.sin(time*2)*.5;
       }
     }
   }
@@ -258,11 +259,11 @@ export function buildGather(group,groundHeight){
     splash(x,z,p){splash(x,z,p);},
     bobPos(){return {x:bobber.x,z:bobber.z};},
     debug(){const w=new T.Vector3();bob.getWorldPosition(w);return {on:bobber.on,mode:bobber.mode,x:bobber.x,z:bobber.z,vis:bob.visible,local:bob.position.toArray(),world:w.toArray(),line:line.visible,rootVis:fxRoot.visible,par:root.parent?.name||root.parent?.type,shadow:shadow.visible};},
-    shadow(x,z,yaw,size,alpha){shadow.visible=true;shadow.position.set(x,waterY+.05,z);shadow.rotation.y=yaw;shadow.scale.setScalar(size);shadow.userData.alpha=alpha;},
+    shadow(x,z,yaw,size,alpha,id){setShadowSpecies(id);shadow.visible=true;shadow.position.set(x,waterY+.05,z);shadow.rotation.y=yaw;shadow.scale.setScalar(size);shadow.userData.alpha=alpha;},
     hideShadow(){shadow.visible=false;},
-    catchFish(color,size,onArrive){
+    catchFish(color,size,onArrive,id){
       if(catchState.fish){catchState.fish.removeFromParent();}
-      const f=makeFish(color);f.scale.setScalar(size);f.position.set(bobber.x,waterY,bobber.z);fxRoot.add(f);
+      const f=id?makeCatch(id):makeFish(color);f.scale.setScalar(size*(f.userData.size||1)*1.25);f.position.set(bobber.x,waterY,bobber.z);fxRoot.add(f);
       catchState.fish=f;catchState.on=true;catchState.t=0;catchState.arrived=false;catchState.onArrive=onArrive;catchState.start.set(bobber.x,waterY,bobber.z);
       bob.visible=false;
     },

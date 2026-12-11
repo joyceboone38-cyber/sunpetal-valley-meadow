@@ -5,6 +5,8 @@ import {loadReefModel} from './reef-model-loader.js';
 import {worldPlan} from './reef-world-plan.js';
 import {nearWater,iceAt,iceY,waterY} from './reef-world-water.js';
 import {inFarmField} from './reef-farm-plan.js';
+import {makeDuck,makeSwan,animateCritter} from './reef-water-critters.js';
+import {makeShadow,animateSpecies} from './reef-fish-species.js';
 
 const rnd=(i,k=0)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x);};
 const AVOID=[{x:102,z:22,r:6.5},{x:96,z:-18,r:7},{x:110,z:-24,r:5},{x:104,z:9,r:3.8},{x:5,z:9,r:3.8},{x:-100,z:58,r:3},{x:-66,z:-14,r:6}];
@@ -35,16 +37,16 @@ const SPEC=[
   {model:'cp-cat',s:.38,label:'cat',at:[7,14,2.6],n:1,speed:.7,kind:'walk'},
   {model:'cp-dog',s:.42,label:'puppy',at:[12,58,6],n:1,speed:1.6,kind:'walk'},
   {model:'cp-dog',s:.4,label:'poodle',tint:'#f4e4cf',at:[-30,12,3],n:1,speed:1.2,kind:'walk'},
-  // water birds
-  {model:'cp-chick',s:.4,label:'duck',tint:'#ffe27a',lake:'south',n:3,speed:.45,kind:'swim'},
-  {model:'cp-panda',s:.45,label:'swan',lake:'south',n:2,speed:.35,kind:'swim'},
-  {model:'cp-chick',s:.4,label:'duck',tint:'#ffd0a0',lake:'suburban',n:3,speed:.45,kind:'swim'},
-  {model:'cp-panda',s:.45,label:'swan',lake:'forest',n:1,speed:.35,kind:'swim'},
-  // ponds and the south beach
-  {model:'cp-fish',s:.32,label:'koi',tint:'#ff9a5a',lake:'pond-ne',n:3,speed:.4,kind:'swim'},
-  {model:'cp-fish',s:.32,label:'koi',tint:'#f4f0e6',lake:'pond-sw',n:3,speed:.4,kind:'swim'},
-  {model:'cp-fish',s:.32,label:'koi',tint:'#ffb36b',lake:'pond-se',n:3,speed:.4,kind:'swim'},
-  {model:'cp-fish',s:.32,label:'koi',tint:'#ff8a4a',lake:'suburban',n:3,speed:.4,kind:'swim'},
+  // water birds: built from smooth shapes in reef-water-critters.js (custom lists the creature for each animal in the group)
+  {custom:['mallard','mallard','duckling'],s:.5,label:'duck',lake:'south',n:3,speed:.45,kind:'swim'},
+  {custom:['swan'],s:1.1,label:'swan',lake:'south',n:2,speed:.35,kind:'swim'},
+  {custom:['mallard','duckling','mallard'],s:.5,label:'duck',lake:'suburban',n:3,speed:.45,kind:'swim'},
+  {custom:['swan'],s:1.1,label:'swan',lake:'forest',n:1,speed:.35,kind:'swim'},
+  // ponds: you only ever see dark fish shadows in the water, the real fish appears when you reel it out
+  {shadows:['carp','perch','trout'],s:.6,label:'fish shadow',lake:'pond-ne',n:3,speed:.4,kind:'swim'},
+  {shadows:['perch','catfish','perch'],s:.6,label:'fish shadow',lake:'pond-sw',n:3,speed:.4,kind:'swim'},
+  {shadows:['carp','trout','goldkoi'],s:.6,label:'fish shadow',lake:'pond-se',n:3,speed:.4,kind:'swim'},
+  {shadows:['carp','perch','goldkoi'],s:.6,label:'fish shadow',lake:'suburban',n:3,speed:.4,kind:'swim'},
   {model:'cp-crab',s:.22,label:'beach crab',at:[-46,132.6,1.6],n:3,speed:.5,kind:'walk'},
   {model:'cp-crab',s:.22,label:'beach crab',at:[56,132.6,1.6],n:3,speed:.5,kind:'walk'},
   {model:'cp-crab',s:.22,label:'beach crab',at:[-92,132.6,1.6],n:2,speed:.5,kind:'walk'},
@@ -72,7 +74,7 @@ export async function buildAnimals(T,group,groundHeight){
   const root=new T.Group();root.name='Animals';group.add(root);
   const cache=new Map();
   const load=async m=>{if(!cache.has(m))cache.set(m,loadReefModel('./environment/animals/'+m+'.glb').then(g=>g.scene).catch(()=>null));return cache.get(m);};
-  await Promise.all([...new Set(SPEC.map(x=>x.model))].map(load));
+  await Promise.all([...new Set(SPEC.filter(x=>x.model).map(x=>x.model))].map(load));
   const animals=[];let idx=0;
   const okSpot=(x,z,a)=>{
     if(a.ice)return iceAt(x,z);
@@ -82,16 +84,25 @@ export async function buildAnimals(T,group,groundHeight){
     return true;
   };
   for(const spec of SPEC){
-    const proto=await load(spec.model);if(!proto)continue;
+    const proto=spec.model?await load(spec.model):null;if(spec.model&&!proto)continue;
     for(let k=0;k<spec.n;k++){
       const i=idx++;
-      const g=new T.Group(),mesh=proto.clone(true);mesh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.roughness=.85;m.castShadow=false;if(spec.tint)m.material.color.set(spec.tint);}});
-      mesh.scale.setScalar(spec.s??ANIMAL_SCALE);g.add(mesh);root.add(g);
+      const g=new T.Group();let mesh,crit=null,shade=null;
+      if(spec.custom||spec.shadows){
+        // hand-built creatures face +x; animals here face +z, so they sit in a wrapper turned a quarter circle
+        mesh=new T.Group();
+        if(spec.custom){const id=spec.custom[k%spec.custom.length];crit=id==='swan'?makeSwan():makeDuck(id);crit.rotation.y=-Math.PI/2;crit.scale.setScalar((spec.s??.5)*(id==='duckling'?.62:1));mesh.add(crit);}
+        else{const id=spec.shadows[k%spec.shadows.length];shade=makeShadow(id);shade.rotation.y=-Math.PI/2;shade.scale.setScalar((shade.userData.size||1)*(spec.s??.6)*.9);mesh.add(shade);}
+      }else{
+        mesh=proto.clone(true);mesh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.roughness=.85;m.castShadow=false;if(spec.tint)m.material.color.set(spec.tint);}});
+        mesh.scale.setScalar(spec.s??ANIMAL_SCALE);
+      }
+      g.add(mesh);root.add(g);
       let home;
       if(spec.lake){const l=lakeOf(spec.lake);home={x:l.x,z:l.z,rx:l.rx*(spec.ice?.55:.7),rz:l.rz*(spec.ice?.55:.7),ell:true};}
       else if(spec.pole){const x=P.x+Math.cos(.08)*(P.r+1.5),z=P.z+Math.sin(.08)*(P.r+1.5);home={x,z,r:0};}
       else home={x:spec.at[0],z:spec.at[1],r:spec.at[2]};
-      const a={i,spec,g,mesh,home,x:home.x,z:home.z,heading:rnd(i,1)*6.28,state:'idle',until:rnd(i,2)*4,tx:0,tz:0,hop:0,phase:rnd(i,3)*6.28,hearts:[],scaleBase:1,
+      const a={i,spec,g,mesh,crit,shade,home,x:home.x,z:home.z,heading:rnd(i,1)*6.28,state:'idle',until:rnd(i,2)*4,tx:0,tz:0,hop:0,phase:rnd(i,3)*6.28,hearts:[],scaleBase:1,
         alt:spec.alt?spec.alt[0]+rnd(i,4)*(spec.alt[1]-spec.alt[0]):0,ang:rnd(i,5)*6.28,rad:spec.kind==='fly'?(.35+rnd(i,6)*.65)*(home.r||8):0,pet:spec.kind==='walk'&&!spec.pole};
       // start at a valid spot
       for(let t=0;t<30;t++){
@@ -143,7 +154,8 @@ export async function buildAnimals(T,group,groundHeight){
           if(time>a.until){const h=a.home,ang=rnd(time*3+a.i,11)*6.28,rr=Math.sqrt(rnd(time*3+a.i,12));a.tx=h.x+Math.cos(ang)*h.rx*rr;a.tz=h.z+Math.sin(ang)*h.rz*rr;a.until=time+8+rnd(a.i+time,13)*8;}
           const ddx=a.tx-a.x,ddz=a.tz-a.z,d=Math.hypot(ddx,ddz);
           if(d>.4){const sp=spec.speed*dt;a.x+=ddx/d*sp;a.z+=ddz/d*sp;a.heading=Math.atan2(ddx,ddz);moving=true;}
-          y=waterY-.03-(spec.label==='swan'?.22:spec.label==='koi'?.3:.1)+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;
+          if(a.shade){y=waterY+.05;}else{y=waterY-.03-(spec.label==='swan'?.22:.1)+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;}
+          if(a.crit)animateCritter(a.crit,time,moving?.8:.2);if(a.shade){a.shade.userData.ph=a.phase;animateSpecies(a.shade,time,moving?.7:.3);}
         }else{
           // walkers
           const talk=a.petUntil>0;

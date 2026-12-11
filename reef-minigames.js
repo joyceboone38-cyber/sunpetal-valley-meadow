@@ -88,7 +88,7 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
     const dx=tx-F.x,dz=tz-F.z,d=Math.hypot(dx,dz);
     if(d>.01){const step=Math.min(d,speed*dt);F.x+=dx/d*step;F.z+=dz/d*step;F.dx+=((dx/d)-F.dx)*Math.min(1,dt*6);F.dz+=((dz/d)-F.dz)*Math.min(1,dt*6);}
     if(F.st==='nibble'||F.st==='bite'){F.dx=bp.x-F.x||F.dx;F.dz=bp.z-F.z||F.dz;}
-    bobberApi.shadow(F.x,F.z,Math.atan2(-F.dz,F.dx),F.size,F.alpha);
+    bobberApi.shadow(F.x,F.z,Math.atan2(-F.dz,F.dx),F.size,F.alpha,F.f.id);
   }
   function scare(text){
     if(F)F.st='flee';
@@ -121,7 +121,7 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
       bobberApi.catchFish(FISH_COLOR[fish.id]||'#8fb8d8',Math.min(.7,.3+size*.14),()=>{
         say('You caught '+(/^[aeiou]/i.test(ing.name)?'an ':'a ')+ing.name.replace(/s$/,'')+'!',ing.icon+' '+size+' kg');
         onCatch?.(fish.id,size);quit.textContent='Done';c.insertBefore(again,quit);
-      });
+      },fish.id);
     }else{
       pose('miss');bobberApi.splash(bobberApi.pos().x,bobberApi.pos().z,.7);
       say('It slipped away…','That is all right. Cast again whenever you like.');quit.textContent='Close';c.insertBefore(again,quit);
