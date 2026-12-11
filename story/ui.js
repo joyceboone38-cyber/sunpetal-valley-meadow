@@ -50,6 +50,7 @@ function css(){
   #sv-track{position:fixed;top:14px;right:16px;z-index:5;max-width:min(300px,46vw);background:#fffaf0ee;color:#5b3a46;border:2px solid #fff;border-radius:18px;padding:7px 12px;font:600 .8rem/1.3 system-ui,sans-serif;box-shadow:0 3px 0 #f3d3d6;cursor:pointer}
   #sv-track small{display:block;font-weight:500;color:#9a6b7c}
   #sv-track[hidden]{display:none}
+  body.sv-cine #sv-track{display:none}
   .sv-banner{position:fixed;inset:0;z-index:75;display:grid;place-content:center;text-align:center;background:radial-gradient(circle,#2a145088,#12081fcc);color:#fff3f8;pointer-events:none;opacity:0;transition:opacity 1.1s}
   .sv-banner.on{opacity:1}
   .sv-banner .kicker{font:700 clamp(.8rem,2vw,1.1rem) system-ui,sans-serif;letter-spacing:.35em;color:#ffd9e8}
@@ -244,8 +245,9 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
   const open=document.querySelector('#life-open'),btn=el('button','','Journal');btn.type='button';btn.id='journal-open';
   open?.parentElement?.insertBefore(btn,open);btn.onclick=show;
   const pill=el('div');pill.id='sv-track';pill.hidden=true;document.body.append(pill);pill.onclick=show;
-  const refresh=()=>{const t=trackedSummary();if(!t){pill.hidden=true;return;}pill.hidden=false;pill.replaceChildren(document.createTextNode(t.title),Object.assign(el('small'),{textContent:t.hint+(t.count>1?`  (${t.progress}/${t.count})`:'')}));if(!box.hidden)render();};
-  subscribe(refresh);refresh();
+  const refresh=()=>{let t=trackedSummary();if(!t&&flag('prologueDone')&&!flag('caretakerMet'))t={title:'Say hello to the Caretaker',hint:'Walk to the big tree in the town plaza.',progress:0,count:1};  // the very first goal, before any quest exists
+    if(!t){pill.hidden=true;return;}pill.hidden=false;pill.replaceChildren(document.createTextNode(t.title),Object.assign(el('small'),{textContent:t.hint+(t.count>1?`  (${t.progress}/${t.count})`:'')}));if(!box.hidden)render();};
+  subscribe(refresh);refresh();setInterval(refresh,1500);
   return {show,hide};
 }
 
