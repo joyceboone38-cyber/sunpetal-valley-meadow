@@ -47,6 +47,10 @@ const SPEC=[
   {shadows:['perch','catfish','perch'],s:.6,label:'fish shadow',lake:'pond-sw',n:3,speed:.4,kind:'swim'},
   {shadows:['carp','trout','goldkoi'],s:.6,label:'fish shadow',lake:'pond-se',n:3,speed:.4,kind:'swim'},
   {shadows:['carp','perch','goldkoi'],s:.6,label:'fish shadow',lake:'suburban',n:3,speed:.4,kind:'swim'},
+  // the south sea: shadows of what lives out there, drifting around the pier (the real fish appears when you reel it in)
+  {shadows:['sardine','seabass','sardine','squid','sardine','seabass'],s:.9,label:'fish shadow',sea:[0,158,36,12],n:6,speed:.5,kind:'swim'},
+  {shadows:['seabass','squid','sardine'],s:.9,label:'fish shadow',sea:[42,164,26,10],n:3,speed:.45,kind:'swim'},
+  {shadows:['lobster','crab','shrimp','shrimp'],s:.9,label:'fish shadow',sea:[-34,160,22,9],n:4,speed:.22,kind:'swim'},
   {model:'cp-crab',s:.22,label:'beach crab',at:[-46,132.6,1.6],n:3,speed:.5,kind:'walk'},
   {model:'cp-crab',s:.22,label:'beach crab',at:[56,132.6,1.6],n:3,speed:.5,kind:'walk'},
   {model:'cp-crab',s:.22,label:'beach crab',at:[-92,132.6,1.6],n:2,speed:.5,kind:'walk'},
@@ -99,7 +103,8 @@ export async function buildAnimals(T,group,groundHeight){
       }
       g.add(mesh);root.add(g);
       let home;
-      if(spec.lake){const l=lakeOf(spec.lake);home={x:l.x,z:l.z,rx:l.rx*(spec.ice?.55:.7),rz:l.rz*(spec.ice?.55:.7),ell:true};}
+      if(spec.sea){home={x:spec.sea[0],z:spec.sea[1],rx:spec.sea[2],rz:spec.sea[3],ell:true};}
+      else if(spec.lake){const l=lakeOf(spec.lake);home={x:l.x,z:l.z,rx:l.rx*(spec.ice?.55:.7),rz:l.rz*(spec.ice?.55:.7),ell:true};}
       else if(spec.pole){const x=P.x+Math.cos(.08)*(P.r+1.5),z=P.z+Math.sin(.08)*(P.r+1.5);home={x,z,r:0};}
       else home={x:spec.at[0],z:spec.at[1],r:spec.at[2]};
       const a={i,spec,g,mesh,crit,shade,home,x:home.x,z:home.z,heading:rnd(i,1)*6.28,state:'idle',until:rnd(i,2)*4,tx:0,tz:0,hop:0,phase:rnd(i,3)*6.28,hearts:[],scaleBase:1,

@@ -287,19 +287,21 @@ export const bobberApi={
   show:(...a)=>zone?.showBobber(...a),prepare:(...a)=>zone?.prepare(...a),setTip:fn=>zone?.setTip(fn),cast:f=>zone?.cast(f),
   arrowFly:(...a)=>zone?.arrowFly(...a),hide:()=>zone?.hideBobber(),bite:on=>zone?.setBite(on),bang:on=>zone?.bang(on),nibble:()=>zone?.nibble(),reel:(p,l)=>zone?.reel(p,l),splash:(...a)=>zone?.splash(...a),
   pos:()=>zone?.bobPos()||{x:0,z:0},debug:()=>zone?.debug(),shadow:(...a)=>zone?.shadow(...a),hideShadow:()=>zone?.hideShadow(),
-  catchFish:(...a)=>zone?.catchFish(...a),releaseCatch:()=>zone?.releaseCatch(),water:blockedByWater
+  catchFish:(...a)=>zone?.catchFish(...a),releaseCatch:()=>zone?.releaseCatch(),water:(x,z)=>realWater(x,z)
 };
 // Find water in front of a bank walker: returns {x,z,kind} or null. Works from bridges too (looks sideways).
+// The sea bed slopes up to the beach, so the first metres south of the sand line are still dry ground. Only count it as water where it is deep.
+const realWater=(x,z)=>blockedByWater(x,z)&&(z<=seaStart||z>=seaStart+7);
 export function fishingTarget(px,pz,heading){
-  if(blockedByWater(px,pz))return null;
+  if(realWater(px,pz))return null;
   for(const da of [0,.6,-.6,1.2,-1.2,1.75,-1.75]){
     const a=heading+da;
     for(let d=1.6;d<=5.6;d+=.5){
       const x=px+Math.sin(a)*d,z=pz+Math.cos(a)*d;
-      if(blockedByWater(x,z)){
+      if(realWater(x,z)){
         // land the bobber a little way out in open water, not right at the edge where a pier or the bank would hide it
         let ex=x,ez=z;
-        for(const extra of [1.8,1.4,1,.6]){const xx=px+Math.sin(a)*(d+extra),zz=pz+Math.cos(a)*(d+extra);if(blockedByWater(xx,zz)&&blockedByWater(xx+.9,zz)&&blockedByWater(xx-.9,zz)&&blockedByWater(xx,zz+.9)&&blockedByWater(xx,zz-.9)){ex=xx;ez=zz;break;}}
+        for(const extra of [1.8,1.4,1,.6]){const xx=px+Math.sin(a)*(d+extra),zz=pz+Math.cos(a)*(d+extra);if(realWater(xx,zz)&&realWater(xx+.9,zz)&&realWater(xx-.9,zz)&&realWater(xx,zz+.9)&&realWater(xx,zz-.9)){ex=xx;ez=zz;break;}}
         return {x:ex,z:ez,kind:ez>seaStart?'sea':'fresh'};
       }
     }
