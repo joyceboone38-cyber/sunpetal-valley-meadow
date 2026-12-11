@@ -269,7 +269,6 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     panel.close();
     goToWardrobe(()=>show('Wardrobe'));
   }
-
   function give(name,detail) {
     const row=document.createElement('div');
     row.className='life-row';
@@ -306,7 +305,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   // Mix-and-match clothes belong to the Sunpetal character; the Characters tab switches between whole character models.
   const MODULAR='Sunpetal_Rigged_Base_Skirt_V1',MODEL_KEY='sunpetal-model-v1';
   const currentModel=()=>globalThis.sunpetalModel||MODULAR;
-  function dressUp(){
+  function dressUp(allowed){
     const closet=globalThis.sunpetalCloset,view=getView();
     // One session per visit to the app: the panel redraws now and then, but "before" stays what she had on when you opened it.
     if(!dressSession){
@@ -330,7 +329,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     content.append(turn);
     const bar=document.createElement('div');bar.className='dress-tabs';
     const grid=document.createElement('div');grid.className='dress-grid';
-    const slots=SLOT_TABS.filter(([slot])=>slot==='model'||closet.items[slot]?.length);
+    const slots=SLOT_TABS.filter(([slot])=>allowed.includes(slot)&&(slot==='model'||closet.items[slot]?.length));
     if(!slots.some(([slot])=>slot===dressTab))dressTab=slots[0][0];
     const paint=()=>{
       [...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(slots[i][0]===dressTab)));
@@ -346,7 +345,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
             globalThis.sunpetalModel=outfit.id;state.outfit=outfit.id;store();
             try{localStorage.setItem(MODEL_KEY,outfit.id);}catch{}
             if(outfit.id===MODULAR&&dressSession)dressSession.isModular=true;
-            note.textContent=outfit.id===MODULAR?'Sunpetal is back. Her clothes can be mixed and matched.':outfit.name+' wears her own outfit. Switch back to Sunpetal to mix and match clothes.';
+            note.textContent='Now playing as '+(outfit.id===MODULAR?'Sunpetal':outfit.name)+'.';
             fit();paint();
           });
           card.className='dress-item';
@@ -376,6 +375,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       }
     };
     for(const [slot,label] of slots)bar.append(makeButton(label,()=>{dressTab=slot;paint();}));
+    if(slots.length<2)bar.style.display='none';
     content.append(bar,grid);
     const actions=document.createElement('div');actions.className='dress-actions';
     const undo=makeButton('Undo changes',()=>{closet.wear(before);note.textContent='Back to the outfit you had on.';paint();});
@@ -385,13 +385,23 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     });
     save.className='save';
     actions.append(undo,save);
-    content.append(actions);
+    const onlyCharacters=allowed.length===1&&allowed[0]==='model';
+    if(!onlyCharacters)content.append(actions);
     paint();
-    if(!note.textContent)note.textContent='Tap a piece to try it on. Nothing changes until you tap Save.';
+    if(!note.textContent)note.textContent=onlyCharacters?'Tap a character to swap. Your choice is remembered.':'Tap a piece to try it on. Nothing changes until you tap Save.';
+  }
+  // For now the mirror in the cottage is where you swap characters (clothes and hair customisation come later).
+  function awayFromMirror(){
+    infoLine('Swap characters at the mirror in your cottage.');
+    const who=outfits.find(o=>o.id===currentModel());
+    content.append(give('Playing as',who?.id===MODULAR?'Sunpetal':who?.name||'Sunpetal'));
+    const mirror=makeButton('Go to my mirror',visitWardrobe);mirror.className='life-route';
+    content.append(mirror);
   }
   function wardrobe(){
     if(dressUpReady()){
-      dressUp();
+      if(!atMirror()){awayFromMirror();return;}
+      dressUp(['model']);
       const style=state.style;
       const accessory=give('Moonlace Charm',style.charmMade
         ? style.charmEquipped?'Equipped \u00B7 Floats beside your wrist':'A pearl and gold wrist charm'
@@ -1250,7 +1260,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     const atHome=!section;
     home.hidden=!atHome;back.hidden=atHome;
     title.textContent=atHome?'Sunpetal Phone':section;
-    panel.classList.toggle('dressing',section==='Wardrobe'&&dressUpReady());
+    panel.classList.toggle('dressing',dressUpReady()&&section==='Wardrobe'&&atMirror());
     if(atHome){content.replaceChildren();return;}
     [...buttons.children].forEach((button,index)=>{
       button.setAttribute('aria-pressed',String(tabs[index]===section));

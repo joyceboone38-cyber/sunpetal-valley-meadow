@@ -171,6 +171,48 @@ export function createCloset(model,{wardrobe,tops,shoes,hair}){
   if(typeof window!=='undefined'){const q=new URLSearchParams(window.location.search);wear({hair:q.get('hair'),top:q.get('top'),bottom:q.get('wardrobe'),shoes:q.get('shoes')});}
   return {items:CLOSET,look,wear,save,saved,colour};
 }
+// ---- Whole characters swapped at the mirror (each file is one rigged character on the same 52-bone Meshy rig) ----
+// They borrow Sunpetal's animation library (walk, run, jumps, farming, emotes, sits): same bone names, so the clips fit.
+export const ANIMATION_LIBRARY='./characters/Sunpetal_Animation_Library.glb';
+export const CHARACTERS=Object.freeze({
+  Sunpetal_Braids_Teal:{file:'./characters/Sunpetal_Braids_Teal.glb',name:'Teal Braids',sit:'skirt'}
+});
+export async function prepareRiggedCharacter(T,loadReefModel,id){
+  const def=CHARACTERS[id];if(!def)throw new Error('Unknown character '+id);
+  const [{scene:source},{animations}]=await Promise.all([loadReefModel(def.file),loadReefModel(ANIMATION_LIBRARY)]);
+  const model=source;
+  model.updateMatrixWorld(true);
+  const bounds=new T.Box3().setFromObject(model,true),center=bounds.getCenter(new T.Vector3());
+  const height=bounds.max.y-bounds.min.y;
+  const hips=model.getObjectByName('Hips');
+  const clips=mapAuthoredClips(animations,hips);
+  const lockTravel=clip=>{const t=clip.tracks.find(k=>k.name===hips.name+'.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]=t.values[0];t.values[i+2]=t.values[2];}return clip;};
+  for(const [state,source] of Object.entries(ACTION_CLIPS)){const c=clips.get(source);if(!c)continue;const copy=lockTravel(c.clone());copy.name=state;clips.set(state,copy);}
+  if(def.sit!=='skirt'){const chair=clips.get('Chair_Sit_Idle_F');if(chair){const c=chair.clone();c.name='Sit_Cross_Legged';clips.set('Sit_Cross_Legged',c);}}
+  const head=model.getObjectByName('Head');
+  const eyeLine=head?head.getWorldPosition(new T.Vector3()).y+height*.06-bounds.min.y:height*.87;
+  const factor=1.12/eyeLine;
+  model.position.set(-center.x,-bounds.min.y,-center.z);
+  const pivot=new T.Group();pivot.add(model);pivot.scale.setScalar(factor);
+  const bodies=[];model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;if(o.morphTargetDictionary)bodies.push(o);}});
+  // Hair and skirt sway: the file's shape keys (Hair_Sway_L/R, Hair_Trail, Skirt_Sway_L/R, Skirt_Flare) follow her steps and speed.
+  const sway={phase:0,last:0};
+  const expression={update(clock,effort){
+    const step=Math.sin(clock*2.2),breeze=.12+.05*Math.sin(clock*.7);
+    const k=Math.min(1,effort*1.3);
+    for(const m of bodies){
+      const d=m.morphTargetDictionary,w=m.morphTargetInfluences,set=(n,v)=>{if(d[n]!==undefined)w[d[n]]=Math.max(0,Math.min(1,v));};
+      set('Hair_Sway_L',(breeze+.55*k)*Math.max(0,step));set('Hair_Sway_R',(breeze+.55*k)*Math.max(0,-step));
+      set('Hair_Trail',.7*k);set('Hair_Return',.25*(1-k)*Math.max(0,Math.sin(clock*.9)));
+      set('Skirt_Sway_L',(.08+.5*k)*Math.max(0,-step));set('Skirt_Sway_R',(.08+.5*k)*Math.max(0,step));
+      set('Skirt_Flare',.45*k*k);
+    }
+  }};
+  return {soleSamples:[],pivot,clips,height:height*factor,mixer:new T.AnimationMixer(pivot),
+    expression,wrist:model.getObjectByName('LeftHand'),
+    authoredRig:true,hasOwnRun:true,grounded:true,review:clips.has('JumpStart')&&clips.has('Dig'),
+    clipCount:animations.length,forward:'+Z'};
+}
 export async function prepareRiggedAvatar(T,loadReefModel){
   const {scene:model,animations}=await loadReefModel(WARDROBE_FILE);
   const wardrobe=createWardrobe(model);

@@ -8,6 +8,7 @@ import { homeStore, createHomeDialog } from './reef-homes.js';
 import { NATURE_SOLIDS } from './reef-forests.js';
 import { townSolids } from './reef-town-solids.js';
 import { connectLife, loadLife } from './reef-activities.js';
+import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
 import { createWorldMap } from './reef-map.js';
@@ -370,17 +371,19 @@ function openFarm(){
   }else if(player.space!=='farm')walkTo(farmIsland.arrival);
 }
 
+let afterCottage=null;   // the door can open on its own as she walks up to it, so a waiting next step (mirror, stove) is kept here
 function openCottage(onArrival){
+  const next=typeof onArrival==='function'?onArrival:afterCottage;afterCottage=null;
   homeReturn=undefined;
   changeSpace('cottage',cottageRoom.arrival,Math.PI);
-  onArrival?.();
+  if(next)setTimeout(next,80);
 }
 
 function goToCottagePoint(point,onArrival){
   if(inBoutique())leaveCottage();
   const approach=()=>walkTo(point,onArrival);
   if(player.space==='cottage')approach();
-  else walkTo(cottageDoor,()=>openCottage(approach));
+  else{afterCottage=approach;walkTo(cottageDoor,()=>openCottage());}
 }
 
 function mirrorNearby(){
@@ -697,6 +700,7 @@ function move(now, dt) {
   let z = Number(keys.has('s') || keys.has('arrowdown')) - Number(keys.has('w') || keys.has('arrowup'));
   let pace = 1;
   const pad = stick.vector();
+  if((x||z||pad.active)&&!cooking)afterCottage=null;   // taking control yourself cancels a trip to the mirror or the stove
   if (pad.active && !cooking) {
     target = pendingAction = pendingVisit = undefined;
     x = pad.x;
@@ -812,7 +816,7 @@ function frame(now) {
     : bedTarget!==undefined ? 'Swimming to bed…'
     : plotAction ? plotAction.label
     : inBoutique() ? 'Browse the Boutique'
-    : player.space==='cottage' ? mirrorNearby()?'Open wardrobe':'Cook at stove'
+    : player.space==='cottage' ? mirrorNearby()?'Change character':'Cook at stove'
     : quest ? (distance(player,quest)<=1.5 ? quest.action : 'Go to quest marker') : 'Quest complete';
   if (action.textContent !== label) action.textContent = label;
   action.disabled = !quest || Boolean(current) || bedTarget!==undefined || Boolean(plotAction?.disabled);
@@ -1082,8 +1086,9 @@ export function startReef({safeMode=false}={}) {
     // Wardrobe test copy: the prototype avatar is on by default (add ?avatarTest=off for Elf Girl).
     // The Characters tab in Dress Up remembers which character you picked.
     let picked=null;try{picked=localStorage.getItem('sunpetal-model-v1');}catch{}
-    const testAvatar=new URLSearchParams(window.location.search).get('avatarTest')!=='off'&&picked!=='Elf_Girl';
-    const startModel=testAvatar?'Sunpetal_Rigged_Base_Skirt_V1':(picked||lifeState.outfit);
+    const testAvatar=new URLSearchParams(window.location.search).get('avatarTest')!=='off';
+    const known=outfits.some(o=>o.id===picked);
+    const startModel=known?picked:testAvatar?'Sunpetal_Rigged_Base_Skirt_V1':lifeState.outfit;
     window.sunpetalModel=startModel;
     view=createReef(canvas,{...reefLayout,quality,simpleGraphics:safeMode,playerOutfit:startModel,fallbackPlayerOutfit:lifeState.outfit});
   } catch(error) {
