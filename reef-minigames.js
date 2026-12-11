@@ -164,38 +164,70 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
 }
 
 // ---------------------------------------------------------------- hunting
-// A gentle bow shot: the reticle drifts on your breathing, tap Shoot when it sits on the animal. Three arrows.
-export function startHunt({label,icon,onResult,onEnd}){
+// Hold to draw the bow, a ring closes in, and when she is fully drawn it flashes and starts to breathe in and out. Let go
+// when the ring is smallest. The arrow flies to the real animal in the world. Three arrows, nothing to fail.
+export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey}){
   if(active)return;
-  const c=card();active={close:()=>finish()};setBusy('hunting');
-  const title=document.createElement('h4'),msg=document.createElement('p');title.textContent='Hunting: '+label;msg.textContent='Tap Shoot when the ring is on the animal. Arrows left: 3';
-  const cv=document.createElement('canvas');cv.width=300;cv.height=240;
-  const shoot=btn('Shoot','go',()=>fire());const quit=btn('Walk away','quit',()=>finish());
-  c.append(title,msg,cv,shoot,quit);const g=cv.getContext('2d');
-  let arrows=3,raf=0,last=performance.now(),t=0,done=false,flash=0,hitFx=0,tx=150,ty=130,tvx=22,tvy=8;
-  const key=e=>{if(e.code==='Space'){e.preventDefault();fire();}};addEventListener('keydown',key);
-  function fire(){
-    if(done)return;
-    const rx=150+Math.sin(t*1.7)*70+Math.sin(t*.9)*20,ry=120+Math.cos(t*1.3)*45;
-    flash=1;arrows--;
-    if(Math.hypot(rx-tx,ry-ty)<34){done=true;hitFx=1;title.textContent='A clean shot!';msg.textContent=icon+' You got it.';shoot.hidden=true;quit.textContent='Done';onResult?.(true);}
-    else{msg.textContent=arrows>0?'Missed! Arrows left: '+arrows:'It bolted into the brush.';if(arrows<=0){done=true;shoot.hidden=true;quit.textContent='Close';onResult?.(false);}}
+  const c=card();c.classList.add('side');active={close:()=>finish()};setBusy('hunting');
+  const title=document.createElement('h4'),msg=document.createElement('p');title.textContent='Hunting: '+label;
+  const cv=document.createElement('canvas');cv.width=220;cv.height=150;cv.style.maxWidth='100%';
+  const drawBtn=btn('Hold to draw','go',()=>{});const quit=btn('Walk away','quit',()=>finish());
+  c.append(title,msg,cv,drawBtn,quit);const g=cv.getContext('2d');
+  let arrows=3,phase='ready',t=0,r=1,raf=0,last=performance.now(),fired=false,flash=0,wasHit=false,timer=0;
+  const SWEET=.26;
+  const say=(h,m)=>{if(h!==null)title.textContent=h;msg.textContent=m;};
+  const ease=x=>x*x*(3-2*x);
+  pose('ready');say(null,'Hold the button to draw the bow. Let go when the ring is smallest. Arrows left: 3');
+  function press(){
+    if(phase!=='ready')return;
+    phase='draw';t=0;pose('draw');say(null,'Drawing…');
   }
-  function finish(){cancelAnimationFrame(raf);removeEventListener('keydown',key);c.remove();active=null;setBusy('');onEnd?.();}
+  function release(){
+    if(phase==='draw'){loose(false,'Too soon. Draw all the way back first.');}
+    else if(phase==='hold'){loose(r<=SWEET,r<=SWEET?'':'The ring was still wide. Wait for it to shrink.');}
+  }
+  function loose(hit,why){
+    phase='shoot';t=0;fired=false;wasHit=hit;arrows--;pose('shoot');drawBtn.hidden=true;
+    c.dataset.why=why;
+  }
+  const key=e=>{if(e.code==='Space'){e.preventDefault();if(e.type==='keydown'){if(!e.repeat)press();}else release();}};
+  addEventListener('keydown',key);addEventListener('keyup',key);
+  drawBtn.addEventListener('pointerdown',e=>{e.preventDefault();press();});
+  const up=()=>release();addEventListener('pointerup',up);
+  function fly(){
+    const pos={x:0,y:0,z:0,copy(v){this.x=v.x;this.y=v.y;this.z=v.z;return this;}},dir={x:0,y:0,z:1,copy(v){this.x=v.x;this.y=v.y;this.z=v.z;return this;}};
+    const prey=getPrey?.();
+    if(!shot?.(pos,dir)||!prey){settle(wasHit);return;}
+    bobberApi.arrowFly(pos,dir,prey.x,prey.z,wasHit,settle);
+  }
+  function settle(hit){
+    if(hit){
+      phase='over';pose('cheer');say('A clean shot!',icon+' You got it.');quit.textContent='Done';onResult?.(true);
+    }else if(arrows>0){
+      phase='wait';timer=1.0;say('Missed!',(c.dataset.why||'Just wide.')+' Arrows left: '+arrows);pose('miss');
+    }else{
+      phase='over';pose('miss');say('It bolted into the brush.','That is all right. Try again whenever you like.');quit.textContent='Close';onResult?.(false);
+    }
+  }
+  function finish(){cancelAnimationFrame(raf);removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('pointerup',up);pose(null);c.remove();active=null;setBusy('');onEnd?.();}
   function frame(now){
     const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
-    // the animal grazes and wanders a little inside the clearing
-    tx+=tvx*dt;ty+=tvy*dt;if(tx<60||tx>240)tvx*=-1;if(ty<80||ty>180)tvy*=-1;if(Math.random()<.01)tvx=(Math.random()-.5)*50,tvy=(Math.random()-.5)*20;
-    const bg=g.createLinearGradient(0,0,0,240);bg.addColorStop(0,'#cfeaff');bg.addColorStop(.5,'#cfeaff');bg.addColorStop(.5,'#8fd17a');bg.addColorStop(1,'#6bb560');g.fillStyle=bg;g.fillRect(0,0,300,240);
-    for(let i=0;i<7;i++){g.fillStyle='#4b9a45';g.beginPath();g.arc(20+i*46,118+(i%2)*6,24,Math.PI,0);g.fill();}
-    g.font='44px sans-serif';g.textAlign='center';g.textBaseline='middle';
-    if(!(done&&hitFx)||hitFx>0){g.globalAlpha=done&&hitFx?Math.max(0,hitFx):1;g.fillText(icon,tx,ty+Math.sin(t*3)*2);g.globalAlpha=1;}
-    if(hitFx>0)hitFx=Math.max(0,hitFx-dt*.8);
-    if(!done||flash>0){
-      const rx=150+Math.sin(t*1.7)*70+Math.sin(t*.9)*20,ry=120+Math.cos(t*1.3)*45;
-      g.strokeStyle='rgba(255,90,120,'+(done?flash:1)+')';g.lineWidth=3;g.beginPath();g.arc(rx,ry,30,0,7);g.moveTo(rx-38,ry);g.lineTo(rx+38,ry);g.moveTo(rx,ry-38);g.lineTo(rx,ry+38);g.stroke();
-    }
-    if(flash>0)flash=Math.max(0,flash-dt*3);
+    if(phase==='draw'){r=1-.5*ease(Math.min(1,t/1.0));if(t>=1.0){phase='hold';t=0;pose('hold');flash=1;say(null,'Ready! Let go when the ring is smallest.');}}
+    else if(phase==='hold'){r=.31+.19*Math.cos(t*Math.PI*2/1.4);}
+    else if(phase==='shoot'){if(!fired&&t>=.12){fired=true;fly();}}
+    else if(phase==='wait'){timer-=dt;if(timer<=0){phase='ready';r=1;t=0;pose('ready');drawBtn.hidden=false;say(null,'Hold the button to draw the bow. Arrows left: '+arrows);}}
+    if(phase==='ready')r=1;
+    // the ring: a pink ring closes on the animal; it turns green when it is small enough to let go
+    g.clearRect(0,0,220,150);
+    const cx=110,cy=75,sweet=14+SWEET*56,ring=14+r*56;
+    g.fillStyle='rgba(120,200,150,.22)';g.beginPath();g.arc(cx,cy,sweet,0,7);g.fill();
+    g.strokeStyle='rgba(111,207,154,.9)';g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.arc(cx,cy,sweet,0,7);g.stroke();g.setLineDash([]);
+    g.font='38px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,cx,cy+2);
+    const good=r<=SWEET&&(phase==='hold');
+    g.strokeStyle=good?'#3fbf7f':'#ff6f9e';g.lineWidth=phase==='ready'?2:4;g.beginPath();g.arc(cx,cy,ring,0,7);g.stroke();
+    if(flash>0){g.strokeStyle='rgba(255,255,255,'+flash+')';g.lineWidth=8;g.beginPath();g.arc(cx,cy,ring+6*(1-flash),0,7);g.stroke();flash=Math.max(0,flash-dt*2.2);}
+    g.font='16px sans-serif';g.textAlign='left';g.fillText('🏹'.repeat(Math.max(0,arrows)),8,138);
+    drawBtn.textContent=phase==='hold'?'Let go!':phase==='draw'?'Keep holding…':'Hold to draw';
     raf=requestAnimationFrame(frame);
   }
   raf=requestAnimationFrame(frame);

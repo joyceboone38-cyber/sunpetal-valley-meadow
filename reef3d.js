@@ -418,7 +418,7 @@ function castLine(spot){
 function huntAt(prey){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
   player.heading=Math.atan2(prey.x-lx,prey.z-lz);
-  startHunt({label:prey.spec.label,icon:HUNT_ICON[prey.spec.label]||'🐇',onResult:ok=>{
+  startHunt({label:prey.spec.label,icon:HUNT_ICON[prey.spec.label]||'🐇',pose:n=>view?.huntPose?.(n)??false,shot:(p,d)=>view?.huntShot?.(p,d)??false,getPrey:()=>({x:prey.x,z:prey.z}),onResult:ok=>{
     if(ok){const id=huntAnimal(prey),n=1+(Math.random()<.3?1:0);life.cooking.add(id,n);life.report('Got '+n+' '+ING[id].name.toLowerCase());view?.celebrate?.('harvest');}
     else scareAnimal(prey,lx,lz);
   }});

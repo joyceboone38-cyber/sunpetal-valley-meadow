@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { loadReefModel } from './reef-model-loader.js';
-import { makeCookingClip, makeReefGaits, makeFishingClips } from './character-gait.js';
+import { makeCookingClip, makeReefGaits, makeFishingClips, makeHuntClips } from './character-gait.js';
 import { prepareCharacterExpression } from './character-expression.js';
 import { prepareCharacterFinish } from './character-finish.js';
 import { buildMoonlaceCharm } from './reef-keepsake.js';
@@ -45,6 +45,7 @@ async function prepareOutfit(id) {
   const swim=swimClip(model);
   const cooking=makeCookingClip(model);
   const fishing=makeFishingClips(model);
+  const hunting=makeHuntClips(model);
   model.position.set(-center.x,-bounds.min.y,-center.z);
   const pivot=new T.Group();
   pivot.add(model);
@@ -112,7 +113,7 @@ async function prepareOutfit(id) {
     }
   }
   if(!clips.has('Run')&&clips.has('Walk')){const run=clips.get('Walk').clone();run.name='Run';clips.set('Run',run);}
-  for(const clip of fishing)clips.set(clip.name,clip);
+  for(const clip of fishing.concat(hunting))clips.set(clip.name,clip);
   if(cooking)clips.set(cooking.name,cooking);
   else if(clips.has('Spell Cast')){
     // No generated cooking clip for this rig: stir with the model's own casting motion.
@@ -161,7 +162,8 @@ export function createAvatar(scene) {
   const toolModels=new Map();
   const handTool=file=>{if(!toolModels.has(file))toolModels.set(file,loadReefModel(file).then(g=>g.scene).catch(()=>null));return toolModels.get(file);};
   let charm,gesture,tool,emote,fish=null,rodPitch=.8;
-  const ONCE_FISH=new Set(['Fish_Cast','Fish_Bite','Fish_Catch','Fish_Miss']);
+  const ONCE_FISH=new Set(['Fish_Cast','Fish_Bite','Fish_Catch','Fish_Miss','Hunt_Draw','Hunt_Shoot','Hunt_Cheer','Hunt_Miss']);
+  let prop=null;
   const rod=new T.Group();rod.visible=false;actor.add(rod);
   {
     const mat=(color,rough=.7)=>new T.MeshStandardMaterial({color,roughness:rough});
@@ -178,14 +180,14 @@ export function createAvatar(scene) {
   const ROD_TIP=1.045;
   // Which fishing pose she is in: cast, wait, bite, reel, catch, miss, or null to put the rod away.
   function fishPose(name){
-    if(!name){fish=null;rod.visible=false;return true;}
+    if(!name){fish=null;prop=null;rod.visible=false;bow.visible=false;return true;}
     const clip='Fish_'+name[0].toUpperCase()+name.slice(1);
     if(!current?.clips.has(clip))return false;
-    if(gesture)cancelFarm();emote=undefined;fish=clip;return true;
+    if(gesture)cancelFarm();emote=undefined;fish=clip;prop='rod';bow.visible=false;return true;
   }
   function placeRod(dt){
     const hand=current?.rodHand;
-    if(!fish||!hand||!active){rod.visible=false;return;}
+    if(!fish||prop!=='rod'||!hand||!active){rod.visible=false;return;}
     const clip=active.getClip(),times=clip.rodTimes;
     if(times){
       const t=Math.min(active.time,clip.duration);let i=1;while(i<times.length-1&&times[i]<t)i++;
@@ -207,6 +209,69 @@ export function createAvatar(scene) {
     rodTipWorld.copy(rodBase).addScaledVector(rodDir,ROD_TIP);
   }
   const fishTip=out=>{if(!fish||!rod.visible)return false;out.copy(rodTipWorld);return true;};
+
+  // ---- the bow: a small curved wooden bow with a pink grip wrap, a thin string and an arrow ----
+  const bow=new T.Group();bow.visible=false;actor.add(bow);
+  const strTop=new T.Mesh(new T.CylinderGeometry(.0035,.0035,1,5),new T.MeshBasicMaterial({color:0xfff3e4})),strBot=strTop.clone();
+  const arrow=new T.Group();arrow.visible=false;actor.add(arrow);
+  actor.add(strTop,strBot);strTop.visible=strBot.visible=false;
+  {
+    const wood=new T.MeshStandardMaterial({color:'#b9824f',roughness:.6});
+    const pts=[];for(let i=0;i<=16;i++){const t=i/16*2-1;pts.push(new T.Vector3(0,t*.4,-.13*t*t));}
+    const limb=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,.0145,6,false),wood);limb.castShadow=false;bow.add(limb);
+    const grip=new T.Mesh(new T.CylinderGeometry(.021,.021,.13,10),new T.MeshStandardMaterial({color:'#ec8fb0',roughness:.5}));grip.castShadow=false;bow.add(grip);
+    for(const s of [-1,1]){const tip=new T.Mesh(new T.SphereGeometry(.017,8,6),new T.MeshStandardMaterial({color:'#ffe8c0',roughness:.5}));tip.position.set(0,s*.4,-.13);bow.add(tip);}
+    const shaft=new T.Mesh(new T.CylinderGeometry(.0058,.0058,.6,6),new T.MeshStandardMaterial({color:'#d9b98a',roughness:.6}));shaft.position.y=.3;arrow.add(shaft);
+    const head=new T.Mesh(new T.ConeGeometry(.016,.065,6),new T.MeshStandardMaterial({color:'#cfd6dd',roughness:.4}));head.position.y=.63;arrow.add(head);
+    for(let i=0;i<3;i++){const f=new T.Mesh(new T.BoxGeometry(.003,.09,.032),new T.MeshStandardMaterial({color:'#ff9db8',roughness:.7}));f.position.y=.06;f.rotation.y=i*Math.PI/3;arrow.add(f);}
+  }
+  const bV={L:new T.Vector3(),R:new T.Vector3(),X:new T.Vector3(),Y:new T.Vector3(),Z:new T.Vector3(),a:new T.Vector3(),b:new T.Vector3(),c:new T.Vector3(),nock:new T.Vector3(),m:new T.Matrix4(),q:new T.Quaternion(),aq:new T.Quaternion()};
+  const shot={pos:new T.Vector3(),dir:new T.Vector3(0,0,1),ok:false};
+  const HUNT_DRAWN=new Set(['Hunt_Ready','Hunt_Draw','Hunt_Hold']);
+  function span(mesh,a,b){
+    const d=bV.c.copy(b).sub(a),len=d.length();
+    mesh.position.copy(actor.worldToLocal(bV.b.copy(a).add(b).multiplyScalar(.5)));
+    mesh.scale.set(1,Math.max(.001,len),1);
+    mesh.quaternion.setFromUnitVectors(UPV,d.normalize()).premultiply(bV.aq);
+  }
+  function huntPose(name){
+    if(!name){fish=null;prop=null;rod.visible=false;bow.visible=false;arrow.visible=false;strTop.visible=strBot.visible=false;return true;}
+    const clip='Hunt_'+name[0].toUpperCase()+name.slice(1);
+    if(!current?.clips.has(clip))return false;
+    if(name==='shoot'&&bow.visible)shot.ok=true;
+    if(gesture)cancelFarm();emote=undefined;fish=clip;prop='bow';rod.visible=false;return true;
+  }
+  function placeBow(){
+    const hl=current?.wrist,hr=current?.rodHand;
+    if(!fish||prop!=='bow'||!hl||!hr||!active){bow.visible=false;arrow.visible=false;strTop.visible=strBot.visible=false;return;}
+    current.pivot.updateWorldMatrix(true,true);
+    hl.getWorldPosition(bV.L);hr.getWorldPosition(bV.R);
+    current.pivot.getWorldQuaternion(bV.q);
+    bV.Z.set(0,0,1).applyQuaternion(bV.q);bV.Z.y+=.05;bV.Z.normalize();
+    bV.Y.copy(UPV).addScaledVector(bV.Z,-UPV.dot(bV.Z)).normalize();
+    bV.X.crossVectors(bV.Y,bV.Z);
+    actor.getWorldQuaternion(bV.aq);bV.aq.invert();
+    bV.m.makeBasis(bV.X,bV.Y,bV.Z);bV.q.setFromRotationMatrix(bV.m);
+    bow.position.copy(actor.worldToLocal(bV.a.copy(bV.L)));
+    bow.quaternion.copy(bV.q).premultiply(bV.aq);bow.visible=true;
+    // string: top limb tip to the nock to the bottom limb tip; the nock rides the drawing hand while she is drawn
+    const top=bV.a.copy(bV.L).addScaledVector(bV.Y,.4).addScaledVector(bV.Z,-.13),bot=bV.b.copy(bV.L).addScaledVector(bV.Y,-.4).addScaledVector(bV.Z,-.13);
+    const rest=bV.c.copy(bV.L).addScaledVector(bV.Z,-.13);
+    const drawn=HUNT_DRAWN.has(fish),k=fish==='Hunt_Shoot'?Math.min(1,active.time/.15):1;
+    if(drawn)bV.nock.copy(bV.R);else if(fish==='Hunt_Shoot')bV.nock.copy(bV.R).lerp(rest,k);else bV.nock.copy(rest);
+    const t2=top.clone(),b2=bot.clone(),n2=bV.nock.clone();
+    span(strTop,t2,n2);span(strBot,n2,b2);strTop.visible=strBot.visible=true;
+    // the arrow sits on the string while she is ready, draws, or holds
+    arrow.visible=drawn;
+    if(drawn){
+      const tipAt=bV.L.clone().addScaledVector(bV.Z,.12),dir=tipAt.clone().sub(n2).normalize();
+      arrow.position.copy(actor.worldToLocal(n2.clone()));
+      arrow.quaternion.setFromUnitVectors(UPV,dir.clone().transformDirection(new T.Matrix4().extractRotation(actor.matrixWorld).invert())).premultiply(new T.Quaternion());
+      shot.pos.copy(n2).addScaledVector(dir,.66);shot.dir.copy(dir);
+    }
+  }
+  function placeProps(dt){placeRod(dt);if(prop==='bow')placeBow();else{bow.visible=false;arrow.visible=false;strTop.visible=strBot.visible=false;}}
+  const huntShot=(posOut,dirOut)=>{if(!shot.ok)return false;posOut.copy(shot.pos);dirOut.copy(shot.dir);return true;};
   const toolGeometry=new T.BoxGeometry(1,1,1);
   const toolMaterial=new T.MeshStandardMaterial({color:'#8d996f',roughness:.9});
   const handScale=new T.Vector3();
@@ -326,7 +391,7 @@ export function createAvatar(scene) {
     const previous=active.time;
     current.mixer.update(rate);
     if(emote?.once&&active.time>=active.getClip().duration-.03)emote=undefined;
-    placeRod(rate);
+    placeProps(rate);
     // The authored sits are chair sits; on open ground she drops to the floor.
     {
       const drop=emote?.name==='Sit_Cross_Legged'?-.52*current.pivot.scale.y:0;
@@ -479,8 +544,8 @@ export function createAvatar(scene) {
     } else if(charm) charm.visible=false;
     return true;
   }
-  return {equip,update,playFarm,cancelFarm,playEmote,stopEmote,fishPose,fishTip,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
-    outfit:actor.userData.outfit,animation:actor.userData.animation,rodVisible:rod.visible,height:current?.height,clipCount:current?.clipCount,forward:current?.forward,farmTime:gesture?active?.time:null,
+  return {equip,update,playFarm,cancelFarm,playEmote,stopEmote,fishPose,fishTip,huntPose,huntShot,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
+    outfit:actor.userData.outfit,animation:actor.userData.animation,rodVisible:rod.visible,bowVisible:bow.visible,height:current?.height,clipCount:current?.clipCount,forward:current?.forward,farmTime:gesture?active?.time:null,
     eyeLine:current?1.12:undefined,hover:actor.position.y,charm:charm?.visible??false
   })};
 }

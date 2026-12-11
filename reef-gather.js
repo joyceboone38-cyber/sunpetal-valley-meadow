@@ -145,6 +145,27 @@ export function buildGather(group,groundHeight){
   }
   const sparkles=Array.from({length:10},()=>{const m=new T.Mesh(new T.SphereGeometry(.03,6,5),new T.MeshBasicMaterial({color:0xfff3a8,transparent:true,opacity:1}));m.visible=false;fxRoot.add(m);return {m,t:9,vx:0,vy:0,vz:0};});
   function sparkle(at){for(const sp of sparkles){const a=Math.random()*Math.PI*2;sp.t=0;sp.vx=Math.cos(a)*.7;sp.vz=Math.sin(a)*.7;sp.vy=.6+Math.random()*1.1;sp.m.position.copy(at);sp.m.visible=true;}}
+  // the arrow in flight, and stuck in the ground afterwards
+  const arrowFx=new T.Group();arrowFx.visible=false;fxRoot.add(arrowFx);
+  {
+    const shaft=new T.Mesh(new T.CylinderGeometry(.0065,.0065,.6,6),new T.MeshStandardMaterial({color:'#d9b98a',roughness:.6}));shaft.position.y=.3;arrowFx.add(shaft);
+    const head=new T.Mesh(new T.ConeGeometry(.018,.07,6),new T.MeshStandardMaterial({color:'#cfd6dd',roughness:.4}));head.position.y=.635;arrowFx.add(head);
+    for(let i=0;i<3;i++){const f=new T.Mesh(new T.BoxGeometry(.003,.09,.034),new T.MeshStandardMaterial({color:'#ff9db8',roughness:.7}));f.position.y=.06;f.rotation.y=i*Math.PI/3;arrowFx.add(f);}
+  }
+  const flight={on:false,t:0,dur:.5,a:new T.Vector3(),b:new T.Vector3(),hit:false,onLand:null,stick:0,pPrev:new T.Vector3()};
+  function arrowStep(dt){
+    if(flight.on){
+      flight.t+=dt;const k=Math.min(1,flight.t/flight.dur);
+      const p=tmpV.lerpVectors(flight.a,flight.b,k);p.y+=Math.sin(Math.PI*k)*.55;
+      const dir=p.clone().sub(flight.pPrev);if(dir.lengthSq()>1e-8)arrowFx.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());
+      arrowFx.position.copy(p);flight.pPrev.copy(p);
+      if(k>=1){
+        flight.on=false;flight.stick=flight.hit?.25:1.4;
+        if(flight.hit){sparkle(flight.b);}else{ring(flight.b.x,flight.b.z,.2,.4);}
+        const f=flight.onLand;flight.onLand=null;f?.(flight.hit);
+      }
+    }else if(flight.stick>0){flight.stick-=dt;if(flight.stick<=0)arrowFx.visible=false;}
+  }
   const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='#ff6f9e';x.beginPath();x.arc(48,48,40,0,Math.PI*2);x.fill();x.strokeStyle='#fff';x.lineWidth=5;x.stroke();x.fillStyle='#fff';x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('!',48,52);
     const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true,toneMapped:false}));sp.scale.setScalar(.5);sp.visible=false;sp.renderOrder=20;fxRoot.add(sp);return sp;})();
   function tipLocal(out){
@@ -154,6 +175,7 @@ export function buildGather(group,groundHeight){
   // per frame: bobber flight, dip, line sag, rings, drops, shadow, caught fish
   function fxUpdate(time){
     const dt=Math.min(.1,Math.max(0,time-bobber.last));bobber.last=time;
+    arrowStep(dt);
     for(const r of RINGS){if(r.t>=r.dur){r.m.visible=false;continue;}r.t+=dt;const k=Math.min(1,r.t/r.dur);r.m.scale.setScalar(.4+k*r.max*3);r.m.material.opacity=.55*(1-k);}
     for(const d of DROPS){if(d.t>=2){d.m.visible=false;continue;}d.t+=dt;d.vy-=9*dt;d.m.position.x+=d.vx*dt;d.m.position.y+=d.vy*dt;d.m.position.z+=d.vz*dt;if(d.m.position.y<waterY){d.t=9;d.m.visible=false;}}
     bang.visible=bobber.on&&bobber.bang&&bobber.mode==='sit';if(bang.visible){bang.position.set(bob.position.x,bob.position.y+.8+Math.sin(time*14)*.04,bob.position.z);bang.scale.setScalar(.5+Math.sin(time*14)*.04);}
@@ -219,6 +241,15 @@ export function buildGather(group,groundHeight){
       if(!tipLocal(startV)){bobber.mode='sit';bob.position.set(bobber.x,waterY,bobber.z);bob.visible=true;line.visible=true;onLand?.();return;}
       endV.set(bobber.x,waterY,bobber.z);bobber.t=0;bobber.dur=.55;bobber.mode='flight';bobber.onLand=onLand;bob.position.copy(startV);bob.visible=true;line.visible=true;
     },
+    // an arrow from her bow to the animal: start/dir are world space, tx/tz are the animal in plan space
+    arrowFly(start,dir,tx,tz,hit,onLand){
+      fxRoot.worldToLocal(flight.a.copy(start));
+      const gy=groundHeight(tx,tz);
+      if(hit)flight.b.set(tx,gy+.3,tz);
+      else{const a=Math.random()*Math.PI*2,r=1.1+Math.random()*.7;flight.b.set(tx+Math.cos(a)*r,groundHeight(tx+Math.cos(a)*r,tz+Math.sin(a)*r)+.04,tz+Math.sin(a)*r);}
+      flight.t=0;flight.dur=Math.max(.3,Math.min(.8,flight.a.distanceTo(flight.b)*.09));flight.on=true;flight.hit=hit;flight.onLand=onLand;flight.pPrev.copy(flight.a);
+      arrowFx.position.copy(flight.a);arrowFx.visible=true;
+    },
     hideBobber(){bobber.on=false;bobber.mode='hidden';bob.visible=false;line.visible=false;shadow.visible=false;if(catchState.fish){catchState.fish.removeFromParent();catchState.fish=null;}catchState.on=false;},
     setBite(on){if(on&&!bobber.bite){splash(bobber.x,bobber.z,.9);bobber.ringT=.5;}bobber.bite=on;bobber.bang=on;},
     bang(on){bobber.bang=on;},
@@ -253,7 +284,7 @@ export function harvestForage(n){return zone.harvest(n);}
 export const forageLabel=n=>FORAGE[n.type].verb+' '+ING[n.variant.id].name.toLowerCase();
 export const bobberApi={
   show:(...a)=>zone?.showBobber(...a),prepare:(...a)=>zone?.prepare(...a),setTip:fn=>zone?.setTip(fn),cast:f=>zone?.cast(f),
-  hide:()=>zone?.hideBobber(),bite:on=>zone?.setBite(on),bang:on=>zone?.bang(on),nibble:()=>zone?.nibble(),reel:(p,l)=>zone?.reel(p,l),splash:(...a)=>zone?.splash(...a),
+  arrowFly:(...a)=>zone?.arrowFly(...a),hide:()=>zone?.hideBobber(),bite:on=>zone?.setBite(on),bang:on=>zone?.bang(on),nibble:()=>zone?.nibble(),reel:(p,l)=>zone?.reel(p,l),splash:(...a)=>zone?.splash(...a),
   pos:()=>zone?.bobPos()||{x:0,z:0},debug:()=>zone?.debug(),shadow:(...a)=>zone?.shadow(...a),hideShadow:()=>zone?.hideShadow(),
   catchFish:(...a)=>zone?.catchFish(...a),releaseCatch:()=>zone?.releaseCatch(),water:blockedByWater
 };

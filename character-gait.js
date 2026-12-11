@@ -298,3 +298,40 @@ export function makeFishingClips(model) {
   }));
   return clips;
 }
+
+// Bow clips: she raises the bow arm, draws the string back to her cheek, holds with a tiny tremble, releases with a
+// little recoil, then cheers or shrugs. Left arm = bow arm, right arm = string arm.
+export function makeHuntClips(model) {
+  const build=armClipBuilder(model);
+  if(!build)return [];
+  const BOW_L=[.02,.10,.98],NOCK_R=[.10,.05,.62],CHEEK_R=[.20,.20,.28];
+  const P=(chest,head,R,L)=>({chest,head,R,L,rod:0});
+  const clips=[];
+  clips.push(build('Hunt_Ready',2.4,24,u=>{
+    const s=Math.sin(u*TAU);
+    return P(-.02+.006*s,.04,[NOCK_R[0],NOCK_R[1]+.008*s,NOCK_R[2]],[BOW_L[0],BOW_L[1]+.006*s,BOW_L[2]]);
+  }));
+  clips.push(build('Hunt_Draw',1.0,24,u=>{
+    const d=seg(u,0,1);
+    return P(-.02-.08*d,.04+.02*d,mixv(NOCK_R,CHEEK_R,d),[BOW_L[0],BOW_L[1]+.01*d,BOW_L[2]]);
+  }));
+  clips.push(build('Hunt_Hold',1.0,24,u=>{
+    const s=Math.sin(u*TAU*3),c=Math.cos(u*TAU*2);
+    return P(-.10+.004*s,.06,[CHEEK_R[0]+.004*c,CHEEK_R[1]+.006*s,CHEEK_R[2]],[BOW_L[0]+.004*s,BOW_L[1]+.01+.006*c,BOW_L[2]]);
+  }));
+  clips.push(build('Hunt_Shoot',.45,16,u=>{
+    const snap=seg(u,0,.2),rest=seg(u,.2,1);
+    let R=mixv(CHEEK_R,[.32,.14,.04],snap);R=mixv(R,[.18,-.1,.30],rest);
+    const L=mixv(mixv([BOW_L[0],BOW_L[1]+.01,BOW_L[2]],[BOW_L[0],BOW_L[1]+.07,BOW_L[2]-.04],snap),BOW_L,rest);
+    return P(-.10+.07*rest-.02*snap,.06,R,L);
+  }));
+  clips.push(build('Hunt_Cheer',1.5,28,u=>{
+    const up=seg(u,0,.3),bounce=Math.sin(u*TAU*2)*.015*seg(u,.3,1);
+    return P(-.02-.12*up,.04-.2*up,mixv(NOCK_R,[.26,.38,.42],up),mixv(BOW_L,[.26,.40,.46],up).map((v,i)=>i===1?v+bounce:v));
+  }));
+  clips.push(build('Hunt_Miss',1.0,20,u=>{
+    const d=seg(u,0,.45);
+    return P(.04+.12*d,.04+.2*d,mixv(NOCK_R,[.18,-.6,.5],d),mixv(BOW_L,[.10,-.45,.62],d));
+  }));
+  return clips;
+}

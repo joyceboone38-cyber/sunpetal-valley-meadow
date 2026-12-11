@@ -1808,6 +1808,8 @@ export function createReef(canvas, places) {
     cancelFarm:()=>avatar?.cancelFarm(),
     fishPose:name=>avatar?.fishPose(name)??false,
     fishTip:out=>avatar?.fishTip(out)??false,
+    huntPose:name=>avatar?.huntPose(name)??false,
+    huntShot:(p,d)=>avatar?.huntShot(p,d)??false,
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:value=>{fitting=value;},
