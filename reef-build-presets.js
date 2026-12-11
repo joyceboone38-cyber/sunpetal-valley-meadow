@@ -166,7 +166,7 @@ export const PRESET_HOMES=[
     put(l,x,z,'bookcase');put(l,x+1,z,'closedBookcase');put(l,x+3,z,'bookcase');put(l,x+4,z,'bookcase');put(l,x+6,z,'closedBookcase');
     put(l,x,z+3,'writingDesk');put(l,x+1,z+3,'deskChair');
     put(l,x+3,z+2,'roundRug');put(l,x+3,z+3,'coffeeTable');put(l,x+5,z+3,'sunnyArmchair');put(l,x+6,z+3,'tableLamp');
-    put(l,x+6,z+4,'singleBed');put(l,x,z+4,'plantOne');put(l,x+4,z+4,'booksPile');
+    put(l,x+6,z+4,'singleBed');put(l,x,z+4,'plantOne');put(l,x+2,z,'booksPile');
     frontYard(l,size,x+3,z+5,x,x+7);
     return l;
   }},

@@ -83,7 +83,7 @@ const sizePx=512;
 const spacing=sizePx/size;
 
 // A door is blocked when solid furniture sits on the tile just inside or just outside it.
-const walkable=kind=>(kind.startsWith('f:')&&/rug|mat|floor/i.test(kind))||kind==='p:arch';
+const walkable=kind=>(kind.startsWith('f:')&&/rug|mat|floor/i.test(kind))||/^(rect|round|oval)?rug/i.test(kind)||kind==='p:arch';
 function blockedDoors(l){
   const out=[];
   for(const [key,kind] of Object.entries(l.edges)){
@@ -92,6 +92,32 @@ function blockedDoors(l){
     const sides=axis==='h'?[[i,j-1],[i,j]]:[[i-1,j],[i,j]];
     if(sides.some(([ci,cj])=>{const it=l.items[ci+','+cj];return it&&!walkable(it.kind);}))out.push({axis,i,j});
   }
+  return out;
+}
+
+// Sims-style routing check: floor you can stand on but can never walk to from a door, because walls or furniture seal it off.
+// A walkway one tile wide is enough; the rule of thumb is to keep it clear between the door, the rooms and the furniture.
+function sealedTiles(l){
+  const floor=k=>l.tiles[k]&&l.tiles[k]!=='path';
+  const open=(i,j)=>floor(i+','+j)&&!(l.items[i+','+j]&&!walkable(l.items[i+','+j].kind));
+  const doors=Object.entries(l.edges).filter(([,kind])=>kind==='door');
+  if(!doors.length)return [];
+  const seen=new Set(),queue=[];
+  for(const [key] of doors){
+    const [axis,a,b]=key.split(','),i=+a,j=+b;
+    for(const [ci,cj] of axis==='h'?[[i,j-1],[i,j]]:[[i-1,j],[i,j]])if(open(ci,cj)&&!seen.has(ci+','+cj)){seen.add(ci+','+cj);queue.push([ci,cj]);}
+  }
+  const through=(axis,i,j)=>{const e=l.edges[axis+','+i+','+j];return !e||e==='door';};
+  while(queue.length){
+    const [i,j]=queue.pop();
+    for(const [ni,nj,axis,ei,ej] of [[i+1,j,'v',i+1,j],[i-1,j,'v',i,j],[i,j+1,'h',i,j+1],[i,j-1,'h',i,j]]){
+      const k=ni+','+nj;
+      if(seen.has(k)||!open(ni,nj)||!through(axis,ei,ej))continue;
+      seen.add(k);queue.push([ni,nj]);
+    }
+  }
+  const out=[];
+  for(const k of Object.keys(l.tiles)){if(!floor(k))continue;const [i,j]=k.split(',').map(Number);if(open(i,j)&&!seen.has(k))out.push([i,j]);}
   return out;
 }
 
@@ -302,10 +328,14 @@ export function createBuildMode({world,onSave,onClose}){
       const cx=(d.axis==='h'?d.i+.5:d.i)*spacing,cz=(d.axis==='h'?d.j:d.j+.5)*spacing;
       ctx.beginPath();ctx.arc(cx,cz,spacing*.7,0,7);ctx.lineWidth=4;ctx.strokeStyle='#e5484d';ctx.stroke();
     }
+    const sealed=floor===1?sealedTiles(layout):[];
+    for(const [ci,cj] of sealed){
+      ctx.fillStyle='rgba(229,72,77,.35)';ctx.fillRect(ci*spacing+2,cj*spacing+2,spacing-4,spacing-4);
+    }
     const doorCount=Object.values(layout.edges).filter(k=>k==='door').length;
     const hasWalls=Object.values(layout.edges).some(k=>k==='wall');
     const stairs=stairIssue(layout);
-    warning.textContent=blockedNow.length?'A door is blocked by furniture. Move the piece so you can walk in.':stairs||(floor===1&&hasWalls&&!doorCount?'This home has no door yet. Add one from Structure.':'');
+    warning.textContent=blockedNow.length?'A door is blocked by furniture. Move the piece so you can walk in.':stairs||(sealed.length?'The red floor cannot be reached. Leave a walkway at least one tile wide from the door, between rooms and around the furniture.':'')||(floor===1&&hasWalls&&!doorCount?'This home has no door yet. Add one from Structure.':'');
     warning.hidden=!warning.textContent;
     for(const [key,item] of Object.entries(here.items)){
       if(item.kind==='p:stairs')continue;
