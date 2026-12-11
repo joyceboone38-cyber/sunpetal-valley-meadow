@@ -1,0 +1,12 @@
+const store={'sunpetal-force-event':'winter'};
+globalThis.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
+const F=await import('./festival.js');
+let shells=0,notes=[];F.startFestival({addShells:n=>shells+=n,notice:t=>notes.push(t)});
+const r=[1,2,3,4].map(()=>F.offerToTree());
+console.log('offers',r.map(x=>x.ok?'ok':x.reason).join(','),'shells',shells,'(3x40=120)');
+F.setPartnerOfferings(3);console.log('after friend 3: count',F.treeCount(),'stage',F.treeStage(),'shells',shells,'(stage1 +50 =170)',notes.at(-1));
+F.setPartnerOfferings(2);console.log('friend count only goes up:',F.treeInfo().theirs===3);
+F.setPartnerOfferings(15);console.log('count',F.treeCount(),'stage',F.treeStage(),'shells',shells,'(+100 =270)');
+F.setPartnerOfferings(33);console.log('count',F.treeCount(),'stage',F.treeStage(),'shells',shells,'(+300 =570) full',F.treeInfo().full);
+F.setPartnerOfferings(33);console.log('no double pay',shells);
+store['sunpetal-force-event']='off';console.log('festival off ->',F.offerToTree());
