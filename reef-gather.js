@@ -102,14 +102,105 @@ export function buildGather(group,groundHeight){
     n.ready=ready;
     for(const p of n.parts){if(!p.fade)continue;p.m.setMatrixAt(p.i,ready?p.mat:ZERO);dirty.add(p.m);}
   };
-  // ---- fishing bobber ----
-  const bob=new T.Group();bob.visible=false;root.add(bob);
+  // The Foraging group is hidden when the old town is retired, so the fishing effects live in their own group.
+  const fxRoot=new T.Group();fxRoot.name='Fishing effects';group.add(fxRoot);
+  // ---- fishing bobber, line, fish shadow, splashes and the caught fish ----
+  const bob=new T.Group();bob.visible=false;fxRoot.add(bob);
   const bobBall=new T.Mesh(new T.SphereGeometry(.09,10,8,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:hex('#ff5a6e'),roughness:.5}));bob.add(bobBall);
   const bobBot=new T.Mesh(new T.SphereGeometry(.09,10,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new T.MeshStandardMaterial({color:hex('#ffffff'),roughness:.5}));bob.add(bobBot);
   const ripple=new T.Mesh(new T.RingGeometry(.16,.2,24),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,side:T.DoubleSide}));ripple.rotation.x=-Math.PI/2;ripple.position.y=.01;bob.add(ripple);
-  const lineGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]);
-  const line=new T.Line(lineGeo,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));line.frustumCulled=false;line.visible=false;root.add(line);
-  const bobber={on:false,x:0,z:0,fromX:0,fromZ:0,bite:false};
+  const LN=18,linePts=Array.from({length:LN},()=>new T.Vector3());
+  const line=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0xfff8ee}));line.frustumCulled=false;line.visible=false;fxRoot.add(line);
+  const bobber={on:false,x:0,z:0,fromX:0,fromZ:0,bite:false,bang:false,mode:'hidden',t:0,dur:.5,nibT:-1,dive:0,reel:0,lat:0,onLand:null,tipFn:null,last:0,ringT:0};
+  const startV=new T.Vector3(),endV=new T.Vector3(),tipV=new T.Vector3(),tmpV=new T.Vector3(),bobV=new T.Vector3();
+  // soft splash rings and a few droplets, pooled
+  const RINGS=Array.from({length:5},()=>{const m=new T.Mesh(new T.RingGeometry(.1,.14,24),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=6;fxRoot.add(m);return {m,t:9,dur:.9,max:1.4};});
+  const DROPS=Array.from({length:14},()=>{const m=new T.Mesh(new T.SphereGeometry(.028,6,5),new T.MeshBasicMaterial({color:0xeaf8ff,transparent:true,opacity:.9}));m.visible=false;m.renderOrder=6;fxRoot.add(m);return {m,t:9,vx:0,vy:0,vz:0};});
+  let ringI=0,dropI=0;
+  function ring(x,z,max=1.4,dur=.9){const r=RINGS[ringI++%RINGS.length];r.t=0;r.max=max;r.dur=dur;r.m.position.set(x,waterY+.02,z);r.m.visible=true;}
+  function splash(x,z,power=1){
+    ring(x,z,1.2*power+.3,.9);if(power>.6)ring(x,z,.8*power+.2,.7);
+    const n=Math.round(5+power*5);
+    for(let i=0;i<n;i++){const d=DROPS[dropI++%DROPS.length],a=Math.random()*Math.PI*2,v=.5+Math.random()*.9*power;d.t=0;d.vx=Math.cos(a)*v*.6;d.vz=Math.sin(a)*v*.6;d.vy=1.6+Math.random()*1.6*power;d.m.position.set(x,waterY+.05,z);d.m.visible=true;}
+  }
+  // the fish shadow under the water
+  const shadow=new T.Group();shadow.visible=false;fxRoot.add(shadow);
+  {
+    const sm=new T.MeshBasicMaterial({color:0x0f2f48,transparent:true,opacity:.5,depthWrite:false,toneMapped:false});
+    const body=new T.Mesh(new T.CircleGeometry(.5,20).rotateX(-Math.PI/2).scale(1,1,.42),sm);body.renderOrder=5;shadow.add(body);
+    const tg=new T.BufferGeometry();tg.setAttribute('position',new T.Float32BufferAttribute([-.4,0,0,-.88,0,.2,-.88,0,-.2],3));tg.setIndex([0,1,2]);
+    const tail=new T.Mesh(tg,new T.MeshBasicMaterial({color:0x0f2f48,transparent:true,opacity:.5,depthWrite:false,toneMapped:false,side:T.DoubleSide}));tail.renderOrder=5;shadow.add(tail);shadow.userData.tail=tail;
+    shadow.userData.mat=sm;
+  }
+  // the caught fish that arcs out of the water and hangs from the rod tip
+  const catchState={on:false,t:0,onArrive:null,arrived:false,start:new T.Vector3(),fish:null,size:.4};
+  function makeFish(color){
+    const g=new T.Group(),m=new T.MeshStandardMaterial({color:hex(color),roughness:.45});
+    const body=new T.Mesh(new T.SphereGeometry(.5,14,10),m);body.scale.set(1,.5,.38);g.add(body);
+    const belly=new T.Mesh(new T.SphereGeometry(.5,12,8),new T.MeshStandardMaterial({color:0xfff2e6,roughness:.5}));belly.scale.set(.92,.28,.3);belly.position.y=-.1;g.add(belly);
+    const tail=new T.Mesh(new T.ConeGeometry(.22,.4,4),m);tail.rotation.z=Math.PI/2;tail.position.x=-.62;tail.scale.z=.5;g.add(tail);
+    const fin=new T.Mesh(new T.ConeGeometry(.12,.26,4),m);fin.position.set(0,.3,0);fin.scale.z=.4;g.add(fin);
+    for(const z of [-.17,.17]){const e=new T.Mesh(new T.SphereGeometry(.05,8,6),new T.MeshBasicMaterial({color:0x2a1a22}));e.position.set(.34,.08,z);g.add(e);}
+    return g;
+  }
+  const sparkles=Array.from({length:10},()=>{const m=new T.Mesh(new T.SphereGeometry(.03,6,5),new T.MeshBasicMaterial({color:0xfff3a8,transparent:true,opacity:1}));m.visible=false;fxRoot.add(m);return {m,t:9,vx:0,vy:0,vz:0};});
+  function sparkle(at){for(const sp of sparkles){const a=Math.random()*Math.PI*2;sp.t=0;sp.vx=Math.cos(a)*.7;sp.vz=Math.sin(a)*.7;sp.vy=.6+Math.random()*1.1;sp.m.position.copy(at);sp.m.visible=true;}}
+  const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='#ff6f9e';x.beginPath();x.arc(48,48,40,0,Math.PI*2);x.fill();x.strokeStyle='#fff';x.lineWidth=5;x.stroke();x.fillStyle='#fff';x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('!',48,52);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true,toneMapped:false}));sp.scale.setScalar(.5);sp.visible=false;sp.renderOrder=20;fxRoot.add(sp);return sp;})();
+  function tipLocal(out){
+    if(bobber.tipFn&&bobber.tipFn(tmpV)){fxRoot.worldToLocal(out.copy(tmpV));return true;}
+    out.set(bobber.fromX,groundHeight(bobber.fromX,bobber.fromZ)+1.0,bobber.fromZ);return false;
+  }
+  // per frame: bobber flight, dip, line sag, rings, drops, shadow, caught fish
+  function fxUpdate(time){
+    const dt=Math.min(.1,Math.max(0,time-bobber.last));bobber.last=time;
+    for(const r of RINGS){if(r.t>=r.dur){r.m.visible=false;continue;}r.t+=dt;const k=Math.min(1,r.t/r.dur);r.m.scale.setScalar(.4+k*r.max*3);r.m.material.opacity=.55*(1-k);}
+    for(const d of DROPS){if(d.t>=2){d.m.visible=false;continue;}d.t+=dt;d.vy-=9*dt;d.m.position.x+=d.vx*dt;d.m.position.y+=d.vy*dt;d.m.position.z+=d.vz*dt;if(d.m.position.y<waterY){d.t=9;d.m.visible=false;}}
+    bang.visible=bobber.on&&bobber.bang&&bobber.mode==='sit';if(bang.visible){bang.position.set(bob.position.x,bob.position.y+.8+Math.sin(time*14)*.04,bob.position.z);bang.scale.setScalar(.5+Math.sin(time*14)*.04);}
+    for(const sp of sparkles){if(sp.t>=1){sp.m.visible=false;continue;}sp.t+=dt;sp.vy-=2*dt;sp.m.position.x+=sp.vx*dt;sp.m.position.y+=sp.vy*dt;sp.m.position.z+=sp.vz*dt;sp.m.material.opacity=1-sp.t;}
+    if(shadow.visible){const o=(shadow.userData.alpha??.42)*1.15;shadow.userData.mat.opacity=o;shadow.userData.tail.material.opacity=o;}
+    if(bobber.on&&bobber.mode!=='hidden'){
+      const hasTip=tipLocal(tipV);
+      if(bobber.mode==='flight'){
+        bobber.t+=dt;const k=Math.min(1,bobber.t/bobber.dur);
+        bobV.lerpVectors(startV,endV,k);bobV.y+=Math.sin(Math.PI*k)*1.1;bob.position.copy(bobV);
+        if(k>=1){bobber.mode='sit';splash(bobber.x,bobber.z,.8);const f=bobber.onLand;bobber.onLand=null;f?.();}
+      }else{
+        // sit on the water: idle bob, soft nibbles dip it a little, a bite pulls it under
+        let dip=Math.sin(time*2.2)*.02;
+        if(bobber.nibT>=0){bobber.nibT+=dt;const k=bobber.nibT/.38;if(k>=1)bobber.nibT=-1;else dip=-.065*Math.sin(Math.PI*k);}
+        const diveGoal=bobber.bite?-.11:0;bobber.dive+=(diveGoal-bobber.dive)*Math.min(1,dt*14);
+        dip+=bobber.dive+(bobber.bite?Math.sin(time*30)*.015:0);
+        let x=bobber.x,z=bobber.z;
+        if(bobber.reel>0||bobber.lat){
+          const dx=bobber.fromX-bobber.x,dz=bobber.fromZ-bobber.z,len=Math.hypot(dx,dz)||1;
+          x+=dx*bobber.reel*.5+(-dz/len)*bobber.lat*.7;z+=dz*bobber.reel*.5+(dx/len)*bobber.lat*.7;
+        }
+        bob.position.set(x,waterY+.02+dip,z);
+        if(bobber.bite){bobber.ringT-=dt;if(bobber.ringT<=0){bobber.ringT=.5;ring(x,z,.7,.6);}}
+        const s=1+((time*.8)%1)*1.6;ripple.scale.setScalar(s);ripple.material.opacity=.5*(1-((time*.8)%1));
+      }
+      // the line: tip to bobber with a little sag; pulled tight while a fish is on
+      {
+        const end=catchState.on?catchState.fish.position:bob.position;
+        const dist=tipV.distanceTo(end),sag=(bobber.bite||bobber.reel>0||catchState.on)?.03:.12+.03*dist;
+        for(let i=0;i<LN;i++){const k=i/(LN-1),p=linePts[i];p.lerpVectors(tipV,end,k);p.y-=sag*4*k*(1-k);}
+        line.geometry.dispose();line.geometry=new T.TubeGeometry(new T.CatmullRomCurve3(linePts.map(p=>p.clone())),14,.0075,4,false);
+        line.visible=hasTip||bobber.mode==='sit';
+      }
+    }
+    if(catchState.on){
+      catchState.t+=dt;const f=catchState.fish;
+      tipLocal(tipV);
+      const hang=tmpV.copy(tipV);hang.y-=.5;
+      if(catchState.t<.65){
+        const k=catchState.t/.65;f.position.lerpVectors(catchState.start,hang,k);f.position.y+=Math.sin(Math.PI*k)*1.0;f.rotation.z=(1-k)*-.6+.8*k;f.rotation.y+=dt*8;
+      }else{
+        if(!catchState.arrived){catchState.arrived=true;splash(catchState.start.x,catchState.start.z,1.1);catchState.onArrive?.();}
+        f.position.copy(hang);f.position.x+=Math.sin(time*3)*.04;f.rotation.z=.8+Math.sin(time*5)*.12;f.rotation.y=Math.sin(time*2)*.5;
+      }
+    }
+  }
   zone={
     nodes,
     nearest(lx,lz,range=1.9){let best=null,bd=range;for(const n of nodes){if(!n.ready)continue;const d=Math.hypot(n.x-lx,n.z-lz);if(d<bd){bd=d;best=n;}}return best;},
@@ -118,20 +209,41 @@ export function buildGather(group,groundHeight){
       const [lo,hi]=FORAGE[n.type].yield;let count=lo+Math.floor(Math.random()*(hi-lo+1))+forageExtra();
       return {id:n.variant.id,count};
     },
-    showBobber(x,z,fromX,fromZ){bobber.on=true;bobber.x=x;bobber.z=z;bobber.fromX=fromX;bobber.fromZ=fromZ;bob.position.set(x,waterY,z);bob.visible=true;line.visible=true;},
-    hideBobber(){bobber.on=false;bob.visible=false;line.visible=false;},
-    setBite(on){bobber.bite=on;},
+    // immediate bobber (no cast animation): kept for callers without a rod
+    showBobber(x,z,fromX,fromZ){bobber.on=true;bobber.x=x;bobber.z=z;bobber.fromX=fromX;bobber.fromZ=fromZ;bobber.mode='sit';bobber.dive=0;bobber.reel=0;bobber.lat=0;bob.position.set(x,waterY,z);bob.visible=true;line.visible=true;},
+    // choose where the line will land, but keep everything hidden until the cast is released
+    prepare(x,z,fromX,fromZ){bobber.on=true;bobber.x=x;bobber.z=z;bobber.fromX=fromX;bobber.fromZ=fromZ;bobber.mode='hidden';bobber.bite=false;bobber.dive=0;bobber.reel=0;bobber.lat=0;bobber.nibT=-1;bob.visible=false;line.visible=false;},
+    setTip(fn){bobber.tipFn=fn;},
+    cast(onLand){
+      if(!bobber.on)return;
+      if(!tipLocal(startV)){bobber.mode='sit';bob.position.set(bobber.x,waterY,bobber.z);bob.visible=true;line.visible=true;onLand?.();return;}
+      endV.set(bobber.x,waterY,bobber.z);bobber.t=0;bobber.dur=.55;bobber.mode='flight';bobber.onLand=onLand;bob.position.copy(startV);bob.visible=true;line.visible=true;
+    },
+    hideBobber(){bobber.on=false;bobber.mode='hidden';bob.visible=false;line.visible=false;shadow.visible=false;if(catchState.fish){catchState.fish.removeFromParent();catchState.fish=null;}catchState.on=false;},
+    setBite(on){if(on&&!bobber.bite){splash(bobber.x,bobber.z,.9);bobber.ringT=.5;}bobber.bite=on;bobber.bang=on;},
+    bang(on){bobber.bang=on;},
+    nibble(){bobber.nibT=0;ring(bobber.x,bobber.z,.45,.55);},
+    reel(prog,lat){bobber.reel=prog;bobber.lat=lat;},
+    splash(x,z,p){splash(x,z,p);},
+    bobPos(){return {x:bobber.x,z:bobber.z};},
+    debug(){const w=new T.Vector3();bob.getWorldPosition(w);return {on:bobber.on,mode:bobber.mode,x:bobber.x,z:bobber.z,vis:bob.visible,local:bob.position.toArray(),world:w.toArray(),line:line.visible,rootVis:fxRoot.visible,par:root.parent?.name||root.parent?.type,shadow:shadow.visible};},
+    shadow(x,z,yaw,size,alpha){shadow.visible=true;shadow.position.set(x,waterY+.05,z);shadow.rotation.y=yaw;shadow.scale.setScalar(size);shadow.userData.alpha=alpha;},
+    hideShadow(){shadow.visible=false;},
+    catchFish(color,size,onArrive){
+      if(catchState.fish){catchState.fish.removeFromParent();}
+      const f=makeFish(color);f.scale.setScalar(size);f.position.set(bobber.x,waterY,bobber.z);fxRoot.add(f);
+      catchState.fish=f;catchState.on=true;catchState.t=0;catchState.arrived=false;catchState.onArrive=onArrive;catchState.start.set(bobber.x,waterY,bobber.z);
+      bob.visible=false;
+    },
+    releaseCatch(){
+      if(!catchState.fish)return;sparkle(catchState.fish.position);catchState.fish.removeFromParent();catchState.fish=null;catchState.on=false;
+    },
     update(time,lx,lz){
       const now=performance.now()/1000;
       // regrow
       for(const n of nodes)if(!n.ready&&now>=n.readyAt)setReady(n,true);
       for(const m of dirty){m.instanceMatrix.needsUpdate=true;}dirty.clear();
-      if(bobber.on){
-        const dip=bobber.bite?Math.sin(time*30)*.07-.05:Math.sin(time*2.2)*.02;
-        bob.position.y=waterY+.02+dip;
-        const s=1+((time*.8)%1)*1.6;ripple.scale.setScalar(s);ripple.material.opacity=.6*(1-((time*.8)%1));
-        const pos=lineGeo.attributes.position;pos.setXYZ(0,bobber.fromX,groundHeight(bobber.fromX,bobber.fromZ)+1.0,bobber.fromZ);pos.setXYZ(1,bobber.x,waterY+.1+dip,bobber.z);pos.needsUpdate=true;
-      }
+      fxUpdate(time);
     }
   };
   return zone;
@@ -139,7 +251,12 @@ export function buildGather(group,groundHeight){
 export const nearestForage=(lx,lz,range)=>zone?.nearest(lx,lz,range)||null;
 export function harvestForage(n){return zone.harvest(n);}
 export const forageLabel=n=>FORAGE[n.type].verb+' '+ING[n.variant.id].name.toLowerCase();
-export const bobberApi={show:(...a)=>zone?.showBobber(...a),hide:()=>zone?.hideBobber(),bite:on=>zone?.setBite(on)};
+export const bobberApi={
+  show:(...a)=>zone?.showBobber(...a),prepare:(...a)=>zone?.prepare(...a),setTip:fn=>zone?.setTip(fn),cast:f=>zone?.cast(f),
+  hide:()=>zone?.hideBobber(),bite:on=>zone?.setBite(on),bang:on=>zone?.bang(on),nibble:()=>zone?.nibble(),reel:(p,l)=>zone?.reel(p,l),splash:(...a)=>zone?.splash(...a),
+  pos:()=>zone?.bobPos()||{x:0,z:0},debug:()=>zone?.debug(),shadow:(...a)=>zone?.shadow(...a),hideShadow:()=>zone?.hideShadow(),
+  catchFish:(...a)=>zone?.catchFish(...a),releaseCatch:()=>zone?.releaseCatch(),water:blockedByWater
+};
 // Find water in front of a bank walker: returns {x,z,kind} or null. Works from bridges too (looks sideways).
 export function fishingTarget(px,pz,heading){
   if(blockedByWater(px,pz))return null;
@@ -147,7 +264,12 @@ export function fishingTarget(px,pz,heading){
     const a=heading+da;
     for(let d=1.6;d<=5.6;d+=.5){
       const x=px+Math.sin(a)*d,z=pz+Math.cos(a)*d;
-      if(blockedByWater(x,z))return {x,z,kind:z>seaStart?'sea':'fresh'};
+      if(blockedByWater(x,z)){
+        // land the bobber a little way out in open water, not right at the edge where a pier or the bank would hide it
+        let ex=x,ez=z;
+        for(const extra of [1.8,1.4,1,.6]){const xx=px+Math.sin(a)*(d+extra),zz=pz+Math.cos(a)*(d+extra);if(blockedByWater(xx,zz)&&blockedByWater(xx+.9,zz)&&blockedByWater(xx-.9,zz)&&blockedByWater(xx,zz+.9)&&blockedByWater(xx,zz-.9)){ex=xx;ez=zz;break;}}
+        return {x:ex,z:ez,kind:ez>seaStart?'sea':'fresh'};
+      }
     }
   }
   return null;

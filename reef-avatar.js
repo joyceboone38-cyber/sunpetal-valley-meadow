@@ -1,11 +1,12 @@
 import * as T from './vendor/three.module.min.js';
 import { loadReefModel } from './reef-model-loader.js';
-import { makeCookingClip, makeReefGaits } from './character-gait.js';
+import { makeCookingClip, makeReefGaits, makeFishingClips } from './character-gait.js';
 import { prepareCharacterExpression } from './character-expression.js';
 import { prepareCharacterFinish } from './character-finish.js';
 import { buildMoonlaceCharm } from './reef-keepsake.js';
 import { createSwimMotion } from './reef-motion.js';
 
+const UPV=new T.Vector3(0,1,0);
 const actions={
   JumpStart:'Jump_Start',JumpAir:'Jump_Air',JumpLand:'Jump_Land',
   Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',
@@ -43,6 +44,7 @@ async function prepareOutfit(id) {
   const expression=prepareCharacterExpression(model,id);
   const swim=swimClip(model);
   const cooking=makeCookingClip(model);
+  const fishing=makeFishingClips(model);
   model.position.set(-center.x,-bounds.min.y,-center.z);
   const pivot=new T.Group();
   pivot.add(model);
@@ -110,6 +112,7 @@ async function prepareOutfit(id) {
     }
   }
   if(!clips.has('Run')&&clips.has('Walk')){const run=clips.get('Walk').clone();run.name='Run';clips.set('Run',run);}
+  for(const clip of fishing)clips.set(clip.name,clip);
   if(cooking)clips.set(cooking.name,cooking);
   else if(clips.has('Spell Cast')){
     // No generated cooking clip for this rig: stir with the model's own casting motion.
@@ -140,6 +143,7 @@ async function prepareOutfit(id) {
   }
   return {
     soleSamples,pivot,clips,expression,height:height*factor,mixer:new T.AnimationMixer(pivot),
+    rodHand:model.getObjectByName('HandR')??model.getObjectByName('RightHand'),
     wrist:model.getObjectByName('HandL')??model.getObjectByName('Hand.L')??model.getObjectByName('hand.L')??model.getObjectByName('LeftHand'),
     review:id==='Elf_Girl',hasOwnRun:id==='Elf_Girl'
   };
@@ -156,7 +160,53 @@ export function createAvatar(scene) {
   const motion=createSwimMotion();
   const toolModels=new Map();
   const handTool=file=>{if(!toolModels.has(file))toolModels.set(file,loadReefModel(file).then(g=>g.scene).catch(()=>null));return toolModels.get(file);};
-  let charm,gesture,tool,emote;
+  let charm,gesture,tool,emote,fish=null,rodPitch=.8;
+  const ONCE_FISH=new Set(['Fish_Cast','Fish_Bite','Fish_Catch','Fish_Miss']);
+  const rod=new T.Group();rod.visible=false;actor.add(rod);
+  {
+    const mat=(color,rough=.7)=>new T.MeshStandardMaterial({color,roughness:rough});
+    const part=(geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=false;rod.add(o);return o;};
+    part(new T.CylinderGeometry(.019,.019,.27,10),mat('#8a5a3a'),0,-.085,0);          // cork-wood handle
+    part(new T.CylinderGeometry(.022,.022,.05,10),mat('#e8b36a'),0,.065,0);           // gold ferrule
+    part(new T.CylinderGeometry(.0045,.013,.98,8),mat('#e2ad6c',.55),0,.55,0);        // bamboo shaft
+    part(new T.SphereGeometry(.009,8,6),mat('#fff4e0'),0,1.045,0);                    // tip bead
+    const reel=part(new T.CylinderGeometry(.036,.036,.028,14),mat('#ff8fb1',.4),.045,.01,0);reel.rotation.z=Math.PI/2;
+    part(new T.CylinderGeometry(.011,.011,.05,8),mat('#d9c6b0'),.035,.01,0).rotation.z=Math.PI/2;
+    for(const y of [.35,.62,.85])part(new T.TorusGeometry(.011,.0022,6,10),mat('#c8a070'),0,y,.012);
+  }
+  const rodTipWorld=new T.Vector3(),rodBase=new T.Vector3(),rodFwd=new T.Vector3(),rodDir=new T.Vector3(),rodQ=new T.Quaternion();
+  const ROD_TIP=1.045;
+  // Which fishing pose she is in: cast, wait, bite, reel, catch, miss, or null to put the rod away.
+  function fishPose(name){
+    if(!name){fish=null;rod.visible=false;return true;}
+    const clip='Fish_'+name[0].toUpperCase()+name.slice(1);
+    if(!current?.clips.has(clip))return false;
+    if(gesture)cancelFarm();emote=undefined;fish=clip;return true;
+  }
+  function placeRod(dt){
+    const hand=current?.rodHand;
+    if(!fish||!hand||!active){rod.visible=false;return;}
+    const clip=active.getClip(),times=clip.rodTimes;
+    if(times){
+      const t=Math.min(active.time,clip.duration);let i=1;while(i<times.length-1&&times[i]<t)i++;
+      const span=times[i]-times[i-1]||1,k=Math.min(1,Math.max(0,(t-times[i-1])/span));
+      const target=clip.rodPitch[i-1]+(clip.rodPitch[i]-clip.rodPitch[i-1])*k;
+      rodPitch+=(target-rodPitch)*Math.min(1,dt*16);
+    }
+    current.pivot.updateWorldMatrix(true,true);
+    hand.getWorldPosition(rodBase);
+    current.pivot.getWorldQuaternion(rodQ);
+    rodFwd.set(0,0,1).applyQuaternion(rodQ);
+    rodDir.copy(rodFwd).multiplyScalar(Math.cos(rodPitch)).addScaledVector(UPV,Math.sin(rodPitch)).normalize();
+    // Rod sits in actor space.
+    rod.position.copy(actor.worldToLocal(rodBase.clone()));
+    const aq=actor.getWorldQuaternion(new T.Quaternion());
+    const local=rodDir.clone().applyQuaternion(aq.clone().invert());
+    rod.quaternion.setFromUnitVectors(UPV,local);
+    rod.visible=true;
+    rodTipWorld.copy(rodBase).addScaledVector(rodDir,ROD_TIP);
+  }
+  const fishTip=out=>{if(!fish||!rod.visible)return false;out.copy(rodTipWorld);return true;};
   const toolGeometry=new T.BoxGeometry(1,1,1);
   const toolMaterial=new T.MeshStandardMaterial({color:'#8d996f',roughness:.9});
   const handScale=new T.Vector3();
@@ -231,7 +281,7 @@ export function createAvatar(scene) {
     try{
       const outfit=await cached.get(id);
       if(ticket!==request)return false;
-      cancelFarm();
+      cancelFarm();fish=null;rod.visible=false;
       current?.mixer.stopAllAction();
       current?.pivot.removeFromParent();
       current=outfit;
@@ -254,14 +304,14 @@ export function createAvatar(scene) {
     const speed=Math.hypot(player.vx,player.vz);
     const moving=speed>.25||traveling;
     if(emote&&(moving||inWater||cooking||player.jump?.phase))emote=undefined;
-    const clip=gesture?.name||(current.review&&player.jump?.phase)||emote?.name||(cooking&&current.clips.has('Cooking')?'Cooking'
+    const clip=gesture?.name||fish||(current.review&&player.jump?.phase)||emote?.name||(cooking&&current.clips.has('Cooking')?'Cooking'
       :inWater&&moving?'Channel Swim':inWater&&current.clips.has('Water Idle')?'Water Idle':speed>7.9?'Run':moving?'Walk':'Idle');
     if(clip!==activeName){
       const next=current.mixer.clipAction(current.clips.get(clip));
       if(active) active.fadeOut(.24);
       const rate=clip==='Walk'&&!current.authoredRig?1.28:clip==='Run'&&!current.hasOwnRun?1.7:clip==='Cooking'&&reducedMotion?0:1;
       next.reset().setEffectiveWeight(1).setEffectiveTimeScale(rate);
-      if(gesture||clip.startsWith('Jump')||(emote&&emote.once&&clip===emote.name)){
+      if(gesture||clip.startsWith('Jump')||(fish&&ONCE_FISH.has(clip))||(emote&&emote.once&&clip===emote.name)){
         next.setLoop(T.LoopOnce,1);
         next.clampWhenFinished=true;
       }
@@ -276,6 +326,7 @@ export function createAvatar(scene) {
     const previous=active.time;
     current.mixer.update(rate);
     if(emote?.once&&active.time>=active.getClip().duration-.03)emote=undefined;
+    placeRod(rate);
     // The authored sits are chair sits; on open ground she drops to the floor.
     {
       const drop=emote?.name==='Sit_Cross_Legged'?-.52*current.pivot.scale.y:0;
@@ -428,8 +479,8 @@ export function createAvatar(scene) {
     } else if(charm) charm.visible=false;
     return true;
   }
-  return {equip,update,playFarm,cancelFarm,playEmote,stopEmote,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
-    outfit:actor.userData.outfit,animation:actor.userData.animation,height:current?.height,clipCount:current?.clipCount,forward:current?.forward,farmTime:gesture?active?.time:null,
+  return {equip,update,playFarm,cancelFarm,playEmote,stopEmote,fishPose,fishTip,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
+    outfit:actor.userData.outfit,animation:actor.userData.animation,rodVisible:rod.visible,height:current?.height,clipCount:current?.clipCount,forward:current?.forward,farmTime:gesture?active?.time:null,
     eyeLine:current?1.12:undefined,hover:actor.position.y,charm:charm?.visible??false
   })};
 }

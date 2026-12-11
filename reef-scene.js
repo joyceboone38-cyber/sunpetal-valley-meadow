@@ -1806,6 +1806,8 @@ export function createReef(canvas, places) {
     stopEmote:()=>avatar?.stopEmote(),
     isEmoting:()=>avatar?.isEmoting()??false,
     cancelFarm:()=>avatar?.cancelFarm(),
+    fishPose:name=>avatar?.fishPose(name)??false,
+    fishTip:out=>avatar?.fishTip(out)??false,
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:value=>{fitting=value;},

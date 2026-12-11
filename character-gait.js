@@ -192,3 +192,109 @@ export function makeReefGaits(model,height,restrictedStride) {
       crouch:.035,bounce:.016,arm:.47,elbow:.51,lean:.096})
   ];
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fishing and bow animations. Like the cooking clip these are built from the rig: each frame places both hands at a
+// reach point (in body space: inward, up, forward) and solves the arm bones, then leans the chest and nods the head.
+// Every clip also carries the rod angle per frame (clip.rodTimes / clip.rodPitch, in radians above the horizon,
+// positive pitch = tip up, pitch above pi/2 = tip behind her) so the prop in her hand follows the pose exactly.
+const ease=x=>x*x*(3-2*x);
+const mixv=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const seg=(u,a,b)=>ease(Math.min(1,Math.max(0,(u-a)/(b-a))));
+const deg=d=>d*Math.PI/180;
+const HOLD_R=[.18,-.55,.62],HOLD_L=[.10,-.30,.80];
+
+const BONE_ALIASES={Chest:['Chest','Spine2'],Head:['Head','head'],
+  UpperArmL:['UpperArmL','LeftArm'],ForearmL:['ForearmL','LeftForeArm'],HandL:['HandL','LeftHand'],
+  UpperArmR:['UpperArmR','RightArm'],ForearmR:['ForearmR','RightForeArm'],HandR:['HandR','RightHand']};
+function armClipBuilder(model) {
+  const armJoints=['UpperArm','Forearm','Hand'];
+  const joints=['Chest','Head',...SIDES.flatMap(side=>armJoints.map(part=>part+side))];
+  const bones=new Map(joints.map(name=>[name,BONE_ALIASES[name].map(n=>model.getObjectByName(n)).find(Boolean)]));
+  if([...bones.values()].some(bone=>!bone?.isBone))return;
+  const rest=new Map([...bones].map(([name,bone])=>[name,bone.quaternion.clone()]));
+  const axes=new Map(['Chest','Head'].map(name=>[
+    name,RIGHT.clone().applyQuaternion(bones.get(name).getWorldQuaternion(new T.Quaternion()).invert())
+  ]));
+  const chest=bones.get('Chest'),head=bones.get('Head');
+  const arms=SIDES.map(side=>{
+    const [shoulder,elbow,hand]=armJoints.map(part=>bones.get(part+side));
+    const start=shoulder.getWorldPosition(new T.Vector3());
+    const middle=elbow.getWorldPosition(new T.Vector3());
+    const end=hand.getWorldPosition(new T.Vector3());
+    return {side,shoulder,elbow,hand,upper:start.distanceTo(middle),lower:middle.distanceTo(end)};
+  });
+  const centerX=chest.getWorldPosition(new T.Vector3()).x;
+  const reset=()=>{for(const [name,bone] of bones)bone.quaternion.copy(rest.get(name));};
+  // pose(u,t) -> {chest,head,R:[in,up,fwd],L:[in,up,fwd],rod:pitch}
+  return function build(name,duration,samples,pose) {
+    const tracks=new Map(joints.map(n=>[n,[]])),times=[],rod=[];
+    for(let frame=0;frame<=samples;frame++){
+      const u=frame/samples,p=pose(u,u*duration);
+      reset();
+      chest.quaternion.multiply(new T.Quaternion().setFromAxisAngle(axes.get('Chest'),p.chest));
+      head.quaternion.multiply(new T.Quaternion().setFromAxisAngle(axes.get('Head'),p.head));
+      for(const {side,shoulder,elbow,hand,upper,lower} of arms){
+        const start=shoulder.getWorldPosition(new T.Vector3());
+        const sideSign=Math.sign(start.x-centerX);
+        const length=upper+lower;
+        const [inward,up,fwd]=side==='R'?p.R:p.L;
+        const reach=new T.Vector3(-sideSign*inward,up,fwd);
+        const distance=Math.min(reach.length()*length,length-.001);
+        const axis=reach.normalize();
+        const pole=new T.Vector3(.62*sideSign,-1,-.12);
+        pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+        const along=(upper**2-lower**2+distance**2)/(2*distance);
+        const bend=Math.sqrt(Math.max(0,upper**2-along**2));
+        aimAt(shoulder,elbow,start.clone().addScaledVector(axis,along).addScaledVector(pole,bend));
+        aimAt(elbow,hand,start.addScaledVector(axis,distance));
+      }
+      times.push(u*duration);rod.push(p.rod);
+      for(const [n,bone] of bones)tracks.get(n).push(...bone.quaternion.toArray());
+    }
+    reset();model.updateMatrixWorld(true);
+    const clip=new T.AnimationClip(name,duration,[...tracks].map(([n,values])=>new T.QuaternionKeyframeTrack(bones.get(n).name+'.quaternion',times,values)));
+    clip.rodTimes=times;clip.rodPitch=rod;return clip;
+  };
+}
+
+export function makeFishingClips(model) {
+  const build=armClipBuilder(model);
+  if(!build)return [];
+  const P=(chestLean,headNod,R,L,rod)=>({chest:chestLean,head:headNod,R,L,rod});
+  const clips=[];
+  // Cast: wind the rod back over the shoulder, whip it forward (release at 0.55 s), settle into the wait pose.
+  clips.push(build('Fish_Cast',1.0,26,u=>{
+    const back=seg(u,0,.35),flick=seg(u,.35,.55),settle=seg(u,.55,1);
+    let R=mixv(HOLD_R,[.20,.30,-.05],back),L=mixv(HOLD_L,[.15,-.05,.35],back),chest=-.22*back,rod=deg(45)+deg(70)*back;
+    R=mixv(R,[.15,.28,.90],flick);L=mixv(L,[.12,-.10,.80],flick);chest+=.44*flick;rod-=deg(105)*flick;
+    R=mixv(R,HOLD_R,settle);L=mixv(L,HOLD_L,settle);chest-=.17*settle;rod+=deg(30)*settle;
+    return P(chest,.1+.12*settle,R,L,rod);
+  }));
+  // Wait: relaxed stance, eyes on the water, the rod tip bobs a little.
+  clips.push(build('Fish_Wait',2.6,26,u=>{
+    const s=Math.sin(u*TAU),s2=Math.sin(u*TAU*2);
+    return P(.06+.012*s,.22+.03*s,[HOLD_R[0],HOLD_R[1]+.012*s2,HOLD_R[2]],HOLD_L,deg(45)+deg(1.6)*s2);
+  }));
+  // Bite: a quick hook set, the rod snaps up.
+  clips.push(build('Fish_Bite',.55,16,u=>{
+    const up=seg(u,0,.3),hold=seg(u,.3,1);
+    return P(.06-.2*up+.08*hold,.22-.3*up+.2*hold,mixv(HOLD_R,[.18,-.28,.50],up),mixv(HOLD_L,[.10,-.05,.72],up),deg(45)+deg(35)*up-deg(8)*hold);
+  }));
+  // Reel: the right hand cranks small circles at the hip, the left steadies the rod, she leans into it.
+  clips.push(build('Fish_Reel',.8,24,u=>{
+    const a=u*TAU,pulse=Math.sin(a*2);
+    return P(.10+.02*pulse,.2,[.18+.07*Math.cos(a),-.50+.07*Math.sin(a),.52],[HOLD_L[0],HOLD_L[1]-.03,HOLD_L[2]-.04],deg(58)+deg(3)*pulse);
+  }));
+  // Catch: lift the rod high with a proud little lean back, then hold the pose.
+  clips.push(build('Fish_Catch',1.6,30,u=>{
+    const lift=seg(u,0,.3),show=seg(u,.3,.5),sway=Math.sin(u*TAU*1.5)*.02*seg(u,.5,1);
+    return P(.06-.2*lift+.05*show+sway,.22-.38*lift+.1*show,mixv(mixv(HOLD_R,[.2,.05,.55],lift),[.2,.18,.62],show),mixv(HOLD_L,[.10,.02,.74],lift),deg(45)+deg(38)*lift);
+  }));
+  // Miss: shoulders drop, a small sigh.
+  clips.push(build('Fish_Miss',1.0,20,u=>{
+    const d=seg(u,0,.45);
+    return P(.06+.10*d,.22+.14*d,mixv(HOLD_R,[.18,-.66,.50],d),mixv(HOLD_L,[.10,-.56,.52],d),deg(45)-deg(20)*d);
+  }));
+  return clips;
+}
