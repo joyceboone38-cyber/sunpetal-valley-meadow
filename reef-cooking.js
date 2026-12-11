@@ -129,6 +129,8 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   const dishCount=id=>[1,2,3].reduce((s,k)=>s+(state.dishes[id+':'+k]||0),0);
 
   // ============================ shell ====================================================
+  // Hard-won ingredients (fish, game, truffles, rare catches) lift a dish: each counts half a perfect stir, up to one in all.
+  const fineCount=used=>(used||[]).filter(([id])=>ING[id]&&ING[id].sell>=26).length;
   function render(){
     card.replaceChildren();
     root.classList.toggle('live',Boolean(stage?.live));
@@ -193,6 +195,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     const meta=el('div','cook-meta');
     meta.append(el('span',null,'Level '+r.lvl),el('span',null,'Sells for '+r.price+' shells'),el('span',null,r.method==='oven'?'Oven':r.method==='pot'?'Pot':r.method==='pan'?'Pan':r.method==='board'?'Chopping board':'Kettle'),el('span',null,'About '+r.secs+'s'));
     meta.append(el('span',null,'Eat: '+describe(kindsFor(r))));
+    {const u=resolve(r);if(u&&fineCount(u))meta.append(el('span',null,'Fine ingredients: better stars'));}
     d.append(meta);
     const needs=el('div','cook-needs');
     for(const [need,count] of Object.entries(r.needs)){
@@ -352,7 +355,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   }
   function finishCook(){
     if(!stage||stage.phase==='done')return;
-    const r=stage.recipe;const score=stage.hits.reduce((s,v)=>s+v,0);
+    const r=stage.recipe;const fine=fineCount(stage.used),bonus=Math.min(1,fine*.5);const score=stage.hits.reduce((s,v)=>s+v,0)+bonus;
     const starsEarned=stage.skipped?1:score>=2.5?3:score>=1.5?2:1;
     state.dishes[r.id+':'+starsEarned]=(state.dishes[r.id+':'+starsEarned]||0)+1;
     const before=level();const xp=recipeXp(r,starsEarned);state.cookXp+=xp;state.cooked++;
@@ -365,6 +368,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     stage.hud.replaceChildren();
     const res=el('div','cook-result');
     res.append(el('div','cook-stars',stars(starsEarned)),el('div','nm',r.name+' made! +'+xp+' cooking xp'+(stage.levelUp?' · LEVEL UP: '+stage.levelUp:'')));
+    if(fineCount(stage.used)&&!stage.skipped)res.append(el('div','cook-hint','Fine ingredients lifted this dish.'));
     if(stage.unlocked.length)res.append(el('div','cook-hint','New recipes: '+stage.unlocked.join(', ')));
     const row=el('div');row.style.cssText='display:flex;gap:10px;justify-content:center;margin-top:6px';
     const again=btn('Cook again',()=>{const rr=stage.recipe;stopStage();stage=null;if(canCook(rr)){beginCook(rr);}else render();},'cook-go');again.style.cssText='display:inline-block;margin:0;font-size:15px;padding:8px 24px';
