@@ -6,6 +6,7 @@ import { festivalDishFactor } from './story/seasonal.js';
 // decides how many stars the dish earns. Ingredients come from foraging, fishing, hunting, the garden or the market.
 import {ING,INGREDIENTS,KINDS,GROUPS,isGroup,groupMembers,RECIPES,RECIPE_BY_ID,CATEGORIES,LEVEL_XP,MAX_LEVEL,levelFor,starMultiplier,recipeXp} from './reef-cook-data.js';
 import {setBusy,cookFx} from './reef-busy.js';
+import {BUFFS,kindsFor,minutesFor,describe,bindMeal,has,createBuffChip} from './reef-buffs.js';
 
 const CSS=`
 .cook{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(70,40,60,.45);backdrop-filter:blur(3px);font-family:inherit}
@@ -93,6 +94,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   const root=el('div','cook');root.hidden=true;
   const card=el('div','cook-card');root.append(card);document.body.append(root);
   state.larder??={};state.dishes??={};state.cookXp??=0;state.cooked??=0;state.dex??=[];
+  bindMeal(()=>state.meal);createBuffChip(()=>state.meal);
   let tab='Cook',cat='All',selected=RECIPES[0].id,station=null,marketMode='Buy',onlyReady=false,stage=null,narrow=false,showDetail=false,afterClose=null;
   const isCrop=id=>Boolean(ING[id]?.crop);
   const stock=id=>isCrop(id)?(state.pantry[id]||0):(state.larder[id]||0);
@@ -190,6 +192,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     d.append(el('div','cook-big',r.icon),el('h3',null,r.name),el('div','desc',r.desc));
     const meta=el('div','cook-meta');
     meta.append(el('span',null,'Level '+r.lvl),el('span',null,'Sells for '+r.price+' shells'),el('span',null,r.method==='oven'?'Oven':r.method==='pot'?'Pot':r.method==='pan'?'Pan':r.method==='board'?'Chopping board':'Kettle'),el('span',null,'About '+r.secs+'s'));
+    meta.append(el('span',null,'Eat: '+describe(kindsFor(r))));
     d.append(meta);
     const needs=el('div','cook-needs');
     for(const [need,count] of Object.entries(r.needs)){
@@ -210,14 +213,14 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   function larderTab(){
     const pane=el('div','cook-pane');
     const buff=state.meal?.until>Date.now()?state.meal:null;
-    if(buff)pane.append(el('div','cook-hint','Currently enjoying: '+buff.name+' ('+Math.ceil((buff.until-Date.now())/1000)+'s of swim boost left)'));
+    if(buff)pane.append(el('div','cook-hint','Currently enjoying: '+buff.name+' · '+describe(buff.kinds||['stride'])+' · '+Math.ceil((buff.until-Date.now())/60000)+' min left'));
     const dishes=Object.entries(state.dishes).filter(([,n])=>n>0).sort();
     pane.append(el('div','cook-sec','Dishes'));
     if(!dishes.length)pane.append(el('div','cook-hint','No dishes yet. Cook something at a stove.'));
     for(const [key,n] of dishes){
       const [id,s]=key.split(':');const r=RECIPE_BY_ID[id];const stars_=Number(s);const price=Math.round(r.price*starMultiplier(stars_)*dishPriceFactor()*festivalDishFactor(r));
       const line=el('div','cook-line');line.append(el('div','ic',r.icon));
-      const t=el('div');t.append(el('div','nm',r.name+' '+stars(stars_)),el('div','sub','x'+n+' · sells '+price));line.append(t);
+      const t=el('div');t.append(el('div','nm',r.name+' '+stars(stars_)),el('div','sub','x'+n+' · sells '+price+' · eat: '+describe(kindsFor(r))));line.append(t);
       const act=el('div','act');
       act.append(btn('Eat',()=>eat(key)),btn('Sell 1',()=>sellDish(key,1)));if(n>1)act.append(btn('Sell all',()=>sellDish(key,n)));
       line.append(act);pane.append(line);
@@ -235,14 +238,18 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     if(!Object.values(ING).some(i=>stock(i.id)>0))pane.append(el('div','cook-hint','Your larder is empty. Pick berries and herbs in the woods, fish, hunt, or shop in the Market tab.'));
     return pane;
   }
-  function eat(key){
-    if(!(state.dishes[key]>0))return;
-    const [id]=key.split(':');const r=RECIPE_BY_ID[id];
+  // Eating swaps in the new meal, or stretches the current one (up to 15 minutes) when it is the same kind of food.
+  function eatQuiet(key){
+    if(!(state.dishes[key]>0))return null;
+    const [id,st]=key.split(':');const r=RECIPE_BY_ID[id];const stars_=Number(st);
     state.dishes[key]--;if(!state.dishes[key])delete state.dishes[key];
-    const secs=30+r.lvl*15+(Number(key.split(':')[1])-1)*10;
-    state.meal={name:r.name,until:Math.max(Date.now(),state.meal?.until??0)+secs*1000};
-    report('Yum! '+r.name+' · swim boost for '+secs+'s');getView()?.celebrate?.('meal');store();render();
+    const kinds=kindsFor(r),add=minutesFor(stars_)*60000,now=Date.now();
+    const same=state.meal?.until>now&&JSON.stringify(state.meal.kinds||['stride'])===JSON.stringify(kinds);
+    state.meal={name:r.name,kinds,until:Math.min(now+15*60000,(same?state.meal.until:now)+add)};
+    report('Yum! '+r.name+' · '+describe(kinds)+' for '+minutesFor(stars_)+' minutes');getView()?.celebrate?.('meal');store();
+    return kinds;
   }
+  function eat(key){if(eatQuiet(key))render();}
   function sellDish(key,n){
     const [id,s]=key.split(':');const r=RECIPE_BY_ID[id];const amount=Math.min(n,state.dishes[key]||0);if(amount<1)return;
     state.dishes[key]-=amount;if(!state.dishes[key])delete state.dishes[key];
@@ -363,7 +370,8 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     const again=btn('Cook again',()=>{const rr=stage.recipe;stopStage();stage=null;if(canCook(rr)){beginCook(rr);}else render();},'cook-go');again.style.cssText='display:inline-block;margin:0;font-size:15px;padding:8px 24px';
     again.disabled=!canCook(r);
     const back=btn('Back to the cookbook',()=>{stopStage();stage=null;render();},'cook-go');back.style.cssText='display:inline-block;margin:0;font-size:15px;padding:8px 24px;background:linear-gradient(180deg,#ffb35c,#ff8a3d);box-shadow:0 4px 0 #cc6a25';
-    row.append(again,back);res.append(row);stage.hud.style.flexDirection='column';stage.hud.append(res);
+    const key=r.id+':'+starsEarned;const eatB=btn('Eat it ('+describe(kindsFor(r))+')',()=>{if(eatQuiet(key)){eatB.textContent='Yum!';eatB.disabled=true;}},'cook-go');eatB.style.cssText='display:inline-block;margin:0;font-size:15px;padding:8px 20px;background:linear-gradient(180deg,#8ad3ab,#4fb58a);box-shadow:0 4px 0 #3a9170';
+    row.append(again,eatB,back);res.append(row);stage.hud.style.flexDirection='column';stage.hud.append(res);
     if(stage.cv)stage.cv.style.flex='1 1 auto';
   }
   const SAY={
@@ -387,7 +395,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
         if(next){next.open=true;stage.window={zone:next,start:stage.t,pos:0,dir:1};}
       }
       if(stage.window){
-        const w=stage.window;const sp=1.15+stage.rounds.indexOf(w.zone)*.25;
+        const w=stage.window;const sp=(1.15+stage.rounds.indexOf(w.zone)*.25)*(has('calm')?.72:1);
         w.pos+=dt*sp*w.dir;if(w.pos>1){w.pos=1;w.dir=-1;}if(w.pos<0){w.pos=0;w.dir=1;}
         if(stage.t-w.start>3.4){w.zone.done=true;w.zone.q=0;stage.hits.push(0);stage.window=null;stage.popup={text:'Too slow!',t:0,color:'#9a8a92'};if(stage.live)livePop('Too slow!','#9a8a92');}
       }

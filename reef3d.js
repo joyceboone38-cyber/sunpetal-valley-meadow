@@ -25,6 +25,7 @@ import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef
 import { startFishing, startHunt } from './reef-minigames.js';
 import { createBag } from './reef-bag.js';
 import { busy, cookFx } from './reef-busy.js';
+import { has as hasBuff } from './reef-buffs.js';
 import { ING, HUNT } from './reef-cook-data.js';
 export { useEmbeddedReefAssets } from './reef-model-loader.js';
 
@@ -243,7 +244,7 @@ function offerGift(npcId,name){
   const buttons=opts.slice(0,6).map((o,i)=>({label:o.label,primary:i===0,run:()=>{
     if(o.kind==='dish'){ck.state.dishes[o.key]-=1;if(!ck.state.dishes[o.key])delete ck.state.dishes[o.key];}else ck.take(o.id,1);
     ck.store();
-    const res=giveGift(npcId,o.id,{isDish:o.kind==='dish',stars:o.stars||0});if(!res)return;
+    const res=giveGift(npcId,o.id,{isDish:o.kind==='dish',stars:o.stars||0,bonus:hasBuff('cheer')?4:0});if(!res)return;
     storyEmit('give-gift',{item:o.id,to:npcId});view?.celebrate?.('harvest');
     const fi2=friendInfo(npcId);
     showHomeDialog({heading:name,text:res.reaction+(res.pref==='love'?' (Favorite! +'+res.gain+')':' (+'+res.gain+')'),buttons:[{label:'Friendship: '+fi2.tierName.toLowerCase(),primary:true}]});}}));
@@ -418,7 +419,7 @@ const stopForAction=()=>{keys.clear();stick.reset();target=pendingAction=pending
 function pickForage(node){
   stopForAction();
   const commit=()=>{
-    const got=harvestForage(node);life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});storyEmit('clear-resource',{kind:node.type,count:1});
+    const got=harvestForage(node);if(hasBuff('warm')&&Math.random()<.35)got.count+=1;life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});storyEmit('clear-resource',{kind:node.type,count:1});
     let extra='';if(Math.random()<.06){life.cooking.add('honey',1);extra=' and a bit of honeycomb!';}
     life.report('Picked '+got.count+' '+ING[got.id].name.toLowerCase()+extra);view?.celebrate?.('harvest');
   };

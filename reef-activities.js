@@ -1,3 +1,4 @@
+import {has as hasBuff} from './reef-buffs.js';
 import { levelInfo } from './story/levels.js';
 import "./reef-save.js";
 import { onPlaza } from './reef-plaza-floor.js';
@@ -1110,7 +1111,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       const now=Date.now();
       return state.plots.map((plot,index)=>({s:tileStage(plot,now),c:plot?.crop??'',p:tileProgress(plot,now),locked:lockedPlot(index)}));
     },
-    get speedBoost(){return state.meal?.until>Date.now()?1.13:1;},
+    get speedBoost(){return hasBuff('stride')?1.13:1;},
     get shells(){return state.shells;},
     addShells(amount){if(amount>0){state.shells=Math.min(shellCap,state.shells+amount);store();}},
     // Story rewards: 'moonlace-seed' style ids add seeds, anything else is a pantry ingredient. Unknown ids are ignored, never invented.

@@ -3,6 +3,7 @@ import {ING,FISH} from './reef-cook-data.js';
 import {setBusy} from './reef-busy.js';
 import {bobberApi} from './reef-gather.js';
 import {fishBarBonus} from './story/hobbies.js';
+import {has as hasBuff} from './reef-buffs.js';
 
 const CSS=`
 .mg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:55;background:rgba(255,248,243,.96);border-radius:20px;box-shadow:0 10px 40px rgba(90,40,70,.35);padding:12px 16px;width:min(94vw,360px);text-align:center;color:#5a3a4a;font-family:inherit}
@@ -57,7 +58,7 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
     const f=pickWeighted(table),bp=bobberApi.pos();
     let sx=bp.x,sz=bp.z,ok=false;const a0=Math.random()*Math.PI*2;
     for(const r of [2.2,1.6,1.1]){for(let i=0;i<12&&!ok;i++){const a=a0+i*Math.PI/6,x=bp.x+Math.cos(a)*r,z=bp.z+Math.sin(a)*r;if(bobberApi.water(x,z)){sx=x;sz=z;ok=true;}}if(ok)break;}
-    F={f,x:sx,z:sz,dx:-1,dz:0,st:'approach',t:0,nib:0,nibMax:1+Math.floor(Math.random()*2),size:.5+f.diff*.45,orb:Math.atan2(sz-bp.z,sx-bp.x),circle:.9+Math.random()*.7,alpha:0,nibT:0,biteT:0};
+    F={f,x:sx,z:sz,dx:-1,dz:0,st:'approach',t:0,nib:0,nibMax:hasBuff('lucky')?1:1+Math.floor(Math.random()*2),size:.5+f.diff*.45,orb:Math.atan2(sz-bp.z,sx-bp.x),circle:.9+Math.random()*.7,alpha:0,nibT:0,biteT:0};
     F.dx=bp.x-sx;F.dz=bp.z-sz;
   }
   function moveFish(dt){
@@ -80,10 +81,10 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
       }
     }else if(F.st==='bite'){
       tx=bp.x+Math.cos(F.orb)*.12;tz=bp.z+Math.sin(F.orb)*.12;speed=.8;
-      if(F.t>1.2){bobberApi.bite(false);act.classList.remove('pulse');scare('It slipped off the hook. Waiting for another one…');}
+      if(F.t>(hasBuff('lucky')?2:1.2)){bobberApi.bite(false);act.classList.remove('pulse');scare('It slipped off the hook. Waiting for another one…');}
     }else if(F.st==='flee'){
       const away=Math.atan2(F.z-bp.z,F.x-bp.x);tx=F.x+Math.cos(away)*3;tz=F.z+Math.sin(away)*3;speed=2.4;F.alpha=Math.max(0,F.alpha-dt*1.1);
-      if(F.alpha<=0){bobberApi.hideShadow();F=null;nextFishIn=1.2+Math.random()*1.6;return;}
+      if(F.alpha<=0){bobberApi.hideShadow();F=null;nextFishIn=(1.2+Math.random()*1.6)*(hasBuff('lucky')?.55:1);return;}
     }
     const dx=tx-F.x,dz=tz-F.z,d=Math.hypot(dx,dz);
     if(d>.01){const step=Math.min(d,speed*dt);F.x+=dx/d*step;F.z+=dz/d*step;F.dx+=((dx/d)-F.dx)*Math.min(1,dt*6);F.dz+=((dz/d)-F.dz)*Math.min(1,dt*6);}
@@ -174,7 +175,7 @@ export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey
   const drawBtn=btn('Hold to draw','go',()=>{});const quit=btn('Walk away','quit',()=>finish());
   c.append(title,msg,cv,drawBtn,quit);const g=cv.getContext('2d');
   let arrows=3,phase='ready',t=0,r=1,raf=0,last=performance.now(),fired=false,flash=0,wasHit=false,timer=0;
-  const SWEET=.26;
+  const SWEET0=.26;const sweetNow=()=>SWEET0*(hasBuff('steady')?1.35:1);
   const say=(h,m)=>{if(h!==null)title.textContent=h;msg.textContent=m;};
   const ease=x=>x*x*(3-2*x);
   pose('ready');say(null,'Hold the button to draw the bow. Let go when the ring is smallest. Arrows left: 3');
@@ -184,7 +185,7 @@ export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey
   }
   function release(){
     if(phase==='draw'){loose(false,'Too soon. Draw all the way back first.');}
-    else if(phase==='hold'){loose(r<=SWEET,r<=SWEET?'':'The ring was still wide. Wait for it to shrink.');}
+    else if(phase==='hold'){loose(r<=sweetNow(),r<=sweetNow()?'':'The ring was still wide. Wait for it to shrink.');}
   }
   function loose(hit,why){
     phase='shoot';t=0;fired=false;wasHit=hit;arrows--;pose('shoot');drawBtn.hidden=true;
@@ -219,11 +220,11 @@ export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey
     if(phase==='ready')r=1;
     // the ring: a pink ring closes on the animal; it turns green when it is small enough to let go
     g.clearRect(0,0,220,150);
-    const cx=110,cy=75,sweet=14+SWEET*56,ring=14+r*56;
+    const cx=110,cy=75,sweet=14+sweetNow()*56,ring=14+r*56;
     g.fillStyle='rgba(120,200,150,.22)';g.beginPath();g.arc(cx,cy,sweet,0,7);g.fill();
     g.strokeStyle='rgba(111,207,154,.9)';g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.arc(cx,cy,sweet,0,7);g.stroke();g.setLineDash([]);
     g.font='38px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,cx,cy+2);
-    const good=r<=SWEET&&(phase==='hold');
+    const good=r<=sweetNow()&&(phase==='hold');
     g.strokeStyle=good?'#3fbf7f':'#ff6f9e';g.lineWidth=phase==='ready'?2:4;g.beginPath();g.arc(cx,cy,ring,0,7);g.stroke();
     if(flash>0){g.strokeStyle='rgba(255,255,255,'+flash+')';g.lineWidth=8;g.beginPath();g.arc(cx,cy,ring+6*(1-flash),0,7);g.stroke();flash=Math.max(0,flash-dt*2.2);}
     g.font='16px sans-serif';g.textAlign='left';g.fillText('🏹'.repeat(Math.max(0,arrows)),8,138);

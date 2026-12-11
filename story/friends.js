@@ -53,11 +53,11 @@ export function preference(id,item,isDish=false){
 const GAIN={love:60,like:25,nice:8};
 const LINES={love:['That is my absolute favorite. Thank you so much!','You remembered! This is perfect.'],like:['Oh, I love this kind of thing. Thank you!','How thoughtful. This will get used today.'],nice:['That is kind of you. Thank you.','Aw, a gift! You did not have to.']};
 // Give one gift. Returns {gain,reaction,pref,tierUp} or null when today's gift is already given.
-export function giveGift(id,item,{isDish=false,stars=0}={}){
+export function giveGift(id,item,{isDish=false,stars=0,bonus=0}={}){
   if(!isNeighbor(id))return null;
   const r=rec(id);if(r.giftDay===today())return null;
   const pref=preference(id,item,isDish);
-  const gain=GAIN[pref]+(isDish?Math.max(0,stars-1)*5:0);
+  const gain=GAIN[pref]+(isDish?Math.max(0,stars-1)*5:0)+Math.max(0,bonus|0);
   r.giftDay=today();
   if(pref==='love'&&!r.known.includes(item))r.known.push(item);
   const before=tierOf(id);addPoints(id,gain);
