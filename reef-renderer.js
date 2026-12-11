@@ -35,6 +35,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
         renderer.setSize(width,height,false);
       },
       draw: (scene,camera) => renderer.render(scene,camera),
+      setLook(look){renderer.toneMapping=look==='studio'?T.NeutralToneMapping:T.ACESFilmicToneMapping;},
       dispose:disposeRenderer,
       refreshShadows:()=>{renderer.shadowMap.needsUpdate=true;}
     };
@@ -72,13 +73,14 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
     `
   });
   const grade = new T.ShaderMaterial({
-    uniforms:{sceneColor:{value:source.texture},glowMap:{value:highlights.texture},glowStep:{value:new T.Vector2()},texel:{value:new T.Vector2()}},
+    uniforms:{sceneColor:{value:source.texture},glowMap:{value:highlights.texture},glowStep:{value:new T.Vector2()},texel:{value:new T.Vector2()},studio:{value:0}},
     vertexShader, depthTest:false, depthWrite:false,
     fragmentShader:`
       uniform sampler2D sceneColor;
       uniform sampler2D glowMap;
       uniform vec2 glowStep;
       uniform vec2 texel;
+      uniform float studio;
       varying vec2 vUv;
       float lum(vec2 o){return dot(texture2D(sceneColor,vUv+o*texel).rgb,vec3(.2126,.7152,.0722));}
       void main(){
@@ -114,6 +116,10 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
         color+=vec3(1.,.95,.85)*pow(max(l2-.55,0.),2.)*.22;
         vec2 edge=(vUv-.5)*2.;
         color*=1.-.05*smoothstep(.5,1.9,dot(edge,edge));
+        // Studio look (Blender's default viewport): the scene as lit, true to its colours, no painterly haze, tints or glow.
+        vec3 raw=texture2D(sceneColor,vUv).rgb;
+        raw=mix(vec3(dot(raw,vec3(.2126,.7152,.0722))),raw,1.08);
+        color=mix(color,raw,studio);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -152,6 +158,12 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
       resize(width,height);
     },
     refreshShadows:()=>{renderer.shadowMap.needsUpdate=true;},
+    setLook(look){
+      const studio=look==='studio';
+      grade.uniforms.studio.value=studio?1:0;
+      renderer.toneMapping=studio?T.NeutralToneMapping:T.ACESFilmicToneMapping;
+      grade.needsUpdate=true;
+    },
     dispose(){
       source.dispose();
       highlights.dispose();

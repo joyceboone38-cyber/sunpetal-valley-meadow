@@ -179,6 +179,19 @@ export function createReef(canvas, places) {
   const fill = new T.DirectionalLight(new T.Color('#c9b8ff').lerp(new T.Color('#c4b0ff'),glam),.45+.25*glam);
   fill.position.set(12,6,6);
   scene.add(fill);
+  // Two looks. Storybook is the golden-hour valley. Studio is Blender's default viewport lighting: neutral white sun, even soft sky light,
+  // soft shadows and colours true to the models.
+  const LOOKS={
+    storybook:{sky:skylight.color.clone(),ground:skylight.groundColor.clone(),skyI:skylight.intensity,sun:new T.Color('#ffd49c'),sunI:2.35,sunPos:[-27,21,-13],shadow:.72,fill:fill.color.clone(),fillI:fill.intensity,env:scene.environmentIntensity,haze:new T.Color('#f1dcbd')},
+    studio:{sky:new T.Color('#ffffff'),ground:new T.Color('#cdd4c6'),skyI:1.25,sun:new T.Color('#fff8f0'),sunI:2.5,sunPos:[-24,30,-12],shadow:.5,fill:new T.Color('#ffffff'),fillI:.3,env:.8,haze:new T.Color('#dbe6ea')}
+  };
+  function setLook(name){
+    const L=LOOKS[name]||LOOKS.storybook;
+    skylight.color.copy(L.sky);skylight.groundColor.copy(L.ground);skylight.intensity=L.skyI;
+    sun.color.copy(L.sun);sun.intensity=L.sunI;sun.position.set(...L.sunPos);sun.shadow.intensity=L.shadow;
+    fill.color.copy(L.fill);fill.intensity=L.fillI;scene.environmentIntensity=L.env;skyFog.copy(L.haze);
+    renderer.setLook?.(name);renderer.refreshShadows?.();
+  }
   const porchLight=new T.PointLight('#ffd1a5',15,9,2);
   porchLight.position.set(cottage.x+1.1,2.8,cottage.z+2.65);
   porchLight.visible=Boolean(places.homeVisible);
@@ -1817,7 +1830,7 @@ export function createReef(canvas, places) {
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:value=>{fitting=value;},
-    rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,
+    rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,setLook,
     prepareArea:area=>regionalArt?.ensure(area),
     isBuildLotActive:()=>homeBuild.active,
     // Point Build Mode at the home the player owns.

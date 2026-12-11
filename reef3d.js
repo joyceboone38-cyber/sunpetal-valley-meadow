@@ -321,6 +321,12 @@ const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
 let worldMap=null;
 let cine=null;   // the arrival cutscene while it plays
 const bag=createBag(life.cooking);
+// Lighting: Storybook (the golden valley) or Studio (Blender's default viewport lighting). Saved on this device.
+const lookBtn=document.createElement('button');lookBtn.type='button';lookBtn.id='look-toggle';
+let look='storybook';try{look=localStorage.getItem('sunpetal-look')==='studio'?'studio':'storybook';}catch{}
+const showLook=()=>{lookBtn.textContent='Lighting: '+(look==='studio'?'Studio':'Storybook');view?.setLook?.(look);};
+lookBtn.addEventListener('click',()=>{look=look==='studio'?'storybook':'studio';try{localStorage.setItem('sunpetal-look',look);}catch{}showLook();});
+document.getElementById('game-ui')?.append(lookBtn);lookBtn.textContent='Lighting: '+(look==='studio'?'Studio':'Storybook');
 const menuOpen=()=>Boolean(cine)||bag.isOpen||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
 
 // The stove scene is running at a real stove: she cooks (clip, steam, camera), turned to face it.
@@ -1116,6 +1122,7 @@ export function startReef({safeMode=false}={}) {
   const quality=safeMode?'low':lifeState.quality;
   try {
     view=createReef(canvas,{...reefLayout,quality,simpleGraphics:safeMode,playerOutfit:lifeState.outfit});
+    showLook();
   } catch(error) {
     console.error(error);
     showStartupError(safeMode?'3D graphics are still unavailable here. You can try the illustrated reef.'
