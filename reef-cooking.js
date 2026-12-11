@@ -4,7 +4,7 @@ import { festivalDishFactor } from './story/seasonal.js';
 // The cookbook, larder, market and the stove scene. One overlay with three tabs (Cook, Larder, Market); cooking
 // itself plays a little animated stove scene (chopping, sizzling, simmering, baking) with a timing mini-game that
 // decides how many stars the dish earns. Ingredients come from foraging, fishing, hunting, the garden or the market.
-import {ING,INGREDIENTS,KINDS,GROUPS,isGroup,groupMembers,RECIPES,RECIPE_BY_ID,CATEGORIES,LEVEL_XP,MAX_LEVEL,levelFor,starMultiplier,recipeXp} from './reef-cook-data.js';
+import {variantSlot,variantKey,variantsOf,variantName,ING,INGREDIENTS,KINDS,GROUPS,isGroup,groupMembers,RECIPES,RECIPE_BY_ID,CATEGORIES,LEVEL_XP,MAX_LEVEL,levelFor,starMultiplier,recipeXp} from './reef-cook-data.js';
 import {setBusy,cookFx} from './reef-busy.js';
 import {preloadDish} from './reef-dish-pop.js';
 import {BUFFS,kindsFor,minutesFor,describe,bindMeal,has,createBuffChip} from './reef-buffs.js';
@@ -98,7 +98,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   if(!document.getElementById('cook-css')){const s=document.createElement('style');s.id='cook-css';s.textContent=CSS;document.head.append(s);}
   const root=el('div','cook');root.hidden=true;
   const card=el('div','cook-card');root.append(card);document.body.append(root);
-  state.larder??={};state.dishes??={};state.cookXp??=0;state.cooked??=0;state.dex??=[];state.favs??=[];
+  state.larder??={};state.dishes??={};state.cookXp??=0;state.cooked??=0;state.dex??=[];state.favs??=[];state.variants??=[];
   bindMeal(()=>state.meal);createBuffChip(()=>state.meal);
   let tab='Cook',cat='All',selected=RECIPES[0].id,station=null,marketMode='Buy',onlyReady=false,stage=null,narrow=false,showDetail=false,afterClose=null;
   const isCrop=id=>Boolean(ING[id]?.crop);
@@ -115,14 +115,16 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     else{state.larder[id]=Math.max(0,(state.larder[id]||0)-n);if(!state.larder[id])delete state.larder[id];}
   }
   // Work out which actual ingredients a recipe will use. Groups use whatever you have the most of first.
-  function resolve(recipe){
+  const picks={}; // recipe id -> {slot: ingredient id she chose to swap in}
+  function resolve(recipe,choice=picks[recipe.id]){
     const used=[];
     const spare=Object.fromEntries(INGREDIENTS.map(i=>[i.id,stock(i.id)]));
     for(const c of Object.keys(ING))if(isCrop(c))spare[c]=stock(c);
     for(const [need,count] of Object.entries(recipe.needs)){
       let left=count;
       if(isGroup(need)){
-        const members=groupMembers(need).filter(m=>spare[m.id]>0).sort((a,b)=>spare[b.id]-spare[a.id]);
+        const want=choice?.[need];
+        const members=groupMembers(need).filter(m=>spare[m.id]>0).sort((a,b)=>(b.id===want)-(a.id===want)||spare[b.id]-spare[a.id]);
         for(const m of members){const t=Math.min(left,spare[m.id]);if(t>0){used.push([m.id,t,need]);spare[m.id]-=t;left-=t;}if(!left)break;}
       }else{const t=Math.min(left,spare[need]||0);if(t>0){used.push([need,t,need]);spare[need]-=t;left-=t;}}
       if(left>0)return null;
@@ -149,9 +151,9 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     card.append(head);
     if(stage){card.append(stageView());return;}
     const tabs=el('div','cook-tabs');
-    for(const t of ['Cook','Larder','Market']){const b=btn(t,()=>{tab=t;render();});b.setAttribute('aria-pressed',String(tab===t));tabs.append(b);}
+    for(const t of ['Cook','Larder','Collection','Market']){const b=btn(t,()=>{tab=t;render();});b.setAttribute('aria-pressed',String(tab===t));tabs.append(b);}
     card.append(tabs);
-    if(tab==='Cook')card.append(cookTab());else if(tab==='Larder')card.append(larderTab());else card.append(marketTab());
+    if(tab==='Cook')card.append(cookTab());else if(tab==='Larder')card.append(larderTab());else if(tab==='Collection')card.append(collectionTab());else card.append(marketTab());
   }
   function close(){
     if(stage&&stage.phase!=='done')return;
@@ -169,6 +171,22 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   function status(recipe){
     if(level()<recipe.lvl)return ['Level '+recipe.lvl,'lv'];
     return resolve(recipe)?['Ready','']:['Need items','no'];
+  }
+  // Every dish with an 'any ...' slot has one variant per ingredient that fits it. Cooking each one fills the collection.
+  function collectionTab(){
+    const pane=el('div','cook-pane');
+    const recs=RECIPES.filter(r=>variantSlot(r));
+    const total=recs.reduce((a,r)=>a+variantsOf(r).length,0),got=state.variants.filter(k=>recs.some(r=>k.startsWith(r.id+':'))).length;
+    pane.append(el('div','cook-hint','Swap the ingredient in a dish (tap its ingredient card in the cookbook) to discover a new variant. Found '+got+' of '+total+'.'));
+    for(const r of recs){
+      const line=el('div','cook-line');line.append(el('div','ic',r.icon));
+      const t=el('div');const vs=variantsOf(r);const found=vs.filter(m=>state.variants.includes(variantKey(r,m.id)));
+      t.append(el('div','nm',r.name+'  '+found.length+'/'+vs.length));
+      const chips=el('div','sub');chips.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-top:3px';
+      for(const m of vs){const has=state.variants.includes(variantKey(r,m.id));const c=el('span',null,has?m.icon:'?');c.title=has?variantName(r,m):'Not found yet';c.style.cssText='background:'+(has?'#e8f7ef':'#f3e6ea')+';border-radius:999px;padding:1px 7px;font-size:13px;opacity:'+(has?1:.6);chips.append(c);}
+      t.append(chips);line.append(t);pane.append(line);
+    }
+    return pane;
   }
   function toggleFav(id){const i=state.favs.indexOf(id);if(i>=0)state.favs.splice(i,1);else state.favs.push(id);store();render();}
   function cookTab(){
@@ -210,7 +228,18 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     for(const [need,count] of Object.entries(r.needs)){
       const have=haveFor(r,need);const info=isGroup(need)?GROUPS[need]:ING[need];
       const n=el('div','cook-need '+(have>=count?'ok':'no'));
-      n.append(el('b',null,info.icon),el('div',null,isGroup(need)?info.label:info.name),el('div',null,have+' / '+count));
+      let shownIcon=info.icon,shownName=isGroup(need)?info.label:info.name;
+      if(isGroup(need)){
+        const held=groupMembers(need).filter(m=>stock(m.id)>0);
+        const u=resolve(r),first=u?.find(x=>x[2]===need);
+        if(first){shownIcon=ING[first[0]].icon;shownName=ING[first[0]].name;}
+        if(held.length>1){
+          n.style.cursor='pointer';n.title='Tap to swap the ingredient';
+          n.addEventListener('click',()=>{const cur=first?.[0],i=Math.max(0,held.findIndex(m=>m.id===cur));(picks[r.id]??={})[need]=held[(i+1)%held.length].id;render();});
+        }
+      }
+      n.append(el('b',null,shownIcon),el('div',null,shownName),el('div',null,have+' / '+count));
+      if(isGroup(need)&&groupMembers(need).filter(m=>stock(m.id)>0).length>1)n.append(el('div','cook-src','Tap to swap'));
       if(have<count)n.append(el('div','cook-src',isGroup(need)?'Forage or hunt':(info.buy>0?'Market':'Find in the world')));
       needs.append(n);
     }
@@ -370,7 +399,10 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   }
   function finishCook(){
     if(!stage||stage.phase==='done')return;
-    const r=stage.recipe;const fine=fineCount(stage.used),bonus=Math.min(1,fine*.5);const score=stage.hits.reduce((s,v)=>s+v,0)+bonus;
+    const r=stage.recipe;
+    {const slot=variantSlot(r);const u=slot&&stage.used.find(x=>x[2]===slot);const m=u&&ING[u[0]];
+      if(m&&!stage.skipped){const k=variantKey(r,m.id);stage.variant=variantName(r,m);if(!state.variants.includes(k)){state.variants.push(k);stage.newVariant=true;state.cookXp+=6;}}}
+    const fine=fineCount(stage.used),bonus=Math.min(1,fine*.5);const score=stage.hits.reduce((s,v)=>s+v,0)+bonus;
     const starsEarned=stage.skipped?1:score>=2.5?3:score>=1.5?2:1;
     state.dishes[r.id+':'+starsEarned]=(state.dishes[r.id+':'+starsEarned]||0)+1;
     const before=level();const xp=recipeXp(r,starsEarned);state.cookXp+=xp;state.cooked++;
@@ -383,6 +415,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     stage.hud.replaceChildren();
     const res=el('div','cook-result');
     res.append(el('div','cook-stars',stars(starsEarned)),el('div','nm',r.name+' made! +'+xp+' cooking xp'+(stage.levelUp?' · LEVEL UP: '+stage.levelUp:'')));
+    if(stage.newVariant)res.append(el('div','cook-hint','New variant for your collection: '+stage.variant+' (+6 xp)'));
     if(fineCount(stage.used)&&!stage.skipped)res.append(el('div','cook-hint','Fine ingredients lifted this dish.'));
     if(stage.unlocked.length)res.append(el('div','cook-hint','New recipes: '+stage.unlocked.join(', ')));
     const row=el('div');row.style.cssText='display:flex;gap:10px;justify-content:center;margin-top:6px';

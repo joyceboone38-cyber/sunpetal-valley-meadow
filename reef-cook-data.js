@@ -116,7 +116,7 @@ export const FORAGE={
 // ---- saving ----
 const whole=v=>Number.isSafeInteger(v)&&v>=0;
 export function sanitizeCooking(saved,start){
-  start.larder={};start.dishes={};start.cookXp=0;start.dex=[];start.cooked=0;start.favs=[];
+  start.larder={};start.dishes={};start.cookXp=0;start.dex=[];start.cooked=0;start.favs=[];start.variants=[];
   if(!saved||typeof saved!=='object')return;
   if(saved.larder&&typeof saved.larder==='object')for(const [id,n] of Object.entries(saved.larder))if(ING[id]&&!ING[id].crop&&whole(n)&&n>0)start.larder[id]=Math.min(9999,n);
   if(saved.dishes&&typeof saved.dishes==='object')for(const [key,n] of Object.entries(saved.dishes)){
@@ -124,6 +124,13 @@ export function sanitizeCooking(saved,start){
   }
   if(whole(saved.cookXp))start.cookXp=Math.min(1e7,saved.cookXp);
   if(whole(saved.cooked))start.cooked=Math.min(1e7,saved.cooked);
+  if(Array.isArray(saved.variants))start.variants=saved.variants.filter(k=>typeof k==='string'&&/^[A-Za-z]+:[a-z]+$/.test(k)).slice(0,400);
   if(Array.isArray(saved.favs))start.favs=saved.favs.filter(id=>typeof id==='string'&&RECIPE_BY_ID[id]).slice(0,60);
   if(Array.isArray(saved.dex))start.dex=saved.dex.filter(id=>typeof id==='string'&&ING[id]).slice(0,200);
 }
+
+// A recipe's variant is named by the ingredient she put in its first 'any ...' slot: berry pancakes with strawberries, with blueberries...
+export const variantSlot=recipe=>Object.keys(recipe.needs).find(isGroup)||null;
+export const variantKey=(recipe,memberId)=>recipe.id+':'+memberId;
+export const variantsOf=recipe=>{const slot=variantSlot(recipe);return slot?groupMembers(slot):[];};
+export const variantName=(recipe,member)=>recipe.name+' with '+member.name.toLowerCase();
