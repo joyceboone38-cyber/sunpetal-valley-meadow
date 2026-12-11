@@ -24,8 +24,7 @@ import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } fr
 import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
 import { startFishing, startHunt } from './reef-minigames.js';
 import { createBag } from './reef-bag.js';
-import { busy } from './reef-busy.js';
-import { STOVE_AT, SHOP_AT } from './reef-kitchen-plan.js';
+import { busy, cookFx } from './reef-busy.js';
 import { ING, HUNT } from './reef-cook-data.js';
 export { useEmbeddedReefAssets } from './reef-model-loader.js';
 
@@ -323,6 +322,16 @@ let cine=null;   // the arrival cutscene while it plays
 const bag=createBag(life.cooking);
 const menuOpen=()=>Boolean(cine)||bag.isOpen||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
 
+// The stove scene is running at a real stove: she cooks (clip, steam, camera), turned to face it.
+const stoveLive=()=>Boolean(cookFx.live&&cookFx.station==='home');
+let stoveFaced=false,stoveSlide=null;
+function faceStove(){
+  let at=null;
+  if(player.space==='cottage'){at=kitchen;if(distance(player,cookingPoint)>.25)stoveSlide={x:player.x,z:player.z,t:performance.now()};}
+  else{let bd=1e9;for(const o of homeKitchen.stoves){const d=Math.hypot(player.x-o.x,player.z-o.z);if(d<bd){bd=d;at=o;}}if(bd>3.5)at=null;}
+  if(at)player.heading=Math.atan2(at.x-player.x,at.z-player.z);
+  player.vx=player.vz=0;
+}
 function startCooking(finish){
   if(!view||cooking||player.space!=='cottage')return false;
   cooking={started:performance.now(),x:player.x,z:player.z,heading:player.heading,finish};
@@ -464,8 +473,6 @@ function nearbyAreaAction(now=Date.now()){
     const near=list=>list.some(o=>(o.level|0)===(player.level|0)&&Math.hypot(player.x-o.x,player.z-o.z)<1.7);
     if(near(homeKitchen.stoves))return {label:'Cook at the stove',run:()=>{stopForAction();life.cooking.open({station:'home'});}};
     if(near(homeKitchen.fridges))return {label:'Open the fridge',run:()=>{stopForAction();life.cooking.open({station:'home',tab:'Larder'});}};
-    if(Math.hypot(lx-STOVE_AT.x,lz-STOVE_AT.z)<2.6)return {label:'Cook at the stove',run:()=>{stopForAction();life.cooking.open({station:'pavilion'});}};
-    if(Math.hypot(lx-SHOP_AT.x,lz-SHOP_AT.z)<2.6)return {label:'Shop at the market',run:()=>{stopForAction();life.cooking.open({station:'pavilion',tab:'Market'});}};
     const node=nearestForage(lx,lz,1.9);
     if(node)return {label:forageLabel(node),run:()=>pickForage(node)};
   }
@@ -627,7 +634,7 @@ function interact() {
   if(inBoutique()){life.show('Boutique');return;}
   if(player.space==='cottage'){
     if(mirrorNearby())life.visitWardrobe();
-    else goToCottagePoint(cookingPoint,()=>life.show('Kitchen'));
+    else goToCottagePoint(cookingPoint,()=>life.cooking.open({station:'home'}));
     return;
   }
   pendingVisit = undefined;
@@ -818,6 +825,8 @@ function frame(now) {
   if(!view)return;
   const dt = Math.min(.05,(now-(last||now))/1000);
   last = now;
+  if(stoveLive()){if(!stoveFaced){stoveFaced=true;faceStove();}}else{stoveFaced=false;stoveSlide=null;}
+  if(stoveSlide){const k=Math.min(1,(now-stoveSlide.t)/450),e=k*k*(3-2*k);player.x=stoveSlide.x+(cookingPoint.x-stoveSlide.x)*e;player.z=stoveSlide.z+(cookingPoint.z-stoveSlide.z)*e;player.heading=Math.atan2(kitchen.x-player.x,kitchen.z+.16-player.z);if(k>=1)stoveSlide=null;}
   if(cooking)updateCooking(now);
   else if(!menuOpen()&&!buildMode.active&&!view.isFarming())move(now,dt);
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
@@ -887,7 +896,7 @@ function frame(now) {
   try {
     const lumaWork=player.space!=='cottage'&&player.x<-78.5?life.lumaWork(wallTime):undefined;
     view.render({ player, quest:player.space==='outdoor'?quest:null, step, dt, time: now/1000, display,
-      current: Boolean(current), cooking:Boolean(cooking), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds() });
+      current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds() });
   } catch(error) {
     console.error(error);
     stopReef();
@@ -913,7 +922,7 @@ function selectWorldPoint(event){
   }
   if(player.space==='cottage'&&!inBoutique()){
     if(view.hitsWardrobe?.(event.clientX,event.clientY)){life.visitWardrobe();return;}
-    if(view.hitsKitchen?.(event.clientX,event.clientY)){goToCottagePoint(cookingPoint,()=>life.show('Kitchen'));return;}
+    if(view.hitsKitchen?.(event.clientX,event.clientY)){goToCottagePoint(cookingPoint,()=>life.cooking.open({station:'home'}));return;}
   }
   if(player.space==='outdoor'&&view.hitsMoonlacePearl?.(event.clientX,event.clientY)){
     life.findPearl();
@@ -921,7 +930,7 @@ function selectWorldPoint(event){
   }
   const point = view.pick(event.clientX,event.clientY);
   if (!point) return;
-  if(player.space==='cottage'&&!inBoutique()&&distance(point,kitchen)<1.05){goToCottagePoint(cookingPoint,()=>life.show('Kitchen'));return;}
+  if(player.space==='cottage'&&!inBoutique()&&distance(point,kitchen)<1.05){goToCottagePoint(cookingPoint,()=>life.cooking.open({station:'home'}));return;}
   if((player.space==='outdoor'||player.space==='farm')&&distance(point,cottageDoor)<1.1){walkTo(cottageDoor,openCottage);return;}
   if(player.space==='outdoor'&&distance(point,boutiqueDoor)<1.3){walkTo(boutiqueDoor,openBoutique);return;}
   if(player.space==='outdoor'&&distance(point,farmDock)<.82){walkTo(farmDock,openFarm);return;}

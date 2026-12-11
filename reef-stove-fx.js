@@ -2,6 +2,7 @@
 import * as T from './vendor/three.module.min.js';
 import {homeKitchen} from './reef-build-lot.js';
 import {markCooking,cookFx} from './reef-busy.js';
+import {createDishPop} from './reef-dish-pop.js';
 
 const hex=c=>new T.Color(c);
 function soft(color){
@@ -26,6 +27,7 @@ export function buildStoveFx(group,seabedFrame){
   const steamTex=soft('rgba(255,255,255,.9)'),sparkTex=soft('rgba(255,225,140,1)'),heartTex=soft('rgba(255,150,190,1)');
   const mk=(tex,n)=>Array.from({length:n},(_,i)=>{const s=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0}));root.add(s);return {s,ph:i/n,seed:Math.random()*6};});
   const steam=mk(steamTex,12),sparks=mk(sparkTex,8),hearts=mk(heartTex,3);
+  const dishPop=createDishPop(root);
   let strength=0,spot=null;
   return {
     update(time,px,pz){
@@ -41,6 +43,7 @@ export function buildStoveFx(group,seabedFrame){
       root.visible=true;root.position.set(spot.x-seabedFrame.x,groundAt(spot),spot.z-seabedFrame.z);
       strength+=((on?1:0)-strength)*.06;
       const k=strength;
+      dishPop.update({x:0,y:TOP+.2,z:0});
       pan.visible=k>.05;pan.position.y=TOP+.05+Math.sin(time*18)*.004*k;pan.rotation.z=Math.sin(time*9)*.03*k;
       flames.forEach((f,i)=>{f.scale.set(1,(.7+Math.sin(time*11+i*2)*.25+Math.sin(time*23+i)*.1)*k+.05,1);f.material.opacity=.25+k*.6;});
       glow.intensity=.9*k*(.85+Math.sin(time*13)*.12);

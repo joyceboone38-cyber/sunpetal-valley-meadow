@@ -64,6 +64,20 @@ const CSS=`
 .cook-stir{border:0;border-radius:999px;background:linear-gradient(180deg,#ffb35c,#ff8a3d);color:#fff;font-weight:900;font-size:18px;padding:10px 30px;cursor:pointer;box-shadow:0 4px 0 #cc6a25;touch-action:manipulation}
 .cook-skip{border:0;background:none;color:#a98a98;font-weight:700;font-size:12px;cursor:pointer;text-decoration:underline}
 .cook-result{text-align:center}
+.cook.live{background:transparent;backdrop-filter:none;pointer-events:none;align-items:flex-end}
+.cook.live .cook-card{pointer-events:auto;width:min(92vw,520px);height:auto;margin-bottom:14px;border-radius:22px;background:rgba(255,248,243,.96)}
+.cook-live{display:flex;flex-direction:column;gap:8px;padding:10px 14px 12px}
+.cook-live .cook-bar{height:7px}.cook-live .cook-stir{font-size:16px;padding:7px 24px}
+.cook-live .top{display:flex;align-items:center;gap:10px}
+.cook-live .top .ic{font-size:26px}.cook-live .top .nm{font-weight:900;font-size:15px}.cook-live .top .cook-say{margin-left:auto;min-width:0;text-align:right;color:#a98a98}
+.cook-live .row{display:flex;align-items:center;gap:12px}
+.cook-gauge{position:relative;flex:1;height:22px;border-radius:12px;background:#ffe0e8;box-shadow:inset 0 0 0 2px #fff;opacity:.35;transition:opacity .15s}
+.cook-gauge.on{opacity:1}
+.cook-gauge .zone{position:absolute;top:2px;bottom:2px;border-radius:9px;background:#8ad3ab}.cook-gauge .zone i{position:absolute;left:25%;right:25%;top:0;bottom:0;border-radius:9px;background:#4fb58a}
+.cook-gauge .ptr{position:absolute;top:-6px;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:12px solid #e8567e;transform:translateX(-8px)}
+.cook-pop{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-weight:900;font-size:26px;white-space:nowrap;text-shadow:0 2px 0 #fff;opacity:0;transition:opacity .2s;pointer-events:none}
+.cook-live{position:relative}
+@media (max-width:720px){.cook.live .cook-card{height:auto;border-radius:20px}}
 .cook-stars{font-size:34px;letter-spacing:4px;color:#ffb21e}
 @media (max-width:720px){
  .cook-list{width:100%;border-right:0}.cook-body.detail .cook-list{display:none}.cook-body:not(.detail) .cook-detail{display:none}
@@ -74,7 +88,7 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 const btn=(label,fn,cls)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
 const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 
-export function createCooking({state,store,report,getView,spendShells,addShells}){
+export function createCooking({state,store,report,getView,spendShells,addShells,goToKitchen}){
   if(!document.getElementById('cook-css')){const s=document.createElement('style');s.id='cook-css';s.textContent=CSS;document.head.append(s);}
   const root=el('div','cook');root.hidden=true;
   const card=el('div','cook-card');root.append(card);document.body.append(root);
@@ -115,6 +129,8 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
   // ============================ shell ====================================================
   function render(){
     card.replaceChildren();
+    root.classList.toggle('live',Boolean(stage?.live));
+    if(stage?.live){card.append(liveView());return;}
     const lv=level(),next=LEVEL_XP[lv+1]??LEVEL_XP[MAX_LEVEL],base=LEVEL_XP[lv];
     const head=el('div','cook-head');
     head.append(el('div','cook-title',station==='pavilion'?'Sunpetal Market Kitchen':station==='home'?'Your kitchen':'Cookbook and pantry'));
@@ -130,7 +146,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
   }
   function close(){
     if(stage&&stage.phase!=='done')return;
-    stopStage();stage=null;root.hidden=true;setBusy('');document.removeEventListener('keydown',onKey);
+    stopStage();stage=null;cookFx.live=false;root.classList.remove('live');root.hidden=true;setBusy('');document.removeEventListener('keydown',onKey);
     const fn=afterClose;afterClose=null;fn?.();
   }
   function open(opts={}){
@@ -183,10 +199,10 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
       needs.append(n);
     }
     d.append(needs);
-    const go=btn('Cook!',()=>beginCook(r),'cook-go');
     const atStove=station==='pavilion'||station==='home';
-    go.disabled=!atStove||!canCook(r);d.append(go);
-    d.append(el('div','cook-hint',level()<r.lvl?'Reach cook level '+r.lvl+' to learn this recipe.':!atStove?'You need a stove. Use the Market Kitchen in town or your cottage kitchen.':!resolve(r)?'Missing ingredients. Forage, fish, hunt, or buy them in the Market tab.':'Ready when you are.'));
+    const go=btn(atStove?'Cook!':'Cook at my kitchen',()=>{if(atStove)beginCook(r);else{const id=r.id;close();goToKitchen?.(()=>open({station:'home',recipe:id}));}},'cook-go');
+    go.disabled=!canCook(r)||(!atStove&&!goToKitchen);d.append(go);
+    d.append(el('div','cook-hint',level()<r.lvl?'Reach cook level '+r.lvl+' to learn this recipe.':!resolve(r)?'Missing ingredients. Forage, fish, hunt, or buy them in the Market tab.':atStove?'Ready when you are.':'You cook at a stove, so I will walk you to your cottage kitchen.'));
     return d;
   }
 
@@ -278,7 +294,8 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
     const used=resolve(recipe);if(!used||level()<recipe.lvl)return;
     for(const [id,n] of used)take(id,n);store();
     stage={recipe,used,phase:'cooking',t:0,hits:[],round:0,window:null,score:0,particles:[],flare:0,said:'',lastSay:'',skipped:false,
-      rounds:[.3,.52,.74].map(at=>({at,zone:.25+Math.random()*.5,done:false})),seed:Math.random()*100};
+      rounds:[.3,.52,.74].map(at=>({at,zone:.25+Math.random()*.5,done:false})),seed:Math.random()*100,live:station==='home'};
+    cookFx.live=stage.live;cookFx.serve=null;
     render();
   }
   function stageView(){
@@ -294,14 +311,36 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
     stage.last=performance.now();stage.raf=requestAnimationFrame(tick);
     return wrap;
   }
-  function stopStage(){if(stage?.raf)cancelAnimationFrame(stage.raf);if(stage)stage.raf=0;}
+  function liveView(){
+    const r=stage.recipe;
+    const wrap=el('div','cook-live');
+    const top=el('div','top');const say=el('div','cook-say','Getting ready…');
+    const skip=btn('Skip',()=>skipCook(),'cook-skip');
+    top.append(el('div','ic',r.icon),el('div','nm',r.name),say,skip);
+    const bar=el('div','cook-bar');const fill=el('i');bar.append(fill);
+    const row=el('div','row');const gauge=el('div','cook-gauge');const zone=el('div','zone');zone.append(el('i'));const ptr=el('div','ptr');gauge.append(zone,ptr);
+    const stirB=btn('Stir!',()=>stir(),'cook-stir');stirB.title='Space also stirs';
+    row.append(gauge,stirB);
+    const pop=el('div','cook-pop');
+    const hud=el('div');hud.append(top,bar,row);hud.style.cssText='display:flex;flex-direction:column;gap:7px';
+    wrap.append(hud,pop);
+    Object.assign(stage,{say,fill,stirB,hud,gauge,zoneEl:zone,ptr,pop,skipEl:skip,live:true});
+    stage.last=performance.now();stage.raf=requestAnimationFrame(tick);cookFx.live=true;
+    return wrap;
+  }
+  function stopStage(){if(stage?.raf)cancelAnimationFrame(stage.raf);if(stage)stage.raf=0;cookFx.live=false;}
   function skipCook(){if(!stage||stage.phase!=='cooking')return;stage.skipped=true;finishCook();}
+  function livePop(text,color){
+    const p=stage?.pop;if(!p)return;p.textContent=text;p.style.color=color;p.style.opacity='1';
+    clearTimeout(stage.popT);stage.popT=setTimeout(()=>{if(stage?.pop)stage.pop.style.opacity='0';},900);
+  }
   function stir(){
     if(!stage||stage.phase!=='cooking'||!stage.window)return;
     const w=stage.window,d=Math.abs(w.pos-w.zone.zone);
     let q=d<.07?1:d<.14?.5:0;
     w.zone.done=true;w.zone.q=q;stage.hits.push(q);stage.flare=q?1:.2;stage.window=null;
     stage.popup={text:q===1?'Perfect!':q?'Nice!':'Oops!',t:0,color:q===1?'#ffb21e':q?'#ff8fb1':'#9a8a92'};
+    if(stage.live){livePop(stage.popup.text,stage.popup.color);if(q)getView()?.celebrate?.('meal');return;}
     for(let k=0;k<(q?14:4);k++)stage.particles.push({k:'spark',x:380+(Math.random()-.5)*160,y:230,vx:(Math.random()-.5)*160,vy:-120-Math.random()*140,life:.8+Math.random()*.5,t:0});
   }
   function finishCook(){
@@ -315,6 +354,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
     storyEmit('cook-meal',{recipe:r.id,stars:starsEarned});stage.phase='done';stage.t=Math.max(stage.t,r.secs);stage.doneAt=performance.now();const xb=card.querySelector('.cook-x');if(xb)xb.disabled=false;
     for(let k=0;k<40;k++)stage.particles.push({k:'spark',x:380+(Math.random()-.5)*60,y:250,vx:(Math.random()-.5)*320,vy:-160-Math.random()*220,life:1.2+Math.random()*.8,t:0});
     store();getView()?.celebrate?.('harvest');
+    cookFx.serve={icon:r.icon,stars:starsEarned,at:performance.now()};cookFx.live=false;
     stage.hud.replaceChildren();
     const res=el('div','cook-result');
     res.append(el('div','cook-stars',stars(starsEarned)),el('div','nm',r.name+' made! +'+xp+' cooking xp'+(stage.levelUp?' · LEVEL UP: '+stage.levelUp:'')));
@@ -324,7 +364,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
     again.disabled=!canCook(r);
     const back=btn('Back to the cookbook',()=>{stopStage();stage=null;render();},'cook-go');back.style.cssText='display:inline-block;margin:0;font-size:15px;padding:8px 24px;background:linear-gradient(180deg,#ffb35c,#ff8a3d);box-shadow:0 4px 0 #cc6a25';
     row.append(again,back);res.append(row);stage.hud.style.flexDirection='column';stage.hud.append(res);
-    stage.cv.style.flex='1 1 auto';
+    if(stage.cv)stage.cv.style.flex='1 1 auto';
   }
   const SAY={
     pan:['Heating the pan…','Sizzling…','Tossing it…','Almost golden…','Plating up…'],
@@ -349,13 +389,14 @@ export function createCooking({state,store,report,getView,spendShells,addShells}
       if(stage.window){
         const w=stage.window;const sp=1.15+stage.rounds.indexOf(w.zone)*.25;
         w.pos+=dt*sp*w.dir;if(w.pos>1){w.pos=1;w.dir=-1;}if(w.pos<0){w.pos=0;w.dir=1;}
-        if(stage.t-w.start>3.4){w.zone.done=true;w.zone.q=0;stage.hits.push(0);stage.window=null;stage.popup={text:'Too slow!',t:0,color:'#9a8a92'};}
+        if(stage.t-w.start>3.4){w.zone.done=true;w.zone.q=0;stage.hits.push(0);stage.window=null;stage.popup={text:'Too slow!',t:0,color:'#9a8a92'};if(stage.live)livePop('Too slow!','#9a8a92');}
       }
       stage.stirB.disabled=!stage.window;stage.stirB.style.opacity=stage.window?1:.45;
+      if(stage.live){const w=stage.window;stage.gauge.classList.toggle('on',Boolean(w));if(w){stage.zoneEl.style.left=(w.zone.zone*100-7)+'%';stage.zoneEl.style.width='14%';stage.ptr.style.left=(w.pos*100)+'%';}else stage.ptr.style.left='-20px';}
       if(stage.t>=r.secs)finishCook();
     }
     if(stage.flare>0)stage.flare=Math.max(0,stage.flare-dt*1.4);
-    drawStage(dt);
+    if(!stage.live)drawStage(dt);
     stage.raf=requestAnimationFrame(tick);
   }
 

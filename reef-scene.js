@@ -1,3 +1,4 @@
+import {createDishPop} from './reef-dish-pop.js';
 import { createField } from './reef-field.js';
 import { loadReefModel } from './reef-model-loader.js';
 import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-lot.js';
@@ -1360,6 +1361,7 @@ export function createReef(canvas, places) {
   const props=staticArt?createProps({scene,farmGroup:farmArea.group,cottageGroup:cottageArea,load:staticArt.load,hasModel:hasReefModel}):null;
   const lastPose={x:0,z:0};
   let bedPulse=0,wasCooking=false,wakeClock=0,steamClock=0,effectsReduced=false;
+  const dishPop=createDishPop(scene);
 
   const pickRay = new T.Raycaster();
   const plane = new T.Plane(new T.Vector3(0,1,0),0);
@@ -1650,6 +1652,7 @@ export function createReef(canvas, places) {
       if(steamClock>.09){steamClock=0;juice.steam(pot);}
     }else steamClock=0;
     wasCooking=Boolean(cooking);
+    dishPop.update(inCottage?{x:places.kitchen.x+.10,y:1.0,z:places.kitchen.z+.10}:null);
     bedPulse=Math.max(0,bedPulse-dt*2.4);
     farmBedGlow.scale.setScalar((1+bedPulse*.22)*places.farmIsland.scale/16);
     props?.update(t);
@@ -1702,8 +1705,9 @@ export function createReef(canvas, places) {
     if(cookingBlend>.002){
       const stove=places.kitchen;
       const narrow=Math.max(1,Math.min(1.48,(1.1/camera.aspect)**.53));
-      cookingAim.set(stove.x+.10,.94,stove.z+.10);
-      cookingCamera.set(cookingAim.x+3.02*narrow,1.72+.20*(narrow-1),cookingAim.z+1.59*narrow);
+      // aimed between the stove and where she stands, and a little low, so both clear the cooking panel at the bottom of the screen
+      cookingAim.set(stove.x+.02,.58,stove.z+.45);
+      cookingCamera.set(cookingAim.x+3.0*narrow,1.5+.20*(narrow-1),cookingAim.z+1.5*narrow);
       camera.position.lerp(cookingCamera,cookingBlend);
       aim.lerp(cookingAim,cookingBlend);
     }

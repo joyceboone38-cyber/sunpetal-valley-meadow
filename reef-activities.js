@@ -674,7 +674,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
 
   const canCook=recipe=>Object.entries(recipe.needs).every(([name,count])=>state.pantry[name]>=count);
   const atStove=()=>player.space==='cottage'&&near(cookingPoint);
-  const cooking=createCooking({state,store,report,getView,
+  const cooking=createCooking({state,store,report,getView,goToKitchen,
     spendShells:a=>{if(state.shells<a)return false;state.shells-=a;store();return true;},
     addShells:a=>{state.shells=Math.min(shellCap,state.shells+a);store();}});
   window.sunpetalCooking=cooking;
@@ -686,7 +686,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   }
   function visitKitchen(){
     panel.close();
-    goToKitchen(()=>show('Kitchen'));
+    goToKitchen(()=>cooking.open({station:'home'}));
   }
   function serve(recipe,base=Date.now()){
     state.meal={name:recipe.name,until:base+recipe.duration*1000};
@@ -733,19 +733,6 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       const route=makeButton('Go to cottage kitchen',visitKitchen);
       route.className='life-route';
       content.append(route);
-    }
-    for(const recipe of recipes){
-      const ingredients=Object.entries(recipe.needs).map(([name,count])=>count+' '+name).join(' + ');
-      const row=give(recipe.name,ingredients+' · swim speed for '+recipe.duration+'s');
-      const button=makeButton('Cook',()=>cook(recipe));
-      const pack=makeButton('Cook & pack',()=>cook(recipe,true));
-      button.disabled=!atStove()||!canCook(recipe);
-      pack.disabled=button.disabled||state.packed[recipe.id]===Number.MAX_SAFE_INTEGER;
-      const actions=document.createElement('div');
-      actions.className='life-row-actions';
-      actions.append(button,pack);
-      row.append(actions);
-      content.append(row);
     }
   }
 
