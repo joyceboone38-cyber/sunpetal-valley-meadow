@@ -6,6 +6,7 @@ import { festivalDishFactor } from './story/seasonal.js';
 // decides how many stars the dish earns. Ingredients come from foraging, fishing, hunting, the garden or the market.
 import {ING,INGREDIENTS,KINDS,GROUPS,isGroup,groupMembers,RECIPES,RECIPE_BY_ID,CATEGORIES,LEVEL_XP,MAX_LEVEL,levelFor,starMultiplier,recipeXp} from './reef-cook-data.js';
 import {setBusy,cookFx} from './reef-busy.js';
+import {preloadDish} from './reef-dish-pop.js';
 import {BUFFS,kindsFor,minutesFor,describe,bindMeal,has,createBuffChip} from './reef-buffs.js';
 
 const CSS=`
@@ -305,7 +306,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     for(const [id,n] of used)take(id,n);store();
     stage={recipe,used,phase:'cooking',t:0,hits:[],round:0,window:null,score:0,particles:[],flare:0,said:'',lastSay:'',skipped:false,
       rounds:[.3,.52,.74].map(at=>({at,zone:.25+Math.random()*.5,done:false})),seed:Math.random()*100,live:station==='home'};
-    cookFx.live=stage.live;cookFx.serve=null;
+    cookFx.live=stage.live;cookFx.serve=null;preloadDish(recipe.id);
     render();
   }
   function stageView(){
@@ -364,17 +365,17 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     storyEmit('cook-meal',{recipe:r.id,stars:starsEarned});stage.phase='done';stage.t=Math.max(stage.t,r.secs);stage.doneAt=performance.now();const xb=card.querySelector('.cook-x');if(xb)xb.disabled=false;
     for(let k=0;k<40;k++)stage.particles.push({k:'spark',x:380+(Math.random()-.5)*60,y:250,vx:(Math.random()-.5)*320,vy:-160-Math.random()*220,life:1.2+Math.random()*.8,t:0});
     store();getView()?.celebrate?.('harvest');
-    cookFx.serve={icon:r.icon,stars:starsEarned,at:performance.now()};cookFx.live=false;
+    cookFx.serve={id:r.id,icon:r.icon,stars:starsEarned,at:performance.now()};cookFx.live=false;
     stage.hud.replaceChildren();
     const res=el('div','cook-result');
     res.append(el('div','cook-stars',stars(starsEarned)),el('div','nm',r.name+' made! +'+xp+' cooking xp'+(stage.levelUp?' · LEVEL UP: '+stage.levelUp:'')));
     if(fineCount(stage.used)&&!stage.skipped)res.append(el('div','cook-hint','Fine ingredients lifted this dish.'));
     if(stage.unlocked.length)res.append(el('div','cook-hint','New recipes: '+stage.unlocked.join(', ')));
     const row=el('div');row.style.cssText='display:flex;gap:10px;justify-content:center;margin-top:6px';
-    const again=btn('Cook again',()=>{const rr=stage.recipe;stopStage();stage=null;if(canCook(rr)){beginCook(rr);}else render();},'cook-go');again.style.cssText='display:inline-block;margin:0;font-size:15px;padding:8px 24px';
+    const again=btn('Cook again',()=>{const rr=stage.recipe;stopStage();stage=null;if(canCook(rr)){beginCook(rr);}else render();},'cook-go');again.style.cssText='white-space:nowrap;display:inline-block;margin:0;font-size:15px;padding:8px 24px';
     again.disabled=!canCook(r);
-    const back=btn('Back to the cookbook',()=>{stopStage();stage=null;render();},'cook-go');back.style.cssText='display:inline-block;margin:0;font-size:15px;padding:8px 24px;background:linear-gradient(180deg,#ffb35c,#ff8a3d);box-shadow:0 4px 0 #cc6a25';
-    const key=r.id+':'+starsEarned;const eatB=btn('Eat it ('+describe(kindsFor(r))+')',()=>{if(eatQuiet(key)){eatB.textContent='Yum!';eatB.disabled=true;}},'cook-go');eatB.style.cssText='display:inline-block;margin:0;font-size:15px;padding:8px 20px;background:linear-gradient(180deg,#8ad3ab,#4fb58a);box-shadow:0 4px 0 #3a9170';
+    const back=btn('Back to the cookbook',()=>{stopStage();stage=null;render();},'cook-go');back.style.cssText='white-space:nowrap;display:inline-block;margin:0;font-size:15px;padding:8px 24px;background:linear-gradient(180deg,#ffb35c,#ff8a3d);box-shadow:0 4px 0 #cc6a25';
+    const key=r.id+':'+starsEarned;const eatB=btn('Eat it',()=>{if(eatQuiet(key)){eatB.textContent='Yum!';eatB.disabled=true;}},'cook-go');eatB.title=describe(kindsFor(r));eatB.style.cssText='white-space:nowrap;display:inline-block;margin:0;font-size:15px;padding:8px 20px;background:linear-gradient(180deg,#8ad3ab,#4fb58a);box-shadow:0 4px 0 #3a9170';
     row.append(again,eatB,back);res.append(row);stage.hud.style.flexDirection='column';stage.hud.append(res);
     if(stage.cv)stage.cv.style.flex='1 1 auto';
   }
