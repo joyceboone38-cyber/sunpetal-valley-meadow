@@ -1374,7 +1374,7 @@ export function createReef(canvas, places) {
   }
   let viewWidth=0,viewHeight=0;
   let channelFraming=0,floorFollow=0;
-  let lumaFollow=0;
+  let lumaFollow=0;let lumaGuideBlend=0,lumaGuideX=0,lumaGuideZ=0;
   let fitting=false,fittingBlend=0,cookingBlend=0;
   const aim=new T.Vector3(),offset=new T.Vector3();
   const cookingAim=new T.Vector3(),cookingCamera=new T.Vector3();
@@ -1400,7 +1400,7 @@ export function createReef(canvas, places) {
     juice.setQuality(quality);
   }
   let cineCam=null;
-  function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,farmBed=-1,farmTargets=[] }) {
+  function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[] }) {
     effectsReduced=Boolean(reduceMotion);
     caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -1539,8 +1539,15 @@ export function createReef(canvas, places) {
     lumaFollow=reduceMotion?0:T.MathUtils.lerp(lumaFollow,following,smoothing*.60);
     currentMat.uniforms.travelGlow.value=reduceMotion?0:lumaFollow;
     const lumaX=T.MathUtils.lerp(jelly.x,player.x+.83,lumaFollow),lumaZ=T.MathUtils.lerp(jelly.z,player.z-.72,lumaFollow);
-    luma.position.set(lumaX,1.55+Math.sin(t*1.83)*.175+places.floorAt(lumaX,lumaZ),lumaZ);
-    luma.rotation.y=Math.sin(t*.58)*.22;
+    // First goal: Luma floats a few metres ahead of her toward the Caretaker at the plaza, and goes home when she gets close.
+    const gc=STORY_CONFIG.caretaker.position,gdx=seabedFrame.x+gc.x-player.x,gdz=seabedFrame.z+gc.z-player.z,gd=Math.hypot(gdx,gdz);
+    const guiding=lumaGuide&&!current&&!lumaWork&&gd>7&&player.space==='outdoor';
+    lumaGuideBlend=T.MathUtils.lerp(lumaGuideBlend,guiding?1:0,smoothing*.5);
+    if(guiding){const tx=player.x+gdx/gd*3.2-gdz/gd*.6,tz=player.z+gdz/gd*3.2+gdx/gd*.6;lumaGuideX=lumaGuideBlend<.05?lumaX:T.MathUtils.lerp(lumaGuideX,tx,smoothing*.6);lumaGuideZ=lumaGuideBlend<.05?lumaZ:T.MathUtils.lerp(lumaGuideZ,tz,smoothing*.6);}
+    else{lumaGuideX=lumaX;lumaGuideZ=lumaZ;}
+    const lumaFX=T.MathUtils.lerp(lumaX,lumaGuideX,lumaGuideBlend),lumaFZ=T.MathUtils.lerp(lumaZ,lumaGuideZ,lumaGuideBlend);
+    luma.position.set(lumaFX,1.55+Math.sin(t*1.83)*.175+places.floorAt(lumaFX,lumaFZ),lumaFZ);
+    luma.rotation.y=lumaGuideBlend>.05?Math.atan2(gdx,gdz):Math.sin(t*.58)*.22;
     tendRing.visible=Boolean(tending&&tending.pulse>0);
     if(tending){
       luma.position.set(tending.x,1.28+Math.sin(t*2)*.12+places.floorAt(tending.x,tending.z),tending.z);

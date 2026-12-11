@@ -245,7 +245,7 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
   const open=document.querySelector('#life-open'),btn=el('button','','Journal');btn.type='button';btn.id='journal-open';
   open?.parentElement?.insertBefore(btn,open);btn.onclick=show;
   const pill=el('div');pill.id='sv-track';pill.hidden=true;document.body.append(pill);pill.onclick=show;
-  const refresh=()=>{let t=trackedSummary();if(!t&&flag('prologueDone')&&!flag('caretakerMet'))t={title:'Say hello to the Caretaker',hint:'Walk to the big tree in the town plaza.',progress:0,count:1};  // the very first goal, before any quest exists
+  const refresh=()=>{let t=trackedSummary();if(!t&&flag('prologueDone')&&!flag('caretakerMet'))t={title:'Say hello to the Caretaker',hint:'Follow Luma to the big tree in the town plaza.',progress:0,count:1};  // the very first goal, before any quest exists
     if(!t){pill.hidden=true;return;}pill.hidden=false;pill.replaceChildren(document.createTextNode(t.title),Object.assign(el('small'),{textContent:t.hint+(t.count>1?`  (${t.progress}/${t.count})`:'')}));if(!box.hidden)render();};
   subscribe(refresh);refresh();setInterval(refresh,1500);
   return {show,hide};
