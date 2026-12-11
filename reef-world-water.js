@@ -126,18 +126,18 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
   const lakeFoamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false});
   const deep=new T.Color('#276f9c'),shallow=new T.Color('#86d2d2'),white=new T.Color('#ffffff');
   const holder=new T.Group();holder.name='World water';
-  const fan=(l,rIn,rOut,colorAt,y,material,name)=>{
+  const fan=(l,rIn,rOut,colorAt,y,material,name,seaLike=false)=>{
     const seg=l.rx>20?120:72,pos=[],col=[],idx=[],dep=[],c=new T.Color();
     // rings from the centre out to rOut so each vertex can be coloured by how close it is to the shore
     const rings=rIn>0?[rIn,rOut]:[0,.25,.45,.6,.72,.82,.9,.96,1].map(k=>k*rOut);
     for(let r=0;r<rings.length;r++)for(let k=0;k<=seg;k++){
       const a=k/seg*Math.PI*2,rr=rings[r];
-      const vx=l.x+Math.cos(a)*l.rx*rr,vz=l.z+Math.sin(a)*l.rz*rr,dd=depthAt(vx,vz);
+      const vx=l.x+Math.cos(a)*l.rx*rr,vz=l.z+Math.sin(a)*l.rz*rr,dd=seaLike?3.2*smooth(1.02,.45,rr)+.05:depthAt(vx,vz);
       pos.push(vx,y,vz);dep.push(dd);
       colorAt(rr/rOut,c,dd);col.push(c.r,c.g,c.b);
     }
     for(let r=0;r<rings.length-1;r++)for(let k=0;k<seg;k++){const i=r*(seg+1)+k,j=(r+1)*(seg+1)+k;idx.push(i,j,i+1,i+1,j,j+1);}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setAttribute('flow',new T.Float32BufferAttribute(dep.map(()=>.12),1));g.setIndex(idx);g.computeVertexNormals();
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('depth',new T.Float32BufferAttribute(dep,1));g.setAttribute('flow',new T.Float32BufferAttribute(dep.map(()=>seaLike?.3:.12),1));g.setIndex(idx);g.computeVertexNormals();
     const m=new T.Mesh(g,material);m.name=name;m.renderOrder=material===mat?1:2;return m;
   };
   const winter=worldPlan.events.season==='winter';
@@ -150,7 +150,8 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
       holder.add(fan(l,.93,1.1,(t,c)=>c.set('#ffffff'),iceY+.01,foamMat,'Snow rim meadow'));
       continue;
     }
-    holder.add(fan(l,0,1.1,(t,c,d)=>c.copy(shallow).lerp(deep,smooth(.05,1.1,d)),waterY,mat,'Lake '+l.id));
+    // same treatment as the start of the sea: a long soft turquoise shallow zone along the shore, deepening toward the middle
+    holder.add(fan(l,0,1.1,(t,c,d)=>c.copy(shallow).lerp(deep,smooth(.05,3.2,d)),waterY,mat,'Lake '+l.id,true));
     // no foam ring on still water: the edge fades from shallow turquoise to sand by itself (foam belongs to the sea's waves)
   }
   for(const r of riverLines){
