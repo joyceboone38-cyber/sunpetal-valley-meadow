@@ -265,9 +265,9 @@ export function buildForestDetail(group,groundHeight){
   // 4. pools of sunlight where the canopy opens: along the trail and in the clearing
   const light=[];
   for(const t of TRAILS){
-    for(let i=4;i<t.pts.length;i+=7){const pt=t.pts[i];if(blockedByWater(pt.x,pt.z))continue;light.push([pt.x+(rand()-.5)*1.6,pt.z+(rand()-.5)*1.6,1.1+rand()*1.0,.8+rand()*.9,rand()*3]);}
+    for(let i=4;i<t.pts.length;i+=7){const pt=t.pts[i];if(blockedByWater(pt.x,pt.z))continue;const lx=pt.x+(rand()-.5)*1.6,lz=pt.z+(rand()-.5)*1.6,sa=1.1+rand()*1.0,sb=.8+rand()*.9,sp=rand()*3;if(TREE_SPOTS.some(q=>Math.hypot(q[0]-lx,q[1]-lz)<4.5))light.push([lx,lz,sa*.8,sb*.8,sp]);}
     const f=t.forest;for(let i=0;i<4;i++){const a=rand()*6.28;light.push([f.center[0]+Math.cos(a)*(1.5+rand()*3),f.center[1]+Math.sin(a)*(1.5+rand()*3),1.6+rand()*1.2,1.2+rand()*.8,rand()*3]);}
   }
-  decals(radialTexture([[0,'rgba(255,244,180,.55)'],[.6,'rgba(255,240,170,.2)'],[1,'rgba(255,240,170,0)']]),light,{y:.06,blending:T.AdditiveBlending,order:3,name:'Sun pools'});
+  decals(radialTexture([[0,'rgba(255,244,180,.3)'],[.6,'rgba(255,240,170,.1)'],[1,'rgba(255,240,170,0)']]),light,{y:.06,blending:T.AdditiveBlending,order:3,name:'Sun pools'});
   return root;
 }
