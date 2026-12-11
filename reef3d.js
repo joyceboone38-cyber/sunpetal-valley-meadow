@@ -323,7 +323,7 @@ let cine=null;   // the arrival cutscene while it plays
 const bag=createBag(life.cooking);
 // Lighting: Storybook (the golden valley) or Studio (Blender's default viewport lighting). Saved on this device.
 const lookBtn=document.createElement('button');lookBtn.type='button';lookBtn.id='look-toggle';
-let look='storybook';try{look=localStorage.getItem('sunpetal-look')==='studio'?'studio':'storybook';}catch{}
+let look='studio';try{look=localStorage.getItem('sunpetal-look')==='storybook'?'storybook':'studio';}catch{}
 const showLook=()=>{lookBtn.textContent='Lighting: '+(look==='studio'?'Studio':'Storybook');view?.setLook?.(look);};
 lookBtn.addEventListener('click',()=>{look=look==='studio'?'storybook':'studio';try{localStorage.setItem('sunpetal-look',look);}catch{}showLook();});
 document.getElementById('game-ui')?.append(lookBtn);lookBtn.textContent='Lighting: '+(look==='studio'?'Studio':'Storybook');
