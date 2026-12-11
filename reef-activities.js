@@ -29,6 +29,11 @@ function pieceIcon(shape,colour){
     trousers:'M19 8 L45 8 L48 56 L36 56 L32 24 L28 56 L16 56 Z',
     shorts:'M18 14 L46 14 L50 40 L35 42 L32 28 L29 42 L14 40 Z',
     dress:'M24 6 L40 6 L42 18 L52 54 Q32 60 12 54 L22 18 Z',
+    hairBob:'M14 40 Q10 12 32 9 Q54 12 50 40 L44 40 Q44 24 32 22 Q20 24 20 40 Z',
+    hairBun:'M24 14 A8 7 0 1 1 40 14 A8 7 0 1 1 24 14 Z M15 42 Q13 22 32 20 Q51 22 49 42 L44 40 Q43 29 32 28 Q21 29 20 40 Z',
+    hairPony:'M15 40 Q13 18 32 16 Q51 18 49 34 Q58 40 54 58 Q48 50 46 38 Q42 27 32 26 Q21 28 20 40 Z',
+    hairPuff:'M18 18 A14 11 0 1 1 46 18 A14 11 0 1 1 18 18 Z M15 44 Q13 28 32 26 Q51 28 49 44 L44 42 Q43 33 32 32 Q21 33 20 42 Z',
+    hairBraids:'M15 34 Q13 14 32 12 Q51 14 49 34 L44 32 Q43 22 32 21 Q21 22 20 32 Z M14 34 L20 34 L19 58 L15 58 Z M44 34 L50 34 L49 58 L45 58 Z',
     flat:'M8 38 Q10 30 22 30 L30 30 Q34 36 44 36 Q56 36 56 44 L56 48 L8 48 Z',
     sneaker:'M8 30 L24 28 Q30 34 40 34 Q56 35 57 44 L57 50 L7 50 Z',
     boot:'M14 8 L32 8 L32 34 Q46 34 54 40 L56 50 L12 50 Z',
@@ -296,8 +301,8 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
 
   // ---- Dress Up: pick a top, a bottom (or a dress) and shoes, see them on her right away, then save ----
   function dressUpReady(){return Boolean(globalThis.sunpetalCloset);}
-  let dressTab='top',dressHeading=.15,dressSession=null;
-  const SLOT_TABS=[['top','Tops'],['bottom','Bottoms'],['dress','Dresses'],['shoes','Shoes'],['model','Characters']];
+  let dressTab='hair',dressHeading=.15,dressSession=null;
+  const SLOT_TABS=[['hair','Hair'],['top','Tops'],['bottom','Bottoms'],['dress','Dresses'],['shoes','Shoes'],['model','Characters']];
   // Mix-and-match clothes belong to the Sunpetal character; the Characters tab switches between whole character models.
   const MODULAR='Sunpetal_Rigged_Base_Skirt_V1',MODEL_KEY='sunpetal-model-v1';
   const currentModel=()=>globalThis.sunpetalModel||MODULAR;

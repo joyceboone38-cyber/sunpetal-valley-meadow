@@ -25,7 +25,25 @@ export function mapAuthoredClips(animations,hips){
 // Rollback: point WARDROBE_FILE at V3 (green skirt, 7 clips), V2 or V1; all files are kept.
 // V5 adds two basic tops (cream T-shirt, teal long sleeve) as extra meshes on the same skin. Rollback: point at V4.
 // V6 adds four footwear pairs (sneakers, boots, flats, sandals) on the same skin. Rollback: point at V5.
-export const WARDROBE_FILE='./characters/Sunpetal_Modular_Wardrobe_V6_Footwear.glb';
+// V7 adds four hairstyles (bun, ponytail, puff, braids) skinned to the same 52 bones. Rollback: point at V6.
+export const WARDROBE_FILE='./characters/Sunpetal_Modular_Wardrobe_V7_Hair.glb';
+// Hair slot: her own bob, or one of the four styles. Only one shows at a time.
+export const HAIRS=Object.freeze(['original','bun','ponytail','puff','braids']);
+export function createHairWardrobe(model){
+  const get=n=>model.getObjectByName(n);
+  const choices={original:get('root8')??get('root.8'),bun:get('Wardrobe_Hair_Bun'),ponytail:get('Wardrobe_Hair_Ponytail'),puff:get('Wardrobe_Hair_Puff'),braids:get('Wardrobe_Hair_Braids')};
+  if(Object.values(choices).some(m=>!m?.isSkinnedMesh))throw new Error('Missing skinned hair mesh');
+  const bones=choices.original.skeleton.bones;
+  if(Object.values(choices).some(m=>m.skeleton.bones.some((b,i)=>b!==bones[i])))throw new Error('Hair must share the live 52-bone rig');
+  let current;
+  function equip(id){
+    if(!HAIRS.includes(id))throw new Error('Unknown hair '+id);
+    for(const [key,mesh] of Object.entries(choices))mesh.visible=key===id;
+    current=id;return id;
+  }
+  equip('original');
+  return {equip,get current(){return current;}};
+}
 // Shoe slot, independent of tops and bottoms. Each pair replaces the original shoes and socks.
 export const SHOES=Object.freeze(['original','sneakers','boots','flats','sandals']);
 export function createShoeWardrobe(model){
@@ -102,6 +120,7 @@ export function createWardrobe(model,initial='skirt'){
 // ---- The closet: what the Dress Up app on the phone lists and puts on ----
 // Pieces per slot. A dress (once there are dresses) replaces the top and the bottom together.
 export const CLOSET=Object.freeze({
+  hair:[{id:'original',name:'Bob',shape:'hairBob',colour:'#7a5848'},{id:'bun',name:'Bun',shape:'hairBun',colour:'#7a5848'},{id:'ponytail',name:'Ponytail',shape:'hairPony',colour:'#7a5848'},{id:'puff',name:'Puff',shape:'hairPuff',colour:'#7a5848'},{id:'braids',name:'Braids',shape:'hairBraids',colour:'#7a5848'}],
   top:[{id:'blouse',name:'Blouse',shape:'blouse'},{id:'short',name:'T-shirt',shape:'tee'},{id:'long',name:'Long sleeve',shape:'long'}],
   bottom:[{id:'skirt',name:'Green skirt',shape:'skirt'},{id:'trousers',name:'Trousers',shape:'trousers'},{id:'shorts',name:'Shorts',shape:'shorts'}],
   dress:[],
@@ -128,7 +147,7 @@ function pieceColour(objects){
   return '#'+hex(r)+hex(g)+hex(b);
 }
 pieceColour.cache=new Map();
-export function createCloset(model,{wardrobe,tops,shoes}){
+export function createCloset(model,{wardrobe,tops,shoes,hair}){
   const get=(...names)=>names.map(n=>model.getObjectByName(n)).find(Boolean);
   const objects={
     top:{blouse:[get('root3','root.3')],short:[get('Wardrobe_Top_BasicShort')],long:[get('Wardrobe_Top_BasicLong')]},
@@ -136,9 +155,10 @@ export function createCloset(model,{wardrobe,tops,shoes}){
     shoes:{original:[get('root1','root.1')],sneakers:[get('Wardrobe_Shoes_Sneakers_Right')],boots:[get('Wardrobe_Shoes_Boots_Right')],flats:[get('Wardrobe_Shoes_Flats_Right')],sandals:[get('Wardrobe_Shoes_Sandals_Right')]}
   };
   const colours=new Map();
-  const colour=(slot,id)=>{const k=slot+':'+id;if(!colours.has(k))colours.set(k,pieceColour(objects[slot]?.[id]??[]));return colours.get(k);};
-  const look=()=>({top:tops.current,bottom:wardrobe.current,dress:null,shoes:shoes.current});
+  const colour=(slot,id)=>{const fixed=CLOSET[slot]?.find(i=>i.id===id)?.colour;if(fixed)return fixed;const k=slot+':'+id;if(!colours.has(k))colours.set(k,pieceColour(objects[slot]?.[id]??[]));return colours.get(k);};
+  const look=()=>({hair:hair.current,top:tops.current,bottom:wardrobe.current,dress:null,shoes:shoes.current});
   function wear(l={}){
+    if(HAIRS.includes(l.hair))hair.equip(l.hair);
     if(TOPS.includes(l.top))tops.equip(l.top);
     if(LOOKS.includes(l.bottom))wardrobe.equip(l.bottom);
     if(SHOES.includes(l.shoes))shoes.equip(l.shoes);
@@ -148,7 +168,7 @@ export function createCloset(model,{wardrobe,tops,shoes}){
   function save(){try{localStorage.setItem(CLOSET_KEY,JSON.stringify(look()));}catch{}return look();}
   // Start in the saved outfit. Test links can still pick pieces: ?top=long&wardrobe=shorts&shoes=boots
   wear(saved()??{});
-  if(typeof window!=='undefined'){const q=new URLSearchParams(window.location.search);wear({top:q.get('top'),bottom:q.get('wardrobe'),shoes:q.get('shoes')});}
+  if(typeof window!=='undefined'){const q=new URLSearchParams(window.location.search);wear({hair:q.get('hair'),top:q.get('top'),bottom:q.get('wardrobe'),shoes:q.get('shoes')});}
   return {items:CLOSET,look,wear,save,saved,colour};
 }
 export async function prepareRiggedAvatar(T,loadReefModel){
@@ -176,9 +196,10 @@ export async function prepareRiggedAvatar(T,loadReefModel){
   model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
   wardrobe.onChange(sitFor);
   // The Dress Up app on the phone finds the closet here (the old test buttons are gone).
-  const closet=createCloset(model,{wardrobe,tops,shoes});
+  const hair=createHairWardrobe(model);
+  const closet=createCloset(model,{wardrobe,tops,shoes,hair});
   if(typeof window!=='undefined'){window.sunpetalCloset=closet;window.dispatchEvent(new Event('sunpetal-closet'));}
-  return {soleSamples:[],wardrobe,tops,shoes,closet,pivot,clips,height:height*factor,mixer:new T.AnimationMixer(pivot),
+  return {soleSamples:[],wardrobe,tops,shoes,hair,closet,pivot,clips,height:height*factor,mixer:new T.AnimationMixer(pivot),
     expression:{update(){}},wrist:model.getObjectByName('LeftHand'),
     authoredRig:true,hasOwnRun:true,grounded:true,review:clips.has('JumpStart')&&clips.has('Dig'),
     clipCount:animations.length,forward:'+Z'};
