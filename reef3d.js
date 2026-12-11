@@ -14,7 +14,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor } from './story/index.js';
 import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
 import { worldPlan } from './reef-world-plan.js';
 import { createCaretaker } from './story/caretaker.js';
@@ -172,7 +172,14 @@ function talkElena(){
     {label:'Not right now'}]});
 }
 // Neighbors comment on what you have been up to (hobby levels, friendship, Collection), once per piece of news, then the normal chat.
+function revealThen(npcId,name,next){
+  const text=revealFor(npcId,{addShells:n=>life.addShells(n)});
+  if(!text)return false;
+  view?.celebrate?.('harvest');
+  showHomeDialog({heading:name,text:text+'\n(+50 shells)',buttons:[{label:'Thank you',primary:true,run:next}]});return true;
+}
 function withRemark(npcId,name,next){
+  if(revealThen(npcId,name,next))return;
   const text=remarkFor(npcId);
   if(!text){next();return;}
   showHomeDialog({heading:name,text,buttons:[{label:'Thank you',primary:true,run:next}]});
@@ -246,13 +253,14 @@ function showLine(session,heading,npc){
 }
 function talkCaretaker(){
   stopForAction();
+  if(storyFlag('caretakerMet')&&revealThen('caretaker',view.caretaker.name,()=>{}))return;
   const session=startDialogue('caretaker',{byNpc:true});if(!session)return;
   storyEmit('talk-npc',{npc:'caretaker'});
   showLine(session,view.caretaker.name,'caretaker');
 }
 const coop=createCoop({addShells:n=>life.addShells(n),getShells:()=>lifeState.shells,notice:text=>life.report(text),name:()=>storyFlag('coopName')||'Friend'});
 startFestival({addShells:n=>life.addShells(n),notice:text=>life.report(text),sendCount:n=>coop.sendTree(n)});
-let yard=null,evening=null,bloom=null,coopReady=false;
+let yard=null,evening=null,bloom=null,coopReady=false;let keepsakes=null;function ensureKeepsakes(){if(keepsakes||!view?.scene)return;keepsakes=createKeepsakes(view.scene,{x:seabedFrame.x,z:seabedFrame.z},{addShells:n=>life.addShells(n),notice:text=>life.report(text)});}
 // The arrival cutscene: locks the controls, flies the camera over the village, then hands everything back. Skippable and replayable.
 function playArrival({replay=false}={}){
   if(cine||!view?.setCinematic||player.space!=='outdoor')return;
@@ -285,7 +293,8 @@ function openStation(){
     {label:'Close'}]});
 }
 function talkShopkeeper(s){
-  stopForAction();const session=startDialogue('shop-'+s.id);if(!session)return;
+  stopForAction();
+  if(revealThen(s.id,s.name,()=>{}))return;const session=startDialogue('shop-'+s.id);if(!session)return;
   storyEmit('talk-npc',{npc:s.id,kind:'shopkeeper'});showLine(session,s.name,s.id);
 }
 let lastPlace='',lastKitchen=false,lastYard=false,lastMirror=false;
@@ -421,6 +430,8 @@ function nearbyAreaAction(now=Date.now()){
   if(inBoutique())return {label:'Browse the Boutique',run:()=>life.show('Boutique')};
   if(player.space==='cottage')return {label:'Decorate',run:()=>decor.enter('')};
   if(player.space!=='outdoor')return;
+  const kp=player.space==='outdoor'?keepsakes?.near(player.x,player.z):null;
+  if(kp)return {label:'Pick up the '+kp.name.toLowerCase(),run:()=>{stopForAction();const k=keepsakes.pick(kp);if(!k)return;view?.celebrate?.('harvest');showHomeDialog({heading:k.name,text:k.hint+'\n(+10 shells)',buttons:[{label:'Keep it safe',primary:true}]});}};
   if(evening?.nearSeed(player.x,player.z))return {label:'Pick up the golden seed',run:()=>{stopForAction();evening.pickSeed();view?.celebrate?.('harvest');}};
   {const ba=bloom?.action(player.x,player.z);if(ba)return ba;}
   if(yard){const d=yard.nearestDebris(player.x,player.z);if(d)return {label:'Clear the '+({branch:'fallen branch',rock:'loose rock',weed:'weeds'}[d.type]),run:()=>clearDebris(d)};if(yard.nearStation(player.x,player.z))return {label:'Use crafting station',run:openStation};}
@@ -799,7 +810,7 @@ function frame(now) {
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
-  trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
+  trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();ensureKeepsakes();keepsakes?.update(dt,player);evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
   life.tick(wallTime);

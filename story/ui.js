@@ -5,6 +5,7 @@ import {levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {story,flag,setFlag,subscribe} from './state.js';
 import {HOBBIES,hobbyInfo,collectionData} from './hobbies.js';
 import {NEIGHBORS,friendInfo,TIERS} from './friends.js';
+import {keepsakeSummary} from './keepsakes.js';
 import {ING} from '../reef-cook-data.js';
 import {allQuests,questStatus,trackQuest,trackedSummary} from './quests.js';
 
@@ -121,7 +122,7 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
   const card=el('div','card');box.append(card);
   const head=el('h2','','Magical Journal'),tabs=el('div','tabs'),body=el('div','body'),foot=el('div','row');
   const close=el('button','','Close');foot.append(close);const lvl=el('div','note','');card.append(head,lvl,tabs,body,foot);document.body.append(box);
-  const TABS=['Story','Active','Completed','Hobbies','Collection','Together','Letters','People'];
+  const TABS=['Story','Active','Completed','Hobbies','Collection','Keepsakes','Together','Letters','People'];
   let tab='Story';
   const questCard=(q,{track}={})=>{
     const r=story().quests[q.id]||{status:'locked',progress:{}},c=el('div','q');
@@ -209,6 +210,14 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
           grid.append(cell);
         }
         c.append(grid);body.append(c);
+      }
+    }
+    if(tab==='Keepsakes'){
+      body.append(el('div','note','Small things neighbors left around the valley. Nothing is timed. Piece together who they really are.'));
+      for(const o of keepsakeSummary()){
+        const c=el('div','q');c.append(el('b','',o.name+'  ·  '+o.found+' of '+o.total+'  ·  '+o.verdict));
+        for(const it of o.items)c.append(el('p','',it?it.name+': '+it.hint:'?'));
+        body.append(c);
       }
     }
     if(tab==='Together'){
