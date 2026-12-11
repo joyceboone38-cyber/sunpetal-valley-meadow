@@ -10,7 +10,7 @@ ok(q.questStatus('a-little-tlc')==='locked','002 locked');
 ev.emit('enter-location',{place:'cottage-yard'});ok(q.questStatus('home-sweet-home')==='available','events do not progress unaccepted quest');
 // caretaker intro
 let s=dl.startDialogue('caretaker',{byNpc:true});ok(s.current().id==='care-arrive','intro entry');
-s.advance();s.advance();s.advance();ok(q.questStatus('home-sweet-home')==='active','dialogue accepts 001');
+for(let i=0;i<5;i++)s.advance();ok(q.questStatus('home-sweet-home')==='active','dialogue accepts 001');
 ok(dl.startDialogue('caretaker',{byNpc:true}).current().id==='care-hello','intro does not repeat');
 // 001
 ev.emit('enter-location',{place:'cottage-yard'});ev.emit('enter-location',{place:'cottage-inside'});
