@@ -23,6 +23,7 @@ import * as THREE_FOR_COOP from './vendor/three.module.min.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
 import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
 import { startFishing, startHunt } from './reef-minigames.js';
+import { createBag } from './reef-bag.js';
 import { busy } from './reef-busy.js';
 import { STOVE_AT, SHOP_AT } from './reef-kitchen-plan.js';
 import { ING, HUNT } from './reef-cook-data.js';
@@ -319,7 +320,8 @@ const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
   onChange:()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;}});
 let worldMap=null;
 let cine=null;   // the arrival cutscene while it plays
-const menuOpen=()=>Boolean(cine)||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
+const bag=createBag(life.cooking);
+const menuOpen=()=>Boolean(cine)||bag.isOpen||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
 
 function startCooking(finish){
   if(!view||cooking||player.space!=='cottage')return false;
