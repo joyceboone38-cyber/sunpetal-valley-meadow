@@ -30,7 +30,7 @@ const outfitPrices={Elf_Girl:0};
 const shellCap=999999999;
 const starterShells=40;
 const starterSeeds={moonlace:6,starkelp:4};
-const maxHome=60;
+const maxHome=150;
 const dailyPerShelf=4;
 // Where the first five furniture pieces used to sit, so older saves keep their layout.
 const legacySpots={starfishRug:[1.75,.25],pearlLamp:[-3.0,.35],coralPlanter:[3.0,.3],shellSofa:[-2.85,1.35,1],glamVanity:[3.05,1.65,3]};
