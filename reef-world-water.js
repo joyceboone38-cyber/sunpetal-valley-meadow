@@ -151,8 +151,7 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
       continue;
     }
     holder.add(fan(l,0,1.1,(t,c,d)=>c.copy(shallow).lerp(deep,smooth(.05,1.1,d)),waterY,mat,'Lake '+l.id));
-    // foam where the ground meets the water: a soft pale ring, lighter than the water
-    holder.add(fan(l,.8,.98,(t,c)=>c.copy(white).lerp(shallow,.25),waterY+.012,lakeFoamMat,'Foam '+l.id));
+    // no foam ring on still water: the edge fades from shallow turquoise to sand by itself (foam belongs to the sea's waves)
   }
   for(const r of riverLines){
     const pos=[],col=[],idx=[],dep=[],p=r.pts,c=new T.Color(),COLS=[-1,-.78,-.55,-.3,0,.3,.55,.78,1],N=COLS.length;
