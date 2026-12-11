@@ -28,13 +28,14 @@ export function boardwalkSamples(T,route,step=.42){
 export function buildBoardwalks(T,group,groundHeight){
   const root=new T.Group();root.name='Wooden boardwalks';group.add(root);
   const rand=rngFrom(515);
-  const woods=['#b9895a','#a97a4d','#c79a68','#9a6f45'].map(c=>new T.Color(c));
-  const deck=[],postAt=[];
+  const woods=['#b48858','#ad8254','#ba8e5e'].map(c=>new T.Color(c));   // one close family of tones so the deck reads as a single surface, not separate treads
+  const deck=[],postAt=[];let segId=0;
   for(const route of BOARDWALK_ROUTES){
     const samples=boardwalkSamples(T,route);
     // one smooth ramp: average the ground height over about 2.5 m and tilt every plank to match, so a slope never turns into a staircase of flat boards
     const raw=samples.map(s=>groundHeight(s.x,s.z)),W=3;
     const smooth=raw.map((_,i)=>{let t=0,c=0;for(let k=Math.max(0,i-W);k<=Math.min(raw.length-1,i+W);k++){t+=raw[k];c++;}return t/c;});
+    let prevIdx=-9;
     samples.forEach((s,i)=>{
       const pier=pierAt(s.x,s.z);
       const wet=blockedByWater(s.x,s.z)||bridgeTopAt(s.x,s.z)!==null;
@@ -43,7 +44,8 @@ export function buildBoardwalks(T,group,groundHeight){
       const gh=pier?.12-.075+.075:Math.max(smooth[i]+.03,waterY+.12);
       const i0=Math.max(0,i-3),i1=Math.min(samples.length-1,i+3);
       const pitch=pier?0:Math.atan2(smooth[i1]-smooth[i0],Math.hypot(samples[i1].x-samples[i0].x,samples[i1].z-samples[i0].z)||1);
-      deck.push({...s,pitch,y:gh,len:.3+rand()*.07,wid:BOARDWALK_HALF*2+(rand()-.5)*.3,off:(rand()-.5)*.14,yaw:(rand()-.5)*.07,tone:Math.floor(rand()*woods.length),tilt:(rand()-.5)*.02});
+      if(i!==prevIdx+1)segId++;prevIdx=i;
+      deck.push({...s,pitch,y:gh,seg:segId,len:.375+rand()*.02,wid:BOARDWALK_HALF*2+(rand()-.5)*.1,off:(rand()-.5)*.03,yaw:(rand()-.5)*.012,tone:Math.floor(rand()*woods.length),tilt:0});
       if(i%6===0)postAt.push({...s,y:gh,pier});
     });
   }
@@ -57,11 +59,27 @@ export function buildBoardwalks(T,group,groundHeight){
     e.set(d.tilt,yaw,0);q.setFromEuler(e);
     q.multiply(qp.setFromAxisAngle(zAxis,d.pitch));
     // slide the plank sideways a little so the edge is not a ruler line
-    p.set(d.x-d.tz*d.off,d.y+.075,d.z+d.tx*d.off);sc.set(d.len,.09,d.wid);
+    p.set(d.x-d.tz*d.off,d.y+.085,d.z+d.tx*d.off);sc.set(d.len,.07,d.wid);
     m.compose(p,q,sc);planks.setMatrixAt(i,m);planks.setColorAt(i,woods[d.tone]);
   });
   planks.instanceMatrix.needsUpdate=true;if(planks.instanceColor)planks.instanceColor.needsUpdate=true;
   planks.receiveShadow=true;planks.frustumCulled=false;root.add(planks);
+  // A continuous dark deck under the boards: gaps show wood instead of dirt, so a slope reads as one ramp and not a staircase.
+  {
+    const pos=[],idx=[];let prev=null,base=0;
+    for(const d of deck){
+      const nx=-d.tz,nz=d.tx,hw=d.wid/2-.02,rise=Math.tan(d.pitch);void rise;
+      const y=d.y+.05;
+      if(prev&&prev.seg!==d.seg)prev=null;
+      pos.push(d.x+nx*hw,y,d.z+nz*hw,d.x-nx*hw,y,d.z-nz*hw);
+      const k=base;base+=2;
+      if(prev){idx.push(prev.k,prev.k+1,k,prev.k+1,k+1,k,prev.k,k,prev.k+1,prev.k+1,k,k+1);}
+      prev={seg:d.seg,k};
+    }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+    const rib=new T.Mesh(g,new T.MeshStandardMaterial({color:'#5f4429',roughness:1,side:T.DoubleSide}));rib.name='Boardwalk deck base';rib.receiveShadow=true;rib.frustumCulled=false;root.add(rib);
+  }
+
 
   // stringers under the deck so the sides look solid, and rope-and-post rails
   const postGeo=new T.CylinderGeometry(.065,.08,.78,6),postMat=new T.MeshStandardMaterial({color:'#7d5736',roughness:.9,flatShading:true});
