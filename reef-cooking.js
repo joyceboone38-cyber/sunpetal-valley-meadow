@@ -66,6 +66,10 @@ const CSS=`
 .cook-stir{border:0;border-radius:999px;background:linear-gradient(180deg,#ffb35c,#ff8a3d);color:#fff;font-weight:900;font-size:18px;padding:10px 30px;cursor:pointer;box-shadow:0 4px 0 #cc6a25;touch-action:manipulation}
 .cook-skip{border:0;background:none;color:#a98a98;font-weight:700;font-size:12px;cursor:pointer;text-decoration:underline}
 .cook-result{text-align:center}
+.cook-src{font-size:10.5px;font-weight:700;color:#cc5a6e;margin-top:2px}
+.cook-buy{display:block;margin:4px auto 8px;border:0;border-radius:999px;background:#ffd3e0;color:#b6406a;font-weight:800;font-size:13px;padding:8px 16px;cursor:pointer}
+.cook-buy:disabled{opacity:.45;cursor:not-allowed}
+.cook-star{border:0;background:none;font-size:20px;color:#ffb21e;cursor:pointer;padding:0 4px;margin-left:4px}
 .cook.live{background:transparent;backdrop-filter:none;pointer-events:none;align-items:flex-end}
 .cook.live .cook-card{pointer-events:auto;width:min(92vw,520px);height:auto;margin-bottom:14px;border-radius:22px;background:rgba(255,248,243,.96)}
 .cook-live{display:flex;flex-direction:column;gap:8px;padding:10px 14px 12px}
@@ -94,7 +98,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   if(!document.getElementById('cook-css')){const s=document.createElement('style');s.id='cook-css';s.textContent=CSS;document.head.append(s);}
   const root=el('div','cook');root.hidden=true;
   const card=el('div','cook-card');root.append(card);document.body.append(root);
-  state.larder??={};state.dishes??={};state.cookXp??=0;state.cooked??=0;state.dex??=[];
+  state.larder??={};state.dishes??={};state.cookXp??=0;state.cooked??=0;state.dex??=[];state.favs??=[];
   bindMeal(()=>state.meal);createBuffChip(()=>state.meal);
   let tab='Cook',cat='All',selected=RECIPES[0].id,station=null,marketMode='Buy',onlyReady=false,stage=null,narrow=false,showDetail=false,afterClose=null;
   const isCrop=id=>Boolean(ING[id]?.crop);
@@ -166,21 +170,25 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     if(level()<recipe.lvl)return ['Level '+recipe.lvl,'lv'];
     return resolve(recipe)?['Ready','']:['Need items','no'];
   }
+  function toggleFav(id){const i=state.favs.indexOf(id);if(i>=0)state.favs.splice(i,1);else state.favs.push(id);store();render();}
   function cookTab(){
     const body=el('div','cook-body'+(showDetail?' detail':''));
     const list=el('div','cook-list');
     const filters=el('div','cook-filters');
     for(const c of ['All',...CATEGORIES]){const b=btn(c,()=>{cat=c;render();});b.setAttribute('aria-pressed',String(cat===c));filters.append(b);}
+    const fav=btn('★ Favorites',()=>{cat=cat==='Favorites'?'All':'Favorites';render();});fav.setAttribute('aria-pressed',String(cat==='Favorites'));filters.insertBefore(fav,filters.children[1]||null);
     const ready=btn('Can cook now',()=>{onlyReady=!onlyReady;render();});ready.setAttribute('aria-pressed',String(onlyReady));filters.append(ready);
     list.append(filters);
     const scroll=el('div','cook-scroll');
-    const rows=RECIPES.filter(r=>(cat==='All'||r.cat===cat)&&(!onlyReady||canCook(r))).sort((a,b)=>a.lvl-b.lvl);
+    const rows=RECIPES.filter(r=>(cat==='All'||(cat==='Favorites'?state.favs.includes(r.id):r.cat===cat))&&(!onlyReady||canCook(r))).sort((a,b)=>(state.favs.includes(b.id)-state.favs.includes(a.id))||a.lvl-b.lvl);
+    if(cat==='Favorites'&&!rows.length)scroll.append(el('div','cook-hint','Tap the star on a recipe to keep it here.'));
     if(!rows.length)scroll.append(el('div','cook-hint','Nothing you can cook with what you have yet. Forage, fish, hunt or shop at the market.'));
     for(const r of rows){
       const row=el('div','cook-row'+(level()<r.lvl?' lock':''));row.setAttribute('aria-selected',String(r.id===selected));
       row.append(el('div','ic',level()<r.lvl?'🔒':r.icon));
       const t=el('div');t.append(el('div','nm',r.name),el('div','sub',r.cat+(dishCount(r.id)?' · you have '+dishCount(r.id):'')));row.append(t);
       const [label,k]=status(r);row.append(el('div','tag '+k,label));
+      const star=btn(state.favs.includes(r.id)?'★':'☆',e=>{e.stopPropagation();toggleFav(r.id);},'cook-star');star.title='Favorite';star.addEventListener('click',e=>e.stopPropagation());row.append(star);
       row.addEventListener('click',()=>{selected=r.id;showDetail=true;render();});
       scroll.append(row);
     }
@@ -203,9 +211,15 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
       const have=haveFor(r,need);const info=isGroup(need)?GROUPS[need]:ING[need];
       const n=el('div','cook-need '+(have>=count?'ok':'no'));
       n.append(el('b',null,info.icon),el('div',null,isGroup(need)?info.label:info.name),el('div',null,have+' / '+count));
+      if(have<count)n.append(el('div','cook-src',isGroup(need)?'Forage or hunt':(info.buy>0?'Market':'Find in the world')));
       needs.append(n);
     }
     d.append(needs);
+    {// what the market could cover right now
+      const buyList=Object.entries(r.needs).filter(([need,count])=>!isGroup(need)&&ING[need].buy>0&&stock(need)<count).map(([need,count])=>[need,count-stock(need)]);
+      const cost=buyList.reduce((a,[id,n])=>a+ING[id].buy*n,0);
+      if(buyList.length){const b=btn('Buy missing at the market ('+cost+' shells)',()=>{if(!spendShells(cost))return;for(const [id,n] of buyList)add(id,n);report('Bought the missing ingredients');render();},'cook-buy');b.disabled=state.shells<cost;d.append(b);}
+    }
     const atStove=station==='pavilion'||station==='home';
     const go=btn(atStove?'Cook!':'Cook at my kitchen',()=>{if(atStove)beginCook(r);else{const id=r.id;close();goToKitchen?.(()=>open({station:'home',recipe:id}));}},'cook-go');
     go.disabled=!canCook(r)||(!atStove&&!goToKitchen);d.append(go);

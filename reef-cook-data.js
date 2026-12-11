@@ -116,7 +116,7 @@ export const FORAGE={
 // ---- saving ----
 const whole=v=>Number.isSafeInteger(v)&&v>=0;
 export function sanitizeCooking(saved,start){
-  start.larder={};start.dishes={};start.cookXp=0;start.dex=[];start.cooked=0;
+  start.larder={};start.dishes={};start.cookXp=0;start.dex=[];start.cooked=0;start.favs=[];
   if(!saved||typeof saved!=='object')return;
   if(saved.larder&&typeof saved.larder==='object')for(const [id,n] of Object.entries(saved.larder))if(ING[id]&&!ING[id].crop&&whole(n)&&n>0)start.larder[id]=Math.min(9999,n);
   if(saved.dishes&&typeof saved.dishes==='object')for(const [key,n] of Object.entries(saved.dishes)){
@@ -124,5 +124,6 @@ export function sanitizeCooking(saved,start){
   }
   if(whole(saved.cookXp))start.cookXp=Math.min(1e7,saved.cookXp);
   if(whole(saved.cooked))start.cooked=Math.min(1e7,saved.cooked);
+  if(Array.isArray(saved.favs))start.favs=saved.favs.filter(id=>typeof id==='string'&&RECIPE_BY_ID[id]).slice(0,60);
   if(Array.isArray(saved.dex))start.dex=saved.dex.filter(id=>typeof id==='string'&&ING[id]).slice(0,200);
 }
