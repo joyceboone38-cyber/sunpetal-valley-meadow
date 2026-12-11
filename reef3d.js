@@ -39,7 +39,7 @@ const isBuildLot=house=>playerLotIds.includes(house.id);
 const ownedBuildLot=()=>villageBuildings.find(house=>isBuildLot(house)&&homeStore.owned(house.id));
 const buildButton=document.querySelector('#build-open');
 let beforeBuilding,appliedBuild;
-const buildArrival=()=>({x:buildLot.x-.375,z:buildLot.z+buildLot.toward*(buildLot.size*buildLot.cell/2+.55)});
+const buildArrival=()=>({x:buildLot.x-buildLot.cell/2,z:buildLot.z+buildLot.toward*(buildLot.size*buildLot.cell/2+.55)});
 const buildMode=createBuildMode({
   world:()=>view,
   onSave(layout){appliedBuild=layout;},

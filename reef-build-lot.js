@@ -23,7 +23,7 @@ const buildModels={
 export const buildLot={
   x:seabedFrame.x+editableVillageHome.building.x,
   z:seabedFrame.z+editableVillageHome.building.z,
-  size:16,cell:.75,toward:1,original:editableVillageHome.collisionId,
+  size:16,cell:1,toward:1,original:editableVillageHome.collisionId,
   id:editableVillageHome.building.id,propertyId:editableVillageHome.building.id
 };
 // The build lot follows whichever home the player owns. Lot 3 keeps the original save slot.
@@ -41,9 +41,9 @@ export const homeKitchen={stoves:[],fridges:[]};
 export const homeDoors=[];
 const {size,cell}=buildLot;
 // The avatar is small, so house furniture is drawn a little smaller than its catalog size.
-const FURNITURE_SCALE=.7;
+const FURNITURE_SCALE=.85;
 // Second story: floor-to-floor height and the length (in tiles) of a staircase.
-export const STORY=2.2,STAIR_RUN=5;
+export const STORY=2.6,STAIR_RUN=5;
 const half=size*cell/2;
 export const emptyLot=()=>({tiles:{},edges:{},items:{},roof:false,grid:16});
 
@@ -443,7 +443,8 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           for(const side of [-1,1]){
             const offset=side*(cell-jambWidth)/2;
             segment(offset,1.05,jambWidth,2.1,'base',trimDepth);
-            solid(x+(horizontal?offset:0),z+(horizontal?0:offset),horizontal?jambWidth:trimDepth,horizontal?trimDepth:jambWidth);
+            // the jamb blocks only its own width (no extra padding), so the opening stays wide enough to walk through comfortably
+            blockers.push([x+(horizontal?offset:0),z+(horizontal?0:offset),horizontal?jambWidth/2:trimDepth/2+.13,horizontal?trimDepth/2+.13:jambWidth/2,curLevel]);
           }
           segment(0,1.99,cell,.23,'wall',depth);
           segment(0,1.90,cell,.075,'base',trimDepth);
@@ -496,7 +497,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
           if(next.awning)awning(section,out,1.95,cell*1.1,.5);
         }
         if(kind==='door'&&next.awning&&!(level===0&&next.porch&&horizontal&&+gridZ===backRow))awning(section,out,2.2,cell*1.5);
-        if(kind!=='door')solid(x,z,horizontal?cell:trimDepth,horizontal?trimDepth:cell);
+        if(kind!=='door')solid(x,z,horizontal?cell-.26:trimDepth,horizontal?trimDepth:cell-.26);   // wall pieces meet end to end, so a doorway keeps its full width
         section.position.set(x,0,z);
         section.rotation.y=rotation;
         eg.add(section);
