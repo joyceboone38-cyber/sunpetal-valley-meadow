@@ -5,7 +5,7 @@ import {levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {story,flag,setFlag,subscribe} from './state.js';
 import {HOBBIES,hobbyInfo,collectionData} from './hobbies.js';
 import {NEIGHBORS,friendInfo,TIERS} from './friends.js';
-import {keepsakeSummary} from './keepsakes.js';
+import {keepsakeSummary,mysteryStatus} from './keepsakes.js';
 import {ING} from '../reef-cook-data.js';
 import {allQuests,questStatus,trackQuest,trackedSummary} from './quests.js';
 
@@ -214,6 +214,7 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
     }
     if(tab==='Keepsakes'){
       body.append(el('div','note','Small things neighbors left around the valley. Nothing is timed. Piece together who they really are.'));
+      const my=mysteryStatus();{const c=el('div','q');c.append(el('b','',my.title+(my.solved?'  ·  Solved':'')));c.append(el('p','',my.text));body.append(c);}
       for(const o of keepsakeSummary()){
         const c=el('div','q');c.append(el('b','',o.name+'  ·  '+o.found+' of '+o.total+'  ·  '+o.verdict));
         for(const it of o.items)c.append(el('p','',it?it.name+': '+it.hint:'?'));

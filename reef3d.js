@@ -14,7 +14,7 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter } from './story/index.js';
 import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
 import { worldPlan } from './reef-world-plan.js';
 import { createCaretaker } from './story/caretaker.js';
@@ -176,7 +176,12 @@ function revealThen(npcId,name,next){
   const text=revealFor(npcId,{addShells:n=>life.addShells(n)});
   if(!text)return false;
   view?.celebrate?.('harvest');
-  showHomeDialog({heading:name,text:text+'\n(+50 shells)',buttons:[{label:'Thank you',primary:true,run:next}]});return true;
+  const afterReveal=()=>{
+    const letter=takeLetter({addShells:n=>life.addShells(n)});
+    if(!letter){next?.();return;}
+    showHomeDialog({heading:'A letter sealed with a golden flower',text:letter+'\n(+150 shells)',buttons:[{label:'Fold it carefully',primary:true,run:next}]});
+  };
+  showHomeDialog({heading:name,text:text+'\n(+50 shells)',buttons:[{label:'Thank you',primary:true,run:afterReveal}]});return true;
 }
 function withRemark(npcId,name,next){
   if(revealThen(npcId,name,next))return;

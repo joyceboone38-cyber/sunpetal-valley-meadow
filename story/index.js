@@ -63,4 +63,4 @@ export {runPrologue,createJournal,showBanner,showArrivalUi} from './ui.js';
 export {arrivalCamera,arrivalLength} from './cutscene.js';
 export {levelInfo,mermaidOpen,mermaidLevel,addXp,friendInfo,giveGift,preference,isNeighbor,NEIGHBORS,boardState,completeRequest,remarkFor};
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};
-export {createKeepsakes,keepsakeSummary,revealFor} from './keepsakes.js';
+export {createKeepsakes,keepsakeSummary,revealFor,takeLetter,mysteryStatus} from './keepsakes.js';

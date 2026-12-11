@@ -46,6 +46,11 @@ export const isRevealed=id=>Boolean(rec().revealed[id]);
 export const allFound=id=>foundCount(id)>=ownerSpots(id).length;
 
 // What the journal shows: found pieces with their hints, question marks for the rest, and a lean after two finds.
+export function mysteryStatus(){
+  return lettersSolved()
+    ?{solved:true,title:'Who sent the letters?',text:'The fairies and sea witches of Sunpetal sent them, hoping two friends would make the valley magical again.'}
+    :{solved:false,title:'Who sent the letters?',text:magicRevealedCount()+' of '+MAGIC.length+' magical neighbors uncovered. Someone wanted two friends here.'};
+}
 export function keepsakeSummary(){
   return Object.keys(OWNERS).map(id=>{
     const o=OWNERS[id],spots=ownerSpots(id),found=spots.filter(k=>rec().found[k.id]),revealed=isRevealed(id);
@@ -53,6 +58,19 @@ export function keepsakeSummary(){
       verdict:revealed?o.truth:found.length>=2?o.lean:'Still a mystery',
       items:spots.map(k=>rec().found[k.id]?{name:k.name,hint:k.hint}:null)};
   });
+}
+
+// The letters mystery: the four magical neighbors sent the golden flower letters together. When the fourth is uncovered, a short letter arrives once.
+export const MAGIC=['caretaker','flower_shop','elena','craft_workshop'];
+export const LETTER_TEXT="Dear friends, we hoped you would find your way here. The harbor lamps have dimmed and the tides have grown quiet, and a valley cannot be made magical again by anyone who has forgotten how to wonder. It needs two friends who still do. We sent the letters. We have watched over you since your first morning, and we are so glad you came. With love, the fairies and the sea witches of Sunpetal.";
+export const lettersSolved=()=>Boolean(rec().lettersSolved);
+export const magicRevealedCount=()=>MAGIC.filter(isRevealed).length;
+export function takeLetter(hooks={}){
+  if(rec().lettersSolved||magicRevealedCount()<MAGIC.length)return null;
+  rec().lettersSolved=true;saveStory();
+  grantOnce('letters-solved',()=>hooks.addShells?.(150));
+  emit('discover-creature',{creature:'letters-solved'});
+  return LETTER_TEXT;
 }
 
 // One-time news when the neighbor is talked to after all three are found. Returns the line, or null.
