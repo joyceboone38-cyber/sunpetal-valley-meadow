@@ -2,6 +2,7 @@
 // player can drop onto the lot, then keep editing. Edge keys: 'h,i,j' is the wall along the top of tile (i,j),
 // 'v,i,j' the wall along its left side. The front door always faces the bottom (south) edge.
 import {furnitureById} from './reef-furniture.js';
+import {meadowHomes} from './reef-meadow-homes.js';
 const item=(kind,rotation=0)=>({kind,rotation});
 
 function start(size){return {tiles:{},edges:{},items:{},roof:true,grid:size};}
@@ -39,6 +40,7 @@ function frontYard(l,size,doorX,frontZ,x0,x1){
 }
 
 export const PRESET_HOMES=[
+  ...meadowHomes,
   {id:'twostory',name:'Two-story home',blurb:'Kitchen and living room downstairs, a staircase up to a bedroom and a balcony over the front door.',build(size){
     const l=start(size),x=Math.floor((size-8)/2),z=2;
     room(l,x,z,8,7,{door:x+4,windows:[['n',x+3],['n',x+6],['w',z+3],['e',z+2],['e',z+5],['s',x+2],['s',x+6]]});
