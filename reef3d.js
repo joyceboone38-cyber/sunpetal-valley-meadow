@@ -295,7 +295,7 @@ const finaleNpc=id=>id==='caretaker'?view?.caretaker:id==='elena'?view?.elena:id
 let teacherNpcs=[];
 function ensureTeachers(){
   if(teacherNpcs.length||!view?.scene)return;teacherNpcs=[null,null];
-  TEACHERS.forEach((t,i)=>createCaretaker(THREE_FOR_COOP,view.scene,{x:t.x+seabedFrame.x,z:t.z+seabedFrame.z,y:.12,model:'./characters/Farm_NPC_V7.glb',name:t.name,range:2.4}).then(v=>{v.id=t.id;teacherNpcs[i]=v;}).catch(()=>{}));
+  TEACHERS.forEach((t,i)=>createCaretaker(THREE_FOR_COOP,view.scene,{x:t.x+seabedFrame.x,z:t.z+seabedFrame.z,y:.12,model:t.id==='tamsin'?'./characters/npcs/Witch_Copper_Celestial.glb':'./characters/Farm_NPC_V7.glb',turn:t.id==='tamsin'?-Math.PI/2:0,name:t.name,range:2.4}).then(v=>{v.id=t.id;teacherNpcs[i]=v;}).catch(()=>{}));
 }
 function talkTeacher(t){
   stopForAction();storyEmit('talk-npc',{npc:t.id});

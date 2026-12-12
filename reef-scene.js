@@ -1252,10 +1252,12 @@ export function createReef(canvas, places) {
     board.position.set(seabedFrame.x-5,.12,seabedFrame.z+13);noticeBoardPos={x:board.position.x,z:board.position.z};board.scale.setScalar(.85);board.rotation.y=0;scene.add(board);
   }).catch(e=>console.warn('notice board',e));
   const SHOP_NAMES={bakery:'Baker',cafe:'Cafe Keeper',flower_shop:'Florist',general_store:'Shopkeeper',boutique:'Boutique Keeper',craft_workshop:'Crafter'};
+  // Each shopkeeper gets their own look so the town is not full of the same person (the rest keep the farm NPC for now).
+  const SHOP_MODELS={flower_shop:'./characters/npcs/Tailor_Deep_Espresso_Gingham.glb',boutique:'./characters/npcs/Tailor_Caramel_Floral.glb',general_store:'./characters/npcs/Courier_Honey_Plaid.glb'};
   const placeShopkeepers=kit=>{for(const r of kit.RG||[]){if(!r.shop||!SHOP_NAMES[r.shop])continue;
     const kx=r.grp.position.x,kz=r.grp.position.z,len=Math.hypot(kx,kz)||1,inward=10;
     const wx=seabedFrame.x+(kx-kx/len*inward)*townKitScale,wz=seabedFrame.z+(kz-kz/len*inward)*townKitScale;
-    createCaretaker(T,scene,{x:wx,z:wz,y:.12,model:STORY_CONFIG.caretaker.model,name:SHOP_NAMES[r.shop],range:2.4}).then(v=>{v.id=r.shop;shopkeepers.push(v);}).catch(()=>{});}};
+    createCaretaker(T,scene,{x:wx,z:wz,y:.12,model:SHOP_MODELS[r.shop]||STORY_CONFIG.caretaker.model,name:SHOP_NAMES[r.shop],range:2.4}).then(v=>{v.id=r.shop;shopkeepers.push(v);}).catch(()=>{});}};
   {const c=STORY_CONFIG.caretaker;createCaretaker(T,scene,{x:seabedFrame.x+c.position.x,z:seabedFrame.z+c.position.z,y:.12,model:c.model,name:c.displayName}).then(v=>{caretaker=v;}).catch(e=>console.warn('caretaker',e));}
   // retireOldTown keeps running for 90 s: on slow loads the old tavern used to arrive after the check stopped and stand in the plaza
   const retireOldTown=()=>{
