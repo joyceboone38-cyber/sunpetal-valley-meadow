@@ -19,9 +19,10 @@ const kitchen = { x: -112, z: -2.25 };
 const nook = onPlaza(-16.8,5);
 const cottageDoor = onPlaza(-16.5,-1.72);
 const cottageExit = { x: cottageDoor.x, z: cottageDoor.z + 1.27 };
-// The Rosewood Boutique's front door (the shop faces the fountain) and its inside room.
-const boutiqueDoor = { x: -43.6, z: 4.2 };
-const boutiqueExit = { x: -43.2, z: 5.1 };
+// The boutique's front door: the purple-roofed town-kit shop west of the plaza, facing the Everlasting Bloom.
+// (It used to sit at the old Rosewood Boutique spot, which is now the end of the west stream bridge, so crossing the bridge pulled you inside.)
+const boutiqueDoor = { x: -33.46, z: 5.46 };
+const boutiqueExit = { x: -32.3, z: 5.16 };
 const boutiqueRoom = { x: -112, z: 40, arrival:{x:-112,z:42.45}, bounds:{left:-115.4,right:-108.6,back:38.72,front:42.85} };
 const farmDock = {x:32,z:98.3}; // end of the south lake pier, world coordinates // the pier on the south east pond, where Farm Island is reached
 const farmWest = -95; // the Homebase sits well away from the plaza, reached by the long bridge path

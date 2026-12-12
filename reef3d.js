@@ -294,9 +294,17 @@ const fxLevels={lamps:0,tide:0,boats:0,glow:0,fireflies:0,lampFade:1};
 const savedSpots=new Map();
 const finaleNpc=id=>id==='caretaker'?view?.caretaker:id==='elena'?view?.elena:id==='bram'?bramNpc:view?.shopkeepers?.find(s=>s.id===id);
 let teacherNpcs=[];
+// Tamsin looks like an ordinary net mender until the ending. Once the valley has woken she turns out to be the sea witch.
+const TEACHER_MODEL=t=>t.id==='tamsin'&&storyFlag('finaleSeen')?{model:'./characters/Npc_Witch_Copper.glb',modelYaw:-Math.PI/2}:{model:'./characters/Farm_NPC_V7.glb'};
+const makeTeacher=(t,i)=>createCaretaker(THREE_FOR_COOP,view.scene,{x:t.x+seabedFrame.x,z:t.z+seabedFrame.z,y:.12,name:t.name,range:2.4,...TEACHER_MODEL(t)}).then(v=>{v.id=t.id;teacherNpcs[i]=v;}).catch(()=>{});
 function ensureTeachers(){
   if(teacherNpcs.length||!view?.scene)return;teacherNpcs=[null,null];
-  TEACHERS.forEach((t,i)=>createCaretaker(THREE_FOR_COOP,view.scene,{x:t.x+seabedFrame.x,z:t.z+seabedFrame.z,y:.12,model:'./characters/Farm_NPC_V7.glb',name:t.name,range:2.4}).then(v=>{v.id=t.id;teacherNpcs[i]=v;}).catch(()=>{}));
+  TEACHERS.forEach(makeTeacher);
+}
+// Called when the ending finishes for the first time: swap Tamsin's look without a reload.
+function revealTamsin(){
+  const i=TEACHERS.findIndex(t=>t.id==='tamsin');if(i<0||!teacherNpcs.length||!view?.scene)return;
+  const old=teacherNpcs[i];if(old?.root)view.scene.remove(old.root);teacherNpcs[i]=null;makeTeacher(TEACHERS[i],i);
 }
 function talkTeacher(t){
   stopForAction();storyEmit('talk-npc',{npc:t.id});
@@ -345,7 +353,7 @@ function playFinale({replay=false}={}){
   const finish=()=>{
     if(!cine)return;cine=null;view.setCinematic(null);ui.close();finaleBusy=false;
     fxLevels.lamps=fxLevels.tide=fxLevels.boats=fxLevels.glow=0;finaleFx?.hideBoats();
-    if(!replay){markFinaleSeen();life.addShells(FINALE_REWARD);life.report('The valley is magical again. +'+FINALE_REWARD+' shells');}
+    if(!replay){markFinaleSeen();revealTamsin();life.addShells(FINALE_REWARD);life.report('The valley is magical again. +'+FINALE_REWARD+' shells');}
     if(!(storyFlag('finaleSeen')&&isEvening()))gatherNeighbors(false);   // a quiet evening keeps them at the tree; by day they go home
   };
   const cards=()=>{
@@ -485,7 +493,7 @@ function changeSpace(space,arrival,heading,room){
 let homeReturn;
 function leaveCottage(){
   if(homeReturn&&!inBoutique()){const back=homeReturn;homeReturn=undefined;changeSpace('outdoor',{x:back.x,z:back.z},back.heading);return;}
-  if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},1.87);
+  if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},1.82);
   else changeSpace('outdoor',{x:cottageExit.x,z:cottageExit.z},0);
 }
 function openBoutique(onArrival){
