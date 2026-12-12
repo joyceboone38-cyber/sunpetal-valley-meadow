@@ -195,13 +195,23 @@ export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey
   addEventListener('keydown',key);addEventListener('keyup',key);
   drawBtn.addEventListener('pointerdown',e=>{e.preventDefault();press();});
   const up=()=>release();addEventListener('pointerup',up);
+  // A touch the phone takes over (a swipe, a call, switching apps) puts the bow down without spending an arrow.
+  const abort=()=>{if(phase==='draw'||phase==='hold'){phase='ready';r=1;t=0;pose('ready');say(null,'Hold the button to draw the bow. Arrows left: '+arrows);}};
+  addEventListener('pointercancel',abort);addEventListener('blur',abort);
+  drawBtn.style.touchAction='none';
+  // Every shot settles exactly once. If the arrow never reports landing (no effects layer, a hidden tab, a missed frame),
+  // a timer settles it, so the hunt can never sit with its button hidden.
+  let landed=true,guard=0;
   function fly(){
     const pos={x:0,y:0,z:0,copy(v){this.x=v.x;this.y=v.y;this.z=v.z;return this;}},dir={x:0,y:0,z:1,copy(v){this.x=v.x;this.y=v.y;this.z=v.z;return this;}};
     const prey=getPrey?.();
+    landed=false;clearTimeout(guard);
     if(!shot?.(pos,dir)||!prey){settle(wasHit);return;}
-    bobberApi.arrowFly(pos,dir,prey.x,prey.z,wasHit,settle);
+    guard=setTimeout(()=>settle(wasHit),2200);
+    try{bobberApi.arrowFly(pos,dir,prey.x,prey.z,wasHit,settle);}catch(e){settle(wasHit);}
   }
   function settle(hit){
+    if(landed)return;landed=true;clearTimeout(guard);
     if(hit){
       phase='over';pose('cheer');say('A clean shot!',icon+' You got it.');quit.textContent='Done';onResult?.(true);
     }else if(arrows>0){
@@ -210,7 +220,7 @@ export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey
       phase='over';pose('miss');say('It bolted into the brush.','That is all right. Try again whenever you like.');quit.textContent='Close';onResult?.(false);
     }
   }
-  function finish(){cancelAnimationFrame(raf);removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('pointerup',up);pose(null);c.remove();active=null;setBusy('');onEnd?.();}
+  function finish(){cancelAnimationFrame(raf);clearTimeout(guard);landed=true;removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('pointerup',up);removeEventListener('pointercancel',abort);removeEventListener('blur',abort);pose(null);c.remove();active=null;setBusy('');onEnd?.();}
   function frame(now){
     const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
     if(phase==='draw'){r=1-.5*ease(Math.min(1,t/1.0));if(t>=1.0){phase='hold';t=0;pose('hold');flash=1;say(null,'Ready! Let go when the ring is smallest.');}}
