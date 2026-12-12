@@ -29,7 +29,7 @@ export const FINALE_LETTER={
 // A personal note from the person who made the game, shown after the letter. Leave empty to skip the card.
 export const FINALE_NOTE={
   heading:'',
-  text:''
+  text:'I love you to the point of invention'
 };
 // Shells for watching it through the first time.
 export const FINALE_REWARD=200;
