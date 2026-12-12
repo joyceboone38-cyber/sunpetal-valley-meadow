@@ -43,12 +43,9 @@ function css(){
   .sv-title .panel button.main{background:linear-gradient(#f39ab7,#d9668c);color:#fff;border-color:#e2b768}
   .sv-title .note{position:absolute;left:0;right:0;bottom:2.5%;text-align:center;color:#fff;font-size:15px;font-style:italic;text-shadow:0 1px 4px rgba(120,40,80,.9);pointer-events:none}
   @keyframes svTw{50%{opacity:1;transform:scale(1.4)}}
-  .sv-title .sway{position:absolute;background:url(${ART.src}) no-repeat;background-size:${ART.w}px ${ART.h}px;pointer-events:none;
-    -webkit-mask-image:radial-gradient(closest-side,#000 62%,transparent 100%);mask-image:radial-gradient(closest-side,#000 62%,transparent 100%);
-    animation:svSway var(--t,5s) ease-in-out infinite alternate;animation-delay:var(--d,0s)}
-  @keyframes svSway{from{transform:rotate(calc(var(--a,1deg) * -1)) translateX(calc(var(--x,0px) * -1))}to{transform:rotate(var(--a,1deg)) translateX(var(--x,0px))}}
+  .sv-title canvas.breeze{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
   .sv-title canvas.petals{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  @media (prefers-reduced-motion:reduce){.sv-title .glint,.sv-title .sway{animation:none}}`;
+  @media (prefers-reduced-motion:reduce){.sv-title .glint{animation:none}}`;
   document.head.append(s);
 }
 
@@ -58,19 +55,8 @@ function show(){
   css();document.body.classList.add('title-open');
   const root=el('div','sv-title');root.setAttribute('role','dialog');root.setAttribute('aria-label','Sunpetal Valley');
   const art=el('div','art'),img=new Image();img.src=ART.src;img.alt='';img.decoding='async';art.append(img);root.append(art);
-  // Flowers that sway in the breeze: soft-edged copies of parts of the art, rocking gently from their stems.
-  // [left, top, width, height, pivot x %, pivot y %, angle, sway px, seconds]
-  for(const [x,y,w,h,px,py,ang,sx,t] of [
-    [0,0,600,330,22,78,.7,4,6.5],          // cherry blossom canopy, from the trunk
-    [1250,500,400,441,50,100,2.2,0,4.2],   // big glowing lily
-    [1150,640,230,150,30,100,3,3,3.6],     // small golden petal by the path
-    [1480,560,192,381,40,100,2.6,0,3.8],   // pink flowers, right edge
-    [1500,780,172,161,50,100,3.2,0,3.1],   // pink flowers, front right
-    [130,760,280,181,50,100,3,0,3.4],      // pink flowers, front left
-    [300,560,240,220,50,100,2.4,0,4.6],    // white daisies by the fence
-    [1150,520,330,170,50,100,2,0,4.9],     // pink blooms under the arch
-  ]){const d=el('div','sway');Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',backgroundPosition:`${-x}px ${-y}px`,transformOrigin:`${px}% ${py}%`});
-    d.style.setProperty('--a',ang+'deg');d.style.setProperty('--x',sx+'px');d.style.setProperty('--t',t+'s');d.style.setProperty('--d',(-Math.random()*t).toFixed(2)+'s');art.append(d);}
+  // Breeze: the art itself bends gently where the flowers are (a soft ripple, strongest at the blossoms, still at the stems).
+  const stopBreeze=runBreeze(art,img);
   const petals=el('canvas','petals');root.append(petals);const stopPetals=runPetals(petals);
   // a few twinkles on the glowing flowers and the arch
   for(const [x,y,d] of [[1440,640,0],[1520,700,1.3],[850,80,2.1],[1190,170,.7],[560,290,2.8],[1470,420,1.9]]){const g=el('div','glint');g.style.left=x+'px';g.style.top=y+'px';g.style.animationDelay=d+'s';art.append(g);}
@@ -125,7 +111,7 @@ function show(){
   function choose(kind){
     for(const b of root.querySelectorAll('button'))b.disabled=true;root.classList.remove('panel-on');
     resolveChoice(kind);
-    const leave=()=>{root.classList.add('out');document.body.classList.remove('title-open');removeEventListener('resize',fit);setTimeout(()=>{stopPetals();root.remove();},800);};
+    const leave=()=>{root.classList.add('out');document.body.classList.remove('title-open');removeEventListener('resize',fit);setTimeout(()=>{stopPetals();stopBreeze();root.remove();},800);};
     if(ready)leave();
     else{note.textContent='Getting the valley ready…';document.addEventListener('sunpetal-ready',leave,{once:true});}
   }
@@ -142,29 +128,99 @@ function show(){
   document.body.append(root);
 }
 
-// Petals drifting across the screen on a breeze, from the cherry tree side toward the right.
+// Breeze over the painted flowers. WebGL bends the picture a little inside soft regions around each plant:
+// strongest at the blossoms, zero at the stem base, so nothing is cut out or copied and no edges show.
+// Regions in art pixels: centre x, centre y, radius x, radius y, base y (no motion below), strength px, speed.
+const BREEZE=[
+  [300,120,330,170, 330,5,.55],   // cherry blossom canopy
+  [1440,640,170,170,880,7,.9],    // big glowing lily
+  [1225,690,90,60,  760,5,1.1],   // small golden petal by the path
+  [1590,620,110,170,930,5,.8],    // pink flowers, right edge
+  [1580,860,120,90, 941,5,1.0],   // pink flowers, front right
+  [250,860,170,95,  941,5,.95],   // pink flowers, front left
+  [440,690,140,110, 800,4,.85],   // white daisies by the fence
+  [1290,560,190,90, 640,4,.75],   // blooms under the arch
+];
+function runBreeze(art,img){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return ()=>{};
+  const cv=document.createElement('canvas');cv.className='breeze';
+  const gl=cv.getContext('webgl',{premultipliedAlpha:false,antialias:false});if(!gl)return ()=>{};
+  const vs=`attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}`;
+  const fs=`precision mediump float;varying vec2 uv;uniform sampler2D tex;uniform float t;uniform vec2 size;uniform vec4 r[8];uniform vec3 q[8];
+  void main(){vec2 px=uv*size;vec2 off=vec2(0.);float glow=0.;
+    for(int i=0;i<8;i++){vec2 d=(px-r[i].xy)/r[i].zw;float w=1.-smoothstep(.55,1.,length(d));
+      float h=clamp((q[i].x-px.y)/(q[i].x-(r[i].y-r[i].w)),0.,1.);w*=h*h;          // bend more toward the top of the plant
+      float ph=t*q[i].z+px.y*.012+float(i)*1.7;
+      off.x+=w*q[i].y*(sin(ph)+.35*sin(ph*2.3+1.));off.y+=w*q[i].y*.25*sin(ph*1.6);
+      if(i==1)glow+=w*.07*(.5+.5*sin(t*1.4));}
+    vec4 c=texture2D(tex,(px-off)/size);gl_FragColor=vec4(c.rgb*(1.+glow),1.);}`;
+  const sh=(type,src)=>{const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);return o;};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return ()=>{};
+  gl.useProgram(pr);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const U=n=>gl.getUniformLocation(pr,n);
+  gl.uniform2f(U('size'),ART.w,ART.h);
+  gl.uniform4fv(U('r'),new Float32Array(BREEZE.flatMap(b=>[b[0],b[1],b[2],b[3]])));
+  gl.uniform3fv(U('q'),new Float32Array(BREEZE.flatMap(b=>[b[4],b[5],b[6]])));
+  let run=true,started=false;
+  const begin=()=>{
+    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+    const tl=U('t');let last=0;
+    const frame=now=>{if(!run)return;requestAnimationFrame(frame);if(now-last<30)return;last=now; // about 30 fps is plenty for a breeze
+      const k=art.getBoundingClientRect().width/ART.w,dpr=Math.min(2,devicePixelRatio||1);
+      const w=Math.min(ART.w,Math.round(ART.w*k*dpr)),h=Math.round(w*ART.h/ART.w);
+      if(cv.width!==w){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}
+      gl.uniform1f(tl,now/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      if(!started){started=true;img.style.visibility='hidden';}};
+    requestAnimationFrame(frame);};
+  art.insertBefore(cv,img.nextSibling);
+  if(img.complete&&img.naturalWidth)begin();else img.addEventListener('load',begin,{once:true});
+  return ()=>{run=false;};
+}
+
+// Petals drifting across the screen. Painted sakura petals (soft gradient, notched tip, centre crease) in three depths:
+// small and faint far away, larger and quicker close up, like the drifting blossoms in cozy-game title screens.
+function petalSprite(base,edge){
+  const c=document.createElement('canvas'),S=64;c.width=c.height=S;const g=c.getContext('2d');
+  g.translate(S/2,S/2);
+  const path=()=>{g.beginPath();g.moveTo(0,26);                         // stem end
+    g.bezierCurveTo(-20,12,-19,-14,-7,-24);g.quadraticCurveTo(-3,-27,0,-21); // left lobe to the notch
+    g.quadraticCurveTo(3,-27,7,-24);g.bezierCurveTo(19,-14,20,12,0,26);g.closePath();};
+  const gr=g.createRadialGradient(0,20,2,0,-6,34);gr.addColorStop(0,base);gr.addColorStop(1,edge);
+  g.shadowColor='rgba(140,30,70,.45)';g.shadowBlur=5;path();g.fillStyle=gr;g.fill();g.shadowBlur=0;
+  g.globalAlpha=.5;g.strokeStyle=base;g.lineWidth=1.5;path();g.stroke();g.globalAlpha=1;
+  g.globalAlpha=.35;g.strokeStyle='#fff';g.lineWidth=1.4;g.beginPath();g.moveTo(0,22);g.quadraticCurveTo(-2,0,0,-17);g.stroke(); // crease
+  g.globalAlpha=.25;g.fillStyle='#fff';g.beginPath();g.ellipse(-7,-6,4,10,-.3,0,6.28);g.fill();                                     // sheen
+  return c;
+}
 function runPetals(cv){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return ()=>{};
-  const g=cv.getContext('2d'),COLORS=['#ff8fb4','#ff7aa6','#ffa6c4','#f9b6cf','#ffd36e','#ffc2d6'];
+  const g=cv.getContext('2d');
+  const sprites=[petalSprite('#e0517f','#ffb3cb'),petalSprite('#e86a95','#ffc4d7'),petalSprite('#d9487a','#ff9fbd'),petalSprite('#f07ea3','#ffd0df'),petalSprite('#e6a12e','#ffe18a')];
   let W=0,H=0,dpr=1,run=true,last=performance.now();
   const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;};
-  const make=(anywhere)=>{const s=(8+Math.random()*8)*Math.max(.9,Math.min(1.5,H/600));
-    return {x:anywhere?Math.random()*W:-20-Math.random()*W*.3,y:anywhere?Math.random()*H:Math.random()*H*.75-H*.15,s,
-      vx:(28+Math.random()*40),vy:(10+Math.random()*22),r:Math.random()*6.28,vr:(Math.random()-.5)*2.4,f:Math.random()*6.28,vf:2+Math.random()*3,
-      w:Math.random()*6.28,c:COLORS[(Math.random()*COLORS.length)|0],a:.75+Math.random()*.25};};
+  const make=anywhere=>{const z=Math.random()<.15?1.5+Math.random()*.4:.45+Math.random()*.75; // a few close ones
+    const s=H*.0034*z;
+    return {z,s,x:anywhere?Math.random()*W:-30-Math.random()*W*.25,y:anywhere?Math.random()*H:-30+Math.random()*H*.6,
+      vx:(22+Math.random()*22)*z,vy:(9+Math.random()*12)*z,r:Math.random()*6.28,vr:(Math.random()-.5)*1.1,
+      f:Math.random()*6.28,vf:1.2+Math.random()*1.6,w:Math.random()*6.28,
+      img:sprites[Math.random()<.12?4:(Math.random()*4)|0],a:z>1.4?.8:.7+z*.25};};
   size();addEventListener('resize',size);
-  const count=()=>Math.round(Math.min(60,Math.max(34,W*H/11000)));
-  const ps=Array.from({length:count()},()=>make(true));
+  const ps=Array.from({length:Math.round(Math.min(34,Math.max(18,W*H/16000)))},()=>make(true)).sort((a,b)=>a.z-b.z);
   const frame=now=>{if(!run)return;const dt=Math.min(.05,(now-last)/1000);last=now;
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-    const gust=1+.45*Math.sin(now/2300)+.2*Math.sin(now/870);
-    for(const p of ps){p.w+=dt*1.3;p.f+=dt*p.vf;p.r+=dt*p.vr;
-      p.x+=(p.vx*gust+Math.sin(p.w)*14)*dt;p.y+=(p.vy+Math.cos(p.w*1.3)*18)*dt;
-      if(p.x>W+30||p.y>H+30)Object.assign(p,make(false));
-      g.save();g.translate(p.x,p.y);g.rotate(p.r);g.scale(Math.cos(p.f),1); // the flip makes it flutter
-      g.globalAlpha=p.a;g.fillStyle=p.c;g.shadowColor='rgba(150,40,90,.35)';g.shadowBlur=3;g.beginPath();
-      g.moveTo(0,-p.s);g.bezierCurveTo(p.s*.9,-p.s*.6,p.s*.7,p.s*.7,0,p.s);g.bezierCurveTo(-p.s*.7,p.s*.7,-p.s*.9,-p.s*.6,0,-p.s);g.fill();
-      g.shadowBlur=0;g.globalAlpha=p.a*.45;g.fillStyle='#fff';g.beginPath();g.ellipse(-p.s*.15,-p.s*.2,p.s*.18,p.s*.45,0,0,6.28);g.fill();g.restore();}
+    const gust=.85+.3*Math.sin(now/2600)+.12*Math.sin(now/950);
+    for(const p of ps){p.w+=dt*.9;p.f+=dt*p.vf;p.r+=dt*p.vr*(1+.5*Math.sin(p.w));
+      p.x+=(p.vx*gust+Math.sin(p.w)*10*p.z)*dt;p.y+=(p.vy+Math.sin(p.w*1.4)*12*p.z)*dt;
+      if(p.x>W+40||p.y>H+40){const n=make(false);Object.assign(p,n);}
+      const flip=Math.cos(p.f),sz=p.s*26;
+      g.save();g.translate(p.x,p.y);g.rotate(p.r);g.scale(.35+.65*Math.abs(flip),1); // tumbling: narrows as it turns edge-on
+      g.globalAlpha=p.a*(flip<0?.8:1);g.drawImage(p.img,-sz/2,-sz/2,sz,sz);g.restore();}
     requestAnimationFrame(frame);};
   requestAnimationFrame(frame);
   return ()=>{run=false;removeEventListener('resize',size);};
