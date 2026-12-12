@@ -3,7 +3,8 @@ import * as T from './vendor/three.module.min.js';
 
 import {editableVillageHome,seabedFrame,villageHomeIndex} from './reef-seabed-layout.js';
 import {cottagePalette} from './reef-build-palette.js';
-import {createStaticReefAssets} from './reef-model-loader.js';
+import {createStaticReefAssets,loadReefModel} from './reef-model-loader.js';
+import {PRESET_HOMES,mirrorForLot} from './reef-build-presets.js';
 import {furnitureById,furnitureRadius,buildFurniturePiece} from './reef-furniture.js';
 
 const buildModels={
@@ -23,7 +24,7 @@ const buildModels={
 export const buildLot={
   x:seabedFrame.x+editableVillageHome.building.x,
   z:seabedFrame.z+editableVillageHome.building.z,
-  size:16,cell:1,toward:1,original:editableVillageHome.collisionId,
+  size:16,cell:1,toward:Math.sign(Math.cos(editableVillageHome.building.yaw))||1,original:editableVillageHome.collisionId, // lot 3 faces the road like every other lot
   id:editableVillageHome.building.id,propertyId:editableVillageHome.building.id
 };
 // The build lot follows whichever home the player owns. Lot 3 keeps the original save slot.
@@ -71,6 +72,26 @@ export function loadBuildLot(){
 export function saveBuildLot(layout){
   localStorage.setItem(storageKey(),JSON.stringify({version:1,layout}));
 }
+
+// Joyce's furnished walk-in homes. When the lot holds one of these ready-made homes exactly as it came (not edited in Build Mode),
+// the hand-modelled house stands there instead of the kit pieces: same garden and path, her walls, furniture, door and roof.
+// Editing the home in Build Mode switches back to the kit version so every piece stays editable.
+const HOME_MODELS={willowbend:'./environment/homes/Willow_Bend.glb','lilac-letter':'./environment/homes/Lilac_Letter.glb',honeyhill:'./environment/homes/Honey_Hill.glb'};
+const homeModelCache=new Map();
+const loadHomeModel=file=>{if(!homeModelCache.has(file))homeModelCache.set(file,loadReefModel(file));return homeModelCache.get(file);};
+const sameStory=(a,b)=>{for(const k of ['tiles','edges','items']){const x=a?.[k]||{},y=b?.[k]||{};const kx=Object.keys(x);if(kx.length!==Object.keys(y).length)return false;
+  for(const key of kx){const u=x[key],v=y[key];if(typeof u==='object'?(u?.kind!==v?.kind||(u?.rotation||0)!==(v?.rotation||0)):u!==v)return false;}}return true;};
+function matchHomeModel(layout,size,toward){
+  if(!layout||layout.up&&Object.keys(layout.up.tiles||{}).length)return null;
+  for(const [id,file] of Object.entries(HOME_MODELS)){
+    const preset=PRESET_HOMES.find(p=>p.id===id);if(!preset)continue;
+    let want=preset.build(size);if(toward<0)want=mirrorForLot(want,size);
+    if(sameStory(layout,want))return {id,file};
+  }
+  return null;
+}
+// Kick off the download early so the house is ready by the time she walks over.
+export function preloadHomeModels(){for(const f of Object.values(HOME_MODELS))loadHomeModel(f).catch(()=>{});}
 
 export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={}){
   const group=new T.Group();
@@ -576,6 +597,49 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     return occupied;
   }
 
+  let homeModelToken=0;
+  function placeHomeModel(model,next){
+    const token=++homeModelToken,seen=layout;
+    // where the kit would put the front door: that is where her model's door goes
+    const toward=buildLot.toward;
+    const doorKey=Object.keys(next.edges).filter(k=>next.edges[k]==='door'&&k[0]==='h').sort((a,b)=>toward*(+b.split(',')[2]-+a.split(',')[2]))[0];
+    if(!doorKey)return;
+    const [,di,dj]=doorKey.split(',').map(Number),doorX=(di+.5)*cell-half,doorZ=dj*cell-half;
+    const dk='0:'+doorKey,shut=!!next.doorsClosed?.[dk];
+    homeDoors.push({key:dk,x:buildLot.x+doorX,z:buildLot.z+doorZ,closed:shut});
+    loadHomeModel(model.file).then(({scene:src})=>{
+      if(token!==homeModelToken||layout!==seen)return;
+      const meta=src.userData?.sunpetalHome||src.children[0]?.userData?.sunpetalHome;if(!meta)return;
+      const yaw=toward>0?0:Math.PI,sgn=toward>0?1:-1;
+      const ox=doorX-sgn*meta.door.x,oz=doorZ-sgn*meta.door.front;
+      const toLot=(x,z)=>[ox+sgn*x,oz+sgn*z];
+      const home=src.clone(true);home.name='Modelled home '+model.id;
+      home.position.set(ox,0,oz);home.rotation.y=yaw;
+      home.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+      // the roof (and ceiling) lifts off while she is inside, like the kit roof
+      const roofPart=home.getObjectByName('Roof');
+      if(roofPart){const holder=new T.Group();holder.position.copy(home.position);holder.rotation.y=yaw;roofPart.removeFromParent();holder.add(roofPart);roofs.add(holder);}
+      // outer walls drop low on the side facing the camera so she stays in view indoors
+      const normals={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]};
+      for(const [side,[nx,nz]] of Object.entries(normals)){
+        const g=home.getObjectByName('Wall_'+side);if(!g)continue;
+        const sh=meta.shell,cx=side==='W'?sh.x0:side==='E'?sh.x1:0,cz=side==='N'?sh.z0:side==='S'?sh.z1:0;
+        const [wx,wz]=toLot(cx,cz);
+        wallPieces.push({g,nx:sgn*nx,nz:sgn*nz,x:wx,z:wz,low:true});
+      }
+      // the front door: open swings in on its hinge, shut fills the doorway and blocks it
+      const hinge=home.getObjectByName('LeftHinge');
+      if(hinge)hinge.rotation.set(0,shut?0:-Math.PI/2,0);
+      structures.add(home);
+      const pad=.12;
+      for(const [x,z,hw,hd] of meta.walls){const [lx,lz]=toLot(x,z);blockers.push([lx,lz,hw+pad,hd+pad,0]);}
+      for(const [x,z,hw,hd] of meta.furniture){const [lx,lz]=toLot(x,z);blockers.push([lx,lz,hw+.06,hd+.06,0]);}
+      if(shut)blockers.push([doorX,doorZ,meta.door.width/2+.1,.12,0]);
+      for(const [x,z] of meta.stoves){const [lx,lz]=toLot(x,z);homeKitchen.stoves.push({x:buildLot.x+lx,z:buildLot.z+lz,level:0});}
+      for(const [x,z] of meta.fridges){const [lx,lz]=toLot(x,z);homeKitchen.fridges.push({x:buildLot.x+lx,z:buildLot.z+lz,level:0});}
+      onModelReady?.();
+    }).catch(e=>console.warn('home model unavailable',e));
+  }
   function set(next){
     layout=next;
     materials.wall.color.set(next?.wallColor||cottagePalette.wall);
@@ -599,7 +663,13 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
     hasUp=!!(next?.up&&Object.keys(next.up.tiles||{}).some(k=>next.up.tiles[k]!=='path'));
     group.visible=!!next;
     if(!next)return;
-    const occupied=renderStory({tiles:next.tiles,edges:next.edges,items:next.items},structures,0,next);
+    const model=matchHomeModel(next,size,buildLot.toward);
+    // With a modelled home, the kit draws only the garden and paths; the house itself comes from the model.
+    const houseTiles=model?new Set(Object.keys(next.tiles).filter(k=>next.tiles[k]!=='path')):null;
+    const story=model?{tiles:Object.fromEntries(Object.entries(next.tiles).filter(([k])=>!houseTiles.has(k))),edges:{},
+      items:Object.fromEntries(Object.entries(next.items).filter(([k])=>!houseTiles.has(k)))}:{tiles:next.tiles,edges:next.edges,items:next.items};
+    const occupied=renderStory(story,structures,0,model?{...next,roof:false}:next);
+    if(model)placeHomeModel(model,next);
     cur=structures;curLevel=0;
     const upOcc=hasUp?renderStory(next.up,upper,1,next):[];
     cur=structures;curLevel=0;
