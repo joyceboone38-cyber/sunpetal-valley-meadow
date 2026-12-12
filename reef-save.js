@@ -34,7 +34,9 @@ const idbGet=key=>idb('readonly',s=>s.get(key)).catch(()=>undefined);
 let restoredFrom=null;
 // Runs before the rest of the game reads its saves (top-level await holds the other modules back).
 try{
-  if(!hasProgress()){
+  // A New Game from the start-up screen clears the save on purpose, so do not pull the old one back.
+  let newGame=false;try{newGame=sessionStorage.getItem('sunpetal-new-game')==='1';}catch{}
+  if(!hasProgress()&&!newGame){
     const slot=await Promise.race([idbGet('latest'),new Promise(r=>setTimeout(()=>r(undefined),1500))]);
     if(slot&&validSave(slot)&&Object.keys(slot.data).length){applySave(slot);restoredFrom=slot.savedAt;}
   }

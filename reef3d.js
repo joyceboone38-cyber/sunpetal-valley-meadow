@@ -422,7 +422,7 @@ let look='studio';try{look=localStorage.getItem('sunpetal-look')==='storybook'?'
 const showLook=()=>{lookBtn.textContent='Lighting: '+(look==='studio'?'Studio':'Storybook');view?.setLook?.(look);};
 lookBtn.addEventListener('click',()=>{look=look==='studio'?'storybook':'studio';try{localStorage.setItem('sunpetal-look',look);}catch{}showLook();});
 document.getElementById('game-ui')?.append(lookBtn);lookBtn.textContent='Lighting: '+(look==='studio'?'Studio':'Storybook');
-const menuOpen=()=>Boolean(cine)||bag.isOpen||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
+const menuOpen=()=>Boolean(cine)||document.body.classList.contains('title-open')||bag.isOpen||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
 
 // The stove scene is running at a real stove: she cooks (clip, steam, camera), turned to face it.
 const stoveLive=()=>Boolean(cookFx.live&&cookFx.station==='home');
@@ -627,7 +627,9 @@ function askHome(house){
   ]});
 }
 homeStore.subscribe(()=>{const house=ownedBuildLot();if(house)view?.setBuildHome(house);});
-document.addEventListener('sunpetal-ready',()=>{
+document.addEventListener('sunpetal-ready',()=>{(window.sunpetalTitle||Promise.resolve('continue')).then(choice=>{
+  // Continue from the start-up screen never replays the opening; only a new game does.
+  if(choice==='continue'){if(!storyFlag('prologueDone'))setStoryFlag('prologueDone');if(!storyFlag('arrivalSeen'))setStoryFlag('arrivalSeen');homeStore.markLetterSeen();}
   const house=ownedBuildLot();if(house)view?.setBuildHome(house);
   const journal=createJournal({onReplay:()=>runPrologue({replay:true}),onReplayArrival:()=>{if(player.space==='outdoor')playArrival({replay:true});else life.report('Visit the village to watch the arrival.');},onReplayFinale:()=>{if(player.space==='outdoor')playFinale({replay:true});else life.report('Go outside to watch the ending.');},coop});window.sunpetalJournal=journal;
   // New opening: the invitation replaces Grandma's letter. Finishing or skipping it saves, and opens the wardrobe for character creation.
@@ -637,7 +639,7 @@ document.addEventListener('sunpetal-ready',()=>{
     if(homeStore.letterSeen)return;
     showHomeDialog({heading:'A Letter from Grandma',text:'My dear,\n\nBy the time you read this I will be off exploring somewhere with a good view. I left you a little something so you can start your life in Sunpetal Valley.\n\nYour first home is already paid for. Walk to any home with a For Sale sign and press the button by its door.\n\nWith all my love, Grandma',buttons:[{label:'Read it later'},{label:'Go find my home',primary:true,run:()=>homeStore.markLetterSeen()}]});
   },2500);
-},{once:true});
+});},{once:true});
 
 function activeQuest() {
   if (quests[step]) return quests[step];
