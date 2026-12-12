@@ -1,4 +1,4 @@
-// Start-up screen: Continue / New Game / Load save file, shown every time the game opens.
+// Start-up screen (Joyce's title art): Play continues a saved game or starts a new one; Settings holds New Game and Load save file.
 // The story opening (prologue and the arrival flyover) only plays for a new game; Continue skips it.
 import {snapshot,validSave,applySave} from './reef-save.js';
 
@@ -13,34 +13,37 @@ let resolveChoice;
 // reef3d.js waits on this before it runs any story opening.
 window.sunpetalTitle=new Promise(r=>{resolveChoice=r;});
 
+// Hot spots over the buttons painted into the title art, in the art's own pixels (1672 x 941).
+const ART={w:1672,h:941,src:'./assets/title-screen.webp'};
+const SPOTS={play:[612,596,1062,684],settings:[698,703,972,760],exit:[698,775,972,832]};
+
 function css(){
   const s=document.createElement('style');s.id='title-css';
   s.textContent=`
   body.title-open #game-ui,body.title-open #startup{visibility:hidden}
-  .sv-title{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(120% 90% at 50% 110%,#ffd9a8 0%,#ffc4c9 38%,#f4b8d8 62%,#c9b6ee 100%);
-    font-family:Georgia,'Times New Roman',serif;transition:opacity .7s ease;overflow:hidden}
+  .sv-title{position:fixed;inset:0;z-index:9000;overflow:hidden;background:#f6c6d6;font-family:Georgia,'Times New Roman',serif;transition:opacity .7s ease}
   .sv-title.out{opacity:0;pointer-events:none}
-  .sv-title .sun{position:absolute;left:50%;bottom:-38vmin;width:90vmin;height:90vmin;margin-left:-45vmin;border-radius:50%;
-    background:radial-gradient(circle,#fff6dc 0%,#ffe2a6 40%,rgba(255,214,150,0) 70%);animation:svGlow 6s ease-in-out infinite}
-  .sv-title .hill{position:absolute;bottom:-8vh;width:80vw;height:30vh;border-radius:50%;background:#9fd98c;opacity:.85}
-  .sv-title .hill.a{left:-18vw;background:#8fd07e}.sv-title .hill.b{right:-20vw;bottom:-11vh;background:#a9e094}
-  .sv-title .petal{position:absolute;top:-6vh;width:12px;height:9px;border-radius:60% 10% 60% 10%;background:#ff9fc1;opacity:.85;animation:svFall linear infinite}
-  .sv-title .card{position:relative;text-align:center;padding:2.2vh 28px;max-width:420px;width:calc(100% - 40px)}
-  body .sv-title h1{-webkit-text-fill-color:#9a3157;background:none;margin:0;font-size:clamp(34px,8vh,64px);color:#9a3157;letter-spacing:.5px;text-shadow:0 2px 0 #fff4f7,0 6px 22px rgba(255,255,255,.7)}
-  .sv-title .sub{margin:.4vh 0 2.6vh;color:#7d4a63;font-style:italic;font-size:clamp(13px,2.6vh,17px)}
-  .sv-title .btns{display:flex;flex-direction:column;gap:1.4vh;align-items:center}
-  .sv-title button{font:inherit;font-size:clamp(15px,3vh,19px);min-width:230px;padding:1.3vh 22px;border-radius:999px;cursor:pointer;
-    border:2px solid #e0668f;background:#fffaf0;color:#9a3157;box-shadow:0 4px 0 #e7a1b9}
-  .sv-title button.main{background:linear-gradient(#ff9fbf,#e0668f);color:#fff;border-color:#c9547b;box-shadow:0 4px 0 #b3486c}
-  .sv-title button:active{transform:translateY(2px);box-shadow:0 2px 0 #b3486c}
-  .sv-title button small{display:block;font-size:.68em;opacity:.85;font-style:italic}
-  .sv-title .note{min-height:1.4em;margin-top:1.4vh;color:#7d4a63;font-size:14px}
-  .sv-title .ask{display:none}.sv-title.asking .ask{display:block}.sv-title.asking .btns.home{display:none}
-  .sv-title .ask p{color:#7d4a63;margin:0 0 1.6vh;font-size:clamp(14px,2.8vh,17px);line-height:1.35}
-  @keyframes svGlow{50%{transform:scale(1.05)}}
-  @keyframes svFall{to{transform:translate(-14vw,112vh) rotate(540deg)}}
-  @media (prefers-reduced-motion:reduce){.sv-title .petal,.sv-title .sun{animation:none}.sv-title .petal{display:none}}`;
+  .sv-title::before{content:'';position:absolute;inset:-40px;background:url(${ART.src}) center/cover;filter:blur(18px) saturate(1.1);opacity:.9}
+  .sv-title .art{position:absolute;left:0;top:0;transform-origin:0 0;width:${ART.w}px;height:${ART.h}px}
+  .sv-title .art img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+  .sv-title .spot{position:absolute;background:none;border:0;padding:0;margin:0;cursor:pointer;border-radius:999px;-webkit-tap-highlight-color:transparent}
+  .sv-title .spot::after{content:'';position:absolute;inset:-4%;border-radius:inherit;opacity:0;transition:opacity .15s;
+    background:radial-gradient(closest-side,rgba(255,250,220,.55),rgba(255,240,200,0));mix-blend-mode:screen}
+  .sv-title .spot:hover::after,.sv-title .spot:focus-visible::after{opacity:.6}
+  .sv-title .spot:active::after{opacity:1}
+  .sv-title .spot:disabled{cursor:default}
+  .sv-title .glint{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff6c8;box-shadow:0 0 10px 4px rgba(255,232,150,.8);opacity:0;animation:svTw 4s ease-in-out infinite;pointer-events:none}
+  .sv-title .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 40px));max-height:calc(100% - 24px);overflow:auto;
+    padding:16px 20px 14px;border-radius:22px;text-align:center;background:rgba(255,248,236,.96);border:3px solid #e2b768;box-shadow:0 10px 40px rgba(120,40,80,.35);display:none}
+  .sv-title.panel-on .panel{display:block}
+  .sv-title .panel h2{margin:0 0 6px;color:#9a3157;font-size:22px}
+  .sv-title .panel p{margin:0 0 10px;color:#7d4a63;font-size:14px;line-height:1.35}
+  .sv-title .panel .btns{display:flex;flex-direction:column;gap:8px;align-items:center}
+  .sv-title .panel button{font:inherit;font-size:16px;min-width:210px;padding:8px 18px;border-radius:999px;cursor:pointer;border:2px solid #d9a85a;background:#fffaf0;color:#9a3157}
+  .sv-title .panel button.main{background:linear-gradient(#f39ab7,#d9668c);color:#fff;border-color:#e2b768}
+  .sv-title .note{position:absolute;left:0;right:0;bottom:2.5%;text-align:center;color:#fff;font-size:15px;font-style:italic;text-shadow:0 1px 4px rgba(120,40,80,.9);pointer-events:none}
+  @keyframes svTw{50%{opacity:1;transform:scale(1.4)}}
+  @media (prefers-reduced-motion:reduce){.sv-title .glint{animation:none}}`;
   document.head.append(s);
 }
 
@@ -49,44 +52,66 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function show(){
   css();document.body.classList.add('title-open');
   const root=el('div','sv-title');root.setAttribute('role','dialog');root.setAttribute('aria-label','Sunpetal Valley');
-  root.append(el('div','sun'),el('div','hill a'),el('div','hill b'));
-  for(let i=0;i<14;i++){const p=el('div','petal');p.style.left=(8+Math.random()*100)+'vw';p.style.animationDuration=(9+Math.random()*9)+'s';p.style.animationDelay=(-Math.random()*16)+'s';p.style.transform=`scale(${.7+Math.random()*.7})`;root.append(p);}
-  const card=el('div','card');root.append(card);
-  card.append(el('h1',null,'Sunpetal Valley'),el('p','sub','A little life by the sea'));
-  const home=el('div','btns home'),ask=el('div','ask'),note=el('div','note');
-  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
-  card.append(home,ask,note,file);
-
+  const art=el('div','art'),img=new Image();img.src=ART.src;img.alt='';img.decoding='async';art.append(img);root.append(art);
+  // a few twinkles on the glowing flowers and the arch
+  for(const [x,y,d] of [[1440,640,0],[1520,700,1.3],[850,80,2.1],[1190,170,.7],[560,290,2.8],[1470,420,1.9]]){const g=el('div','glint');g.style.left=x+'px';g.style.top=y+'px';g.style.animationDelay=d+'s';art.append(g);}
   const saved=hasSave();
-  if(saved){
-    const cont=el('button','main');cont.append('Continue');const when=lastPlayed();if(when)cont.append(el('small',null,'Last played '+when));
-    cont.onclick=()=>choose('continue');home.append(cont);
-  }
-  const fresh=el('button',saved?'':'main','New Game');
-  fresh.onclick=()=>{if(saved)root.classList.add('asking');else choose('new');};
-  const load=el('button',null,'Load save file');load.onclick=()=>file.click();
-  home.append(fresh,load);
+  const spot=(name,label,run)=>{const [x1,y1,x2,y2]=SPOTS[name];const b=el('button','spot');b.type='button';b.setAttribute('aria-label',label);
+    Object.assign(b.style,{left:x1+'px',top:y1+'px',width:(x2-x1)+'px',height:(y2-y1)+'px'});b.onclick=run;art.append(b);return b;};
+  spot('play',saved?'Play: continue your game':'Play: start a new game',()=>choose(saved?'continue':'new'));
+  spot('settings','Settings',()=>openPanel('settings'));
+  spot('exit','Exit',()=>openPanel('exit'));
+  const note=el('div','note');root.append(note);
+  const panel=el('div','panel');root.append(panel);
+  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;root.append(file);
 
-  ask.append(el('p',null,'Start a brand new game? Your current village, home and garden will be replaced. A backup copy is kept on this device.'));
-  const askBtns=el('div','btns'),yes=el('button','main','Start new game'),no=el('button',null,'Go back');
-  yes.onclick=startNewGame;no.onclick=()=>root.classList.remove('asking');
-  askBtns.append(yes,no);ask.append(askBtns);
+  // Fill the screen with the art (cover) and keep the hot spots on the painted buttons.
+  const fit=()=>{const W=innerWidth,H=innerHeight;
+    // Cover the screen, but never so much that the title or the Exit button is cut off; a soft blur fills any side gap.
+    const SAFE=[6,SPOTS.exit[3]+12],k=Math.min(Math.max(W/ART.w,H/ART.h),H/(SAFE[1]-SAFE[0]));
+    let ox=(W-ART.w*k)/2,oy=(H-ART.h*k)/2;
+    if(oy+SAFE[1]*k>H)oy=H-SAFE[1]*k;if(oy+SAFE[0]*k<0)oy=-SAFE[0]*k;
+    art.style.transform=`translate(${ox}px,${oy}px) scale(${k})`;};
+  fit();addEventListener('resize',fit);
+
+  function openPanel(kind){
+    panel.replaceChildren();root.classList.add('panel-on');
+    const btns=el('div','btns');
+    const back=el('button',null,'Back');back.onclick=()=>root.classList.remove('panel-on');
+    if(kind==='settings'){
+      panel.append(el('h2',null,'Settings'));
+      const when=lastPlayed();panel.append(el('p',null,saved?('Your game saves by itself.'+(when?' Last played '+when+'.':'')):'No saved game yet. Press Play to begin.'));
+      const fresh=el('button',null,'Start a new game');fresh.onclick=()=>saved?openPanel('confirm'):choose('new');
+      const load=el('button',null,'Load save file');load.onclick=()=>file.click();
+      btns.append(fresh,load,back);
+    }else if(kind==='confirm'){
+      panel.append(el('h2',null,'Start over?'),el('p',null,'Your current village, home and garden will be replaced by a brand new game. A backup copy is kept on this device.'));
+      const yes=el('button','main','Start new game');yes.onclick=startNewGame;
+      const no=el('button',null,'Keep my game');no.onclick=()=>openPanel('settings');
+      btns.append(yes,no);
+    }else{
+      panel.append(el('h2',null,'See you soon'),el('p',null,'Your game is saved. You can close this tab or app whenever you like.'));
+      const stay=el('button','main','Back to the valley');stay.onclick=()=>root.classList.remove('panel-on');
+      btns.append(stay);
+    }
+    panel.append(btns);
+  }
 
   file.onchange=async e=>{
     const f=e.target.files[0];e.target.value='';if(!f)return;
-    try{const o=JSON.parse(await f.text());if(!validSave(o))throw 0;applySave(o);note.textContent='Save loaded. Opening it…';setTimeout(()=>location.reload(),400);}
-    catch{note.textContent='That file is not a Sunpetal Valley save.';}
+    try{const o=JSON.parse(await f.text());if(!validSave(o))throw 0;applySave(o);root.classList.remove('panel-on');note.textContent='Save loaded. Opening it…';setTimeout(()=>location.reload(),400);}
+    catch{panel.querySelector('p').textContent='That file is not a Sunpetal Valley save.';}
   };
 
   function choose(kind){
-    for(const b of card.querySelectorAll('button'))b.disabled=true;
+    for(const b of root.querySelectorAll('button'))b.disabled=true;root.classList.remove('panel-on');
     resolveChoice(kind);
-    const leave=()=>{root.classList.add('out');document.body.classList.remove('title-open');setTimeout(()=>root.remove(),800);};
+    const leave=()=>{root.classList.add('out');document.body.classList.remove('title-open');removeEventListener('resize',fit);setTimeout(()=>root.remove(),800);};
     if(ready)leave();
     else{note.textContent='Getting the valley ready…';document.addEventListener('sunpetal-ready',leave,{once:true});}
   }
   async function startNewGame(){
-    for(const b of card.querySelectorAll('button'))b.disabled=true;note.textContent='Starting a new game…';
+    for(const b of root.querySelectorAll('button'))b.disabled=true;root.classList.remove('panel-on');note.textContent='Starting a new game…';
     // Keep the old game as a separate backup, then clear it and reload into a clean start.
     try{const snap=snapshot();if(Object.keys(snap.data).length)await keepOld(snap);}catch{}
     try{for(const k of Object.keys(localStorage))if(k.startsWith('sunpetal-'))localStorage.removeItem(k);}catch{}
