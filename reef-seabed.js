@@ -800,8 +800,10 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
           Math.hypot((mx-lagoon.x)/(lagoon.rx+1.5),(mz-lagoon.z)/(lagoon.rz+1.5))<1)continue;
         if(snowAt(mx,mz)>.2)continue;
         const fade=1-T.MathUtils.smoothstep(dist,RADIUS-8,RADIUS);
+        // fewer tufts, gathered in loose patches with open lawn between them
+        const keep=.14+.4*hash(Math.floor(ix/6),Math.floor(iz/6),77)+.16*hash(Math.floor(ix/2),Math.floor(iz/2),78);
         for(let k=0;k<4&&count<limit;k++){
-          if(hash(ix,iz,k+9)>.9)continue;
+          if(hash(ix,iz,k+9)>keep)continue;
           const x=mx+(hash(ix,iz,k*3+1)-.5)*CELL,z=mz+(hash(ix,iz,k*3+2)-.5)*CELL;
           tuft.position.set(x,groundHeight(x,z)-.01,z);
           tuft.rotation.y=hash(ix,iz,k*3+3)*Math.PI*2;
