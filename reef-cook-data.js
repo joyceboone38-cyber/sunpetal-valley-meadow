@@ -16,7 +16,7 @@ export const INGREDIENTS=[
   // hunted
   I('rabbitmeat','Rabbit meat','🍗','game',40),I('haremeat','Hare meat','🍗','game',48),I('venison','Venison','🥩','game',90),I('duckbreast','Duck breast','🍗','game',70),
   // what the animal leaves besides meat: sold at the market for shells
-  I('downfeather','Downy feathers','🪶','hunt',18),I('rabbitfur','Soft rabbit fur','🧶','hunt',16),I('harefur','Snow hare fur','🧶','hunt',22),I('deerpelt','Deer pelt','🟤','hunt',55),I('antler','Shed antler','🦴','hunt',120),
+  I('downfeather','Downy feathers','🪶','hunt',18),I('rabbitfur','Soft rabbit fur','🐇','hunt',16),I('harefur','Snow hare fur','❄️','hunt',22),I('deerpelt','Deer pelt','🦌','hunt',55),I('antler','Shed antler','🦴','hunt',120),
   // bought at the market
   I('flour','Flour','🌾','pantry',3,6),I('sugar','Sugar','🍬','sweet',3,6),I('butter','Butter','🧈','dairy',5,10),I('milk','Milk','🥛','dairy',4,8),I('eggs','Eggs','🥚','dairy',3,7),
   I('cheese','Cheese','🧀','dairy',7,14),I('rice','Rice','🍚','pantry',4,8),I('oil','Olive oil','🫒','pantry',4,9),I('bread','Bread','🍞','pantry',5,10),I('pasta','Pasta','🍝','pantry',4,9),
