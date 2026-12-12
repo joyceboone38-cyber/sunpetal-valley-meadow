@@ -23,6 +23,9 @@ function css(){
   .sv-pro button.main,.sv-j button.main{background:linear-gradient(#ffb36b,#ff8f5a);color:#fff;box-shadow:0 3px 0 #d96e3e}
   .sv-pro .skip{position:absolute;top:16px;right:18px;background:#ffffff22;color:#ffe9f1;box-shadow:none}
   .sv-pro .speed{color:#e9cfe0;font-size:.8rem}
+  .sv-pro video.film{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#120a1d}
+  .sv-pro .sound{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:#ffffff26;color:#fff3f8;box-shadow:none}
+  .sv-pro .skip{z-index:2}
   .sv-pro .speed button{padding:5px 11px;font-size:.78rem;background:#ffffff1c;color:#ffe9f1;box-shadow:none}
   .sv-pro .speed button.sel{background:#ffd9e8;color:#5b3a46}
   .sv-env{width:220px;height:150px;margin:0 auto 18px;background:#fff3dc;border-radius:12px;position:relative;box-shadow:0 12px 30px #0006;cursor:pointer;transition:transform .5s}
@@ -110,8 +113,22 @@ export function runPrologue({onDone,replay=false}={}){
   }
   const key=e=>{if(e.key==='Escape'){e.stopPropagation();finish();}};
   addEventListener('keydown',key,true);
+  // The opening film (Joyce's video) plays first: the two friends get their letters and arrive in the valley.
+  // Skip or the end of the film goes on to the sealed letter. If it cannot play, the written narration is shown instead.
+  function film(){
+    const v=document.createElement('video');v.className='film';v.src='./assets/video/opening.mp4';v.poster='./assets/video/opening-poster.jpg';
+    v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+    root.insertBefore(v,stage);stage.hidden=true;bar.hidden=true;
+    let done=false;
+    const next=()=>{if(done)return;done=true;v.pause();v.remove();stage.hidden=false;bar.hidden=false;skip.onclick=finish;envelope();};
+    v.onended=next;v.onerror=()=>{if(done)return;done=true;v.remove();stage.hidden=false;bar.hidden=false;skip.onclick=finish;slide();};
+    skip.onclick=next;
+    // Phones only allow sound after a tap. Try with sound; if the browser says no, play quietly and offer a Sound button.
+    v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});
+      const s=el('button','sound','Tap for sound');s.onclick=()=>{v.muted=false;v.play().catch(()=>{});s.remove();};root.append(s);});
+  }
   skip.onclick=finish;
-  slide();
+  film();
 }
 
 // ---------- Journal ----------
