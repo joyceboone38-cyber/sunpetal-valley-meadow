@@ -100,7 +100,7 @@ export function buildSeabed(scene) {
     geo.translate(0,0,0);
     const pos=geo.attributes.position;
     const colors=new Float32Array(pos.count*3);
-    const grass=hex('#6cb25e'),grassLight=hex('#8cca74'),grassDeep=hex('#4c9d58'),sunGreen=hex('#85c45f'),coolGreen=hex('#58a971'),townGreen=hex('#4d9f45'),townLight=hex('#88c95c');
+    const grass=hex('#6cb25e'),grassLight=hex('#8cca74'),grassDeep=hex('#4c9d58'),sunGreen=hex('#85c45f'),coolGreen=hex('#58a971'),townGreen=hex('#4d9f45'),townLight=hex('#88c95c'),meadowGold=hex('#b5cf63');
     const wet=hex('#8f8d68'),bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
     const c=new T.Color(),snowWhite=hex('#f4f8fc'),sandBed=hex('#d8cfa8'),deepBed=hex('#2d6f86');
     for(let i=0;i<pos.count;i++){
@@ -108,8 +108,9 @@ export function buildSeabed(scene) {
       pos.setY(i,groundHeight(x,z));
       const shade=noise(x*.55+3,z*.55-5);
       const patch=noise(x*.11-9,z*.11+4);
-      c.copy(grass).lerp(grassLight,smooth(0,.8,shade)*.75).lerp(grassDeep,smooth(0,.8,-shade)*.8);
-      c.lerp(sunGreen,smooth(.05,.7,patch)*.3).lerp(coolGreen,smooth(.05,.7,-patch)*.25);
+      c.copy(grass).lerp(grassLight,smooth(0,.7,shade)*.9).lerp(grassDeep,smooth(0,.7,-shade)*1);
+      c.lerp(sunGreen,smooth(.0,.5,patch)*.75).lerp(coolGreen,smooth(.0,.5,-patch)*.7);
+      c.lerp(meadowGold,smooth(.25,.8,noise(x*.23+17,z*.23-3))*.3);
       // the town green: richer lawn colour across the plaza and ring of homes, painted into the ground itself so it follows the terrain
       {const tr=Math.hypot(x,z),lawn=1-smooth(36,64,tr);if(lawn>0)c.lerp(townGreen,lawn*(.5+.2*shade)).lerp(townLight,lawn*smooth(.2,.9,patch)*.25);}
       const shore=lagoonRadius(x,z);
@@ -134,7 +135,7 @@ export function buildSeabed(scene) {
     geo.computeVertexNormals();
     const tile=new T.TextureLoader().load(grassTile);
     tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.repeat.set(60,60);tile.colorSpace=T.SRGBColorSpace;tile.anisotropy=4;
-    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.95,map:tile,color:new T.Color(1.19,1.09,1.33)}));
+    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.95,map:tile,color:new T.Color(1.14,1.04,.98)}));
     mesh.receiveShadow=true;mesh.name='Seabed';
     group.add(mesh);
   }
@@ -700,7 +701,7 @@ export function buildSeabed(scene) {
     const rng=rngFrom(163);
     // One clump: a fan of curved blades, dark at the root and bright at the tip.
     const pos=[],col=[],nor=[];
-    const root=hex('#3d8f4b'),mid=hex('#58b259'),tip=hex('#7ccb68');
+    const root=hex('#2c7444'),mid=hex('#4fa857'),tip=hex('#a6d868');
     const blades=8,SEG=4;
     const push=(x,y,z,color)=>{pos.push(x,y,z);col.push(color.r,color.g,color.b);nor.push(0,1,0);};
     const shadeAt=t=>t<.5?root.clone().lerp(mid,t*2):mid.clone().lerp(tip,(t-.5)*2);
@@ -747,7 +748,7 @@ export function buildSeabed(scene) {
     grass.name='Meadow grass follow';
     grass.onBeforeRender=()=>{uniforms.time.value=performance.now()/1000;};
     const tuft=new T.Object3D();
-    const shades=['#9ad47a','#86c96a','#a8dc84','#78c05f','#b2dd8a','#8fd072'].map(hex);
+    const shades=['#9ad47a','#6fb85c','#b9d97a','#5aa855','#c4de86','#82c768','#4f9a55'].map(hex);
     const hash=(a,b,k)=>{let h=(a*374761393+b*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967296;};
     // Wild flowers and clover from the Stylized Nature kit, sized against the player (about 1.3 tall):
     // flowers reach roughly knee height, clover sits a hand above the ground.
