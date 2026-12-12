@@ -1301,6 +1301,7 @@ export function createReef(canvas, places) {
   buildCursor.visible=false;
   buildGrid.visible=false;
   scene.add(buildGrid,buildCursor);
+  let buildWalk=false,walkPlayer=null;
   let editingLot=false,lastDraftLayout=null,buildAngle=0,buildOverhead=true,buildCutaway=true,buildFloor=1;
   let clearedBuild=false;
   // The world around the town: painted 360 degree backdrop, sunbeams, bubbles and sparkles.
@@ -1629,6 +1630,8 @@ export function createReef(canvas, places) {
     retireFrame++;
     if(retireFrame<=60||retireFrame===240||retireFrame===900||(space!=='farm'&&!oldPlazaRetired)){oldPlazaRetired=true;retireOldPlaza();}
     const editing=editingLot;
+    walkPlayer=player;
+    const camEditing=editing&&!buildWalk;   // Walk mode builds with the normal chase camera instead of the overhead one
     buildGrid.visible=editing;
     homeBuild.show(editing||space==='outdoor',player.x,player.z,{level:player.level|0,editing,cutaway:buildCutaway,floor:buildFloor,walls:wallsMode,camX:camera.position.x,camZ:camera.position.z});
     {
@@ -1739,7 +1742,7 @@ export function createReef(canvas, places) {
       camera.position.lerp(cookingCamera,cookingBlend);
       aim.lerp(cookingAim,cookingBlend);
     }
-    if(editing){
+    if(camEditing){
       const range=Math.max(1,Math.min(1.9,1/Math.max(.45,camera.aspect)));
       const zoom=lotHalf/3;
       const distance=buildOverhead?.01:9.4*range*zoom;
@@ -1749,7 +1752,7 @@ export function createReef(canvas, places) {
     }
     // Hunting: the camera eases in over her shoulder toward the animal she is aiming at, and eases back when the hunt ends.
     huntBlend+=((huntOn?1:0)-huntBlend)*(reduceMotion?1:1-Math.exp(-dt*3.4));
-    if(huntBlend>.002&&!editing){
+    if(huntBlend>.002&&!camEditing){
       const dx=huntFocus.x-player.x,dz=huntFocus.z-player.z,dl=Math.max(.001,Math.hypot(dx,dz)),ux=dx/dl,uz=dz/dl;
       const floor=Math.max(0,places.floorAt(player.x,player.z));
       huntCamTo.set(player.x-ux*3.3-uz*.9,floor+1.85,player.z-uz*3.3+ux*.9);
@@ -1758,7 +1761,7 @@ export function createReef(canvas, places) {
     }
     if(cineCam){const c=cineCam(dt,{pos:camera.position.toArray(),look:aim.toArray()});if(c){camera.position.set(c.pos[0],c.pos[1],c.pos[2]);aim.set(c.look[0],c.look[1],c.look[2]);}else cineCam=null;}   // cutscene camera
     // Hills: the camera never sits in the ground, and the ground never comes between her and the camera. Sample the terrain along the line from her to the camera and lift just enough to clear it.
-    if(!cineCam&&space==='outdoor'&&!editing){
+    if(!cineCam&&space==='outdoor'&&!camEditing){
       let need=0;
       for(let k=3;k<=5;k++){   // only the far part of the line: the ground right beside her is never the problem
         const f=k/5,sx=aim.x+(camera.position.x-aim.x)*f,sz=aim.z+(camera.position.z-aim.z)*f;
@@ -1889,7 +1892,7 @@ export function createReef(canvas, places) {
     buildLotBlocked:(x,z,level)=>homeBuild.blocked(x,z,level|0),
     toggleHomeDoor:(key)=>homeBuild.toggleDoor(key),
     beginBuild(){
-      editingLot=true;
+      editingLot=true;buildWalk=false;
       lastDraftLayout=null;
       buildAngle=0;
       buildOverhead=true;
@@ -1903,7 +1906,7 @@ export function createReef(canvas, places) {
       }
     },
     endBuild(saved){
-      editingLot=false;
+      editingLot=false;buildWalk=false;
       lastDraftLayout=null;
       buildCursor.visible=false;
       buildGrid.visible=false;
@@ -1911,6 +1914,16 @@ export function createReef(canvas, places) {
       clearBuildLot(!!saved);
       clearedBuild=false;
       resetCamera();
+    },
+    // Walk mode: she moves around her lot with the chase camera, and a cursor sits a step and a half in front of her.
+    walkBuild(on){buildWalk=!!on&&editingLot;resetCamera();},
+    get walkingBuild(){return buildWalk;},
+    walkPoint(){
+      if(!buildWalk||!walkPlayer)return null;
+      const h=walkPlayer.heading||0,reach=buildLot.cell*1.5;
+      const x=(walkPlayer.x+Math.sin(h)*reach-buildLot.x+lotHalf)/buildLot.cell,z=(walkPlayer.z+Math.cos(h)*reach-buildLot.z+lotHalf)/buildLot.cell;
+      if(x<0||z<0||x>=buildLot.size||z>=buildLot.size)return null;
+      return [x,z];
     },
     turnBuild(){buildAngle+=Math.PI/2;},
     overheadBuild(value){buildOverhead=value;},

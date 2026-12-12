@@ -963,7 +963,7 @@ function frame(now) {
   if(stoveLive()){if(!stoveFaced){stoveFaced=true;faceStove();}}else{stoveFaced=false;stoveSlide=null;}
   if(stoveSlide){const k=Math.min(1,(now-stoveSlide.t)/450),e=k*k*(3-2*k);player.x=stoveSlide.x+(cookingPoint.x-stoveSlide.x)*e;player.z=stoveSlide.z+(cookingPoint.z-stoveSlide.z)*e;player.heading=Math.atan2(kitchen.x-player.x,kitchen.z+.16-player.z);if(k>=1)stoveSlide=null;}
   if(cooking)updateCooking(now);
-  else if(!menuOpen()&&!buildMode.active&&!view.isFarming())move(now,dt);
+  else if(!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming())move(now,dt);
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
@@ -1087,7 +1087,7 @@ const cameraKeys={
 const pointers=new Map();
 let cameraGesture=false;
 window.addEventListener('keydown', event => {
-  if (!view || cooking || menuOpen() || buildMode.active || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!view || cooking || menuOpen() || (buildMode.active&&!buildMode.walking) || event.ctrlKey || event.metaKey || event.altKey) return;
   const key = event.key.toLowerCase();
   if(key==='escape'&&view.isFarming()){view.cancelFarm();return;}
   if(key===' '){event.preventDefault();if(!event.repeat)requestJump();return;}
