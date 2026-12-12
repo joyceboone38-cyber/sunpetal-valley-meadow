@@ -9,7 +9,7 @@ export async function createPatrolNpc(T,parent,{model,name,title='',route,speed=
   // distance along the closed route
   const pts=route.map(([x,z])=>new T.Vector2(x,z)),seg=[];let total=0;
   for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],l=a.distanceTo(b);seg.push(l);total+=l;}
-  let dist=0,stride=1,facing=0;
+  let dist=0,stride=1,facing=0,held=null; // held: {x,z,yaw} keeps her standing there (the finale gathers everyone)
   const at=d=>{d=((d%total)+total)%total;let i=0;while(d>seg[i]){d-=seg[i];i++;}const a=pts[i],b=pts[(i+1)%pts.length],k=d/seg[i];return {x:a.x+(b.x-a.x)*k,z:a.y+(b.y-a.y)*k,yaw:Math.atan2(b.x-a.x,b.y-a.y)};};
   try{
     // A one-off network error (like a 503) should not leave the village without its mail carrier, so try again a few times.
@@ -50,12 +50,13 @@ export async function createPatrolNpc(T,parent,{model,name,title='',route,speed=
   const markTex={give:mk('!','#e0668f'),pay:mk('?','#e0a020')};
   const marker=new T.Sprite(new T.SpriteMaterial({map:markTex.give,transparent:true,depthTest:false}));marker.scale.set(.42,.42,1);marker.renderOrder=6;marker.visible=false;root.add(marker);
   let markKind=null,bob=0;
-  const place=()=>{const p=at(dist);root.position.set(p.x,y,p.z);return p;};
+  const place=()=>{if(held){root.position.set(held.x,y,held.z);return {x:held.x,z:held.z,yaw:held.yaw};}const p=at(dist);root.position.set(p.x,y,p.z);return p;};
   const p0=place();root.rotation.y=p0.yaw;facing=p0.yaw;
   return {
     root,name,
     get x(){return root.position.x;},get z(){return root.position.z;},
     setMarker(k){markKind=k;},
+    hold(h){held=h||null;},
     near:(px,pz)=>Math.hypot(px-root.position.x,pz-root.position.z)<range,
     update(dt,px,pz){
       const d=Math.hypot(px-root.position.x,pz-root.position.z);
@@ -63,10 +64,10 @@ export async function createPatrolNpc(T,parent,{model,name,title='',route,speed=
       const {full,gone}=STORY_CONFIG.labels,k=Math.max(0,Math.min(1,(gone-d)/(gone-full)));
       tag.material.opacity+=(k-tag.material.opacity)*Math.min(1,dt*6);tag.visible=tag.material.opacity>.03;
       if(d>40)return;                               // far away: no animation, no walking
-      const stop=d<range;stride+=((stop?0:1)-stride)*Math.min(1,dt*4);
-      if(stride>.02){dist+=speed*stride*dt;}
+      const stop=d<range||!!held;stride+=((stop?0:1)-stride)*Math.min(1,dt*4);
+      if(stride>.02&&!held){dist+=speed*stride*dt;}
       const p=place();
-      let want=p.yaw;if(stop)want=Math.atan2(px-root.position.x,pz-root.position.z);
+      let want=p.yaw;if(stop&&!held)want=Math.atan2(px-root.position.x,pz-root.position.z);
       let dy=want-facing;dy=Math.atan2(Math.sin(dy),Math.cos(dy));facing+=dy*Math.min(1,dt*(stop?4:6));root.rotation.y=facing;
       if(mixer){
         if(action){action.timeScale=Math.max(.001,stride);action.setEffectiveWeight(Math.max(.001,stride));}

@@ -185,13 +185,22 @@ export function createReef(canvas, places) {
     storybook:{sky:skylight.color.clone(),ground:skylight.groundColor.clone(),skyI:skylight.intensity,sun:new T.Color('#ffd49c'),sunI:2.35,sunPos:[-27,21,-13],shadow:.72,fill:fill.color.clone(),fillI:fill.intensity,env:scene.environmentIntensity,haze:new T.Color('#f1dcbd')},
     studio:{sky:new T.Color('#ffffff'),ground:new T.Color('#cdd4c6'),skyI:1.25,sun:new T.Color('#fff8f0'),sunI:2.5,sunPos:[-24,30,-12],shadow:.5,fill:new T.Color('#ffffff'),fillI:.3,env:.8,haze:new T.Color('#dbe6ea')}
   };
-  function setLook(name){
-    const L=LOOKS[name]||LOOKS.storybook;
-    skylight.color.copy(L.sky);skylight.groundColor.copy(L.ground);skylight.intensity=L.skyI;
-    sun.color.copy(L.sun);sun.intensity=L.sunI;sun.position.set(...L.sunPos);sun.shadow.intensity=L.shadow;
-    fill.color.copy(L.fill);fill.intensity=L.fillI;scene.environmentIntensity=L.env;skyFog.copy(L.haze);
-    renderer.setLook?.(name);renderer.refreshShadows?.();
+  // Dusk is blended over whichever look is active (0 = as is, 1 = full dusk): the ending falls it in gently, and the evenings after it use a soft version.
+  LOOKS.dusk={sky:new T.Color('#8f9be0'),ground:new T.Color('#6c5a82'),skyI:.85,sun:new T.Color('#ff9a66'),sunI:1.15,sunPos:[-36,8,-10],shadow:.55,fill:new T.Color('#8a9cff'),fillI:.4,env:.45,haze:new T.Color('#d58e9c')};
+  const DUSK_SKY={top:new T.Color('#2f3b86'),mid:new T.Color('#f0a07c'),sun:new T.Color('#ff8f5e'),sunY:.05};
+  const SKY_DEF={top:skyMat.uniforms.top.value.clone(),mid:skyMat.uniforms.mid.value.clone(),sun:skyMat.uniforms.sunColor.value.clone(),sunY:sunDir.y};
+  let lookName='storybook',duskK=0,shadowK=-1;
+  function applyLook(){
+    const A=LOOKS[lookName]||LOOKS.storybook,D=LOOKS.dusk,k=duskK,mixN=(a,b)=>a+(b-a)*k;
+    skylight.color.copy(A.sky).lerp(D.sky,k);skylight.groundColor.copy(A.ground).lerp(D.ground,k);skylight.intensity=mixN(A.skyI,D.skyI);
+    sun.color.copy(A.sun).lerp(D.sun,k);sun.intensity=mixN(A.sunI,D.sunI);sun.position.set(mixN(A.sunPos[0],D.sunPos[0]),mixN(A.sunPos[1],D.sunPos[1]),mixN(A.sunPos[2],D.sunPos[2]));sun.shadow.intensity=mixN(A.shadow,D.shadow);
+    fill.color.copy(A.fill).lerp(D.fill,k);fill.intensity=mixN(A.fillI,D.fillI);scene.environmentIntensity=mixN(A.env,D.env);skyFog.copy(A.haze).lerp(D.haze,k);
+    skyMat.uniforms.top.value.copy(SKY_DEF.top).lerp(DUSK_SKY.top,k);skyMat.uniforms.mid.value.copy(SKY_DEF.mid).lerp(DUSK_SKY.mid,k);skyMat.uniforms.sunColor.value.copy(SKY_DEF.sun).lerp(DUSK_SKY.sun,k);
+    sunDir.set(-.62,mixN(SKY_DEF.sunY,DUSK_SKY.sunY),-.76).normalize();
+    if(Math.abs(k-shadowK)>.04||k===0||k===1){shadowK=k;renderer.refreshShadows?.();}
   }
+  function setLook(name){lookName=LOOKS[name]?name:'storybook';applyLook();renderer.setLook?.(lookName);}
+  function setDusk(k){const v=Math.max(0,Math.min(1,k));if(v===duskK)return;duskK=v;renderer.setDusk?.(v);applyLook();}
   const porchLight=new T.PointLight('#ffd1a5',15,9,2);
   porchLight.position.set(cottage.x+1.1,2.8,cottage.z+2.65);
   porchLight.visible=Boolean(places.homeVisible);
@@ -1830,7 +1839,7 @@ export function createReef(canvas, places) {
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:value=>{fitting=value;},
-    rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,setLook,
+    rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,setLook,setDusk,duskLevel:()=>duskK,
     prepareArea:area=>regionalArt?.ensure(area),
     isBuildLotActive:()=>homeBuild.active,
     // Point Build Mode at the home the player owns.

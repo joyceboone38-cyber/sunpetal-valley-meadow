@@ -55,7 +55,7 @@ export function assignCottage(slot){
 export {buildYard} from './yard.js';
 export {STARTER_RECIPE,DEBRIS} from './quest-data.js';
 import {showBanner} from './ui.js';
-export {createEvening} from './evening.js';
+export {createEvening,isEvening} from './evening.js';
 export {createBloom,bloomStage} from './bloom.js';
 export {createCoop} from './coop.js';
 export {startMailQuests,mailState,requestMail,claimMail,dropMail} from './mail-quests.js';
@@ -64,3 +64,6 @@ export {arrivalCamera,arrivalLength} from './cutscene.js';
 export {levelInfo,mermaidOpen,mermaidLevel,addXp,friendInfo,giveGift,preference,isNeighbor,NEIGHBORS,boardState,completeRequest,remarkFor};
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};
 export {createKeepsakes,keepsakeSummary,revealFor,takeLetter,mysteryStatus} from './keepsakes.js';
+
+export {finaleAt,finaleReady,finaleSeen,markFinaleSeen,GUESTS,guestSpot,TREE as FINALE_TREE,TOTAL as FINALE_TOTAL} from './finale.js';
+export {FINALE_LETTER,FINALE_NOTE,FINALE_REWARD} from './finale-text.js';

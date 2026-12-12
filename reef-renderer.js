@@ -1,6 +1,15 @@
 import * as T from './vendor/three.module.min.js';
 import { glam } from './reef-glam.js'; // [sunpetal-glam]
 
+// Dusk for the paths that do not run the grade shader (low quality, no HDR): one full-screen multiply pass that tints and dims the picture.
+function makeVeil(){
+  const sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1);
+  const m=new T.MeshBasicMaterial({color:0xffffff,blending:T.MultiplyBlending,premultipliedAlpha:true,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
+  const q=new T.Mesh(new T.PlaneGeometry(2,2),m);q.frustumCulled=false;sc.add(q);
+  const white=new T.Color(1,1,1),tint=new T.Color(.46,.36,.70);
+  return {set(k){m.color.copy(white).lerp(tint,k);},draw(r){r.autoClear=false;r.render(sc,cam);r.autoClear=true;}};
+}
+
 // Keep the grade and selective glow in the 3D canvas so the interface stays crisp.
 export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}={}) {
   const renderer = new T.WebGLRenderer({
@@ -21,6 +30,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
     renderer.forceContextLoss();
   }
 
+  const veil=makeVeil();let duskNow=0;
   const supportsHDR=!simpleGraphics&&renderer.extensions.has('EXT_color_buffer_float');
   if (!supportsHDR) {
     return {
@@ -34,7 +44,8 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
         renderer.setPixelRatio(density());
         renderer.setSize(width,height,false);
       },
-      draw: (scene,camera) => renderer.render(scene,camera),
+      draw: (scene,camera) => {renderer.render(scene,camera);if(duskNow>.001)veil.draw(renderer);},
+      setDusk(k){duskNow=k;veil.set(k);},
       setLook(look){renderer.toneMapping=look==='studio'?T.NeutralToneMapping:T.ACESFilmicToneMapping;},
       dispose:disposeRenderer,
       refreshShadows:()=>{renderer.shadowMap.needsUpdate=true;}
@@ -73,7 +84,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
     `
   });
   const grade = new T.ShaderMaterial({
-    uniforms:{sceneColor:{value:source.texture},glowMap:{value:highlights.texture},glowStep:{value:new T.Vector2()},texel:{value:new T.Vector2()},studio:{value:0}},
+    uniforms:{sceneColor:{value:source.texture},glowMap:{value:highlights.texture},glowStep:{value:new T.Vector2()},texel:{value:new T.Vector2()},studio:{value:0},dusk:{value:0}},
     vertexShader, depthTest:false, depthWrite:false,
     fragmentShader:`
       uniform sampler2D sceneColor;
@@ -81,6 +92,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
       uniform vec2 glowStep;
       uniform vec2 texel;
       uniform float studio;
+      uniform float dusk;
       varying vec2 vUv;
       float lum(vec2 o){return dot(texture2D(sceneColor,vUv+o*texel).rgb,vec3(.2126,.7152,.0722));}
       void main(){
@@ -120,6 +132,12 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
         vec3 raw=texture2D(sceneColor,vUv).rgb;
         raw=mix(vec3(dot(raw,vec3(.2126,.7152,.0722))),raw,1.08);
         color=mix(color,raw,studio);
+        // Dusk: an evening grade over the whole picture, so it reaches shaders that ignore the scene lights. Shadows go cool and deep, bright surfaces keep a rose-gold edge, and glow (lamps, the tree) lifts.
+        float dl=dot(color,vec3(.2126,.7152,.0722));
+        vec3 dk=color*vec3(.70,.60,.84);
+        dk=mix(dk,dk*vec3(1.5,1.12,.86),smoothstep(.4,.95,dl));
+        dk+=bloom*.5*vec3(1.,.78,.52)+vec3(.045,.012,.04)*(1.-vUv.y);
+        color=mix(color,dk,dusk);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -158,6 +176,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
       resize(width,height);
     },
     refreshShadows:()=>{renderer.shadowMap.needsUpdate=true;},
+    setDusk(k){duskNow=k;grade.uniforms.dusk.value=k;veil.set(k);},
     setLook(look){
       const studio=look==='studio';
       grade.uniforms.studio.value=studio?1:0;
@@ -175,6 +194,7 @@ export function createReefRenderer(canvas, {quality='high',simpleGraphics=false}
     draw(scene,viewCamera){
       if(quality==='low'){
         renderer.render(scene,viewCamera);
+        if(duskNow>.001)veil.draw(renderer);
         return;
       }
       renderer.setRenderTarget(source);

@@ -6,7 +6,7 @@ import {prepareCharacterFinish} from '../character-finish.js';
 
 export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Caretaker',scale=1.12,range=2.6}){
   const root=new T.Group();root.name='Village Caretaker';root.position.set(x,y,z);parent.add(root);
-  let mixer=null,idle=null,spin=0;
+  let mixer=null,idle=null,spin=0,lookAt=null; // lookAt: a world point to face instead of the player (the finale gathers everyone round the tree)
   try{
     const {scene:m,animations}=await loadReefModel(model);
     m.updateMatrixWorld(true);
@@ -33,14 +33,17 @@ export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Care
     root,name,fadeTag,
     tick(dt){mixer?.update(dt);},   // advance the idle animation only (used for a partner who moves on their own)
     // lx/lz are in the same local frame as x/z
-    near:(lx,lz)=>Math.hypot(lx-x,lz-z)<range,
+    near:(lx,lz)=>Math.hypot(lx-root.position.x,lz-root.position.z)<range,
+    face(pt){lookAt=pt||null;},
     update(dt,lx,lz){
       // Name tags only show up close, and fade in and out, so the village is not full of floating labels.
-      fadeTag(dt,Math.hypot(lx-x,lz-z));
+      const rx=root.position.x,rz=root.position.z;
+      fadeTag(dt,Math.hypot(lx-rx,lz-rz));
       // Distant idle characters do not need skeletal animation each frame.
-      if(Math.hypot(lx-x,lz-z)<24)mixer?.update(dt);
-      const want=Math.atan2(lx-x,lz-z);let d=want-root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));
-      if(Math.hypot(lx-x,lz-z)<7)root.rotation.y+=d*Math.min(1,dt*4);
+      if(Math.hypot(lx-rx,lz-rz)<24)mixer?.update(dt);
+      const tx=lookAt?lookAt.x:lx,tz=lookAt?lookAt.z:lz;
+      const want=Math.atan2(tx-rx,tz-rz);let d=want-root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));
+      if(lookAt||Math.hypot(lx-rx,lz-rz)<7)root.rotation.y+=d*Math.min(1,dt*4);
     }
   };
 }

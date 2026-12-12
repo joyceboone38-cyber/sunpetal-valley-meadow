@@ -14,7 +14,8 @@ import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busStopWorld } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter, finaleAt, finaleReady, markFinaleSeen, GUESTS, guestSpot, FINALE_TREE, FINALE_TOTAL, FINALE_LETTER, FINALE_NOTE, FINALE_REWARD, isEvening } from './story/index.js';
+import { createFinaleFx } from './reef-finale-fx.js';
 import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
 import { worldPlan } from './reef-world-plan.js';
 import { createCaretaker } from './story/caretaker.js';
@@ -283,6 +284,89 @@ function playArrival({replay=false}={}){
     return c;
   });
 }
+
+// ===== The ending: "The Boats Come Home" (story/finale.js), and the evenings after it =====
+let finaleFx=null,bramNpc=null,finaleBusy=false,finaleDeclined=false,gathered=false,after=0;
+const fxLevels={lamps:0,tide:0,boats:0,glow:0,fireflies:0,lampFade:1};
+const savedSpots=new Map();
+const finaleNpc=id=>id==='caretaker'?view?.caretaker:id==='elena'?view?.elena:id==='bram'?bramNpc:view?.shopkeepers?.find(s=>s.id===id);
+function ensureFinale(){
+  if(finaleFx||!view?.scene)return;
+  finaleFx=createFinaleFx(THREE_FOR_COOP,view.scene);finaleFx.preload();
+  // Bram, the fisherman who keeps the old tales, stands by the pier once the valley has woken. Until then he is not in the village.
+  createCaretaker(THREE_FOR_COOP,view.scene,{x:FINALE_TREE.x+2.5,z:FINALE_TREE.z+130,y:.12,model:'./characters/Farm_NPC_V7.glb',name:'Bram',range:2.4}).then(v=>{bramNpc=v;v.root.visible=storyFlag('finaleSeen')&&!gathered;}).catch(()=>{});
+}
+function gatherNeighbors(on){
+  GUESTS.forEach((g,i)=>{
+    const n=finaleNpc(g.id);if(!n)return;const root=n.root;
+    if(on){
+      if(!savedSpots.has(g.id))savedSpots.set(g.id,root.position.clone());
+      const p=guestSpot(i);root.visible=true;root.position.set(p.x,root.position.y,p.z);
+      n.face?.({x:FINALE_TREE.x,z:FINALE_TREE.z});n.hold?.({x:p.x,z:p.z,yaw:Math.atan2(FINALE_TREE.x-p.x,FINALE_TREE.z-p.z)});
+    }else{
+      const o=savedSpots.get(g.id);if(o)root.position.copy(o);savedSpots.delete(g.id);
+      n.face?.(null);n.hold?.(null);if(g.id==='bram')root.visible=storyFlag('finaleSeen');
+    }
+  });
+  gathered=on;
+}
+function playFinale({replay=false}={}){
+  if(cine||finaleBusy||!view?.setCinematic||!view.setDusk||player.space!=='outdoor')return;
+  ensureFinale();finaleBusy=true;
+  keys.clear();stick.reset?.();emotePanel.hidden=true;
+  // She watches from the plaza: the village only draws and animates near her.
+  if(Math.hypot(player.x-FINALE_TREE.x,player.z-FINALE_TREE.z)>22){player.x=FINALE_TREE.x+5;player.z=FINALE_TREE.z+7;player.heading=Math.atan2(-5,-7);}
+  const ui=showArrivalUi({onSkip:()=>{if(cine&&cine.t<FINALE_TOTAL)cine.skipped=performance.now()-FINALE_TOTAL*1000;}});
+  cine={t:0,start:performance.now(),cards:false,cardsEnd:0,skipped:0};
+  let gatheredNow=false;
+  const finish=()=>{
+    if(!cine)return;cine=null;view.setCinematic(null);ui.close();finaleBusy=false;
+    fxLevels.lamps=fxLevels.tide=fxLevels.boats=fxLevels.glow=0;finaleFx?.hideBoats();
+    if(!replay){markFinaleSeen();life.addShells(FINALE_REWARD);life.report('The valley is magical again. +'+FINALE_REWARD+' shells');}
+    if(!(storyFlag('finaleSeen')&&isEvening()))gatherNeighbors(false);   // a quiet evening keeps them at the tree; by day they go home
+  };
+  const cards=()=>{
+    cine.cards=true;
+    const L=FINALE_LETTER;
+    const last=()=>{cine.cards=false;cine.cardsEnd=performance.now();};
+    const closing=()=>showHomeDialog({heading:L.closing,text:'',buttons:[{label:'Back to the valley',primary:true,run:last}]});
+    const note=()=>FINALE_NOTE.text?showHomeDialog({heading:FINALE_NOTE.heading||'A note from the one who made this',text:FINALE_NOTE.text,buttons:[{label:'Continue',primary:true,run:closing}]}):closing();
+    showHomeDialog({heading:L.title,text:L.greeting+'\n\n'+L.body.join('\n\n')+'\n\n'+L.signoff,buttons:[{label:'Continue',primary:true,run:note}]});
+  };
+  let cardsShown=false;
+  view.setCinematic((dt,normal)=>{
+    if(!cine)return null;
+    const now=performance.now();
+    let t=cine.skipped?Math.max((now-cine.skipped)/1000,0):(now-cine.start)/1000;   // wall clock: a slow device skips frames but the scene still ends on time
+    if(cine.skipped&&t<FINALE_TOTAL)t=FINALE_TOTAL;
+    if(cardsShown&&cine.cards)t=FINALE_TOTAL;
+    else if(cardsShown)t=FINALE_TOTAL+(now-cine.cardsEnd)/1000;
+    if(t>=FINALE_TOTAL&&!cardsShown){cardsShown=true;cards();t=FINALE_TOTAL;}
+    const f=finaleAt(t,normal);
+    ui.caption(f.caption?(f.caption.who?'“'+f.caption.text+'”\n— '+f.caption.who:f.caption):'');
+    view.setDusk(f.dusk*.85*(t>FINALE_TOTAL?Math.max(0,1-(t-FINALE_TOTAL)/1.8):1));
+    Object.assign(fxLevels,{lamps:f.lamps,tide:f.tide,boats:f.boats,glow:f.glow,fireflies:0,lampFade:t>FINALE_TOTAL?Math.max(0,1-(t-FINALE_TOTAL)/1.8):1});
+    if(f.gather&&!gatheredNow){gatheredNow=true;gatherNeighbors(true);}
+    if(f.done){view.setDusk(0);finish();return null;}
+    return {pos:f.cam.pos,look:f.cam.look};
+  });
+}
+// After the ending, real-clock evenings glow: a soft dusk, every street lantern lit, the shallows shimmering, fireflies at the tree and the neighbors gathered there.
+function updateAfterglow(dt){
+  if(!finaleFx||finaleBusy||!view?.setDusk)return;
+  const want=storyFlag('finaleSeen')&&isEvening()&&player.space==='outdoor'?1:0;
+  after+=(want-after)*Math.min(1,dt*.6);if(Math.abs(want-after)<.004)after=want;
+  view.setDusk(after*.5);
+  Object.assign(fxLevels,{lamps:after>.02?1:0,lampFade:after,tide:after*.5,boats:0,glow:0,fireflies:after});
+  if(after>.9&&!gathered)gatherNeighbors(true);else if(after<.1&&gathered)gatherNeighbors(false);
+}
+function maybeOfferFinale(){
+  if(finaleDeclined||cine||finaleBusy||!finaleReady()||player.space!=='outdoor'||menuOpen()||document.querySelector('dialog[open],.sv-pro'))return;
+  if(Math.hypot(player.x-FINALE_TREE.x,player.z-FINALE_TREE.z)>26)return;
+  finaleDeclined=true;   // asked once per visit; the Journal replays it, and it asks again next time she opens the game
+  stopForAction();
+  showHomeDialog({heading:'The valley is stirring',text:'The Everlasting Bloom is glowing, and every secret has been told. Something wonderful is about to happen in Sunpetal Valley. Watch it now?',buttons:[{label:'Watch',primary:true,run:()=>playFinale()},{label:'Not yet'}]});
+}
 function ensureBloom(){if(!coopReady&&view?.scene){coopReady=true;coop.attachWorld(THREE_FOR_COOP,view.scene,{createCaretaker,model:'./characters/Farm_NPC_V7.glb'});}
   if(bloom||!view?.scene)return;bloom=createBloom(view.scene,{x:seabedFrame.x,z:seabedFrame.z},{notice:text=>life.report(text),banner:showBanner});}
 function ensureYard(){if(yard||!view?.scene)return;const lot=assignedLot();if(!lot)return;const frame={x:seabedFrame.x,z:seabedFrame.z};yard=buildYard(view.scene,lot,frame,storyState().items);evening=createEvening(view.scene,lot,frame,{notice:text=>life.report(text)});}
@@ -531,7 +615,7 @@ function askHome(house){
 homeStore.subscribe(()=>{const house=ownedBuildLot();if(house)view?.setBuildHome(house);});
 document.addEventListener('sunpetal-ready',()=>{
   const house=ownedBuildLot();if(house)view?.setBuildHome(house);
-  const journal=createJournal({onReplay:()=>runPrologue({replay:true}),onReplayArrival:()=>{if(player.space==='outdoor')playArrival({replay:true});else life.report('Visit the village to watch the arrival.');},coop});window.sunpetalJournal=journal;
+  const journal=createJournal({onReplay:()=>runPrologue({replay:true}),onReplayArrival:()=>{if(player.space==='outdoor')playArrival({replay:true});else life.report('Visit the village to watch the arrival.');},onReplayFinale:()=>{if(player.space==='outdoor')playFinale({replay:true});else life.report('Go outside to watch the ending.');},coop});window.sunpetalJournal=journal;
   // New opening: the invitation replaces Grandma's letter. Finishing or skipping it saves, and opens the wardrobe for character creation.
   if(!storyFlag('prologueDone')){runPrologue({onDone:()=>{homeStore.markLetterSeen();setTimeout(()=>life.show('Wardrobe'),600);}});return;}
   if(homeStore.letterSeen)return;
@@ -839,7 +923,7 @@ function frame(now) {
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
-  trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();ensureKeepsakes();keepsakes?.update(dt,player);evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
+  trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();ensureKeepsakes();keepsakes?.update(dt,player);ensureFinale();updateAfterglow(dt);finaleFx?.update(performance.now()/1000,fxLevels);maybeOfferFinale();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
   life.tick(wallTime);

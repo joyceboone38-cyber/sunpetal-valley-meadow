@@ -116,7 +116,7 @@ export function runPrologue({onDone,replay=false}={}){
 
 // ---------- Journal ----------
 const ICON={locked:'locked',available:'new',active:'in progress',ready:'ready to turn in',completed:'done'};
-export function createJournal({onReplay,onReplayArrival,coop}={}){
+export function createJournal({onReplay,onReplayArrival,onReplayFinale,coop}={}){
   css();
   const box=el('div','sv-j');box.hidden=true;
   const card=el('div','card');box.append(card);
@@ -230,6 +230,7 @@ export function createJournal({onReplay,onReplayArrival,coop}={}){
       const c=el('div','q');c.append(el('b','',LETTER.title),el('p','',LETTER.greeting+' '+LETTER.body[0]+' ...'));
       const b=el('button','main','Read the invitation again');b.onclick=()=>{hide();onReplay?.();};c.append(b);
       if(onReplayArrival){const a=el('button','main','Watch the arrival again');a.style.marginLeft='6px';a.onclick=()=>{hide();onReplayArrival();};c.append(a);}
+      if(onReplayFinale&&flag('finaleSeen')){const a=el('button','main','Watch the ending again');a.style.marginLeft='6px';a.onclick=()=>{hide();onReplayFinale();};c.append(a);}
       body.append(c);
     }
     if(tab==='People'){
@@ -270,7 +271,7 @@ export function showArrivalUi({onSkip}={}){
     .sv-cine-ui .bar{position:absolute;left:0;right:0;height:11vh;background:#1b0f1a;transition:transform .8s ease}
     .sv-cine-ui .top{top:0;transform:translateY(-100%)}.sv-cine-ui .bot{bottom:0;transform:translateY(100%)}
     .sv-cine-ui.on .top,.sv-cine-ui.on .bot{transform:none}
-    .sv-cine-ui .cap{position:absolute;left:0;right:0;bottom:15vh;text-align:center;color:#fff7ec;font-size:clamp(1.1rem,3.6vw,1.9rem);text-shadow:0 2px 12px #5a2145;opacity:0;transition:opacity .9s ease;padding:0 8vw}
+    .sv-cine-ui .cap{position:absolute;left:0;right:0;bottom:15vh;text-align:center;color:#fff7ec;font-size:clamp(1.1rem,3.6vw,1.9rem);text-shadow:0 2px 12px #5a2145;opacity:0;transition:opacity .9s ease;padding:0 8vw;white-space:pre-line}
     .sv-cine-ui .cap.on{opacity:1}
     .sv-cine-ui .skip{position:absolute;right:16px;bottom:calc(11vh + 14px);pointer-events:auto;padding:8px 16px;border-radius:999px;border:0;background:#fff3f7;color:#9a3157;font:600 .9rem system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 #d8a0b8}`;
     document.head.append(s);
