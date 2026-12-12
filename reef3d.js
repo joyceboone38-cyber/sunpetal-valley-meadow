@@ -323,11 +323,11 @@ function gatherNeighbors(on){
   gathered=on;
 }
 function showNoteArt(done){
-    if(!document.getElementById('note-art-css')){const st=document.createElement('style');st.id='note-art-css';st.textContent='.note-art{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:#1c1020;opacity:0;transition:opacity .9s ease}.note-art.on{opacity:1}.note-art img{width:100%;height:100%;object-fit:contain}.note-art button{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:.7rem 1.6rem;border-radius:999px;border:2px solid #fff;background:linear-gradient(#ff9ec4,#f06a9d);color:#fff;font:700 1rem system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px #0006}';document.head.append(st);}
+    if(!document.getElementById('note-art-css')){const st=document.createElement('style');st.id='note-art-css';st.textContent='.note-art{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:#1c1020;opacity:0;transition:opacity 2.4s ease-in-out}.note-art.on{opacity:1}@keyframes noteBtn{to{opacity:1}}.note-art img{width:100%;height:100%;object-fit:contain}.note-art button{opacity:0;animation:noteBtn 1s ease 2.6s forwards;position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:.7rem 1.6rem;border-radius:999px;border:2px solid #fff;background:linear-gradient(#ff9ec4,#f06a9d);color:#fff;font:700 1rem system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px #0006}';document.head.append(st);}
     const box=document.createElement('div');box.className='note-art';box.setAttribute('role','dialog');box.setAttribute('aria-label',FINALE_NOTE.text);
     const img=new Image();img.alt=FINALE_NOTE.text;img.src=FINALE_NOTE.image;
     const b=document.createElement('button');b.type='button';b.textContent='Continue';
-    let gone=false;const go=()=>{if(gone)return;gone=true;document.removeEventListener('keydown',key);box.classList.remove('on');setTimeout(()=>{box.remove();done();},600);};
+    let gone=false;const go=()=>{if(gone)return;gone=true;document.removeEventListener('keydown',key);box.classList.remove('on');box.style.transitionDuration='1.2s';setTimeout(()=>{box.remove();done();},1200);};
     const key=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};
     b.onclick=go;document.addEventListener('keydown',key);
     box.append(img,b);document.body.append(box);requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add('on')));b.focus({preventScroll:true});
