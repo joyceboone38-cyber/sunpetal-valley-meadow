@@ -227,7 +227,9 @@ export async function buildForestSettlement(group,stream,groundHeight=()=>0){
   const [forestSoil,stoneWall]=await Promise.all([loadSurface('mossy_terra_sphere'),loadSurface('stone_tile_wall')]);
   terrain.setAttribute('soilBlend',new T.BufferAttribute(soilBlend,1));
   const seabed=town.group.getObjectByName('Seabed');
+  const paintedGround=seabed.material.onBeforeCompile;
   seabed.material.onBeforeCompile=shader=>{
+    paintedGround?.(shader);
     shader.uniforms.forestSoil={value:forestSoil};
     shader.vertexShader='attribute float soilBlend; varying float vSoilBlend; varying vec2 vGroundXZ;\n'+
       shader.vertexShader.replace('#include <begin_vertex>',

@@ -136,6 +136,24 @@ export function buildSeabed(scene) {
     const tile=new T.TextureLoader().load(grassTile);
     tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.repeat.set(60,60);tile.colorSpace=T.SRGBColorSpace;tile.anisotropy=4;
     const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.95,map:tile,color:new T.Color(1.14,1.04,.98)}));
+    // Painted washes: soft warm and cool patches at two sizes, lighter and darker brush marks, tiny dark flecks. World space, so they
+    // do not depend on how dense the mesh is. Only grassy ground takes them (sand, snow and dirt keep their own colours).
+    mesh.material.onBeforeCompile=sh=>{
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vGW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGW=(modelMatrix*vec4(position,1.)).xz;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vGW;
+float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}`).replace('#include <color_fragment>',`#include <color_fragment>
+{
+  float green=smoothstep(.0,.1,vColor.g-vColor.r)*smoothstep(.0,.12,vColor.g-vColor.b);
+  float big=gn(vGW*.16+3.), mid=gn(vGW*.55-7.), brush=gn(vec2(vGW.x*1.5+vGW.y*.4,vGW.y*2.6-vGW.x*.3)), fleck=gn(vGW*3.4+11.);
+  vec3 warm=vec3(1.12,1.07,.78), cool=vec3(.8,.97,.93);
+  vec3 wash=mix(cool,warm,smoothstep(.3,.7,big));
+  float light=.78+.32*mid+.1*(brush-.5);
+  float dark=1.-.16*smoothstep(.78,.9,fleck);
+  diffuseColor.rgb*=mix(vec3(1.),wash*light*dark,green);
+}`);
+    };
     mesh.receiveShadow=true;mesh.name='Seabed';
     group.add(mesh);
   }
