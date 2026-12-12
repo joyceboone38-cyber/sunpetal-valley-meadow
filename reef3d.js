@@ -65,7 +65,7 @@ function startBuild(){
   if(!view||current||cooking||doorBusy||player.space==='cottage'||menuOpen())return;
   if(view.isFarming()||player.jump)return;
   if(!ownedBuildLot()){
-    showHomeDialog({heading:'Build Mode needs a lot',text:'Buy a Build Lot first. Look for the BUILD LOT signs in the village. Your first home is free, thanks to Grandma.',buttons:[{label:'Okay',primary:true}]});
+    showHomeDialog({heading:'Build Mode needs a lot',text:'Buy a Build Lot first. Look for the BUILD LOT signs in the village. Your first home is free.',buttons:[{label:'Okay',primary:true}]});
     return;
   }
   view.setBuildHome(ownedBuildLot());
