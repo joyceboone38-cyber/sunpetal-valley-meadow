@@ -485,7 +485,7 @@ function changeSpace(space,arrival,heading,room){
 let homeReturn;
 function leaveCottage(){
   if(homeReturn&&!inBoutique()){const back=homeReturn;homeReturn=undefined;changeSpace('outdoor',{x:back.x,z:back.z},back.heading);return;}
-  if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},1.87);
+  if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},1.82);
   else changeSpace('outdoor',{x:cottageExit.x,z:cottageExit.z},0);
 }
 function openBoutique(onArrival){
