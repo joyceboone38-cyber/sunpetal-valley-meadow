@@ -1397,7 +1397,7 @@ export function createReef(canvas, places) {
     });
   }
   let viewWidth=0,viewHeight=0;
-  let channelFraming=0,floorFollow=0;
+  let channelFraming=0,floorFollow=0,camHillLift=0;
   let lumaFollow=0;let lumaGuideBlend=0,lumaGuideX=0,lumaGuideZ=0;
   let fitting=false,fittingBlend=0,cookingBlend=0,fittingHeading=.15,fittingFrame=null,fittingZoom=1,viewShifted=false;   // frame: where on screen she should stand (0..1), so an open phone never covers her
   const aim=new T.Vector3(),offset=new T.Vector3();
@@ -1747,6 +1747,17 @@ export function createReef(canvas, places) {
       camera.position.set(aim.x+Math.sin(heading)*distance,(buildOverhead?13.4:5.8)*range*zoom,aim.z+Math.cos(heading)*distance);
     }
     if(cineCam){const c=cineCam(dt,{pos:camera.position.toArray(),look:aim.toArray()});if(c){camera.position.set(c.pos[0],c.pos[1],c.pos[2]);aim.set(c.look[0],c.look[1],c.look[2]);}else cineCam=null;}   // cutscene camera
+    // Hills: the camera never sits in the ground, and the ground never comes between her and the camera. Sample the terrain along the line from her to the camera and lift just enough to clear it.
+    if(!cineCam&&space==='outdoor'&&!editing){
+      let need=0;
+      for(let k=1;k<=5;k++){
+        const f=k/5,sx=aim.x+(camera.position.x-aim.x)*f,sz=aim.z+(camera.position.z-aim.z)*f;
+        const ground=Math.max(0,places.floorAt(sx,sz)),rayY=aim.y+(camera.position.y-aim.y)*f;
+        need=Math.max(need,(ground+(f>.95?1.7:.9)-rayY)/f);
+      }
+      camHillLift+=(need-camHillLift)*(1-Math.exp(-dt*(need>camHillLift?14:3)));
+      camera.position.y+=Math.max(0,camHillLift);
+    }else camHillLift=0;
     camera.lookAt(aim);
     camera.updateMatrixWorld();
     renderer.draw(scene,camera);

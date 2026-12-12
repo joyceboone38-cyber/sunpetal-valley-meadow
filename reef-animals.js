@@ -96,7 +96,7 @@ export async function buildAnimals(T,group,groundHeight){
         // hand-built creatures face +x; animals here face +z, so they sit in a wrapper turned a quarter circle
         mesh=new T.Group();
         if(spec.custom){const id=spec.custom[k%spec.custom.length];crit=id==='swan'?makeSwan():makeDuck(id);crit.rotation.y=-Math.PI/2;crit.scale.setScalar((spec.s??.5)*(id==='duckling'?.62:1));mesh.add(crit);}
-        else{const id=spec.shadows[k%spec.shadows.length];shade=makeShadow(id);shade.rotation.y=-Math.PI/2;shade.scale.setScalar((shade.userData.size||1)*(spec.s??.6)*.9);mesh.add(shade);}
+        else{const id=spec.shadows[k%spec.shadows.length];shade=makeShadow(id);shade.rotation.y=-Math.PI/2;shade.scale.setScalar((shade.userData.size||1)*(spec.s??.6)*1.7);mesh.add(shade);}
       }else{
         mesh=proto.clone(true);mesh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.roughness=.85;m.castShadow=false;if(spec.tint)m.material.color.set(spec.tint);}});
         mesh.scale.setScalar(spec.s??ANIMAL_SCALE);
@@ -159,7 +159,7 @@ export async function buildAnimals(T,group,groundHeight){
           if(time>a.until){const h=a.home,ang=rnd(time*3+a.i,11)*6.28,rr=Math.sqrt(rnd(time*3+a.i,12));a.tx=h.x+Math.cos(ang)*h.rx*rr;a.tz=h.z+Math.sin(ang)*h.rz*rr;a.until=time+8+rnd(a.i+time,13)*8;}
           const ddx=a.tx-a.x,ddz=a.tz-a.z,d=Math.hypot(ddx,ddz);
           if(d>.4){const sp=spec.speed*dt;a.x+=ddx/d*sp;a.z+=ddz/d*sp;a.heading=Math.atan2(ddx,ddz);moving=true;}
-          if(a.shade){y=waterY+.05;}else{y=waterY-.03-(spec.label==='swan'?.22:.1)+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;}
+          if(a.shade){y=waterY+.16;}else{y=waterY-.03-(spec.label==='swan'?.22:.1)+Math.sin(time*1.4+a.phase)*.03;roll=Math.sin(time*1.4+a.phase)*.03;}
           if(a.crit)animateCritter(a.crit,time,moving?.8:.2);if(a.shade){a.shade.userData.ph=a.phase;animateSpecies(a.shade,time,moving?.7:.3);}
         }else{
           // walkers

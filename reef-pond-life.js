@@ -49,14 +49,14 @@ export async function buildPondLife(T,group,groundHeight){
     const free=(x,z)=>!pierAt(x,z)&&!pierAt(x+2.2,z)&&!pierAt(x-2.2,z);
     // ---- lily pads in clusters, a few with a blossom ----
     const pads=[];
-    const clusters=Math.max(3,Math.round(5*k));
+    const clusters=Math.max(2,Math.round(3*k));
     const centres=[];
     for(let c=0;c<clusters;c++){
       for(let t=0;t<20;t++){const a=rand()*6.283,r=.4+rand()*.45,x=l.x+Math.cos(a)*r*l.rx,z=l.z+Math.sin(a)*r*l.rz;
         if(!free(x,z)||centres.some(q=>Math.hypot(q.x-x,q.z-z)<4.5))continue;centres.push({x,z});break;}
     }
     const padList=[];
-    for(const c of centres){const n=6+Math.floor(rand()*6);
+    for(const c of centres){const n=4+Math.floor(rand()*4);
       for(let i=0;i<n;i++){const a=rand()*6.283,d=.5+rand()*2.4,x=c.x+Math.cos(a)*d,z=c.z+Math.sin(a)*d;
         if(lakeR(l,x,z)>.92||!free(x,z)||padList.some(p=>Math.hypot(p.x-x,p.z-z)<.95))continue;
         padList.push({x,y:waterY+.025,z,yaw:rand()*6.283,s:SCALE.pad*(.85+rand()*.5)});}}
@@ -66,7 +66,7 @@ export async function buildPondLife(T,group,groundHeight){
     inst(['Water_Lily_Blossom_1','Water_Lily_Blossom_2','Water_Lily_Blossom_3'],blooms.length,i=>blooms[i]);
     // ---- floating plants out on open water ----
     const floaters=[];
-    for(let i=0;i<Math.round(8*k);i++){const a=rand()*6.283,r=.25+rand()*.6,x=l.x+Math.cos(a)*r*l.rx,z=l.z+Math.sin(a)*r*l.rz;
+    for(let i=0;i<0;i++){const a=rand()*6.283,r=.25+rand()*.6,x=l.x+Math.cos(a)*r*l.rx,z=l.z+Math.sin(a)*r*l.rz;
       if(!free(x,z)||padList.some(p=>Math.hypot(p.x-x,p.z-z)<1.1))continue;floaters.push({x,y:waterY+.02,z,yaw:rand()*6.283,s:rand()<.5?SCALE.lettuce:SCALE.hyacinth,kind:rand()<.5?0:1});}
     inst(['Water_Lettuce_1'],floaters.filter(f=>f.kind===0).length,i=>floaters.filter(f=>f.kind===0)[i]);
     inst(['Water_Hyacinth_1','Water_Hyacinth_2'],floaters.filter(f=>f.kind===1).length,i=>floaters.filter(f=>f.kind===1)[i]);

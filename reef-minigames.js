@@ -81,7 +81,7 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
       }
     }else if(F.st==='bite'){
       tx=bp.x+Math.cos(F.orb)*.12;tz=bp.z+Math.sin(F.orb)*.12;speed=.8;
-      if(F.t>(hasBuff('lucky')?2:1.2)){bobberApi.bite(false);act.classList.remove('pulse');scare('It slipped off the hook. Waiting for another one…');}
+      if(F.t>(hasBuff('lucky')?4:3)){bobberApi.bite(false);act.classList.remove('pulse');scare('It slipped off the hook. Waiting for another one…');}
     }else if(F.st==='flee'){
       const away=Math.atan2(F.z-bp.z,F.x-bp.x);tx=F.x+Math.cos(away)*3;tz=F.z+Math.sin(away)*3;speed=2.4;F.alpha=Math.max(0,F.alpha-dt*1.1);
       if(F.alpha<=0){bobberApi.hideShadow();F=null;nextFishIn=(1.2+Math.random()*1.6)*(hasBuff('lucky')?.55:1);return;}
@@ -99,8 +99,8 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
     if(phase!=='wait'||!F)return;
     if(F.st==='bite'){hook();return;}
     if(F.st==='flee')return;
-    bobberApi.splash(bobberApi.pos().x,bobberApi.pos().z,.5);
-    scare('Too early. The fish got spooked. Wait for the big splash and the !');
+    bobberApi.splash(bobberApi.pos().x,bobberApi.pos().z,.3);
+    say('Fishing','Not yet. Wait for the big splash and the !');   // hooking early is forgiven: the fish stays
   }
   function hook(){
     hooked=F.f;fish=hooked;phase='hook';t=0;bobberApi.hideShadow();F=null;act.classList.remove('pulse');
@@ -144,11 +144,11 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
     }else if(phase==='reel'){
       reelT+=dt;
       // the fish drifts to random targets; harder fish move faster
-      fnext-=dt;if(fnext<=0){ftarget=.1+Math.random()*.8;fnext=.7+Math.random()*(1.4-fish.diff);}
-      fpos+=(ftarget-fpos)*Math.min(1,dt*(1.5+fish.diff*3));
+      fnext-=dt;if(fnext<=0){ftarget=.1+Math.random()*.8;fnext=1.2+Math.random()*(1.6-fish.diff);}
+      fpos+=(ftarget-fpos)*Math.min(1,dt*(1+fish.diff*1.6));
       zv+=(held?1.9:-1.5)*dt*1.4;zv*=.93;zone=Math.max(.1,Math.min(.9,zone+zv*dt));if(zone<=.1||zone>=.9)zv=0;
-      const half=.14+fishBarBonus(),inside=Math.abs(fpos-zone)<half;
-      progress+=(inside?.28:-.16-fish.diff*.08)*dt;
+      const half=.23+fishBarBonus(),inside=Math.abs(fpos-zone)<half;
+      progress=Math.max(.04,progress+(inside?.4:-.06-fish.diff*.03)*dt);   // it never drains to nothing: nothing to fail
       // the bobber darts about with the fish and slides toward her as the bar fills
       bobberApi.reel(Math.max(0,Math.min(1,progress)),(fpos-.5)*2);
       splashT-=dt;if(splashT<=0){splashT=inside?.55:.9;const bp=bobberApi.pos();bobberApi.splash(bp.x+(Math.random()-.5)*.6,bp.z+(Math.random()-.5)*.6,.35);}
@@ -157,7 +157,7 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
       g.font='26px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🐟',48,6+(1-fpos)*218);
       g.fillStyle='#ffd3e0';g.fillRect(74,6,8,218);g.fillStyle='#ff6f9e';g.fillRect(74,6+(1-Math.max(0,Math.min(1,progress)))*218,8,Math.max(0,Math.min(1,progress))*218);
       if(progress>=1)end(true);
-      else if(progress<=0||reelT>22)end(false);
+      else if(reelT>26)end(true);   // a long tussle ends with the fish tired out, never a loss
     }
     if(phase!=='over'||ending||true)raf=requestAnimationFrame(frame);
   }

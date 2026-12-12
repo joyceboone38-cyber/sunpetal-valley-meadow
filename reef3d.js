@@ -1257,3 +1257,4 @@ export function startReef({safeMode=false}={}) {
   firstFrame=true;
   frameRequest=requestAnimationFrame(frame);
 }
+

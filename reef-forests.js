@@ -166,18 +166,19 @@ export {BOARDWALK_FROM};
 
 // Life inside the parks: a few dozen drifting things around the player while they are in a forest park, so it moves and has depth.
 // Leaves fall in the woods, spores glow in the Hollow, petals blow over the lavender. Nothing exists outside a park.
+const softDot=(()=>{let t=null;return()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.55,'rgba(255,255,255,.75)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);t=new T.CanvasTexture(c);return t;};})();   // round and soft, so drifting specks never read as square boxes
 export function createForestLife(scene,frame){
   const N=70,pos=new Float32Array(N*3),seed=new Float32Array(N*3);
   for(let i=0;i<N*3;i++)seed[i]=Math.random();
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));
-  const mat=new T.PointsMaterial({size:.16,color:'#d9a441',transparent:true,opacity:.9,depthWrite:false,sizeAttenuation:true});
+  const mat=new T.PointsMaterial({map:softDot(),alphaTest:.02,size:.3,color:'#d9a441',transparent:true,opacity:.9,depthWrite:false,sizeAttenuation:true});
   const pts=new T.Points(geo,mat);pts.frustumCulled=false;pts.visible=false;pts.name='Forest life';scene.add(pts);
   let t=0;
-  const LOOK={'mushroom':['#ffe9a0',.12],'nut':['#d9a441',.2],'berry':['#e68aa8',.16],'herb':['#c9a6ff',.14]};
+  const LOOK={'mushroom':['#ffe9a0',.26],'nut':['#d9a441',.34],'berry':['#e68aa8',.3],'herb':['#c9a6ff',.28]};
   return {update(dt,wx,wz){
     const lx=wx-frame.x,lz=wz-frame.z,f=FORESTS.find(f=>Math.hypot(lx-f.center[0],lz-f.center[1])<f.radius+6);
     if(!f){pts.visible=false;return;}
-    const [c,sz]=f.open?['#ffffff',.14]:LOOK[f.kind]||LOOK.nut;
+    const [c,sz]=f.open?['#ffffff',.26]:LOOK[f.kind]||LOOK.nut;
     if(mat.userData.k!==f.id){mat.userData.k=f.id;mat.color.set(c);mat.size=sz;}
     pts.visible=true;t+=dt;
     for(let i=0;i<N;i++){

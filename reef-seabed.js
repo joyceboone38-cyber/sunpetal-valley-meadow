@@ -100,7 +100,7 @@ export function buildSeabed(scene) {
     geo.translate(0,0,0);
     const pos=geo.attributes.position;
     const colors=new Float32Array(pos.count*3);
-    const grass=hex('#83ad78'),grassLight=hex('#a3c68d'),grassDeep=hex('#639c77'),sunGreen=hex('#9dca70'),coolGreen=hex('#6fae86'),townGreen=hex('#5fa650'),townLight=hex('#a6d06a');
+    const grass=hex('#6cb25e'),grassLight=hex('#8cca74'),grassDeep=hex('#4c9d58'),sunGreen=hex('#85c45f'),coolGreen=hex('#58a971'),townGreen=hex('#4d9f45'),townLight=hex('#88c95c');
     const wet=hex('#8f8d68'),bank=hex('#ad9d76'),hillGreen=hex('#6e9f62'),hillGold=hex('#c9bd7a'),rock=hex('#a99a82');
     const c=new T.Color(),snowWhite=hex('#f4f8fc'),sandBed=hex('#d8cfa8'),deepBed=hex('#2d6f86');
     for(let i=0;i<pos.count;i++){
@@ -545,7 +545,7 @@ export function buildSeabed(scene) {
     const motes=new Float32Array(240*3);
     for(let i=0;i<240;i++){motes[i*3]=(rng()*2-1)*55;motes[i*3+1]=.6+rng()*7;motes[i*3+2]=(rng()*2-1)*58+6;}
     const mg=new T.BufferGeometry();mg.setAttribute('position',new T.BufferAttribute(motes,3));
-    const sparkle=new T.Points(mg,new T.PointsMaterial({color:hex('#e8fbff'),size:.18,transparent:true,opacity:.8,depthWrite:false}));
+    const sparkle=new T.Points(mg,new T.PointsMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.6)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})(),color:hex('#e8fbff'),size:.34,transparent:true,opacity:.8,depthWrite:false}));
     sparkle.frustumCulled=false;group.add(sparkle);state.sparkle=sparkle;
   }
 
@@ -692,16 +692,26 @@ export function buildSeabed(scene) {
     const rng=rngFrom(163);
     // One clump: a fan of curved blades, dark at the root and bright at the tip.
     const pos=[],col=[],nor=[];
-    const root=hex('#5c9c5e'),mid=hex('#86c070'),tip=hex('#b4dc84');
-    const blades=9;
+    const root=hex('#3d8f4b'),mid=hex('#58b259'),tip=hex('#7ccb68');
+    const blades=8,SEG=4;
     const push=(x,y,z,color)=>{pos.push(x,y,z);col.push(color.r,color.g,color.b);nor.push(0,1,0);};
+    const shadeAt=t=>t<.5?root.clone().lerp(mid,t*2):mid.clone().lerp(tip,(t-.5)*2);
     for(let b=0;b<blades;b++){
-      const a=b/blades*Math.PI*2+rng()*.7,reach=.01+rng()*.06;
-      const h=.07+rng()*.1,w=.028+rng()*.016,lean=.02+rng()*.04;
+      const a=b/blades*Math.PI*2+rng()*.7,reach=.01+rng()*.05;
+      const h=.075+rng()*.09,w=.05+rng()*.022,lean=.03+rng()*.05;   // wide blades: soft rounded grass, not thin spikes
       const cx=Math.cos(a)*reach,cz=Math.sin(a)*reach,dx=Math.cos(a),dz=Math.sin(a);
-      const px=-dz*w,pz=dx*w;
-      // one tapered blade: wide dark root, bright tip leaning outward
-      push(cx-px,0,cz-pz,root);push(cx+px,0,cz+pz,mid);push(cx+dx*lean*1.8,h,cz+dz*lean*1.8,tip);
+      const px=-dz,pz=dx;
+      // one blade is a curved ribbon whose width follows a half circle, so the tip is round
+      const ring=[];
+      for(let k=0;k<=SEG;k++){
+        const t=k/SEG,half=w*Math.sqrt(Math.max(0,1-Math.pow(t,2.6)))*(.55+.45*(1-t)),bend=lean*t*t*2;
+        ring.push([cx+dx*bend,h*t,cz+dz*bend,px*half,pz*half,shadeAt(t)]);
+      }
+      for(let k=0;k<SEG;k++){
+        const A=ring[k],B=ring[k+1];
+        push(A[0]-A[3],A[1],A[2]-A[4],A[5]);push(A[0]+A[3],A[1],A[2]+A[4],A[5]);push(B[0]-B[3],B[1],B[2]-B[4],B[5]);
+        push(A[0]+A[3],A[1],A[2]+A[4],A[5]);push(B[0]+B[3],B[1],B[2]+B[4],B[5]);push(B[0]-B[3],B[1],B[2]-B[4],B[5]);
+      }
     }
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
@@ -729,7 +739,7 @@ export function buildSeabed(scene) {
     grass.name='Meadow grass follow';
     grass.onBeforeRender=()=>{uniforms.time.value=performance.now()/1000;};
     const tuft=new T.Object3D();
-    const shades=['#bfe090','#a6d278','#cfe8a0','#94c96e','#d8e9a0','#b2d985'].map(hex);
+    const shades=['#9ad47a','#86c96a','#a8dc84','#78c05f','#b2dd8a','#8fd072'].map(hex);
     const hash=(a,b,k)=>{let h=(a*374761393+b*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967296;};
     // Wild flowers and clover from the Stylized Nature kit, sized against the player (about 1.3 tall):
     // flowers reach roughly knee height, clover sits a hand above the ground.

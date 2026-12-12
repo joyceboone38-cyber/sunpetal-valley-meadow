@@ -148,7 +148,7 @@ export function makeCatch(id){
 }
 
 // ---------------------------------------------------------------- shadows (flat, dark, drawn on the water)
-const shadowMat=()=>new T.MeshBasicMaterial({color:0x0f2f48,transparent:true,opacity:.5,depthWrite:false,toneMapped:false,side:T.DoubleSide});
+const shadowMat=()=>new T.MeshBasicMaterial({color:0x0a2236,transparent:true,opacity:.72,depthWrite:false,toneMapped:false,side:T.DoubleSide});
 const flatShape=(shape,m)=>{const mm=new T.Mesh(new T.ShapeGeometry(shape,12).rotateX(-Math.PI/2),m);mm.renderOrder=5;return mm;};
 const ellipse=(m,x,z,rx,rz,rot=0)=>{const mm=new T.Mesh(new T.CircleGeometry(1,20).rotateX(-Math.PI/2),m);mm.scale.set(rx,1,rz);mm.position.set(x,0,z);mm.rotation.y=rot;mm.renderOrder=5;return mm;};
 export function makeShadow(id){
