@@ -8,6 +8,9 @@ import {BOARDWALK_ROUTES,BOARDWALK_HALF,boardwalkSamples,BOARDWALK_FROM} from '.
 import {blockedByWater,bridgeTopAt,nearWater} from './reef-world-water.js';
 import {villageBuildings,playerLotIds} from './reef-seabed-layout.js';
 import {HOUSE_DOOR_Z} from './reef-house-kit.js';
+import {seabedFrame} from './reef-seabed-layout.js';
+import {loadReefModel} from './reef-model-loader.js';
+import {townSolids} from './reef-town-solids.js';
 
 const ringPt=(deg,r)=>{const a=deg*Math.PI/180;return [Math.cos(a)*r,Math.sin(a)*r];};
 // kind is what grows in the park. The trail starts on the ring road in the gap between two home lots.
@@ -30,7 +33,11 @@ function trailCurve(f){
   return new T.CatmullRomCurve3(pts,false,'centripetal');
 }
 export const TRAILS=FORESTS.map(f=>{const c=trailCurve(f),n=Math.max(8,Math.round(c.getLength()/1.2));return {forest:f,curve:c,pts:c.getSpacedPoints(n)};});
+// Homes tucked into the woods (plan metres; the model's front is +Z, turned by yaw). Trees, logs, leaves and forage keep off them.
+// Perla, the fairy teacher, lives in the Pink Manor on the west side of Herb Glen, its door facing the clearing.
+export const FOREST_HOMES=[{id:'perla-home',name:"Perla's cottage",file:'./environment/props/Pink_Manor.glb',x:-67,z:84,yaw:Math.PI/2,r:6.4}];
 export function trailNear(x,z,pad=0){
+  for(const h of FOREST_HOMES)if(Math.hypot(x-h.x,z-h.z)<h.r+pad)return true;
   const lim=1.2+pad;
   for(const t of TRAILS)for(const p of t.pts)if(Math.abs(p.x-x)<lim&&Math.abs(p.z-z)<lim&&Math.hypot(p.x-x,p.z-z)<lim)return true;
   return false;
@@ -112,6 +119,19 @@ export function makeSign(text,{sub='',width=1.5}={}){
 
 export function buildForests(group,groundHeight){
   const root=new T.Group();root.name='Forest trails and signs';group.add(root);
+  for(const h of FOREST_HOMES){
+    // a short dirt walk from the front door into the clearing
+    const dx=Math.sin(h.yaw),dz=Math.cos(h.yaw),door=[h.x+dx*3.6,h.z+dz*3.6],f=FORESTS.find(f=>Math.hypot(f.center[0]-h.x,f.center[1]-h.z)<f.radius);
+    if(f){const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new T.Vector3(door[0]+(f.center[0]-door[0])*t*.7,0,door[1]+(f.center[1]-door[1])*t*.7));}const r=ribbon(pts,1.6,groundHeight,{seed:77});if(r)root.add(r);}
+    loadReefModel(h.file).then(({scene})=>{
+      const home=scene;home.name=h.name;home.position.set(h.x,groundHeight(h.x,h.z)-.05,h.z);home.rotation.y=h.yaw;
+      home.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});root.add(home);
+      // solid along its walls
+      const b=new T.Box3(),v=new T.Vector3();home.updateMatrixWorld(true);const inv=new T.Matrix4().copy(home.matrixWorld).invert();
+      home.traverse(o=>{if(!o.isMesh)return;const pos=o.geometry.attributes.position,m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);for(let i=0;i<pos.count;i+=3){v.fromBufferAttribute(pos,i).applyMatrix4(m);if(v.y>.6&&v.y<2.2)b.expandByPoint(v);}});
+      if(!b.isEmpty())townSolids.boxes.push({x:seabedFrame.x+h.x,z:seabedFrame.z+h.z,c:Math.cos(h.yaw),s:Math.sin(h.yaw),x0:b.min.x+.1,x1:b.max.x-.1,z0:b.min.z+.1,z1:b.max.z-.1,id:h.id});
+    }).catch(e=>console.warn('forest home unavailable',e));
+  }
   // dirt trails, a clearing floor in each park, and a trail head sign where the trail leaves the ring road
   TRAILS.forEach((t,k)=>{
     const f=t.forest,r=ribbon(t.pts,2.0,groundHeight,{seed:100+k,skipIf:blockedByWater});if(r)root.add(r);

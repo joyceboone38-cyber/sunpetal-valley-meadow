@@ -4,7 +4,7 @@
 import {story,saveStory,flag} from './state.js';
 
 export const TEACHERS=[
-  {id:'perla',name:'Perla',role:'Retired lighthouse keeper',x:3.4,z:126,path:'fairy',
+  {id:'perla',name:'Perla',role:'Retired lighthouse keeper',x:-61.6,z:86.2,path:'fairy', // by the door of her cottage in Herb Glen
    lines:[
     'I kept the light on the south point for forty years. Some nights the water below it glowed, and I never told anyone.',
     'When I was small, the boats came in every evening. People sang on the pier. Nobody sings there now, and I miss it more than I say.',
