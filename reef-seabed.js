@@ -569,6 +569,7 @@ export function buildSeabed(scene) {
       group.add(holder);
     }catch(e){/* a missing prop is skipped */}
   }
+  const NEIGHBOUR_MODELS={'house-lot4':'Lot4_Lakeside.glb','house-lot6':'Lot6_Tower.glb'};
   function buildSettlement(){
     // The neighbours' homes are built from pieces by the house kit, one style card per lot.
     let npc=0;
@@ -577,6 +578,13 @@ export function buildSeabed(scene) {
       const house=buildHouse(NPC_HOME_STYLES[npc++%NPC_HOME_STYLES.length]);
       house.position.set(building.x,groundHeight(building.x,building.z)-.05,building.z);house.rotation.y=building.yaw;
       house.userData.propertyId=building.id;group.add(house);
+      // Lot 4 and Lot 6 have hand-modelled homes. The kit house stands in until the model arrives, and stays if it cannot load.
+      const model=NEIGHBOUR_MODELS[building.id];
+      if(model)settlementAssets.load('./environment/props/'+model).then(({scene})=>{
+        const home=scene.clone(true);
+        home.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});home.position.copy(house.position);home.rotation.y=building.yaw;home.userData.propertyId=building.id;
+        group.add(home);house.removeFromParent();
+      }).catch(()=>{});
     });
     // The old town buildings (boutique, tavern, market stalls) were retired by the town kit: not loaded at all, so they never
     // download or pop up in the plaza before the kit hides them.
