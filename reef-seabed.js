@@ -21,7 +21,8 @@ import {grassTile} from './reef-grass-tile.js';
 import {setTerrainHeight} from './reef-plaza-floor.js';
 import * as T from './vendor/three.module.min.js';
 import { paintProp } from './reef-paint.js';
-import { editableVillageHome, townBuildings, villageBuildings, playerLotIds, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight } from './reef-seabed-layout.js';
+import { editableVillageHome, townBuildings, villageBuildings, playerLotIds, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight, seabedSolidsWorld } from './reef-seabed-layout.js';
+import { townSolids } from './reef-town-solids.js';
 import { loadReefModel, createStaticReefAssets } from './reef-model-loader.js';
 import { animateProps } from './prop-motion.js';
 import { createBerryBush } from './reef-berry-bush.js';
@@ -588,7 +589,20 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
       group.add(holder);
     }catch(e){/* a missing prop is skipped */}
   }
-  const NEIGHBOUR_MODELS={'house-lot4':'Lot4_Lakeside.glb','house-lot6':'Lot6_Tower.glb'};
+  // Joyce's hand-modelled neighbour homes, one per lot (front is +Z in each model).
+  const NEIGHBOUR_MODELS={'house-lot1':'Lot1_RoseMushroom.glb','house-lot4':'Lot4_Lakeside.glb','house-lot5':'Lot5_MossHollow.glb','house-lot6':'Lot6_Tower.glb','house-lot7':'Lot7_Bakehouse.glb','house-lot8':'Lot8_LongFarmhouse.glb'};
+  // A modelled home is solid along its real outline (an oriented box from its walls), not the small round stand-in.
+  function solidFromModel(home,building){
+    const b=new T.Box3();home.updateMatrixWorld(true);
+    const inv=new T.Matrix4().copy(home.matrixWorld).invert(),v=new T.Vector3();
+    // walls only: ignore roof eaves (above 2.2 m) and garden bits below the floor
+    home.traverse(o=>{if(!o.isMesh)return;const pos=o.geometry.attributes.position;const m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+      for(let i=0;i<pos.count;i+=3){v.fromBufferAttribute(pos,i).applyMatrix4(m);if(v.y>.6&&v.y<2.2)b.expandByPoint(v);}});
+    if(b.isEmpty())return;
+    const c=Math.cos(building.yaw),sn=Math.sin(building.yaw);
+    townSolids.boxes.push({x:seabedFrame.x+building.x,z:seabedFrame.z+building.z,c,s:sn,x0:b.min.x+.1,x1:b.max.x-.1,z0:b.min.z+.1,z1:b.max.z-.1,id:building.id});
+    const round=seabedSolidsWorld.find(o=>o.id==='cottage-'+building.id.replace('house-',''));if(round)round.r=0;
+  }
   function buildSettlement(){
     // The neighbours' homes are built from pieces by the house kit, one style card per lot.
     let npc=0;
@@ -602,7 +616,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
       if(model)settlementAssets.load('./environment/props/'+model).then(({scene})=>{
         const home=scene.clone(true);
         home.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});home.position.copy(house.position);home.rotation.y=building.yaw;home.userData.propertyId=building.id;
-        group.add(home);house.removeFromParent();
+        group.add(home);house.removeFromParent();solidFromModel(home,building);
       }).catch(()=>{});
     });
     // The old town buildings (boutique, tavern, market stalls) were retired by the town kit: not loaded at all, so they never
