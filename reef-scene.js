@@ -1750,11 +1750,12 @@ export function createReef(canvas, places) {
     // Hills: the camera never sits in the ground, and the ground never comes between her and the camera. Sample the terrain along the line from her to the camera and lift just enough to clear it.
     if(!cineCam&&space==='outdoor'&&!editing){
       let need=0;
-      for(let k=1;k<=5;k++){
+      for(let k=3;k<=5;k++){   // only the far part of the line: the ground right beside her is never the problem
         const f=k/5,sx=aim.x+(camera.position.x-aim.x)*f,sz=aim.z+(camera.position.z-aim.z)*f;
         const ground=Math.max(0,places.floorAt(sx,sz)),rayY=aim.y+(camera.position.y-aim.y)*f;
-        need=Math.max(need,(ground+(f>.95?1.7:.9)-rayY)/f);
+        need=Math.max(need,(ground+(k===5?1.3:.7)-rayY)/f);
       }
+      need=Math.min(2.6,Math.max(0,need));   // a small lift at most, so the view never swings to top-down and zoom always works
       camHillLift+=(need-camHillLift)*(1-Math.exp(-dt*(need>camHillLift?14:3)));
       camera.position.y+=Math.max(0,camHillLift);
     }else camHillLift=0;

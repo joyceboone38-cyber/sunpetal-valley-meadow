@@ -900,6 +900,11 @@ function move(now, dt) {
     if(reefLayout.onPlazaFloor(endX,startZ)){player.x=endX;player.z=startZ;player.vz=0;}      // slide along the shore
     else if(reefLayout.onPlazaFloor(startX,endZ)){player.x=startX;player.z=endZ;player.vx=0;}
     else{player.x=startX;player.z=startZ;player.vx=0;player.vz=0;}
+    if(now-(window.__edgeToast||0)>7000){
+      window.__edgeToast=now;
+      const lx=startX-seabedFrame.x,lz=startZ-seabedFrame.z,edge=lx<-120||lx>138||lz<-120;
+      life.report(edge?'That is the edge of the valley. Let us head back.':'The water is too deep to wade here.');
+    }
   }
   if(player.space==='cottage'&&!decor.active){
     // Walk around walls and furniture: push out of any box we have stepped into.

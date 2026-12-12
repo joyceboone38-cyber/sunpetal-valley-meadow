@@ -108,9 +108,9 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vFlow;varying float vDepth;varying vec3 vWP;')
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       {vec2 q=vWP.xz;float tt=uTime;
-       float nx=cos(q.x*1.1+tt*.8+sin(q.y*.7+tt*.4)*1.5)*.55+cos((q.x+q.y)*2.3-tt*1.3)*.3;
-       float nz=cos(q.y*1.0-tt*.7+sin(q.x*.6-tt*.3)*1.4)*.55+cos((q.x-q.y)*2.1+tt*1.1)*.3;
-       vec3 wn=(viewMatrix*vec4(nx*.07,0.,nz*.07,0.)).xyz;
+       float nx=cos(q.x*1.1+tt*1.4+sin(q.y*.7+tt*.4)*1.5)*.55+cos((q.x+q.y)*2.3-tt*1.3)*.3;
+       float nz=cos(q.y*1.0-tt*1.2+sin(q.x*.6-tt*.3)*1.4)*.55+cos((q.x-q.y)*2.1+tt*1.1)*.3;
+       vec3 wn=(viewMatrix*vec4(nx*.16,0.,nz*.16,0.)).xyz;
        normal=normalize(normal+wn);}`)
       .replace('#include <color_fragment>',`#include <color_fragment>
       float t=uTime;vec2 p=vWP.xz;
@@ -120,12 +120,16 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
       float rip=a*b;
       float fl=vFlow;float sea=step(.2,fl)*step(fl,.4);
       float spk=sin(p.x*2.9+t*1.5+sin(p.y*2.1+t))*sin(p.y*2.7-t*1.2+sin(p.x*1.9-t*.8));
-      float glint=smoothstep(.93,.995,spk)*.4+smoothstep(.85,1.,c*a)*.06;
+      float glint=smoothstep(.9,.99,spk)*.55+smoothstep(.85,1.,c*a)*.06;
       float streak=smoothstep(.55,.95,sin(p.x*2.3+sin(p.y*.45+t*.2)*1.6)*sin((p.y-t*fl*2.6)*1.5+sin(p.x*.8)*1.2));
       float drift=smoothstep(.6,1.,sin((p.y-t*fl*1.7)*.9+p.x*.35)*sin(p.x*1.1-t*.25));
       diffuseColor.rgb+=vec3(.55,.8,.85)*(streak*.2+drift*.1)*(.25+.75*fl)*(1.-.9*sea);
       float dk=smoothstep(0.,1.15,vDepth);
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.88,smoothstep(-.2,-1.,rip)*.5)+vec3(glint)*(.5+.5*dk);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.8,smoothstep(-.2,-1.,rip)*.8)+vec3(glint)*(.5+.5*dk);
+      // moving swells: soft bands of light rolling toward the shore on the sea, gentle drifting rings on ponds
+      float swell=sin(p.y*.42-t*1.1+sin(p.x*.13+t*.2)*1.6)*sin(p.y*.21-t*.5+p.x*.05);
+      diffuseColor.rgb+=vec3(.09,.17,.19)*smoothstep(.25,.95,swell)*mix(.5,1.,sea);
+      diffuseColor.rgb*=1.-.07*smoothstep(.2,.95,-swell)*mix(.5,1.,sea);
       float shal=1.-smoothstep(.0,mix(1.1,2.2,sea),vDepth);
       // caustics: bright net of light dancing on the sand under shallow water
       float c1=sin(p.x*3.1+t*.8+sin(p.y*2.3+t*.6)*1.7),c2=sin(p.y*3.4-t*.7+sin(p.x*2.1-t*.5)*1.6);
