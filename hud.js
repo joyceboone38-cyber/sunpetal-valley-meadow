@@ -34,7 +34,7 @@ html.hud2 #game-ui .controls,html.hud2 #game-ui .touch-help{display:none!importa
 #hud-icons{display:flex;gap:7px}
 html.hud2 #hud-icons button,html.hud2 #hud-menu-btn{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:clamp(48px,8.5vh,58px);height:clamp(48px,8.5vh,58px);padding:0!important;margin:0!important;border-radius:16px!important;border:2px solid #fff!important;background:var(--hud-card)!important;color:var(--hud-ink)!important;font:700 .6rem/1 system-ui,sans-serif!important;text-shadow:none!important;box-shadow:0 4px 0 #e9b3cb,0 8px 18px #7a2a5a33!important;letter-spacing:0;text-transform:none}
 html.hud2 #hud-icons button::before,html.hud2 #hud-menu-btn::before{font-size:1.35rem;line-height:1}
-html.hud2 #journal-open::before{content:"📖"}html.hud2 #map-open::before{content:"🗺️"}html.hud2 #life-open::before{content:"✨"}html.hud2 #hud-menu-btn::before{content:"☰"}
+html.hud2 #journal-open::before{content:"📖"}html.hud2 #map-open::before{content:"🗺️"}html.hud2 #life-open::before{content:"📱"}html.hud2 #life-open .phone-glyph{display:none}html.hud2 #hud-menu-btn::before{content:"☰"}
 html.hud2 #hud-icons button:active,html.hud2 #hud-menu-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #e9b3cb!important}
 html.hud2 #hud-menu-btn[aria-expanded=true]{background:#ffd3e6!important}
 html.hud2 #sv-track{position:static!important;margin:0;max-width:min(260px,40vw)}

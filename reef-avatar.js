@@ -5,6 +5,7 @@ import { prepareCharacterExpression } from './character-expression.js';
 import { prepareCharacterFinish } from './character-finish.js';
 import { buildMoonlaceCharm } from './reef-keepsake.js';
 import { createSwimMotion } from './reef-motion.js';
+import { TEST_OUTFIT, prepareRiggedAvatar, CHARACTERS, prepareRiggedCharacter } from './sunpetal-rigged-avatar.js';
 
 const UPV=new T.Vector3(0,1,0);
 const actions={
@@ -12,7 +13,7 @@ const actions={
   Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',
   Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1'
 };
-export const outfits=[{id:'Elf_Girl',name:'Elf Girl'}];
+export const outfits=[{id:'Elf_Girl',name:'Elf Girl'},{id:TEST_OUTFIT,name:'Sunpetal Prototype'},...Object.entries(CHARACTERS).map(([id,c])=>({id,name:c.name}))];
 
 function swimClip(model){
   const times=[0,.275,.55,.825,1.1],tracks=[];
@@ -35,6 +36,8 @@ function swimClip(model){
 }
 
 async function prepareOutfit(id) {
+  if(id===TEST_OUTFIT)return prepareRiggedAvatar(T,loadReefModel);
+  if(CHARACTERS[id])return prepareRiggedCharacter(T,loadReefModel,id);
   const {scene:model,animations}=await loadReefModel('./characters/'+id+'.glb');
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true);
@@ -282,7 +285,7 @@ export function createAvatar(scene) {
     tool=undefined;
   }
 
-  const onceEmotes=new Set(['Big_Wave_Hello','Wave_One_Hand','Hop','Angry_Stomp']);
+  const onceEmotes=new Set(['Big_Wave_Hello','Wave_One_Hand','Hop','Angry_Stomp','Collect_Object']);
   function playEmote(name){
     if(!current?.clips.has(name)||gesture)return false;
     emote={name,once:onceEmotes.has(name)};
@@ -357,7 +360,7 @@ export function createAvatar(scene) {
       actor.userData.outfit=id;
       return true;
     }catch(error){
-      console.warn('Could not load avatar outfit',id,error);
+      console.warn("Could not load avatar outfit",id,error);
       return false;
     }finally{
       if(ticket===request) loading=false;

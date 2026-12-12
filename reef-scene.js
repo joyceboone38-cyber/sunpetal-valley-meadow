@@ -1376,7 +1376,7 @@ export function createReef(canvas, places) {
   const regionalArt=staticArt?createRegionalArt(scene,staticArt.load,waterTime,artFallbacks,renderer):null;
   let lastArea,lastSpace;
   const avatar=places.playerOutfit&&!review?createAvatar(scene):null;
-  const avatarReady=avatar?.equip(places.playerOutfit);
+  const avatarReady=avatar?.equip(places.playerOutfit).then(ok=>ok||((places.playerOutfit==='Sunpetal_Rigged_Base_Skirt_V1')?avatar.equip(places.fallbackPlayerOutfit==='Sunpetal_Rigged_Base_Skirt_V1'?'Elf_Girl':(places.fallbackPlayerOutfit||'Elf_Girl')):false));
   // [sunpetal-juice] effects and drop-in props
   const juice=createJuice(scene);
   juice.setQuality(quality);
@@ -1399,7 +1399,7 @@ export function createReef(canvas, places) {
   let viewWidth=0,viewHeight=0;
   let channelFraming=0,floorFollow=0;
   let lumaFollow=0;let lumaGuideBlend=0,lumaGuideX=0,lumaGuideZ=0;
-  let fitting=false,fittingBlend=0,cookingBlend=0;
+  let fitting=false,fittingBlend=0,cookingBlend=0,fittingHeading=.15,fittingFrame=null,fittingZoom=1,viewShifted=false;   // frame: where on screen she should stand (0..1), so an open phone never covers her
   const aim=new T.Vector3(),offset=new T.Vector3();
   const cookingAim=new T.Vector3(),cookingCamera=new T.Vector3();
   const wrapAngle=angle=>T.MathUtils.euclideanModulo(angle+Math.PI,tau)-Math.PI;
@@ -1650,7 +1650,7 @@ export function createReef(canvas, places) {
     if(current||cooking||Math.hypot(player.vx,player.vz)>.34) fitting=false;
     fittingBlend+=((fitting?1:0)-fittingBlend)*(1-Math.exp(-dt*(reduceMotion?18:5.6)));
     if(avatar){
-      const pose=fitting?{...player,heading:.15}:player;
+      const pose=fitting?{...player,heading:fittingHeading}:player;
       const loaded=avatar.update(pose,time,dt,inWater,current,reduceMotion,style.charmEquipped,cooking,floorNow);
       character.visible=!loaded&&avatar.usePlaceholder();
     }
@@ -1700,8 +1700,8 @@ export function createReef(canvas, places) {
         aim.set(player.x,.78,player.z);
       }
     } else if(fittingBlend>.002){
-      const distance=Math.max(2.8,2.9/camera.aspect**.51);
-      camera.position.lerp(new T.Vector3(player.x+.52,1.56,player.z+distance),fittingBlend);
+      const distance=Math.max(2.8,2.9/camera.aspect**.51)*fittingZoom;
+      camera.position.lerp(new T.Vector3(player.x+(fittingFrame?0:.52),1.56,player.z+distance),fittingBlend);
       aim.lerp(new T.Vector3(player.x,.80,player.z),fittingBlend);
     }
     if(!review){
@@ -1722,6 +1722,11 @@ export function createReef(canvas, places) {
         camera.position.y=Math.max(lastSpace==='cottage'?1.02:.55,camera.position.y);
       }
     }
+    // Dress Up: slide the picture so she stands in the part of the screen the phone leaves free.
+    if(fittingFrame&&fittingBlend>.002){
+      const w=viewWidth||canvas.clientWidth,h=viewHeight||canvas.clientHeight;
+      camera.setViewOffset(w,h,(w/2-fittingFrame.x*w)*fittingBlend,(h/2-fittingFrame.y*h)*fittingBlend,w,h);viewShifted=true;
+    }else if(viewShifted){camera.clearViewOffset();viewShifted=false;}
     const cookingTarget=inCottage&&cooking?1:0;
     cookingBlend=T.MathUtils.lerp(cookingBlend,cookingTarget,reduceMotion?1:1-Math.exp(-dt*6.3));
     if(cookingBlend>.002){
@@ -1838,7 +1843,7 @@ export function createReef(canvas, places) {
     huntShot:(p,d)=>avatar?.huntShot(p,d)??false,
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
-    swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:value=>{fitting=value;},
+    swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:(value,{heading=.15,frame=null,zoom=1}={})=>{fitting=value;fittingHeading=heading;fittingFrame=frame;fittingZoom=zoom;},
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,setLook,setDusk,duskLevel:()=>duskK,
     prepareArea:area=>regionalArt?.ensure(area),
     isBuildLotActive:()=>homeBuild.active,

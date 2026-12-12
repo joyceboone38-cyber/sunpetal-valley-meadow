@@ -20,12 +20,40 @@ const makeButton=(label,action)=>{
   return button;
 };
 
+// Little clothing icons for Dress Up, filled with the piece's own colour.
+function pieceIcon(shape,colour){
+  const d={
+    blouse:'M18 10 L26 7 Q32 12 38 7 L46 10 L54 20 L46 25 L44 22 L44 54 L20 54 L20 22 L18 25 L10 20 Z',
+    tee:'M17 10 L26 7 Q32 12 38 7 L47 10 L56 22 L47 27 L44 23 L44 55 L20 55 L20 23 L17 27 L8 22 Z',
+    long:'M18 10 L26 7 Q32 12 38 7 L46 10 L58 46 L50 49 L44 26 L44 55 L20 55 L20 26 L14 49 L6 46 Z',
+    skirt:'M21 10 L43 10 L44 16 L54 52 Q32 58 10 52 L20 16 Z',
+    trousers:'M19 8 L45 8 L48 56 L36 56 L32 24 L28 56 L16 56 Z',
+    shorts:'M18 14 L46 14 L50 40 L35 42 L32 28 L29 42 L14 40 Z',
+    dress:'M24 6 L40 6 L42 18 L52 54 Q32 60 12 54 L22 18 Z',
+    flat:'M8 38 Q10 30 22 30 L30 30 Q34 36 44 36 Q56 36 56 44 L56 48 L8 48 Z',
+    sneaker:'M8 30 L24 28 Q30 34 40 34 Q56 35 57 44 L57 50 L7 50 Z',
+    boot:'M14 8 L32 8 L32 34 Q46 34 54 40 L56 50 L12 50 Z',
+    sandal:'M8 44 L56 44 L56 49 L8 49 Z M14 44 L22 30 L28 44 M30 44 L38 32 L46 44'
+  }[shape]||'M12 12 H52 V52 H12 Z';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="'+d+'" fill="'+colour+'" stroke="#7a5560" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+}
 const storageKey='sunpetal-life-v1';
 const recipes=[
   {id:'moonlaceTea',name:'Moonlace tea',needs:{moonlace:2},duration:25,price:30},
   {id:'tideglowStew',name:'Tideglow stew',needs:{moonlace:1,starkelp:1},duration:45,price:55}
 ];
 const tabs=['Wardrobe','Garden','Market','Boutique','Home','Kitchen','Explore','Workshop'];
+// The phone's home screen: one app per activity. Pastel icons, like the apps on a NookPhone.
+const apps={
+  Wardrobe:{icon:'\u{1F457}',bg:'linear-gradient(160deg,#ffd6e4,#ffadc8)'},
+  Garden:{icon:'\u{1F331}',bg:'linear-gradient(160deg,#d9f5d2,#a6dfa0)'},
+  Market:{icon:'\u{1F9FA}',bg:'linear-gradient(160deg,#ffe9c4,#ffc98a)'},
+  Boutique:{icon:'\u{1F6CD}\u{FE0F}',bg:'linear-gradient(160deg,#eadcff,#c9b0f6)'},
+  Home:{icon:'\u{1F3E1}',bg:'linear-gradient(160deg,#ffe3d4,#ffbf9e)'},
+  Kitchen:{icon:'\u{1F373}',bg:'linear-gradient(160deg,#fff3c4,#ffdf7e)'},
+  Explore:{icon:'\u{1F9ED}',bg:'linear-gradient(160deg,#d3f0fb,#9fd8f0)'},
+  Workshop:{icon:'\u{1F528}',bg:'linear-gradient(160deg,#e6dccf,#cdb89e)'}
+};
 // Prices in shells. The first outfit is free, and any look you already wear stays yours.
 const outfitPrices={Elf_Girl:0};
 const shellCap=999999999;
@@ -156,9 +184,14 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   const content=panel.querySelector('#life-content');
   const buttons=panel.querySelector('#life-tabs');
   const note=document.querySelector('#life-note');
+  const home=panel.querySelector('#phone-home');
+  const back=panel.querySelector('#phone-back');
+  const title=panel.querySelector('#life-title');
+  const clock=panel.querySelector('#phone-clock');
+  const phoneShells=panel.querySelector('#phone-shells');
   const status=document.querySelector('#life-feedback');
   const lowGraphics=document.querySelector('#low-graphics');
-  let section='Wardrobe',outfitRequest=0,noticeTimer,selectedUid='';
+  let section=null,outfitRequest=0,noticeTimer,selectedUid='';   // section null = the phone's home screen
   let lumaButton;
   const landmarks=[
     {id:'shell',name:'Seashell Cottage',point:layout.cottageLanding,hint:'Sunpetal Plaza'},
@@ -205,7 +238,8 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     noticeTimer=setTimeout(()=>{status.hidden=true;},4400);
   }
 
-  function show(tab=section) {
+  // show() with no app opens the phone on its home screen; show('Garden') opens straight into that app.
+  function show(tab=null) {
     if(!getView()||!canOpen())return;
     if(tab!==section)note.textContent='';
     section=tab;
@@ -231,7 +265,6 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     panel.close();
     goToWardrobe(()=>show('Wardrobe'));
   }
-
   function give(name,detail) {
     const row=document.createElement('div');
     row.className='life-row';
@@ -261,7 +294,118 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
 
   const pantryLine=()=>'Pantry · '+(crops.filter(crop=>state.pantry[crop.id]>0).map(crop=>state.pantry[crop.id]+' '+crop.label.toLowerCase()).join(' · ')||'empty');
 
+  // ---- Dress Up: pick a top, a bottom (or a dress) and shoes, see them on her right away, then save ----
+  function dressUpReady(){return Boolean(globalThis.sunpetalCloset);}
+  let dressTab='top',dressHeading=.15,dressSession=null;
+  const SLOT_TABS=[['top','Tops'],['bottom','Bottoms'],['dress','Dresses'],['shoes','Shoes'],['model','Characters']];
+  // Mix-and-match clothes belong to the Sunpetal character; the Characters tab switches between whole character models.
+  const MODULAR='Sunpetal_Rigged_Base_Skirt_V1',MODEL_KEY='sunpetal-model-v1';
+  const currentModel=()=>globalThis.sunpetalModel||MODULAR;
+  function dressUp(allowed){
+    const closet=globalThis.sunpetalCloset??{look:()=>({}),wear(){},save(){},items:{},colour:()=>'#e8d8cf'},view=getView();
+    // One session per visit to the app: the panel redraws now and then, but "before" stays what she had on when you opened it.
+    if(!dressSession){
+      dressSession={before:closet.look(),isModular:currentModel()===MODULAR};
+      const refit=()=>dressSession?.fit?.();addEventListener('resize',refit);
+      onLeave(()=>{removeEventListener('resize',refit);if(dressSession.isModular)closet.wear(dressSession.before);dressSession=null;view?.setFitting(false);});
+    }
+    const before=dressSession.before;
+    // Frame her in the part of the screen the phone leaves free: left of it when docked at the side, above it when docked below.
+    const fit=()=>{
+      const r=panel.getBoundingClientRect(),W=innerWidth,H=innerHeight;
+      const below=r.top>H*.3;
+      const frame=below?{x:.5,y:Math.max(.2,r.top/2/H)}:{x:Math.max(.2,r.left/2/W),y:.5};
+      const room=below?r.top/H:r.left/W;
+      view?.setFitting(true,{heading:dressHeading,frame,zoom:Math.min(2.2,Math.max(1,.62/Math.max(.25,room)))});
+    };
+    dressSession.fit=fit;requestAnimationFrame(fit);
+    fit();
+    const turn=document.createElement('div');turn.className='dress-turn';
+    turn.append(makeButton('\u21BA Turn',()=>{dressHeading+=Math.PI/4;fit();}),makeButton('Front',()=>{dressHeading=.15;fit();}),makeButton('Turn \u21BB',()=>{dressHeading-=Math.PI/4;fit();}));
+    content.append(turn);
+    const bar=document.createElement('div');bar.className='dress-tabs';
+    const grid=document.createElement('div');grid.className='dress-grid';
+    const slots=SLOT_TABS.filter(([slot])=>allowed.includes(slot)&&(slot==='model'||closet.items[slot]?.length));
+    if(!slots.some(([slot])=>slot===dressTab))dressTab=slots[0][0];
+    const paint=()=>{
+      [...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(slots[i][0]===dressTab)));
+      grid.replaceChildren();
+      const now=closet.look();
+      if(dressTab==='model'){
+        for(const outfit of outfits){
+          const card=makeButton('',async()=>{
+            if(outfit.id===currentModel())return;
+            note.textContent='Changing character…';
+            const ok=await view?.equip(outfit.id);
+            if(!ok){note.textContent='That character could not load. Try again.';return;}
+            globalThis.sunpetalModel=outfit.id;state.outfit=outfit.id;store();
+            try{localStorage.setItem(MODEL_KEY,outfit.id);}catch{}
+            if(outfit.id===MODULAR&&dressSession)dressSession.isModular=true;
+            note.textContent='Now playing as '+(outfit.id===MODULAR?'Sunpetal':outfit.name)+'.';
+            fit();paint();
+          });
+          card.className='dress-item';
+          card.setAttribute('aria-pressed',String(outfit.id===currentModel()));
+          card.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="20" r="11" fill="'+(outfit.id===MODULAR?'#f3b3c6':'#b9d9a8')+'" stroke="#7a5560" stroke-width="2.2"/><path d="M14 58 Q16 34 32 33 Q48 34 50 58 Z" fill="'+(outfit.id===MODULAR?'#f3b3c6':'#b9d9a8')+'" stroke="#7a5560" stroke-width="2.2"/></svg>';
+          const label=document.createElement('span');label.textContent=outfit.id===MODULAR?'Sunpetal':outfit.name;card.append(label);
+          grid.append(card);
+        }
+        return;
+      }
+      if(currentModel()!==MODULAR){
+        const p=document.createElement('p');p.className='life-summary';p.style.gridColumn='1/-1';
+        p.textContent='Mix-and-match clothes are for the Sunpetal character. Open Characters to switch back to her.';
+        grid.append(p);return;
+      }
+      for(const item of closet.items[dressTab]){
+        const card=makeButton('',()=>{
+          closet.wear({[dressTab]:item.id});fit();
+          note.textContent='Trying on '+item.name+'. Tap Save to keep this outfit.';
+          paint();
+        });
+        card.className='dress-item';
+        card.setAttribute('aria-pressed',String(now[dressTab]===item.id));
+        card.innerHTML=pieceIcon(item.shape,closet.colour(dressTab,item.id));
+        const label=document.createElement('span');label.textContent=item.name;card.append(label);
+        grid.append(card);
+      }
+    };
+    for(const [slot,label] of slots)bar.append(makeButton(label,()=>{dressTab=slot;paint();}));
+    if(slots.length<2)bar.style.display='none';
+    content.append(bar,grid);
+    const actions=document.createElement('div');actions.className='dress-actions';
+    const undo=makeButton('Undo changes',()=>{closet.wear(before);note.textContent='Back to the outfit you had on.';paint();});
+    const save=makeButton('Save outfit',()=>{
+      closet.save();Object.assign(before,closet.look());
+      report('Outfit saved');note.textContent='Saved. She will wear this until you change it.';paint();
+    });
+    save.className='save';
+    actions.append(undo,save);
+    const onlyCharacters=allowed.length===1&&allowed[0]==='model';
+    if(!onlyCharacters)content.append(actions);
+    paint();
+    if(!note.textContent)note.textContent=onlyCharacters?'Tap a character to swap. Your choice is remembered.':'Tap a piece to try it on. Nothing changes until you tap Save.';
+  }
+  // For now the mirror in the cottage is where you swap characters (clothes and hair customisation come later).
+  function awayFromMirror(){
+    infoLine('Swap characters at the mirror in your cottage.');
+    const who=outfits.find(o=>o.id===currentModel());
+    content.append(give('Playing as',who?.id===MODULAR?'Sunpetal':who?.name||'Sunpetal'));
+    const mirror=makeButton('Go to my mirror',visitWardrobe);mirror.className='life-route';
+    content.append(mirror);
+  }
   function wardrobe(){
+    {   // characters swap at the mirror for everyone (Elf Girl players too); the closet is only needed for clothes
+      if(!atMirror()){awayFromMirror();return;}
+      dressUp(['model']);
+      const style=state.style;
+      const accessory=give('Moonlace Charm',style.charmMade
+        ? style.charmEquipped?'Equipped \u00B7 Floats beside your wrist':'A pearl and gold wrist charm'
+        : 'Collect a Moonlace Pearl and craft it at the Workshop.');
+      accessory.append(style.charmMade?makeButton(style.charmEquipped?'Remove charm':'Wear charm',()=>{style.charmEquipped=!style.charmEquipped;store();update();}):makeButton('Workshop',()=>{section='Workshop';update();}));
+      content.append(accessory);
+      return;
+    }
     infoLine('Choose a look for your playable character.');
     if(!atMirror()){
       const mirror=makeButton('Visit the mirror',visitWardrobe);
@@ -486,7 +630,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     const index=closestBed();
     if(index<0)return;
     const stage=stageOf(index,now);
-    if(stage===1&&!currentSeed()){goToStall('seeds');report('Buy seeds in the Market tab.');return;}
+    if(stage===1&&!currentSeed()){goToStall('seeds');report('Buy seeds in the Market app.');return;}
     if(stage===3||(stage===2&&pendingTend(index,now)))return;
     performWork(index,stage,tilesLike(index,now));
   }
@@ -564,7 +708,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       if(!farmAt()||tileDistance(index)>=reach+.35)return;
       const at=Date.now();
       const stage=stageOf(index,at);
-      if(stage===1&&!currentSeed()){goToStall('seeds');report('Buy seeds in the Market tab.');return;}
+      if(stage===1&&!currentSeed()){goToStall('seeds');report('Buy seeds in the Market app.');return;}
       if(stage===1){
         const owned=crops.filter(crop=>state.seeds[crop.id]>0);
         if(owned.length>1){openSeedPicker(index,owned);return;}
@@ -640,7 +784,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     lumaButton=undefined;
     infoLine(pantryLine());
     if(!farmAt()){
-      infoLine('Your home garden beside your lot has 12 plots that open as you level up. Plant, water and wait, then harvest and sell in the Market tab.');
+      infoLine('Your home garden beside your lot has 12 plots that open as you level up. Plant, water and wait, then harvest and sell in the Market app.');
       const route=makeButton('Swim to Farm Island',()=>{
         panel.close();
         openFarm();
@@ -661,7 +805,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     heading('Your seeds');
     const seed=currentSeed();
     const owned=crops.filter(crop=>state.seeds[crop.id]>0);
-    if(!owned.length)infoLine('No seeds left. Buy more in the Market tab.');
+    if(!owned.length)infoLine('No seeds left. Buy more in the Market app.');
     for(const crop of owned){
       const row=give(crop.label+' · '+state.seeds[crop.id],crop.id===seed?'Planting this one':'Tap Use to plant this one');
       if(crop.id!==seed)row.append(makeButton('Use',()=>{state.seedPick=crop.id;store();update();}));
@@ -703,7 +847,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       for(const [name,count] of Object.entries(recipe.needs)) state.pantry[name]-=count;
       if(pack){
         state.packed[recipe.id]++;
-        note.textContent=recipe.name+' packed. Open the Kitchen tab anywhere to eat it.';
+        note.textContent=recipe.name+' packed. Open the Kitchen app on your phone anywhere to eat it.';
         report(recipe.name+' packed');
       }else serve(recipe);
       store();
@@ -1003,7 +1147,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     update();
   }
 
-  function home() {
+  function homeApp() {
     infoLine(state.home.length+' piece'+(state.home.length===1?'':'s')+' in your cottage. Furniture sells back for 75% of what you paid, once it is in your stash.');
     const decorate=makeButton('Decorate cottage',()=>{panel.close();startDecorating?.('');});
     decorate.className='life-route';
@@ -1063,7 +1207,26 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     refreshHome();
   }
 
-  const draw={Wardrobe:wardrobe,Garden:garden,Market:market,Boutique:boutique,Home:home,Kitchen:kitchen,Explore:explore,Workshop:workshop};
+  const draw={Wardrobe:wardrobe,Garden:garden,Market:market,Boutique:boutique,Home:homeApp,Kitchen:kitchen,Explore:explore,Workshop:workshop};
+  for(const tab of tabs){
+    const app=document.createElement('button');app.type='button';app.className='app';
+    const icon=document.createElement('i');icon.textContent=apps[tab].icon;icon.style.background=apps[tab].bg;
+    const name=document.createElement('span');name.textContent=tab;
+    app.append(icon,name);
+    app.addEventListener('click',()=>{section=tab;note.textContent='';update();});
+    home.append(app);
+  }
+  back.addEventListener('click',()=>{leaveApp();section=null;note.textContent='';update();});
+  // Leaving an app tidies up after it (Dress Up puts back what you had on unless you saved).
+  let leaveHook=null;
+  function leaveApp(){const fn=leaveHook;leaveHook=null;fn?.();}
+  function onLeave(fn){leaveHook=fn;}
+  panel.addEventListener('close',()=>leaveApp());
+  function refreshPhone(){
+    const now=new Date();
+    clock.textContent=now.getHours()%12||12;clock.textContent+=':'+String(now.getMinutes()).padStart(2,'0');
+    phoneShells.textContent=testingMode()?'\u221E shells':state.shells.toLocaleString()+' shells';
+  }
   for(const tab of tabs){
     buttons.append(makeButton(tab,()=>{
       section=tab;
@@ -1075,6 +1238,13 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   function update(){
     if(!farmAt())closeSeedPicker();
     if(!panel.open)return;
+    refreshPhone();
+    if(section!=='Wardrobe'&&dressSession)leaveApp();   // left Dress Up for another app: put back what she had on
+    const atHome=!section;
+    home.hidden=!atHome;back.hidden=atHome;
+    title.textContent=atHome?'Sunpetal Phone':section;
+    panel.classList.toggle('dressing',section==='Wardrobe'&&atMirror());
+    if(atHome){content.replaceChildren();return;}
     [...buttons.children].forEach((button,index)=>{
       button.setAttribute('aria-pressed',String(tabs[index]===section));
     });
@@ -1102,7 +1272,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     getView()?.setQuality(state.quality);
     store();
   });
-  document.querySelector('#life-open').addEventListener('click',()=>show());
+  document.querySelector('#life-open').addEventListener('click',()=>{section=null;show();});
   panel.querySelector('#life-close').addEventListener('click',()=>panel.close());
   return {
     panel,show,tick,cooking,report,inGarden:farmAt,visitWardrobe,findPearl,closestBed,targetBeds,worldBedAction,useBed,farmAction,lumaWork,lumaTending,askLuma,
