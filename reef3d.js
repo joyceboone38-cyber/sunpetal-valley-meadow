@@ -635,7 +635,7 @@ function askHome(house){
   const enough=life.shells>=price;
   const kind=isBuildLot(house)?'A Build Lot: an empty plot where you design your own house in Build Mode, with walls, doors, windows, a roof and furniture. ':'A move-in ready home with a cozy room you can decorate. ';
   const text=kind+(price===0
-    ? 'This one could be yours, and Grandma already covered it. It lists for '+list.toLocaleString()+' shells, but your inheritance pays for your first home.'
+    ? 'This one could be yours. It lists for '+list.toLocaleString()+' shells, but your first home is free.'
     : 'This home costs '+price.toLocaleString()+' shells. You have '+life.shells.toLocaleString()+'.'+(enough?'':'\nGrow and sell a few more crops first.'));
   showHomeDialog({heading:'Claim this lot?',text,buttons:[
     {label:'Not yet'},
