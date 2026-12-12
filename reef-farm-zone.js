@@ -5,7 +5,8 @@ import {loadReefModel} from './reef-model-loader.js';
 import {prepareCharacterFinish} from './character-finish.js';
 
 // Marigold is the Farm NPC model. The other farmers are still simple figures, drawn at the avatar's size.
-const NPC_FILE='./characters/Farm_NPC_V7.glb';
+const NPC_FILE='./characters/Cow_Farmer_Caramel.glb';   // Marigold, the cow farmer (Caramel V2 skin). Clips are NPC_* and are renamed to the game's names below.
+const CLIP_ALIAS={Idle_Talk:'Talk',Idle_Look_Around:'Idle',Big_Wave_Hello:'Wave',Wave_One_Hand:'Wave',Farm_Dig_Trowel_V2:'Collect_Object',Farm_Water_Can_V1:'Collect_Object',Farm_Plant_Seed_V1:'Collect_Object',Farm_Harvest_Pull_V1:'Collect_Object'};   // the V2 file has no farm clips (the Experimental ones distort the shoulders), so work uses her pick-up clip
 const FARM_WORK=['Farm_Dig_Trowel_V2','Farm_Water_Can_V1','Farm_Plant_Seed_V1','Farm_Harvest_Pull_V1'];
 const SIMPLE_SCALE=.55;
 
@@ -125,8 +126,9 @@ async function attachNpc(T,f){
     for(const clip of animations){
       const travel=clip.tracks.find(t=>t.name===hips+'.position');
       if(travel)for(let i=0;i<travel.values.length;i+=3){travel.values[i]=travel.values[0];travel.values[i+2]=travel.values[2];}
-      clips.set(clip.name,clip);
+      const base=clip.name.replace(/^NPC_/,'');clip.name=base;clips.set(base,clip);
     }
+    for(const [game,own] of Object.entries(CLIP_ALIAS))if(!clips.has(game)&&clips.has(own))clips.set(game,clips.get(own));
     f.rig={pivot,mixer:new T.AnimationMixer(pivot),clips,active:null,name:''};
     f.g.add(pivot);f.g.userData.rigged=true;
     for(const part of [f.body,f.legL,f.legR,f.armL,f.armR])part.visible=false;
