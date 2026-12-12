@@ -178,6 +178,7 @@ export function createBuildMode({world,onSave,onClose}){
         <div class="build-views" role="group" aria-label="Build view">
           <button type="button" data-grid aria-pressed="true">Grid</button>
           <button type="button" data-three aria-pressed="false">Village lot</button>
+          <button type="button" data-walk aria-pressed="false" hidden>Walk</button>
           <button type="button" data-turn hidden>Turn view</button>
           <button type="button" data-overhead aria-pressed="true" hidden>Overhead</button>
           <button type="button" data-cutaway aria-pressed="true" hidden>Hide roof</button>
@@ -196,6 +197,7 @@ export function createBuildMode({world,onSave,onClose}){
       </div>
     </div>
     <div class="build-footer">
+      <button type="button" data-place hidden>Place here</button>
       <div class="build-history"><button type="button" data-undo>Undo</button><button type="button" data-redo>Redo</button><button type="button" data-rotate>Rotate</button><button type="button" data-move>Move</button><button type="button" data-erase>Erase</button></div>
       <p class="build-warning" role="alert" hidden></p>
       <p class="build-status" role="status"></p>
@@ -222,6 +224,7 @@ export function createBuildMode({world,onSave,onClose}){
   const threeButton=dialog.querySelector('[data-three]');
   const turn=dialog.querySelector('[data-turn]');
   const overhead=dialog.querySelector('[data-overhead]');
+  const walkButton=dialog.querySelector('[data-walk]'),placeButton=dialog.querySelector('[data-place]');
   const cutaway=dialog.querySelector('[data-cutaway]');
   const sidebar=dialog.querySelector('.build-sidebar');
   const catalogButton=dialog.querySelector('[data-catalog]');
@@ -244,7 +247,8 @@ export function createBuildMode({world,onSave,onClose}){
     previewCanvas.hidden=!in3D;
     gridButton.setAttribute('aria-pressed',String(!in3D));
     threeButton.setAttribute('aria-pressed',String(in3D));
-    for(const control of [turn,overhead,cutaway])control.hidden=!in3D;
+    for(const control of [turn,overhead,cutaway,walkButton])control.hidden=!in3D;
+    if(!in3D&&walking)setWalk(false);
     draw();
   }
 
@@ -537,6 +541,48 @@ export function createBuildMode({world,onSave,onClose}){
       layout=stroke.before;stroke=null;draw();
     });
   }
+
+  // Walk mode: she walks her lot with the normal camera. A cursor a step and a half ahead shows where the next piece lands.
+  // Place uses whatever tool is selected, so furniture, floors and Erase all work. Walls, doors and windows stay in the overhead view.
+  let walking=false,walkLoop=0,walkTarget=null;
+  const EDGE_TOOLS=['wall','fence','stone','door','window','move'];
+  function walkFrame(){
+    if(!walking)return;
+    walkTarget=world()?.walkPoint?.()||null;
+    if(walkTarget&&!EDGE_TOOLS.includes(tool)){highlight(walkTarget);previewAt(walkTarget);}
+    else{world()?.highlightBuild(null);clearPreview();}
+    placeButton.disabled=!walkTarget;
+    walkLoop=requestAnimationFrame(walkFrame);
+  }
+  function setWalk(on){
+    if(on===walking)return;
+    walking=on;
+    walkButton.setAttribute('aria-pressed',String(on));
+    dialog.classList.toggle('walk-build',on);
+    placeButton.hidden=!on;
+    world()?.walkBuild(on);
+    // not modal while walking, so the stick and keys reach the game; modal again for the overhead view
+    if(dialog.open){dialog.close();if(on)dialog.show();else dialog.showModal();}
+    if(on){
+      if(document.activeElement)document.activeElement.blur();
+      setCatalog(false);
+      status.textContent='Walk to where you want it, then press Place here. Pick a piece in the catalog first.';
+      walkLoop=requestAnimationFrame(walkFrame);
+    }else{
+      cancelAnimationFrame(walkLoop);walkTarget=null;world()?.highlightBuild(null);clearPreview();
+      setCatalog(true);
+    }
+  }
+  walkButton.addEventListener('click',()=>setWalk(!walking));
+  placeButton.addEventListener('click',()=>{
+    if(!walking||stroke)return;
+    if(EDGE_TOOLS.includes(tool)){status.textContent='Walls, doors, windows and Move are done from the overhead view. Pick a piece, floor or Erase.';return;}
+    const point=world()?.walkPoint?.();if(!point)return;
+    hoverKey='';
+    stroke={start:point,before:structuredClone(layout),id:-1};
+    paint(point);
+    const {before}=stroke;stroke=null;commit(before);
+  });
   undo.addEventListener('click',()=>{
     if(!history.length)return;
     future.push(layout);layout=history.pop();dirty=true;draw();
@@ -710,6 +756,7 @@ export function createBuildMode({world,onSave,onClose}){
     }
   });
   function finish(){
+    if(walking){walking=false;cancelAnimationFrame(walkLoop);dialog.classList.remove('walk-build');placeButton.hidden=true;walkButton.setAttribute('aria-pressed','false');}
     dialog.close();
     onClose();
   }
@@ -721,6 +768,7 @@ export function createBuildMode({world,onSave,onClose}){
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
 
   return {open(){
+    walking=false;dialog.classList.remove('walk-build');placeButton.hidden=true;
     layout=loadBuildLot()??emptyLot();
     history=[];future=[];dirty=false;stroke=null;
     setFloor(1);
@@ -732,5 +780,5 @@ export function createBuildMode({world,onSave,onClose}){
     dialog.querySelector('.build-instructions').textContent=tools[tool][1];
     switchView(true);
     dialog.showModal();
-  },get active(){return dialog.open;}};
+  },get active(){return dialog.open;},get walking(){return walking;}};
 }

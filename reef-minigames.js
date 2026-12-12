@@ -167,18 +167,20 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
 // ---------------------------------------------------------------- hunting
 // Hold to draw the bow, a ring closes in, and when she is fully drawn it flashes and starts to breathe in and out. Let go
 // when the ring is smallest. The arrow flies to the real animal in the world. Three arrows, nothing to fail.
-export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey}){
+export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey,bow={sweet:.26,arrows:3,name:'Makeshift bow'},skill='',track=null}){
   if(active)return;
   const c=card();c.classList.add('side');active={close:()=>finish()};setBusy('hunting');
   const title=document.createElement('h4'),msg=document.createElement('p');title.textContent='Hunting: '+label;
   const cv=document.createElement('canvas');cv.width=220;cv.height=150;cv.style.maxWidth='100%';
   const drawBtn=btn('Hold to draw','go',()=>{});const quit=btn('Walk away','quit',()=>finish());
-  c.append(title,msg,cv,drawBtn,quit);const g=cv.getContext('2d');
-  let arrows=3,phase='ready',t=0,r=1,raf=0,last=performance.now(),fired=false,flash=0,wasHit=false,timer=0;
-  const SWEET0=.26;const sweetNow=()=>SWEET0*(hasBuff('steady')?1.35:1);
+  const world=document.createElement('canvas');world.width=world.height=200;world.style.cssText='position:fixed;pointer-events:none;z-index:70;display:none;width:200px;height:200px';document.body.append(world);const wg=world.getContext('2d');
+  const gear=document.createElement('p');gear.className='hunt-gear';gear.style.cssText='margin:0 0 4px;font-size:12px;opacity:.75';gear.textContent=bow.name+(skill?' · '+skill:'');
+  c.append(title,gear,msg,cv,drawBtn,quit);const g=cv.getContext('2d');
+  let arrows=bow.arrows,phase='ready',t=0,r=1,raf=0,last=performance.now(),fired=false,flash=0,wasHit=false,timer=0;
+  const SWEET0=bow.sweet;const sweetNow=()=>Math.min(.46,SWEET0*(hasBuff('steady')?1.35:1));
   const say=(h,m)=>{if(h!==null)title.textContent=h;msg.textContent=m;};
   const ease=x=>x*x*(3-2*x);
-  pose('ready');say(null,'Hold the button to draw the bow. Let go when the ring is smallest. Arrows left: 3');
+  pose('ready');say(null,'Hold the button to draw the bow. Let go when the ring is smallest. Arrows left: '+arrows);
   function press(){
     if(phase!=='ready')return;
     phase='draw';t=0;pose('draw');say(null,'Drawing…');
@@ -220,7 +222,7 @@ export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey
       phase='over';pose('miss');say('It bolted into the brush.','That is all right. Try again whenever you like.');quit.textContent='Close';onResult?.(false);
     }
   }
-  function finish(){cancelAnimationFrame(raf);clearTimeout(guard);landed=true;removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('pointerup',up);removeEventListener('pointercancel',abort);removeEventListener('blur',abort);pose(null);c.remove();active=null;setBusy('');onEnd?.();}
+  function finish(){cancelAnimationFrame(raf);clearTimeout(guard);landed=true;removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('pointerup',up);removeEventListener('pointercancel',abort);removeEventListener('blur',abort);pose(null);world.remove();c.remove();active=null;setBusy('');onEnd?.();}
   function frame(now){
     const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
     if(phase==='draw'){r=1-.5*ease(Math.min(1,t/1.0));if(t>=1.0){phase='hold';t=0;pose('hold');flash=1;say(null,'Ready! Let go when the ring is smallest.');}}
@@ -229,15 +231,26 @@ export function startHunt({label,icon,onResult,onEnd,pose=()=>false,shot,getPrey
     else if(phase==='wait'){timer-=dt;if(timer<=0){phase='ready';r=1;t=0;pose('ready');drawBtn.hidden=false;say(null,'Hold the button to draw the bow. Arrows left: '+arrows);}}
     if(phase==='ready')r=1;
     // the ring: a pink ring closes on the animal; it turns green when it is small enough to let go
-    g.clearRect(0,0,220,150);
-    const cx=110,cy=75,sweet=14+sweetNow()*56,ring=14+r*56;
-    g.fillStyle='rgba(120,200,150,.22)';g.beginPath();g.arc(cx,cy,sweet,0,7);g.fill();
-    g.strokeStyle='rgba(111,207,154,.9)';g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.arc(cx,cy,sweet,0,7);g.stroke();g.setLineDash([]);
-    g.font='38px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,cx,cy+2);
     const good=r<=sweetNow()&&(phase==='hold');
-    g.strokeStyle=good?'#3fbf7f':'#ff6f9e';g.lineWidth=phase==='ready'?2:4;g.beginPath();g.arc(cx,cy,ring,0,7);g.stroke();
-    if(flash>0){g.strokeStyle='rgba(255,255,255,'+flash+')';g.lineWidth=8;g.beginPath();g.arc(cx,cy,ring+6*(1-flash),0,7);g.stroke();flash=Math.max(0,flash-dt*2.2);}
-    g.font='16px sans-serif';g.textAlign='left';g.fillText('🏹'.repeat(Math.max(0,arrows)),8,138);
+    function paint(g,w,h,k,hud){
+      g.clearRect(0,0,w,h);
+      const cx=w/2,cy=hud?75:h/2,sweet=(14+sweetNow()*56)*k,ring=(14+r*56)*k;
+      g.fillStyle='rgba(120,200,150,.22)';g.beginPath();g.arc(cx,cy,sweet,0,7);g.fill();
+      g.strokeStyle='rgba(111,207,154,.9)';g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.arc(cx,cy,sweet,0,7);g.stroke();g.setLineDash([]);
+      if(hud){g.font='38px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,cx,cy+2);}
+      g.strokeStyle=good?'#3fbf7f':'#ff6f9e';g.lineWidth=phase==='ready'?2:4;g.beginPath();g.arc(cx,cy,ring,0,7);g.stroke();
+      if(flash>0){g.strokeStyle='rgba(255,255,255,'+flash+')';g.lineWidth=8;g.beginPath();g.arc(cx,cy,ring+6*(1-flash),0,7);g.stroke();}
+      if(hud){g.font='16px sans-serif';g.textAlign='left';g.fillText('🏹'.repeat(Math.max(0,arrows)),8,138);}
+    }
+    // aiming in the world: the ring sits on the animal itself. If the animal cannot be placed on screen, the card shows the ring instead.
+    let spot=null;try{spot=track?.()||null;}catch(e){spot=null;}
+    if(spot&&phase!=='over'){
+      world.style.display='block';world.style.left=(spot.x-100)+'px';world.style.top=(spot.y-100)+'px';
+      paint(wg,200,200,1.35,false);cv.style.display='none';
+    }else{world.style.display='none';cv.style.display=phase==='over'?'none':'';paint(g,220,150,1,true);}
+    const gearText=bow.name+(skill?' · '+skill:'')+(spot?'   '+'🏹'.repeat(Math.max(0,arrows)):'');
+    if(gear.textContent!==gearText)gear.textContent=gearText;
+    flash=Math.max(0,flash-dt*2.2);
     drawBtn.textContent=phase==='hold'?'Let go!':phase==='draw'?'Keep holding…':'Hold to draw';
     raf=requestAnimationFrame(frame);
   }

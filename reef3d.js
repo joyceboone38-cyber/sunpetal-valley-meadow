@@ -29,7 +29,8 @@ import { startFishing, startHunt } from './reef-minigames.js';
 import { createBag } from './reef-bag.js';
 import { busy, cookFx } from './reef-busy.js';
 import { has as hasBuff } from './reef-buffs.js';
-import { ING, HUNT } from './reef-cook-data.js';
+import { ING, HUNT, HUNT_GOODS } from './reef-cook-data.js';
+import { currentBow, huntLevel, huntProgress, recordHunt, extraDrop, HUNT_MAX_LEVEL } from './story/hunting.js';
 export { useEmbeddedReefAssets } from './reef-model-loader.js';
 
 let canvas = document.querySelector('#world');
@@ -64,7 +65,7 @@ function startBuild(){
   if(!view||current||cooking||doorBusy||player.space==='cottage'||menuOpen())return;
   if(view.isFarming()||player.jump)return;
   if(!ownedBuildLot()){
-    showHomeDialog({heading:'Build Mode needs a lot',text:'Buy a Build Lot first. Look for the BUILD LOT signs in the village. Your first home is free, thanks to Grandma.',buttons:[{label:'Okay',primary:true}]});
+    showHomeDialog({heading:'Build Mode needs a lot',text:'Buy a Build Lot first. Look for the BUILD LOT signs in the village. Your first home is free.',buttons:[{label:'Okay',primary:true}]});
     return;
   }
   view.setBuildHome(ownedBuildLot());
@@ -293,9 +294,17 @@ const fxLevels={lamps:0,tide:0,boats:0,glow:0,fireflies:0,lampFade:1};
 const savedSpots=new Map();
 const finaleNpc=id=>id==='caretaker'?view?.caretaker:id==='elena'?view?.elena:id==='bram'?bramNpc:view?.shopkeepers?.find(s=>s.id===id);
 let teacherNpcs=[];
+// Tamsin looks like an ordinary net mender until the ending. Once the valley has woken she turns out to be the sea witch.
+const TEACHER_MODEL=t=>t.id==='tamsin'&&storyFlag('finaleSeen')?{model:'./characters/Npc_Witch_Copper.glb',modelYaw:-Math.PI/2}:{model:'./characters/Farm_NPC_V7.glb'};
+const makeTeacher=(t,i)=>createCaretaker(THREE_FOR_COOP,view.scene,{x:t.x+seabedFrame.x,z:t.z+seabedFrame.z,y:.12,name:t.name,range:2.4,...TEACHER_MODEL(t)}).then(v=>{v.id=t.id;teacherNpcs[i]=v;}).catch(()=>{});
 function ensureTeachers(){
   if(teacherNpcs.length||!view?.scene)return;teacherNpcs=[null,null];
-  TEACHERS.forEach((t,i)=>createCaretaker(THREE_FOR_COOP,view.scene,{x:t.x+seabedFrame.x,z:t.z+seabedFrame.z,y:.12,model:'./characters/Farm_NPC_V7.glb',name:t.name,range:2.4}).then(v=>{v.id=t.id;teacherNpcs[i]=v;}).catch(()=>{}));
+  TEACHERS.forEach(makeTeacher);
+}
+// Called when the ending finishes for the first time: swap Tamsin's look without a reload.
+function revealTamsin(){
+  const i=TEACHERS.findIndex(t=>t.id==='tamsin');if(i<0||!teacherNpcs.length||!view?.scene)return;
+  const old=teacherNpcs[i];if(old?.root)view.scene.remove(old.root);teacherNpcs[i]=null;makeTeacher(TEACHERS[i],i);
 }
 function talkTeacher(t){
   stopForAction();storyEmit('talk-npc',{npc:t.id});
@@ -321,6 +330,17 @@ function gatherNeighbors(on){
   });
   gathered=on;
 }
+function showNoteArt(done){
+    if(!document.getElementById('note-art-css')){const st=document.createElement('style');st.id='note-art-css';st.textContent='.note-art{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:#1c1020;opacity:0;transition:opacity 2.4s ease-in-out}.note-art.on{opacity:1}@keyframes noteBtn{to{opacity:1}}.note-art img{width:100%;height:100%;object-fit:contain}.note-art button{opacity:0;animation:noteBtn 1s ease 2.6s forwards;position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:.7rem 1.6rem;border-radius:999px;border:2px solid #fff;background:linear-gradient(#ff9ec4,#f06a9d);color:#fff;font:700 1rem system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px #0006}';document.head.append(st);}
+    const box=document.createElement('div');box.className='note-art';box.setAttribute('role','dialog');box.setAttribute('aria-label',FINALE_NOTE.text);
+    const img=new Image();img.alt=FINALE_NOTE.text;img.src=FINALE_NOTE.image;
+    const b=document.createElement('button');b.type='button';b.textContent='Continue';
+    let gone=false;const go=()=>{if(gone)return;gone=true;document.removeEventListener('keydown',key);box.classList.remove('on');box.style.transitionDuration='1.2s';setTimeout(()=>{box.remove();done();},1200);};
+    const key=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};
+    b.onclick=go;document.addEventListener('keydown',key);
+    box.append(img,b);document.body.append(box);requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add('on')));b.focus({preventScroll:true});
+    img.onerror=()=>{box.remove();document.removeEventListener('keydown',key);showHomeDialog({heading:FINALE_NOTE.heading||'A note from the one who made this',text:FINALE_NOTE.text,buttons:[{label:'Continue',primary:true,run:done}]});};
+  }
 function playFinale({replay=false}={}){
   if(cine||finaleBusy||!view?.setCinematic||!view.setDusk||player.space!=='outdoor')return;
   ensureFinale();finaleBusy=true;
@@ -333,7 +353,7 @@ function playFinale({replay=false}={}){
   const finish=()=>{
     if(!cine)return;cine=null;view.setCinematic(null);ui.close();finaleBusy=false;
     fxLevels.lamps=fxLevels.tide=fxLevels.boats=fxLevels.glow=0;finaleFx?.hideBoats();
-    if(!replay){markFinaleSeen();life.addShells(FINALE_REWARD);life.report('The valley is magical again. +'+FINALE_REWARD+' shells');}
+    if(!replay){markFinaleSeen();revealTamsin();life.addShells(FINALE_REWARD);life.report('The valley is magical again. +'+FINALE_REWARD+' shells');}
     if(!(storyFlag('finaleSeen')&&isEvening()))gatherNeighbors(false);   // a quiet evening keeps them at the tree; by day they go home
   };
   const cards=()=>{
@@ -341,7 +361,7 @@ function playFinale({replay=false}={}){
     const L=FINALE_LETTER;
     const last=()=>{cine.cards=false;cine.cardsEnd=performance.now();};
     const closing=()=>showHomeDialog({heading:L.closing,text:'',buttons:[{label:'Back to the valley',primary:true,run:last}]});
-    const note=()=>FINALE_NOTE.text?showHomeDialog({heading:FINALE_NOTE.heading||'A note from the one who made this',text:FINALE_NOTE.text,buttons:[{label:'Continue',primary:true,run:closing}]}):closing();
+    const note=()=>FINALE_NOTE.text&&FINALE_NOTE.image?showNoteArt(closing):FINALE_NOTE.text?showHomeDialog({heading:FINALE_NOTE.heading||'A note from the one who made this',text:FINALE_NOTE.text,buttons:[{label:'Continue',primary:true,run:closing}]}):closing();
     showHomeDialog({heading:L.title,text:L.greeting+'\n\n'+L.body.join('\n\n')+'\n\n'+L.signoff,buttons:[{label:'Continue',primary:true,run:note}]});
   };
   let cardsShown=false;
@@ -473,7 +493,7 @@ function changeSpace(space,arrival,heading,room){
 let homeReturn;
 function leaveCottage(){
   if(homeReturn&&!inBoutique()){const back=homeReturn;homeReturn=undefined;changeSpace('outdoor',{x:back.x,z:back.z},back.heading);return;}
-  if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},1.87);
+  if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},1.82);
   else changeSpace('outdoor',{x:cottageExit.x,z:cottageExit.z},0);
 }
 function openBoutique(onArrival){
@@ -539,9 +559,26 @@ function castLine(spot){
 function huntAt(prey){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
   player.heading=Math.atan2(prey.x-lx,prey.z-lz);
-  startHunt({label:prey.spec.label,icon:HUNT_ICON[prey.spec.label]||'🐇',pose:n=>view?.huntPose?.(n)??false,shot:(p,d)=>view?.huntShot?.(p,d)??false,getPrey:()=>({x:prey.x,z:prey.z}),onResult:ok=>{
-    if(ok){const id=huntAnimal(prey),n=1+(Math.random()<.3?1:0);life.cooking.add(id,n);life.report('Got '+n+' '+ING[id].name.toLowerCase());view?.celebrate?.('harvest');}
-    else scareAnimal(prey,lx,lz);
+  const bow=currentBow(),lvl=huntLevel();
+  const skill='Level '+lvl+(lvl>=HUNT_MAX_LEVEL?' (best)':' · '+Math.round(huntProgress()*100)+'%');
+  const wv=new THREE_FOR_COOP.Vector3();
+  const where=()=>{prey.g.getWorldPosition(wv);return wv;};
+  view?.huntView?.(true,where().x,where().y,where().z);
+  startHunt({label:prey.spec.label,icon:HUNT_ICON[prey.spec.label]||'🐇',bow,skill,onEnd:()=>view?.huntView?.(false),
+    track:()=>{const w=where();view?.huntView?.(true,w.x,w.y,w.z);return view?.project?.(w.x,w.y+.45,w.z)||null;},pose:n=>view?.huntPose?.(n)??false,shot:(p,d)=>view?.huntShot?.(p,d)??false,getPrey:()=>({x:prey.x,z:prey.z}),onResult:ok=>{
+    const label=prey.spec.label;
+    if(ok){
+      const id=huntAnimal(prey),n=1+(Math.random()<.3?1:0);life.cooking.add(id,n);
+      // besides meat the animal leaves something to sell. A better bow sometimes finds a little more, and a deer may shed an antler.
+      const goods=HUNT_GOODS[label],more=extraDrop(bow.bonus)?1:0;
+      const found=[ING[id].name.toLowerCase()+' x'+n];
+      if(goods){life.cooking.add(goods,1+more);found.push(ING[goods].name.toLowerCase()+(more?' x2':''));}
+      if(label==='deer'&&bow.bonus>=.2&&Math.random()<.25){life.cooking.add('antler',1);found.push('a shed antler');}
+      life.report('Got '+found.join(', '));view?.celebrate?.('harvest');
+    }else scareAnimal(prey,lx,lz);
+    const r=recordHunt(label,ok);
+    if(r.newBow)setTimeout(()=>life.report('Hunting level '+r.level+'! You earned the '+r.bow.name+': a wider sweet spot and '+r.bow.arrows+' arrows.'),1800);
+    else if(r.leveled)setTimeout(()=>life.report('Hunting level '+r.level+'! Your aim is steadier.'),1800);
   }});
 }
 function nearbyAreaAction(now=Date.now()){
@@ -617,7 +654,7 @@ function askHome(house){
   const enough=life.shells>=price;
   const kind=isBuildLot(house)?'A Build Lot: an empty plot where you design your own house in Build Mode, with walls, doors, windows, a roof and furniture. ':'A move-in ready home with a cozy room you can decorate. ';
   const text=kind+(price===0
-    ? 'This one could be yours, and Grandma already covered it. It lists for '+list.toLocaleString()+' shells, but your inheritance pays for your first home.'
+    ? 'This one could be yours. It lists for '+list.toLocaleString()+' shells, but your first home is free.'
     : 'This home costs '+price.toLocaleString()+' shells. You have '+life.shells.toLocaleString()+'.'+(enough?'':'\nGrow and sell a few more crops first.'));
   showHomeDialog({heading:'Claim this lot?',text,buttons:[
     {label:'Not yet'},
@@ -634,11 +671,8 @@ document.addEventListener('sunpetal-ready',()=>{(window.sunpetalTitle||Promise.r
   const journal=createJournal({onReplay:()=>runPrologue({replay:true}),onReplayArrival:()=>{if(player.space==='outdoor')playArrival({replay:true});else life.report('Visit the village to watch the arrival.');},onReplayFinale:()=>{if(player.space==='outdoor')playFinale({replay:true});else life.report('Go outside to watch the ending.');},coop});window.sunpetalJournal=journal;
   // New opening: the invitation replaces Grandma's letter. Finishing or skipping it saves, and opens the wardrobe for character creation.
   if(!storyFlag('prologueDone')){runPrologue({onDone:()=>{homeStore.markLetterSeen();setTimeout(()=>life.show('Wardrobe'),600);}});return;}
-  if(homeStore.letterSeen)return;
-  setTimeout(()=>{
-    if(homeStore.letterSeen)return;
-    showHomeDialog({heading:'A Letter from Grandma',text:'My dear,\n\nBy the time you read this I will be off exploring somewhere with a good view. I left you a little something so you can start your life in Sunpetal Valley.\n\nYour first home is already paid for. Walk to any home with a For Sale sign and press the button by its door.\n\nWith all my love, Grandma',buttons:[{label:'Read it later'},{label:'Go find my home',primary:true,run:()=>homeStore.markLetterSeen()}]});
-  },2500);
+  // Grandma's letter is retired: it does not fit the story now. Anyone who never saw it is simply marked as having seen it.
+  if(!homeStore.letterSeen)homeStore.markLetterSeen();
 });},{once:true});
 
 function activeQuest() {
@@ -948,7 +982,7 @@ function frame(now) {
   if(stoveLive()){if(!stoveFaced){stoveFaced=true;faceStove();}}else{stoveFaced=false;stoveSlide=null;}
   if(stoveSlide){const k=Math.min(1,(now-stoveSlide.t)/450),e=k*k*(3-2*k);player.x=stoveSlide.x+(cookingPoint.x-stoveSlide.x)*e;player.z=stoveSlide.z+(cookingPoint.z-stoveSlide.z)*e;player.heading=Math.atan2(kitchen.x-player.x,kitchen.z+.16-player.z);if(k>=1)stoveSlide=null;}
   if(cooking)updateCooking(now);
-  else if(!menuOpen()&&!buildMode.active&&!view.isFarming())move(now,dt);
+  else if(!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming())move(now,dt);
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
@@ -1072,7 +1106,7 @@ const cameraKeys={
 const pointers=new Map();
 let cameraGesture=false;
 window.addEventListener('keydown', event => {
-  if (!view || cooking || menuOpen() || buildMode.active || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!view || cooking || menuOpen() || (buildMode.active&&!buildMode.walking) || event.ctrlKey || event.metaKey || event.altKey) return;
   const key = event.key.toLowerCase();
   if(key==='escape'&&view.isFarming()){view.cancelFarm();return;}
   if(key===' '){event.preventDefault();if(!event.repeat)requestJump();return;}

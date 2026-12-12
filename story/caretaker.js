@@ -4,7 +4,7 @@ import {STORY_CONFIG} from './story-config.js';
 import {loadReefModel} from '../reef-model-loader.js';
 import {prepareCharacterFinish} from '../character-finish.js';
 
-export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Caretaker',scale=1.12,range=2.6}){
+export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Caretaker',scale=1.12,range=2.6,modelYaw=0}){
   const root=new T.Group();root.name='Village Caretaker';root.position.set(x,y,z);parent.add(root);
   let mixer=null,idle=null,spin=0,lookAt=null; // lookAt: a world point to face instead of the player (the finale gathers everyone round the tree)
   try{
@@ -13,6 +13,7 @@ export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Care
     const b=new T.Box3().setFromObject(m,true),head=m.getObjectByName('Head');
     const eye=(head?head.getWorldPosition(new T.Vector3()).y+(b.max.y-b.min.y)*.035:b.min.y+(b.max.y-b.min.y)*.86)-b.min.y;
     const pivot=new T.Group();m.position.y=-b.min.y;pivot.add(m);pivot.scale.setScalar(scale/eye);
+    if(modelYaw)pivot.rotation.y=modelYaw;   // for a model that was built facing sideways instead of toward +z
     prepareCharacterFinish(pivot)(true);
     const hips=m.getObjectByName('Hips')?.name;
     for(const c of animations){const t=c.tracks.find(t=>t.name===hips+'.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]=t.values[0];t.values[i+2]=t.values[2];}}
