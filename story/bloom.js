@@ -59,6 +59,7 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
   const buds=tips.map(t=>{const m=new T.Mesh(new T.SphereGeometry(.09,8,6),mat('#ffd24a',.95));m.position.copy(t);m.visible=false;crown.add(m);return m;});
   // Great roots spreading over the plaza, with glowing blue veins like the valley tree in the video. They glow faintly
   // while the tree sleeps and brighter as it wakes.
+  const codeRoots=[];
   const rootBark=mat('#7b5a44'),veinMat=new T.MeshStandardMaterial({color:'#7fd7ff',emissive:'#4fb8ff',emissiveIntensity:.5,roughness:.4});
   for(let i=0;i<9;i++){
     const a=i/9*Math.PI*2+((i*37)%10)/40,len=1.05+((i*53)%10)/10*.55,bend=((i*29)%10)/10*.9-.45;
@@ -67,9 +68,9 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
     const tube=new T.TubeGeometry(curve,24,1,7);const p=tube.attributes.position,c=new T.Vector3();
     // taper: thick at the trunk, thin at the tip
     for(let v=0;v<p.count;v++){const seg=Math.floor(v/8)/24;curve.getPoint(Math.min(1,seg),c);const k=.26*(1-seg)+.04;p.setXYZ(v,c.x+(p.getX(v)-c.x)*k,c.y+(p.getY(v)-c.y)*k,c.z+(p.getZ(v)-c.z)*k);}
-    tube.computeVertexNormals();root.add(new T.Mesh(tube,rootBark));
+    tube.computeVertexNormals();{const rm=new T.Mesh(tube,rootBark);codeRoots.push(rm);root.add(rm);}
     const vp=pts.map(q=>q.clone().add(new T.Vector3(0,.1*(1-q.length()/(len+.4))+.05,0)));
-    root.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(vp),24,.03,5),veinMat));
+    {const vm=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(vp),24,.03,5),veinMat);codeRoots.push(vm);root.add(vm);}
   }
   const aura=glowSprite('#cbb8ff',4.5);aura.position.y=2.4;root.add(aura);
   const warm=glowSprite('#ffa94d',8.5);warm.position.y=5;warm.visible=false;root.add(warm);
@@ -110,13 +111,28 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
       const holder=new T.Group();holder.add(m);holder.userData.native=size.y;root.add(holder);tm.holder=holder;shown=-1;show(bloomStage());
     }).catch(()=>{tm.loading=false;});
   };
+  // Joyce's sleeping tree: the twisted bare model stands in for the code-built trunk while the tree is dormant (stage 0).
+  const dm={holder:null,loading:false};
+  const ensureDormant=()=>{
+    if(dm.holder||dm.loading||!cfg().dormantModel)return;dm.loading=true;
+    loadReefModel(cfg().dormantModel).then(({scene:src})=>{
+      const box=new T.Box3().setFromObject(src),size=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3());
+      const m=src.clone(true);m.position.set(-mid.x,-box.min.y,-mid.z);
+      m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+      const holder=new T.Group();holder.add(m);holder.scale.setScalar((cfg().dormantHeight??7.4)/(cfg().scale??.6)/Math.max(size.y,1e-3));
+      root.add(holder);dm.holder=holder;shown=-1;show(bloomStage());
+    }).catch(()=>{dm.loading=false;});
+  };
   const stageHeight=st=>(cfg().stageHeights?.[Math.min(3,st)]??4)/(cfg().scale??.6);
   const show=st=>{
     if(st===shown)return;shown=st;
     if(st>=1)ensureModel();
     const useModel=st>=1&&!!tm.holder;
+    if(st<1)ensureDormant();
+    const useDormant=st<1&&!!dm.holder;if(dm.holder)dm.holder.visible=useDormant;
+    codeRoots.forEach(r=>{r.visible=!useDormant;});
     trunkMat.color.copy(st>=1?barkAlive:barkDormant);
-    trunk.visible=!useModel;branchMeshes.forEach(b=>{b.visible=!useModel;});
+    trunk.visible=!useModel&&!useDormant;branchMeshes.forEach(b=>{b.visible=!useModel&&!useDormant;});
     buds.forEach(m=>m.visible=!useModel&&st===1);
     puffs.forEach(m=>m.visible=!useModel&&st>=m.userData.stage);
     blossoms.forEach(m=>m.visible=!useModel&&st>=3);
