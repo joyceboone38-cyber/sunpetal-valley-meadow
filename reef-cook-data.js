@@ -1,6 +1,6 @@
 // Everything about food: ingredients (foraged, fished, hunted, farmed or bought), the cookbook, and cooking skill.
 // Pure data and small helpers, so the world, the market, the stove and the saves all read the same numbers.
-export const KINDS={berry:'Berries',herb:'Herbs',mushroom:'Mushrooms',nut:'Nuts',fish:'Fish',shellfish:'Shellfish',game:'Game',veg:'Vegetables',dairy:'Dairy and eggs',pantry:'Pantry',sweet:'Sweet things',spice:'Spices',holiday:'Holiday'};
+export const KINDS={berry:'Berries',herb:'Herbs',mushroom:'Mushrooms',nut:'Nuts',fish:'Fish',shellfish:'Shellfish',game:'Game',hunt:'Hunt goods',veg:'Vegetables',dairy:'Dairy and eggs',pantry:'Pantry',sweet:'Sweet things',spice:'Spices',holiday:'Holiday'};
 const I=(id,name,icon,kind,sell,buy=0,extra={})=>({id,name,icon,kind,sell,buy,...extra});
 export const INGREDIENTS=[
   // foraged in the woods
@@ -15,6 +15,8 @@ export const INGREDIENTS=[
   I('sardine','Sardines','🐟','fish',14),I('seabass','Sea bass','🐟','fish',40),I('shrimp','Shrimp','🦐','shellfish',22),I('crab','Crab','🦀','shellfish',48),I('squid','Squid','🦑','shellfish',36),I('lobster','Lobster','🦞','shellfish',210),
   // hunted
   I('rabbitmeat','Rabbit meat','🍗','game',40),I('haremeat','Hare meat','🍗','game',48),I('venison','Venison','🥩','game',90),I('duckbreast','Duck breast','🍗','game',70),
+  // what the animal leaves besides meat: sold at the market for shells
+  I('downfeather','Downy feathers','🪶','hunt',18),I('rabbitfur','Soft rabbit fur','🧶','hunt',16),I('harefur','Snow hare fur','🧶','hunt',22),I('deerpelt','Deer pelt','🟤','hunt',55),I('antler','Shed antler','🦴','hunt',120),
   // bought at the market
   I('flour','Flour','🌾','pantry',3,6),I('sugar','Sugar','🍬','sweet',3,6),I('butter','Butter','🧈','dairy',5,10),I('milk','Milk','🥛','dairy',4,8),I('eggs','Eggs','🥚','dairy',3,7),
   I('cheese','Cheese','🧀','dairy',7,14),I('rice','Rice','🍚','pantry',4,8),I('oil','Olive oil','🫒','pantry',4,9),I('bread','Bread','🍞','pantry',5,10),I('pasta','Pasta','🍝','pantry',4,9),
@@ -105,6 +107,8 @@ export const FISH={
 };
 // ---- hunting ----
 export const HUNT={rabbit:'rabbitmeat','arctic hare':'haremeat',deer:'venison',duck:'duckbreast'};
+// each animal also leaves one thing besides meat. Deer sometimes drop a shed antler as well (only from a better bow).
+export const HUNT_GOODS={rabbit:'rabbitfur','arctic hare':'harefur',deer:'deerpelt',duck:'downfeather'};
 // ---- foraging ----
 export const FORAGE={
   berry:{label:'wild berry bush',verb:'Pick',variants:[{id:'strawberry',color:'#e83e5f'},{id:'blueberry',color:'#4a5fd8'},{id:'blackberry',color:'#3b2a66'},{id:'raspberry',color:'#d93a72'},{id:'cranberry',color:'#c0192f'}],yield:[2,4],respawn:80},

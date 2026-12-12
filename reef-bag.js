@@ -7,6 +7,7 @@ const GROUPS=[
   {title:'Mushrooms and nuts',icon:'🍄',has:i=>!i.crop&&(i.kind==='mushroom'||i.kind==='nut')},
   {title:'Fish',icon:'🐟',has:i=>!i.crop&&(i.kind==='fish'||i.kind==='shellfish')},
   {title:'Meat',icon:'🍗',has:i=>!i.crop&&i.kind==='game'},
+  {title:'Hunt goods',icon:'🪶',has:i=>!i.crop&&i.kind==='hunt'},
   {title:'Crops',icon:'🌱',has:i=>Boolean(i.crop)||i.kind==='veg'},
   {title:'Market goods',icon:'🧺',has:()=>true}
 ];

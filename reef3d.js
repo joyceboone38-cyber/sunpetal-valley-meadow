@@ -29,7 +29,8 @@ import { startFishing, startHunt } from './reef-minigames.js';
 import { createBag } from './reef-bag.js';
 import { busy, cookFx } from './reef-busy.js';
 import { has as hasBuff } from './reef-buffs.js';
-import { ING, HUNT } from './reef-cook-data.js';
+import { ING, HUNT, HUNT_GOODS } from './reef-cook-data.js';
+import { currentBow, huntLevel, huntProgress, recordHunt, extraDrop, HUNT_MAX_LEVEL } from './story/hunting.js';
 export { useEmbeddedReefAssets } from './reef-model-loader.js';
 
 let canvas = document.querySelector('#world');
@@ -539,9 +540,26 @@ function castLine(spot){
 function huntAt(prey){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
   player.heading=Math.atan2(prey.x-lx,prey.z-lz);
-  startHunt({label:prey.spec.label,icon:HUNT_ICON[prey.spec.label]||'🐇',pose:n=>view?.huntPose?.(n)??false,shot:(p,d)=>view?.huntShot?.(p,d)??false,getPrey:()=>({x:prey.x,z:prey.z}),onResult:ok=>{
-    if(ok){const id=huntAnimal(prey),n=1+(Math.random()<.3?1:0);life.cooking.add(id,n);life.report('Got '+n+' '+ING[id].name.toLowerCase());view?.celebrate?.('harvest');}
-    else scareAnimal(prey,lx,lz);
+  const bow=currentBow(),lvl=huntLevel();
+  const skill='Level '+lvl+(lvl>=HUNT_MAX_LEVEL?' (best)':' · '+Math.round(huntProgress()*100)+'%');
+  const wv=new THREE_FOR_COOP.Vector3();
+  const where=()=>{prey.g.getWorldPosition(wv);return wv;};
+  view?.huntView?.(true,where().x,where().y,where().z);
+  startHunt({label:prey.spec.label,icon:HUNT_ICON[prey.spec.label]||'🐇',bow,skill,onEnd:()=>view?.huntView?.(false),
+    track:()=>{const w=where();view?.huntView?.(true,w.x,w.y,w.z);return view?.project?.(w.x,w.y+.45,w.z)||null;},pose:n=>view?.huntPose?.(n)??false,shot:(p,d)=>view?.huntShot?.(p,d)??false,getPrey:()=>({x:prey.x,z:prey.z}),onResult:ok=>{
+    const label=prey.spec.label;
+    if(ok){
+      const id=huntAnimal(prey),n=1+(Math.random()<.3?1:0);life.cooking.add(id,n);
+      // besides meat the animal leaves something to sell. A better bow sometimes finds a little more, and a deer may shed an antler.
+      const goods=HUNT_GOODS[label],more=extraDrop(bow.bonus)?1:0;
+      const found=[ING[id].name.toLowerCase()+' x'+n];
+      if(goods){life.cooking.add(goods,1+more);found.push(ING[goods].name.toLowerCase()+(more?' x2':''));}
+      if(label==='deer'&&bow.bonus>=.2&&Math.random()<.25){life.cooking.add('antler',1);found.push('a shed antler');}
+      life.report('Got '+found.join(', '));view?.celebrate?.('harvest');
+    }else scareAnimal(prey,lx,lz);
+    const r=recordHunt(label,ok);
+    if(r.newBow)setTimeout(()=>life.report('Hunting level '+r.level+'! You earned the '+r.bow.name+': a wider sweet spot and '+r.bow.arrows+' arrows.'),1800);
+    else if(r.leveled)setTimeout(()=>life.report('Hunting level '+r.level+'! Your aim is steadier.'),1800);
   }});
 }
 function nearbyAreaAction(now=Date.now()){
@@ -634,11 +652,8 @@ document.addEventListener('sunpetal-ready',()=>{(window.sunpetalTitle||Promise.r
   const journal=createJournal({onReplay:()=>runPrologue({replay:true}),onReplayArrival:()=>{if(player.space==='outdoor')playArrival({replay:true});else life.report('Visit the village to watch the arrival.');},onReplayFinale:()=>{if(player.space==='outdoor')playFinale({replay:true});else life.report('Go outside to watch the ending.');},coop});window.sunpetalJournal=journal;
   // New opening: the invitation replaces Grandma's letter. Finishing or skipping it saves, and opens the wardrobe for character creation.
   if(!storyFlag('prologueDone')){runPrologue({onDone:()=>{homeStore.markLetterSeen();setTimeout(()=>life.show('Wardrobe'),600);}});return;}
-  if(homeStore.letterSeen)return;
-  setTimeout(()=>{
-    if(homeStore.letterSeen)return;
-    showHomeDialog({heading:'A Letter from Grandma',text:'My dear,\n\nBy the time you read this I will be off exploring somewhere with a good view. I left you a little something so you can start your life in Sunpetal Valley.\n\nYour first home is already paid for. Walk to any home with a For Sale sign and press the button by its door.\n\nWith all my love, Grandma',buttons:[{label:'Read it later'},{label:'Go find my home',primary:true,run:()=>homeStore.markLetterSeen()}]});
-  },2500);
+  // Grandma's letter is retired: it does not fit the story now. Anyone who never saw it is simply marked as having seen it.
+  if(!homeStore.letterSeen)homeStore.markLetterSeen();
 });},{once:true});
 
 function activeQuest() {

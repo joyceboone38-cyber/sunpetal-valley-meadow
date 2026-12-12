@@ -1424,6 +1424,7 @@ export function createReef(canvas, places) {
     juice.setQuality(quality);
   }
   let cineCam=null;
+  let huntOn=false,huntBlend=0;const huntFocus=new T.Vector3(),huntCamTo=new T.Vector3(),huntAimTo=new T.Vector3(),projV=new T.Vector3();
   function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[] }) {
     effectsReduced=Boolean(reduceMotion);
     caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
@@ -1746,6 +1747,15 @@ export function createReef(canvas, places) {
       aim.set(buildLot.x,buildOverhead?0:1,buildLot.z);
       camera.position.set(aim.x+Math.sin(heading)*distance,(buildOverhead?13.4:5.8)*range*zoom,aim.z+Math.cos(heading)*distance);
     }
+    // Hunting: the camera eases in over her shoulder toward the animal she is aiming at, and eases back when the hunt ends.
+    huntBlend+=((huntOn?1:0)-huntBlend)*(reduceMotion?1:1-Math.exp(-dt*3.4));
+    if(huntBlend>.002&&!editing){
+      const dx=huntFocus.x-player.x,dz=huntFocus.z-player.z,dl=Math.max(.001,Math.hypot(dx,dz)),ux=dx/dl,uz=dz/dl;
+      const floor=Math.max(0,places.floorAt(player.x,player.z));
+      huntCamTo.set(player.x-ux*3.3-uz*.9,floor+1.85,player.z-uz*3.3+ux*.9);
+      huntAimTo.set(huntFocus.x,huntFocus.y+.4,huntFocus.z);
+      camera.position.lerp(huntCamTo,huntBlend);aim.lerp(huntAimTo,huntBlend);
+    }
     if(cineCam){const c=cineCam(dt,{pos:camera.position.toArray(),look:aim.toArray()});if(c){camera.position.set(c.pos[0],c.pos[1],c.pos[2]);aim.set(c.look[0],c.look[1],c.look[2]);}else cineCam=null;}   // cutscene camera
     // Hills: the camera never sits in the ground, and the ground never comes between her and the camera. Sample the terrain along the line from her to the camera and lift just enough to clear it.
     if(!cineCam&&space==='outdoor'&&!editing){
@@ -1843,6 +1853,13 @@ export function createReef(canvas, places) {
   }
   return {
     setCinematic(fn){cineCam=fn||null;},
+    // aim the camera at an animal (world metres), or release it
+    huntView(on,x=0,y=0,z=0){huntOn=!!on;if(on)huntFocus.set(x,y,z);},
+    // where a world point lands on the screen, in page pixels; null when it is behind the camera
+    project(x,y,z){
+      projV.set(x,y,z).project(camera);if(projV.z>1||projV.z<-1)return null;
+      const r=canvas.getBoundingClientRect();return {x:r.left+(projV.x*.5+.5)*r.width,y:r.top+(-projV.y*.5+.5)*r.height};
+    },
     get caretaker(){return caretaker;},get elena(){return elena;},get noticeBoard(){return noticeBoardPos;},get shopkeepers(){return shopkeepers;},get scene(){return scene;},
     playFarm:(...args)=>avatar?.playFarm(...args),
     playEmote:name=>avatar?.playEmote(name)??false,
