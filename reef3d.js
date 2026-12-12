@@ -894,6 +894,13 @@ function move(now, dt) {
       }
     }
   }
+  // No swimming in the valley: she wades the shallows and the deeper water is a boundary. She only stops if she started on land, so she can never be trapped, and Luma's current is untouched.
+  if(player.space==='outdoor'&&!current&&!player.jump&&reefLayout.onPlazaFloor(startX,startZ)&&!reefLayout.onPlazaFloor(player.x,player.z)){
+    const endX=player.x,endZ=player.z;
+    if(reefLayout.onPlazaFloor(endX,startZ)){player.x=endX;player.z=startZ;player.vz=0;}      // slide along the shore
+    else if(reefLayout.onPlazaFloor(startX,endZ)){player.x=startX;player.z=endZ;player.vx=0;}
+    else{player.x=startX;player.z=startZ;player.vx=0;player.vz=0;}
+  }
   if(player.space==='cottage'&&!decor.active){
     // Walk around walls and furniture: push out of any box we have stepped into.
     const radius=.26;

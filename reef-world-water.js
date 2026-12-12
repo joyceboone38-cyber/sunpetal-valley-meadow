@@ -106,6 +106,12 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
     sh.uniforms.uTime=uTime;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float depth;attribute float flow;varying float vFlow;varying float vDepth;varying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vDepth=depth;vFlow=flow;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vFlow;varying float vDepth;varying vec3 vWP;')
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      {vec2 q=vWP.xz;float tt=uTime;
+       float nx=cos(q.x*1.1+tt*.8+sin(q.y*.7+tt*.4)*1.5)*.55+cos((q.x+q.y)*2.3-tt*1.3)*.3;
+       float nz=cos(q.y*1.0-tt*.7+sin(q.x*.6-tt*.3)*1.4)*.55+cos((q.x-q.y)*2.1+tt*1.1)*.3;
+       vec3 wn=(viewMatrix*vec4(nx*.07,0.,nz*.07,0.)).xyz;
+       normal=normalize(normal+wn);}`)
       .replace('#include <color_fragment>',`#include <color_fragment>
       float t=uTime;vec2 p=vWP.xz;
       float a=sin(p.x*1.3+t*.9+sin(p.y*.8+t*.5)*1.8);
@@ -120,11 +126,18 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
       diffuseColor.rgb+=vec3(.55,.8,.85)*(streak*.2+drift*.1)*(.25+.75*fl)*(1.-.9*sea);
       float dk=smoothstep(0.,1.15,vDepth);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.88,smoothstep(-.2,-1.,rip)*.5)+vec3(glint)*(.5+.5*dk);
-      diffuseColor.a=mix(.12,.97,smoothstep(.0,mix(.85,2.6,sea),vDepth));`);
+      float shal=1.-smoothstep(.0,mix(1.1,2.2,sea),vDepth);
+      // caustics: bright net of light dancing on the sand under shallow water
+      float c1=sin(p.x*3.1+t*.8+sin(p.y*2.3+t*.6)*1.7),c2=sin(p.y*3.4-t*.7+sin(p.x*2.1-t*.5)*1.6);
+      float caus=smoothstep(.55,1.,1.-abs(c1*c2));
+      diffuseColor.rgb+=vec3(.55,.95,.9)*caus*shal*.26*(1.-.6*vFlow);
+      // a soft sky sheen where the water gets deeper
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.92,1.02,1.1)+vec3(.02,.05,.08),dk*.5);
+      diffuseColor.a=mix(.06,.93,smoothstep(.0,mix(1.5,3.0,sea),vDepth));`);
   };
   const foamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,side:T.DoubleSide,depthWrite:false});
   const lakeFoamMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false});
-  const deep=new T.Color('#276f9c'),shallow=new T.Color('#86d2d2'),white=new T.Color('#ffffff');
+  const deep=new T.Color('#1f6fa6'),shallow=new T.Color('#7ee3d4'),white=new T.Color('#ffffff');
   const holder=new T.Group();holder.name='World water';
   const fan=(l,rIn,rOut,colorAt,y,material,name,seaLike=false)=>{
     const seg=l.rx>20?120:72,pos=[],col=[],idx=[],dep=[],c=new T.Color();
@@ -193,7 +206,8 @@ export function buildWorldWater(T,group,hex,groundHeight=()=>waterY-1){
         float edge=smoothstep(-.3,0.,s)*(1.-smoothstep(0.,.22,s));
         float trail=smoothstep(-1.6,-.2,s)*(1.-smoothstep(-.2,0.,s))*.5;
         float lace=.65+.35*sin(vL.x*3.1+sin(vL.z*2.3)*2.);
-        float a=(edge*.95+trail*lace)*smoothstep(0.,.2,run);
+        float edge2=smoothstep(-1.1,-.85,s)*(1.-smoothstep(-.85,-.6,s))*.45*lace;   // a second, fainter line of foam behind the first
+        float a=(edge*.95+edge2+trail*lace)*smoothstep(0.,.2,run);
         gl_FragColor=vec4(1.,1.,1.,clamp(a,0.,1.));}`});
   // the strip sits along the waterline: the beach slopes below the water about 9 m past seaStart
   const SHORE=5,fp=[],fs=[],fi=[],X0=-420,X1=420,NX=210;
