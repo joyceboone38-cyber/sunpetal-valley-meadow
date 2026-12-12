@@ -113,7 +113,19 @@ export function inForestRiver(worldX,worldZ){
   return blockedByWater(worldX-seabedFrame.x,worldZ-seabedFrame.z);
 }
 
-export const npcCottageSolids=homeLots.filter(l=>!l.player).map(l=>({id:'cottage-'+l.id,x:l.x,z:l.z,r:3.4}));
+// Lots 4 and 6 have hand-modelled homes. Each is blocked by a row of small circles laid over its real footprint (front is +z),
+// so she cannot walk into a corner or onto the porch rail, and the invisible wall stays close to the walls she can see.
+const MODEL_FOOTPRINTS={lot4:{hx:2.75,z0:-2.95,z1:3.5},lot6:{hx:2.95,z0:-2.4,z1:2.45}};
+function footprintSolids(lot,fp){
+  const r=.9,inset=.55,c=Math.cos(lot.yaw),s=Math.sin(lot.yaw),out=[];
+  const span=(a,b)=>{const n=Math.max(1,Math.ceil((b-a)/1.2));return Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);};
+  let k=0;
+  for(const x of span(-fp.hx+inset,fp.hx-inset))for(const z of span(fp.z0+inset,fp.z1-inset)){
+    out.push({id:'cottage-'+lot.id+'-'+k++,x:+(lot.x+x*c+z*s).toFixed(2),z:+(lot.z-x*s+z*c).toFixed(2),r});
+  }
+  return out;
+}
+export const npcCottageSolids=homeLots.filter(l=>!l.player).flatMap(l=>MODEL_FOOTPRINTS[l.id]?footprintSolids(l,MODEL_FOOTPRINTS[l.id]):[{id:'cottage-'+l.id,x:l.x,z:l.z,r:3.4}]);
 export const eventSolids=[{id:'xmas-tree',x:worldPlan.events.tree.x,z:worldPlan.events.tree.z,r:1.9},...worldPlan.events.snowmen.map(([x,z],i)=>({id:'snowman-'+i,x,z,r:.8}))];
 export const seabedSolids=[
   {id:'fountain',x:-16,z:5,r:4.5},
