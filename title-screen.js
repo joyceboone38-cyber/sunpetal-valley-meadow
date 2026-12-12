@@ -54,7 +54,7 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function show(){
   css();document.body.classList.add('title-open');
   const root=el('div','sv-title');root.setAttribute('role','dialog');root.setAttribute('aria-label','Sunpetal Valley');
-  const art=el('div','art'),img=new Image();img.src=ART.src;img.alt='';img.decoding='async';art.append(img);root.append(art);
+  const art=el('div','art'),img=new Image();img.crossOrigin='anonymous';img.src=ART.src;img.alt='';img.decoding='async';art.append(img);root.append(art);
   // Breeze: the art itself bends gently where the flowers are (a soft ripple, strongest at the blossoms, still at the stems).
   const stopBreeze=runBreeze(art,img);
   const petals=el('canvas','petals');root.append(petals);const stopPetals=runPetals(petals);
@@ -169,7 +169,7 @@ function runBreeze(art,img){
     const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+    try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);}catch(e){console.warn('title breeze off',e);cv.remove();return;} // the still art stays
     const tl=U('t');let last=0;
     const frame=now=>{if(!run)return;requestAnimationFrame(frame);if(now-last<30)return;last=now; // about 30 fps is plenty for a breeze
       const k=art.getBoundingClientRect().width/ART.w,dpr=Math.min(2,devicePixelRatio||1);
