@@ -29,7 +29,9 @@ export const FINALE_LETTER={
 // A personal note from the person who made the game, shown after the letter. Leave empty to skip the card.
 export const FINALE_NOTE={
   heading:'',
-  text:'I love you to the point of invention'
+  text:'I love you to the point of invention',
+  // Full-screen picture shown as the note card (the words are painted into it). Leave empty to use the plain text card.
+  image:'./assets/finale-note.webp'
 };
 // Shells for watching it through the first time.
 export const FINALE_REWARD=200;
