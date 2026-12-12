@@ -19,6 +19,7 @@ import { createFinaleFx } from './reef-finale-fx.js';
 import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
 import { worldPlan } from './reef-world-plan.js';
 import { createCaretaker } from './story/caretaker.js';
+import { TEACHERS, nextMemory, teacherById } from './story/teachers.js';
 import { FORESTS } from './reef-forests.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
@@ -290,6 +291,15 @@ let finaleFx=null,bramNpc=null,finaleBusy=false,finaleDeclined=false,gathered=fa
 const fxLevels={lamps:0,tide:0,boats:0,glow:0,fireflies:0,lampFade:1};
 const savedSpots=new Map();
 const finaleNpc=id=>id==='caretaker'?view?.caretaker:id==='elena'?view?.elena:id==='bram'?bramNpc:view?.shopkeepers?.find(s=>s.id===id);
+let teacherNpcs=[];
+function ensureTeachers(){
+  if(teacherNpcs.length||!view?.scene)return;teacherNpcs=[null,null];
+  TEACHERS.forEach((t,i)=>createCaretaker(THREE_FOR_COOP,view.scene,{x:t.x+seabedFrame.x,z:t.z+seabedFrame.z,y:.12,model:'./characters/Farm_NPC_V7.glb',name:t.name,range:2.4}).then(v=>{v.id=t.id;teacherNpcs[i]=v;}).catch(()=>{}));
+}
+function talkTeacher(t){
+  stopForAction();storyEmit('talk-npc',{npc:t.id});
+  showHomeDialog({heading:t.name+', '+t.role,text:nextMemory(t.id),buttons:[{label:'Thank you',primary:true}]});
+}
 function ensureFinale(){
   if(finaleFx||!view?.scene)return;
   finaleFx=createFinaleFx(THREE_FOR_COOP,view.scene);finaleFx.preload();
@@ -549,6 +559,7 @@ function nearbyAreaAction(now=Date.now()){
   {const ba=bloom?.action(player.x,player.z);if(ba)return ba;}
   if(yard){const d=yard.nearestDebris(player.x,player.z);if(d)return {label:'Clear the '+({branch:'fallen branch',rock:'loose rock',weed:'weeds'}[d.type]),run:()=>clearDebris(d)};if(yard.nearStation(player.x,player.z))return {label:'Use crafting station',run:openStation};}
   {const hd=homeDoors.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<1.35);if(hd)return {label:hd.closed?'Open the door':'Close the door',run:()=>{view?.toggleHomeDoor(hd.key);}};}
+  {const tn=teacherNpcs.find(n=>n&&n.near(player.x,player.z));if(tn){const t=teacherById(tn.id);return {label:'Talk to '+t.name,run:()=>talkTeacher(t)};}}
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
   if(shopper)return {label:'Talk to the '+shopper.name,run:()=>withRemark(shopper.id,'The '+shopper.name,()=>talkShopkeeper(shopper))};
   {const ft=worldPlan.events.tree;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
@@ -923,7 +934,7 @@ function frame(now) {
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
-  trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();ensureKeepsakes();keepsakes?.update(dt,player);ensureFinale();updateAfterglow(dt);finaleFx?.update(performance.now()/1000,fxLevels);maybeOfferFinale();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
+  trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();ensureKeepsakes();keepsakes?.update(dt,player);ensureTeachers();for(const n of teacherNpcs)n?.update(dt,player.x,player.z);ensureFinale();updateAfterglow(dt);finaleFx?.update(performance.now()/1000,fxLevels);maybeOfferFinale();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
   life.tick(wallTime);
