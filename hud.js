@@ -89,6 +89,30 @@ body[data-cooking] :is(#hud-top-left,#hud-top-right,#hud-menu,#hud-scrim){visibi
   const grid=el('div','hud-menu-grid');
   ui.prepend(topLeft,topRight);ui.append(scrim,menu);
 
+  // Full screen. Computers and iPads use the browser's full screen. An iPhone browser has none, so the button explains how to open the game from the Home Screen, which is full screen.
+  {
+    const root=document.documentElement,fsBtn=el('button','fullscreen-btn');fsBtn.type='button';
+    const standalone=Boolean(navigator.standalone)||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
+    const canFs=Boolean(root.requestFullscreen||root.webkitRequestFullscreen);
+    const isFs=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+    const label=()=>{fsBtn.textContent=isFs()?'Exit full screen':'Full screen';};label();
+    const tip=el('div','fs-tip');tip.hidden=true;
+    tip.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(420px,calc(100% - 32px));padding:18px 20px;border-radius:18px;background:#fff7f1;color:#4a2b45;box-shadow:0 12px 40px #0006;font:15px/1.45 system-ui,sans-serif;text-align:center';
+    tip.innerHTML='<b style="font-size:17px">Play full screen on iPhone</b><p style="margin:10px 0">Tap the Share button in Safari, choose Add to Home Screen, then open Sunpetal from your Home Screen. It opens with no browser bars.</p>';
+    const ok=document.createElement('button');ok.type='button';ok.textContent='Got it';ok.onclick=()=>{tip.hidden=true;};tip.append(ok);document.body.append(tip);
+    fsBtn.onclick=async()=>{
+      try{
+        if(!canFs){tip.hidden=false;return;}
+        if(isFs()){await(document.exitFullscreen||document.webkitExitFullscreen).call(document);}
+        else{await(root.requestFullscreen||root.webkitRequestFullscreen).call(root);try{await screen.orientation?.lock?.('landscape');}catch{}}
+      }catch{tip.hidden=false;}
+      label();
+    };
+    document.addEventListener('fullscreenchange',label);document.addEventListener('webkitfullscreenchange',label);
+    fsBtn.style.order='99';fsBtn.style.gridColumn='1 / -1';
+    if(!standalone)grid.append(fsBtn);
+  }
+
   const setMenu=open=>{menu.hidden=scrim.hidden=!open;menuBtn.setAttribute('aria-expanded',String(open));};
   menuBtn.onclick=()=>setMenu(menu.hidden);scrim.onclick=()=>setMenu(false);
   addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);});
