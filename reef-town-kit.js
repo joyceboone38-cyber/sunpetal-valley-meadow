@@ -176,7 +176,7 @@ const ringGA=async(sp,phi,R)=>{const M=await GAL;const BL=sp.shop?await GBL:null
  const pseudo={wings:[{x:0,z:0,w:2*n,d:4,door:2*sp.door+.5}],yd:sp.shop?3:5};
  if(!sp.shop)await cottageGarden(grp,n,sp.door);
  if(!sp.shop){const smoke=new T.Object3D();smoke.name='chimney-smoke';smoke.position.set(1.2,FL*H2+2.2,zc(n-1));hg.add(smoke);}}
- RG.push(sp.shop?{grp,phi,R,shop:sp.shop,hg:grp.userData.hg}:{grp,phi,R,hg:grp.userData.hg});grp.position.set(R*Math.sin(a),0,R*Math.cos(a));grp.rotation.y=a+PI;sblob(R*Math.sin(a),R*Math.cos(a),sp.shop?7.4:8.2,.38);};
+ RG.push(sp.shop?{grp,phi,R,shop:sp.shop,hg:grp.userData.hg,n:sp.n,door:sp.door}:{grp,phi,R,hg:grp.userData.hg,n:sp.n,door:sp.door});grp.position.set(R*Math.sin(a),0,R*Math.cos(a));grp.rotation.y=a+PI;sblob(R*Math.sin(a),R*Math.cos(a),sp.shop?7.4:8.2,.38);};
 const KITSHOPS={
  40:{n:3,floors:1,shop:'bakery',roof:[.955,.5],tint:'apricot',door:1,dk:1,dormer:1,sign:'croissant',awn:['#f0708f','#fff2e4'],rows:[['s','d','s']],counter:0},
  106:{n:3,floors:1,shop:'cafe',roof:[.55,.4],tint:'lemon',door:1,dk:2,dormer:1,sign:'cup',awn:['#3f9aa8','#fff2e4'],rows:[['s','d','s']],counter:2,seatKind:'cafe_seating_set_b',seat:-3.3},

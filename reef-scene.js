@@ -1272,12 +1272,15 @@ export function createReef(canvas, places) {
     }
   };
   {let rn=0;const early=setInterval(()=>{retireOldTown();if(++rn>90)clearInterval(early);},1000);}   // hide the old town pieces as soon as they load, not only after the new kit finishes
-  // Joyce's plaza buildings (six shops and three houses) replace the kit-built ones around the plaza, in the same spots and facing the tree.
+  // Joyce's plaza buildings (six shops and three houses) replace the kit-built ones around the plaza, in the same spots and facing the tree,
+  // and her three house models stand in for the eight outer cottages.
   // Each kit building stays until its model has loaded, so the plaza is never empty; entrance steps were removed so the doors are level.
   const PLAZA_MODELS={40:'bakery',106:'cafe',140:'flower_shop',180:'general_store',288:'boutique',322:'craft_workshop',72:'Lilac_Row',220:'Rosy_Lane',254:'Sage_Corner'};
   function swapPlazaBuildings(kit){
     for(const o of kit.RG){
-      const file=o.R<50&&PLAZA_MODELS[o.phi];if(!file||!o.hg)continue;
+      // the outer ring of cottages past the stream uses her house models too (to be recoloured later): the one whose door matches
+      const outer=o.R>=50?(o.n===2?(o.door===1?'Lilac_Row':'Sage_Corner'):'Rosy_Lane'):null;
+      const file=o.R<50?PLAZA_MODELS[o.phi]:outer;if(!file||!o.hg)continue;
       loadReefModel('./environment/plaza/'+file+'.glb').then(({scene:src})=>{
         const m=src.clone(true);m.name='Plaza '+file;m.scale.setScalar(2); // the pack's models are made for the kit at x2
         m.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true;}});
