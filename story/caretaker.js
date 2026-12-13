@@ -3,12 +3,17 @@ import {STORY_CONFIG} from './story-config.js';
 // Name, model and position are configuration (story-config.js) because the final design is not approved.
 import {loadReefModel} from '../reef-model-loader.js';
 import {prepareCharacterFinish} from '../character-finish.js';
+import {clone as cloneSkinned} from '../vendor/three-addons/utils/SkeletonUtils.js';
+// Several townspeople share a model file (the farm NPC is used six times). Load each file once and clone it,
+// so they share one copy of the textures instead of each holding its own (phones run out of memory otherwise).
+const modelCache=new Map();
+const loadShared=url=>{if(!modelCache.has(url))modelCache.set(url,loadReefModel(url));return modelCache.get(url).then(({scene,animations})=>({scene:cloneSkinned(scene),animations}));};
 
 export async function createCaretaker(T,parent,{x,z,y=0,model,name='Village Caretaker',scale=1.12,range=2.6,modelYaw=0}){
   const root=new T.Group();root.name='Village Caretaker';root.position.set(x,y,z);parent.add(root);
   let mixer=null,idle=null,spin=0,lookAt=null; // lookAt: a world point to face instead of the player (the finale gathers everyone round the tree)
   try{
-    const {scene:m,animations}=await loadReefModel(model);
+    const {scene:m,animations}=await loadShared(model);
     m.updateMatrixWorld(true);
     const b=new T.Box3().setFromObject(m,true),head=m.getObjectByName('Head');
     const eye=(head?head.getWorldPosition(new T.Vector3()).y+(b.max.y-b.min.y)*.035:b.min.y+(b.max.y-b.min.y)*.86)-b.min.y;
