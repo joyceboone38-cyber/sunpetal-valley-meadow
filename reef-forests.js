@@ -161,7 +161,7 @@ export function buildForests(group,groundHeight){
   // Where each boardwalk goes, written on a sign at the town end. The order matches BOARDWALK_ROUTES: south, north, west, east.
   const WHERE=[['Fishing Pier','South coast'],['Lake Pier','North lake'],['Events Meadow','West, past the river'],['East Station','Bus stop']];
   BOARDWALK_ROUTES.forEach((route,k)=>{
-    if(k===0)return; // the south road runs through the Grand Entrance: no sign there
+    return; // Joyce asked for the boardwalk destination signs to go: none are placed
     const sm=boardwalkSamples(T,route,1.1)[2];if(!sm)return;
     const sign=makeSign(WHERE[k][0],{sub:WHERE[k][1]});
     const x=sm.x-sm.tz*2.3,z=sm.z+sm.tx*2.3;
