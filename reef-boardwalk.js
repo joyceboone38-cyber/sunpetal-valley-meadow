@@ -4,6 +4,7 @@
 import {ROUTES} from './reef-paths.js';
 import {blockedByWater,bridgeTopAt,waterY,pierAt} from './reef-world-water.js';
 import {loadReefModel} from './reef-model-loader.js';
+import {worldPlan} from './reef-world-plan.js';
 
 const rngFrom=seed=>{let s=seed>>>0;return()=>((s=Math.imul(s^s>>>15,2246822519)+1013904223>>>0)/4294967296);};
 export const BOARDWALK_FROM=46;          // the town kit owns everything closer to the hub than this
@@ -123,6 +124,7 @@ export function buildBoardwalks(T,group,groundHeight){
       if(i%7!==3)return;
       const x=s.x+s.tz*(BOARDWALK_HALF+.55),z=s.z-s.tx*(BOARDWALK_HALF+.55);
       if(blockedByWater(x,z))return;
+      if(Math.hypot(x-worldPlan.entrance.x,z-worldPlan.entrance.z)<4)return; // keep the Grand Entrance clear
       const lamp=src.clone(true),holder=new T.Group();
       lamp.position.set(-mid.x,-box.min.y,-mid.z);holder.add(lamp);holder.scale.setScalar(k);
       holder.position.set(x,s.pier?.24:groundHeight(x,z),z);root.add(holder);

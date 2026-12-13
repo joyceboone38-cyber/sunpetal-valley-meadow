@@ -625,8 +625,10 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
       settlementAssets.load('./environment/props/Grand_Entrance.glb').then(({scene})=>{
         const gate=scene.clone(true);gate.name='Grand Entrance';
         gate.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+        // scaled down to a cozy village gate: about three times the player's height, the opening just wider than the road
+        const k=.6;gate.scale.setScalar(k);
         gate.position.set(gx,groundHeight(gx,gz)-.03,gz);group.add(gate);
-        for(const [x0,x1] of [[-5.9,-2.15],[2.15,5.9]])townSolids.boxes.push({x:seabedFrame.x+gx,z:seabedFrame.z+gz,c:1,s:0,x0,x1,z0:-.9,z1:.9,id:'grand-entrance'});
+        for(const [x0,x1] of [[-5.9*k,-2.15*k],[2.15*k,5.9*k]])townSolids.boxes.push({x:seabedFrame.x+gx,z:seabedFrame.z+gz,c:1,s:0,x0,x1,z0:-.9*k,z1:.9*k,id:'grand-entrance'});
       }).catch(()=>{});}
     // The old town buildings (boutique, tavern, market stalls) were retired by the town kit: not loaded at all, so they never
     // download or pop up in the plaza before the kit hides them.
