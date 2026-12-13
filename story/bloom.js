@@ -117,7 +117,8 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
     if(dm.holder||dm.loading||!cfg().dormantModel)return;dm.loading=true;
     loadReefModel(cfg().dormantModel).then(({scene:src})=>{
       const box=new T.Box3().setFromObject(src),size=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3());
-      const m=src.clone(true);m.position.set(-mid.x,-box.min.y,-mid.z);
+      // the round root ball at the bottom belongs under the plaza: sink it so only the flared roots show
+      const m=src.clone(true);m.position.set(-mid.x,-box.min.y-size.y*(cfg().dormantSink??0),-mid.z);
       m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
       const holder=new T.Group();holder.add(m);holder.scale.setScalar((cfg().dormantHeight??7.4)/(cfg().scale??.6)/Math.max(size.y,1e-3));
       root.add(holder);dm.holder=holder;shown=-1;show(bloomStage());
