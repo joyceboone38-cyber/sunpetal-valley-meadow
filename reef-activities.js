@@ -52,7 +52,8 @@ const apps={
   Home:{icon:'\u{1F3E1}',bg:'linear-gradient(160deg,#ffe3d4,#ffbf9e)'},
   Kitchen:{icon:'\u{1F373}',bg:'linear-gradient(160deg,#fff3c4,#ffdf7e)'},
   Explore:{icon:'\u{1F9ED}',bg:'linear-gradient(160deg,#d3f0fb,#9fd8f0)'},
-  Workshop:{icon:'\u{1F528}',bg:'linear-gradient(160deg,#e6dccf,#cdb89e)'}
+  Workshop:{icon:'\u{1F528}',bg:'linear-gradient(160deg,#e6dccf,#cdb89e)'},
+  Requests:{icon:'\u{1F4DC}',bg:'linear-gradient(160deg,#e3dcff,#b9a8f2)'}
 };
 // Prices in shells. The first outfit is free, and any look you already wear stays yours.
 const outfitPrices={Elf_Girl:0};
@@ -179,7 +180,7 @@ export function loadLife() {
 }
 
 export function connectLife({state,getView,layout,player,walkTo,performFarm,onOpen,canOpen,canExploreMoonlace,travelTo,
-  openFarm,goToKitchen,cookingPoint,startCooking,goToWardrobe,wardrobePoint,startDecorating}) {
+  openFarm,goToKitchen,cookingPoint,startCooking,goToWardrobe,wardrobePoint,startDecorating,openRequests}) {
   const panel=document.querySelector('#life-panel');
   const content=panel.querySelector('#life-content');
   const buttons=panel.querySelector('#life-tabs');
@@ -1214,6 +1215,15 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     const name=document.createElement('span');name.textContent=tab;
     app.append(icon,name);
     app.addEventListener('click',()=>{section=tab;note.textContent='';update();});
+    home.append(app);
+  }
+  // Neighbor requests (they used to be on the Starry Notice Board in the plaza): open the day's list from anywhere.
+  if(openRequests){
+    const app=document.createElement('button');app.type='button';app.className='app';
+    const icon=document.createElement('i');icon.textContent=apps.Requests.icon;icon.style.background=apps.Requests.bg;
+    const name=document.createElement('span');name.textContent='Requests';
+    app.append(icon,name);
+    app.addEventListener('click',()=>{panel.close();openRequests();});
     home.append(app);
   }
   back.addEventListener('click',()=>{leaveApp();section=null;note.textContent='';update();});

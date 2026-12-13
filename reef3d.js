@@ -150,6 +150,7 @@ const life=connectLife({
     beginCurrent(travelLandings[area]);
   },
   walkTo,performFarm,openFarm,cookingPoint,startCooking,wardrobePoint,
+  openRequests:()=>openBoard(),
   startDecorating:id=>{
     if(player.space==='cottage'&&!inBoutique())decor.enter(id);
     else goToCottagePoint(cottageRoom.arrival,()=>decor.enter(id));
@@ -214,7 +215,7 @@ function openTree(){
   buttons.push({label:hint?'Okay':'Not now',primary:!buttons.length});
   showHomeDialog({heading:head,text:text+(hint?'\n'+hint:''),buttons});
 }
-// The Starry Notice Board: five neighbor requests a day. Bring the item, get shells and friendship.
+// Neighbor requests (Phone > Requests): five a day. Bring the item, get shells and friendship.
 function openBoard(){
   const ck=life.cooking,st=boardState();
   const holidayKey=k=>ck.recipes.find(r=>r.id===k.split(':')[0])?.cat==='Holiday';
@@ -225,15 +226,15 @@ function openBoard(){
     primary:!q.done&&have(q)>=q.count,
     run:()=>{
       if(q.done){openBoard();return;}
-      if(have(q)<q.count){showHomeDialog({heading:'Notice Board',text:q.npcName+' needs '+(q.kind==='dish'?q.label:q.count+' '+q.label)+'. You have '+have(q)+'. '+(q.holiday?'Gingerbread cookies, eggnog, peppermint hot chocolate and more are in the Holiday section of your recipes.':'Berries, herbs, mushrooms, fish and your garden crops all turn up while you explore.'),buttons:[{label:'Back to the board',primary:true,run:openBoard}]});return;}
+      if(have(q)<q.count){showHomeDialog({heading:'Requests',text:q.npcName+' needs '+(q.kind==='dish'?q.label:q.count+' '+q.label)+'. You have '+have(q)+'. '+(q.holiday?'Gingerbread cookies, eggnog, peppermint hot chocolate and more are in the Holiday section of your recipes.':'Berries, herbs, mushrooms, fish and your garden crops all turn up while you explore.'),buttons:[{label:'Back to requests',primary:true,run:openBoard}]});return;}
       if(q.kind==='dish'){const k=dishKeys(q.holiday)[0];ck.state.dishes[k]-=1;if(!ck.state.dishes[k])delete ck.state.dishes[k];}else ck.take(q.item,q.count);
       ck.store();
       const res=completeRequest(q.idx);if(!res)return;
       view?.celebrate?.('harvest');
-      showHomeDialog({heading:'Notice Board',text:q.npcName+' says thank you! You earned '+res.reward+' shells and a little friendship.'+(res.bonus?' The whole board is done, so there is a bonus of '+res.bonus+' shells too!':''),buttons:[{label:'Back to the board',primary:true,run:openBoard},{label:'Done'}]});
+      showHomeDialog({heading:'Requests',text:q.npcName+' says thank you! You earned '+res.reward+' shells and a little friendship.'+(res.bonus?' Every request is done, so there is a bonus of '+res.bonus+' shells too!':''),buttons:[{label:'Back to requests',primary:true,run:openBoard},{label:'Done'}]});
     }}));
   buttons.push({label:'Close'});
-  showHomeDialog({heading:'Starry Notice Board',text:'Neighbors ask for something new every day. '+st.doneCount+' of '+st.requests.length+' done today.',buttons});
+  showHomeDialog({heading:'Neighbor requests',text:'Neighbors ask for something new every day. '+st.doneCount+' of '+st.requests.length+' done today.',buttons});
 }
 // Give a gift: lists what you carry, best matches first, one gift per neighbor per day.
 function offerGift(npcId,name){
