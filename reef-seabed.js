@@ -619,6 +619,15 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
         group.add(home);house.removeFromParent();solidFromModel(home,building);
       }).catch(()=>{});
     });
+    // Joyce's Grand Entrance: the flowering stone arch over the south road where the dirt road becomes the town's paved path.
+    // The arch is open to walk through; its two pillars and side walls are solid.
+    {const gx=0,gz=56.5;
+      settlementAssets.load('./environment/props/Grand_Entrance.glb').then(({scene})=>{
+        const gate=scene.clone(true);gate.name='Grand Entrance';
+        gate.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+        gate.position.set(gx,groundHeight(gx,gz)-.03,gz);group.add(gate);
+        for(const [x0,x1] of [[-5.9,-2.15],[2.15,5.9]])townSolids.boxes.push({x:seabedFrame.x+gx,z:seabedFrame.z+gz,c:1,s:0,x0,x1,z0:-.9,z1:.9,id:'grand-entrance'});
+      }).catch(()=>{});}
     // The old town buildings (boutique, tavern, market stalls) were retired by the town kit: not loaded at all, so they never
     // download or pop up in the plaza before the kit hides them.
     for(const building of []){
