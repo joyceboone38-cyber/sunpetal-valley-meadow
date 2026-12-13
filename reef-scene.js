@@ -1247,10 +1247,7 @@ export function createReef(canvas, places) {
   let elena=null,noticeBoardPos=null;const forestLife=createForestLife(scene,seabedFrame);const glimmer=createGlimmer(scene);
   {const route=[];for(let i=0;i<28;i++){const a=i/28*Math.PI*2;route.push([seabedFrame.x+Math.cos(a)*8.2,seabedFrame.z+Math.sin(a)*8.2]);}
    createPatrolNpc(T,scene,{model:'./environment/meshy/elena_park_ranger.glb',name:'Elena',title:'Mail Carrier',route,speed:.9,height:1.42,y:.12,sweepName:'Elena Park Ranger'}).then(v=>{elena=v;}).catch(e=>console.warn('elena',e));}
-  loadReefModel('./environment/meshy/starry_notice_board.glb').then(({scene:src})=>{
-    const board=new T.Group();board.name='Starry Notice Board';board.add(src);
-    board.position.set(seabedFrame.x-5,.12,seabedFrame.z+13);noticeBoardPos={x:board.position.x,z:board.position.z};board.scale.setScalar(.85);board.rotation.y=0;scene.add(board);
-  }).catch(e=>console.warn('notice board',e));
+  // (The Starry Notice Board used to stand here; Joyce asked for it to be removed, so it is not placed and its prompt never shows.)
   const SHOP_NAMES={bakery:'Baker',cafe:'Cafe Keeper',flower_shop:'Florist',general_store:'Shopkeeper',boutique:'Boutique Keeper',craft_workshop:'Crafter'};
   // Who looks like what. Shops not listed here keep the standard villager model.
   const SHOP_MODELS={boutique:'./characters/Npc_Tailor_Caramel.glb',craft_workshop:'./characters/Npc_Tailor_Gingham.glb',general_store:'./characters/Npc_Courier_Plaid.glb'};
