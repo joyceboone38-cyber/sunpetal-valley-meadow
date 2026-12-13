@@ -147,7 +147,7 @@ async function cottageGarden(grp,n,door){
  for(const sx of[-1,1])for(let z=6;z<front-2;z+=1.4)bloom(FL[Math.floor(rnd()*FL.length)],sx*(hw-1),z,2.8+rnd()*.6);
 }
 const ringGA=async(sp,phi,R)=>{const M=await GAL;const BL=sp.shop?await GBL:null;const a=phi*D;const grp=new T.Group();s.add(grp);if(M){
- const hg=new T.Group();const mat=gaMat(M.wall_plain.material,sp.tint||'cream',sp.roof,sp.thatch);const n=sp.n;const zc=i=>(i-(n-1)/2)*2;const H2=2.4;const FL=sp.floors||2;
+ const hg=new T.Group();grp.userData.hg=hg;const mat=gaMat(M.wall_plain.material,sp.tint||'cream',sp.roof,sp.thatch);const n=sp.n;const zc=i=>(i-(n-1)/2)*2;const H2=2.4;const FL=sp.floors||2;
  const put=(k,x,y,z,ry=0)=>{const o=M[k].clone();o.material=mat;o.position.set(x,y,z);o.rotation.y=ry;if(k.startsWith('wall_'))o.scale.set(1,1.012,1.03);hg.add(o);return o;};
  const glass=async(x,y,z,ry)=>{const g=(await load('__glass','kn')).clone(true);g.position.set(x,y+1.3,z);g.rotation.y=ry;g.scale.set(1,.85,1);hg.add(g);};
  const wins=[];
@@ -176,7 +176,7 @@ const ringGA=async(sp,phi,R)=>{const M=await GAL;const BL=sp.shop?await GBL:null
  const pseudo={wings:[{x:0,z:0,w:2*n,d:4,door:2*sp.door+.5}],yd:sp.shop?3:5};
  if(!sp.shop)await cottageGarden(grp,n,sp.door);
  if(!sp.shop){const smoke=new T.Object3D();smoke.name='chimney-smoke';smoke.position.set(1.2,FL*H2+2.2,zc(n-1));hg.add(smoke);}}
- RG.push(sp.shop?{grp,phi,R,shop:sp.shop}:{grp,phi,R});grp.position.set(R*Math.sin(a),0,R*Math.cos(a));grp.rotation.y=a+PI;sblob(R*Math.sin(a),R*Math.cos(a),sp.shop?7.4:8.2,.38);};
+ RG.push(sp.shop?{grp,phi,R,shop:sp.shop,hg:grp.userData.hg}:{grp,phi,R,hg:grp.userData.hg});grp.position.set(R*Math.sin(a),0,R*Math.cos(a));grp.rotation.y=a+PI;sblob(R*Math.sin(a),R*Math.cos(a),sp.shop?7.4:8.2,.38);};
 const KITSHOPS={
  40:{n:3,floors:1,shop:'bakery',roof:[.955,.5],tint:'apricot',door:1,dk:1,dormer:1,sign:'croissant',awn:['#f0708f','#fff2e4'],rows:[['s','d','s']],counter:0},
  106:{n:3,floors:1,shop:'cafe',roof:[.55,.4],tint:'lemon',door:1,dk:2,dormer:1,sign:'cup',awn:['#3f9aa8','#fff2e4'],rows:[['s','d','s']],counter:2,seatKind:'cafe_seating_set_b',seat:-3.3},

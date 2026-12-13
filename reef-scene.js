@@ -1272,7 +1272,20 @@ export function createReef(canvas, places) {
     }
   };
   {let rn=0;const early=setInterval(()=>{retireOldTown();if(++rn>90)clearInterval(early);},1000);}   // hide the old town pieces as soon as they load, not only after the new kit finishes
-  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>60)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
+  // Joyce's plaza buildings (six shops and three houses) replace the kit-built ones around the plaza, in the same spots and facing the tree.
+  // Each kit building stays until its model has loaded, so the plaza is never empty; entrance steps were removed so the doors are level.
+  const PLAZA_MODELS={40:'bakery',106:'cafe',140:'flower_shop',180:'general_store',288:'boutique',322:'craft_workshop',72:'Lilac_Row',220:'Rosy_Lane',254:'Sage_Corner'};
+  function swapPlazaBuildings(kit){
+    for(const o of kit.RG){
+      const file=o.R<50&&PLAZA_MODELS[o.phi];if(!file||!o.hg)continue;
+      loadReefModel('./environment/plaza/'+file+'.glb').then(({scene:src})=>{
+        const m=src.clone(true);m.name='Plaza '+file;m.scale.setScalar(2); // the pack's models are made for the kit at x2
+        m.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true;}});
+        o.grp.add(m);o.hg.visible=false;
+      }).catch(e=>console.warn('plaza building unavailable',file,e));
+    }
+  }
+  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);swapPlazaBuildings(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>60)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
   const syncGrass=()=>plaza.setGrassLot?.(buildLot.id,(x,z)=>homeBuild.covered(x,z));
   syncGrass();
