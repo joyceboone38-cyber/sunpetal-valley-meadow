@@ -50,6 +50,7 @@ const rng=seed=>{let s=seed>>>0;return()=>((s=Math.imul(s^s>>>15,2246822519)+101
 const dirtOk=(x,z,gh)=>!blockedByWater(x,z)&&bridgeTopAt(x,z)===null&&!(nearWater(x,z,.8)&&gh(x,z)<waterY+.3);
 const dry=(x,z,gh)=>!blockedByWater(x,z)&&bridgeTopAt(x,z)===null&&gh(x,z)>waterY+.06;
 
+import {usePathMaterial,worldUVs} from './reef-path-materials.js';
 export function buildPaths(T,group,groundHeight){
   const root=new T.Group();root.name='Dirt paths and plaza cobbles';group.add(root);
   const rand=rng(77);
@@ -89,6 +90,8 @@ export function buildPaths(T,group,groundHeight){
   geo.setAttribute('color',new T.Float32BufferAttribute(col,4));
   geo.setIndex(idx);geo.computeVertexNormals();
   const dirtMat=new T.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  // Joyce's Residential Sand on the dirt lanes (feathered edges kept)
+  worldUVs(geo);usePathMaterial(dirtMat,'sand');
   const dirt=new T.Mesh(geo,dirtMat);dirt.name='Dirt ribbons';dirt.receiveShadow=true;dirt.renderOrder=1;root.add(dirt);
 
   // The old plaza floor and its cobbles were retired when the town kit took over the centre, so they are not built at all

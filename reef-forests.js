@@ -11,6 +11,7 @@ import {HOUSE_DOOR_Z} from './reef-house-kit.js';
 import {seabedFrame} from './reef-seabed-layout.js';
 import {loadReefModel} from './reef-model-loader.js';
 import {townSolids} from './reef-town-solids.js';
+import {usePathMaterial,worldUVs} from './reef-path-materials.js';
 
 const ringPt=(deg,r)=>{const a=deg*Math.PI/180;return [Math.cos(a)*r,Math.sin(a)*r];};
 // kind is what grows in the park. The trail starts on the ring road in the gap between two home lots.
@@ -84,6 +85,7 @@ function ribbon(pts,width,groundHeight,{y=.035,jitter=.22,seed=1,colors=['#8f6c4
   if(rows<2)return null;
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
   const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,transparent:opacity<1,opacity,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  worldUVs(g);usePathMaterial(m.material,'woodland'); // Joyce's Woodland Trail
   m.receiveShadow=true;m.frustumCulled=false;return m;
 }
 // an irregular dirt patch (a clearing floor or a trail apron)
@@ -98,6 +100,7 @@ function patch(cx,cz,r,groundHeight,seed,colors){
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
   const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  worldUVs(g);usePathMaterial(m.material,'woodland');
   m.receiveShadow=true;m.frustumCulled=false;return m;
 }
 

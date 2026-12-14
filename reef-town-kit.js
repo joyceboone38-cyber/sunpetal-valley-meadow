@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 import {worldPlan,townRoadPoints,lanePoints} from './reef-world-plan.js';
 import {loadReefModel} from './reef-model-loader.js';
+import {usePathMaterial} from './reef-path-materials.js';
 export async function buildTownKit(s,{base='./town/'}={}){
 const q=new URLSearchParams();
 const retiredPlant=n=>/tree|pine|bush|hedge|grass|fern|flower|plant|mushroom|hydrangea|tulip|lavender|rose_|lily|orchid|hibiscus|monstera/i.test(n)&&!/grass_ground|flower_shop/i.test(n);
@@ -292,6 +293,8 @@ const TILE=18.4; // one 8 m repeat of the 4 x 4 tile mix, in kit units (the kit 
 new T.TextureLoader().load('./environment/plaza-tiles/plaza-floor.webp',tx=>{tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4;
   const old=flagMat.map;flagMat.map=tx;flagMat.needsUpdate=true;
   s.traverse(o=>{if(o.isMesh&&o.material?.map===old){o.material.map=tx;o.material.needsUpdate=true;}});old?.dispose();});
+// town streets and garden walks: Joyce's Village Sandstone (Pathways V2), 2 m repeat
+const roadMat=new T.MeshStandardMaterial({color:'#d9c6ad',roughness:.82});usePathMaterial(roadMat,'sandstone');
 addPlazaMat(flagMat);flat(new T.CircleGeometry(19.4,96),flagMat,TILE,.09);
 // The plaza's edge band wears her floral border (a top-down picture of Border_Straight_Floral, 2 m x .64 m) wrapped all the way round:
 // flat and only a hair above the floor, so it is walked over with no step.
@@ -370,9 +373,9 @@ const jobs2=[];{const pathCurb=new T.MeshStandardMaterial({color:'#efe3d6',rough
 
  // curved flagstone walkways with curbs
  const ribbon=(pts,w)=>{const cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],0,p[1])));const P=cv.getPoints(90);
-  const strip=(hw,off,y,mat)=>{const pos=[],uv=[],idx=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let tx=b.x-a.x,tz=b.z-a.z;const L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;const nx=-tz,nz=tx;for(const sg of[-1,1]){const o=off+sg*hw;const x=P[i].x+nx*o,z=P[i].z+nz*o;pos.push(x,y,z);uv.push(x/TILE,z/TILE);}if(i<P.length-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.material=mat.clone();if(mat===flagMat)addPlazaMat(m.material);m.material.side=T.DoubleSide;walkSurfaces.push(m);s.add(m);};
-  strip(w/2,0,.067,flagMat);};
+  const strip=(hw,off,y,mat)=>{const pos=[],uv=[],idx=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let tx=b.x-a.x,tz=b.z-a.z;const L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;const nx=-tz,nz=tx;for(const sg of[-1,1]){const o=off+sg*hw;const x=P[i].x+nx*o,z=P[i].z+nz*o;pos.push(x,y,z);uv.push(x/4.6,z/4.6);}if(i<P.length-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);mat.side=T.DoubleSide;walkSurfaces.push(m);s.add(m);};
+  strip(w/2,0,.067,roadMat);};
  const gapMid=(p)=>{const A=inner.map(o=>o.phi).sort((a,b)=>a-b);let best=null,bd=1e9;for(let k=0;k<A.length;k++){const a0=A[k],a1=k+1<A.length?A[k+1]:A[0]+360;const m=(a0+a1)/2;let d=Math.abs(((m-p+540)%360)-180);if(d<bd){bd=d;best=m;}}return best;};
  const pol=(r,p)=>[r*Math.sin(p*D),r*Math.cos(p*D)];
  const ang=(S)=>Math.atan2(S[0],S[1])/D;
