@@ -126,6 +126,8 @@ export function createBloom(parent,frame,{notice=()=>{},banner=()=>{}}={}){
   };
   const stageHeight=st=>(cfg().stageHeights?.[Math.min(3,st)]??4)/(cfg().scale??.6);
   const show=st=>{
+    // the plaza tiles stay dull until the tree awakens
+    window.__sunpetalPlazaAwakeWanted=st>=1;window.sunpetalPlazaAwake?.(st>=1);
     if(st===shown)return;shown=st;
     if(st>=1)ensureModel();
     const useModel=st>=1&&!!tm.holder;

@@ -281,27 +281,34 @@ const flagMat=new T.MeshStandardMaterial({map:flagTex(),roughness:.9}),brickMat=
 function flat(geo,mat,sc,y,ry=0,x=0,z=0){planarUV(geo,sc);const m=new T.Mesh(geo,mat);walkSurfaces.push(m);m.rotation.x=-PI/2;const g=new T.Group();g.add(m);g.position.set(x,y,z);g.rotation.y=ry;s.add(g);return g;}
 // Joyce's Plaza Tile Kit V4: the plaza floor and the shop walkways use her painted stone tiles (2 m squares, 4 x 4 mix, seamless),
 // the four paths to the tree are edged with her plain stone borders, and her Sunpetal medallion marks the gathering spot on the south approach.
+// Before the awakening the plaza stones are dull and shadowed; when the Everlasting Bloom wakes (bloom stage 1+) they brighten.
+// story/bloom.js calls window.sunpetalPlazaAwake(true/false); materials that load later pick up the current look.
+const plazaMats=new Set();let plazaAwake=false;const DORMANT_TINT=new T.Color('#8f8579'),AWAKE_TINT=new T.Color('#ffffff');
+const tintPlaza=m=>{m.color.copy(plazaAwake?AWAKE_TINT:DORMANT_TINT);};
+const addPlazaMat=m=>{plazaMats.add(m);tintPlaza(m);};
+window.sunpetalPlazaAwake=on=>{plazaAwake=!!on;plazaMats.forEach(tintPlaza);};
+if(window.__sunpetalPlazaAwakeWanted!=null)plazaAwake=window.__sunpetalPlazaAwakeWanted;
 const TILE=18.4; // one 8 m repeat of the 4 x 4 tile mix, in kit units (the kit is 2.3 x world)
 new T.TextureLoader().load('./environment/plaza-tiles/plaza-floor.webp',tx=>{tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4;
-  const old=flagMat.map;flagMat.map=tx;flagMat.color.set('#ffffff');flagMat.needsUpdate=true;
+  const old=flagMat.map;flagMat.map=tx;flagMat.needsUpdate=true;
   s.traverse(o=>{if(o.isMesh&&o.material?.map===old){o.material.map=tx;o.material.needsUpdate=true;}});old?.dispose();});
-flat(new T.CircleGeometry(19.4,96),flagMat,TILE,.09);
+addPlazaMat(flagMat);flat(new T.CircleGeometry(19.4,96),flagMat,TILE,.09);
 // The plaza's edge band wears her floral border (a top-down picture of Border_Straight_Floral, 2 m x .64 m) wrapped all the way round:
 // flat and only a hair above the floor, so it is walked over with no step.
 {const r1=19.4,r0=r1-.64*2.3,N=208,REP=26,pos=[],uv=[],idx=[];
  for(let i=0;i<=N;i++){const a=i/N*PI*2,u=i/N*REP;for(const [r,v] of [[r0,0],[r1,1]]){pos.push(Math.sin(a)*r,.105,Math.cos(a)*r);uv.push(u,v);}if(i<N){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
- const bm=new T.MeshStandardMaterial({color:'#efe6dc',roughness:.9});const band=new T.Mesh(g,bm);band.receiveShadow=true;walkSurfaces.push(band);s.add(band);
- new T.TextureLoader().load('./environment/plaza-tiles/border-floral-ring.webp',tx=>{tx.colorSpace=T.SRGBColorSpace;tx.wrapS=T.RepeatWrapping;tx.anisotropy=4;bm.map=tx;bm.color.set('#ffffff');bm.needsUpdate=true;});}
+ const bm=new T.MeshStandardMaterial({color:'#efe6dc',roughness:.9});addPlazaMat(bm);const band=new T.Mesh(g,bm);band.receiveShadow=true;walkSurfaces.push(band);s.add(band);
+ new T.TextureLoader().load('./environment/plaza-tiles/border-floral-ring.webp',tx=>{tx.colorSpace=T.SRGBColorSpace;tx.wrapS=T.RepeatWrapping;tx.anisotropy=4;bm.map=tx;bm.needsUpdate=true;});}
 loadReefModel('./environment/plaza-tiles/border_plain.glb').then(({scene:src})=>{
   for(const a of[0,90,180,270]){const ad=a*D;
     for(const sgn of[-1,1])for(let k=0;k<4;k++){const b=src.clone(true);const len=16.5/4,r=2.75+len*(k+.5);
       // the border's long side is its X: turn it to run along the path, 1.6 kit units out from the centre line
       const g=new T.Group();g.position.set(r*Math.sin(ad)+sgn*1.75*Math.cos(ad),.1,r*Math.cos(ad)-sgn*1.75*Math.sin(ad));g.rotation.y=ad+PI/2;
-      b.scale.set(2.3*len/4.6,2.3,2.3*.7);g.add(b);s.add(g);}}
+      b.scale.set(2.3*len/4.6,2.3,2.3*.7);b.traverse(o=>{if(o.isMesh){o.material=o.material.clone();addPlazaMat(o.material);}});g.add(b);s.add(g);}}
 }).catch(()=>{});
 loadReefModel('./environment/plaza-tiles/medallion.glb').then(({scene:src})=>{
-  const m=src.clone(true);m.scale.setScalar(2.3);m.position.set(0,.1,15.2);m.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});s.add(m);
+  const m=src.clone(true);m.scale.setScalar(2.3);m.position.set(0,.1,15.2);m.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.material=o.material.clone();addPlazaMat(o.material);}});s.add(m);
 }).catch(()=>{});
 
 
@@ -364,7 +371,7 @@ const jobs2=[];{const pathCurb=new T.MeshStandardMaterial({color:'#efe3d6',rough
  // curved flagstone walkways with curbs
  const ribbon=(pts,w)=>{const cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],0,p[1])));const P=cv.getPoints(90);
   const strip=(hw,off,y,mat)=>{const pos=[],uv=[],idx=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let tx=b.x-a.x,tz=b.z-a.z;const L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;const nx=-tz,nz=tx;for(const sg of[-1,1]){const o=off+sg*hw;const x=P[i].x+nx*o,z=P[i].z+nz*o;pos.push(x,y,z);uv.push(x/TILE,z/TILE);}if(i<P.length-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.material=mat.clone();m.material.side=T.DoubleSide;walkSurfaces.push(m);s.add(m);};
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.material=mat.clone();if(mat===flagMat)addPlazaMat(m.material);m.material.side=T.DoubleSide;walkSurfaces.push(m);s.add(m);};
   strip(w/2,0,.067,flagMat);};
  const gapMid=(p)=>{const A=inner.map(o=>o.phi).sort((a,b)=>a-b);let best=null,bd=1e9;for(let k=0;k<A.length;k++){const a0=A[k],a1=k+1<A.length?A[k+1]:A[0]+360;const m=(a0+a1)/2;let d=Math.abs(((m-p+540)%360)-180);if(d<bd){bd=d;best=m;}}return best;};
  const pol=(r,p)=>[r*Math.sin(p*D),r*Math.cos(p*D)];
