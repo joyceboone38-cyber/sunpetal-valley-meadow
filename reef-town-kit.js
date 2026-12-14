@@ -285,7 +285,14 @@ const TILE=18.4; // one 8 m repeat of the 4 x 4 tile mix, in kit units (the kit 
 new T.TextureLoader().load('./environment/plaza-tiles/plaza-floor.webp',tx=>{tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4;
   const old=flagMat.map;flagMat.map=tx;flagMat.color.set('#ffffff');flagMat.needsUpdate=true;
   s.traverse(o=>{if(o.isMesh&&o.material?.map===old){o.material.map=tx;o.material.needsUpdate=true;}});old?.dispose();});
-flat(new T.CircleGeometry(19.4,96),flagMat,TILE,.09);flat(new T.RingGeometry(19.4,19.85,96),curbMat,7,.13);
+flat(new T.CircleGeometry(19.4,96),flagMat,TILE,.09);
+// The plaza's edge band wears her floral border (a top-down picture of Border_Straight_Floral, 2 m x .64 m) wrapped all the way round:
+// flat and only a hair above the floor, so it is walked over with no step.
+{const r1=19.4,r0=r1-.64*2.3,N=208,REP=26,pos=[],uv=[],idx=[];
+ for(let i=0;i<=N;i++){const a=i/N*PI*2,u=i/N*REP;for(const [r,v] of [[r0,0],[r1,1]]){pos.push(Math.sin(a)*r,.105,Math.cos(a)*r);uv.push(u,v);}if(i<N){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+ const bm=new T.MeshStandardMaterial({color:'#efe6dc',roughness:.9});const band=new T.Mesh(g,bm);band.receiveShadow=true;walkSurfaces.push(band);s.add(band);
+ new T.TextureLoader().load('./environment/plaza-tiles/border-floral-ring.webp',tx=>{tx.colorSpace=T.SRGBColorSpace;tx.wrapS=T.RepeatWrapping;tx.anisotropy=4;bm.map=tx;bm.color.set('#ffffff');bm.needsUpdate=true;});}
 loadReefModel('./environment/plaza-tiles/border_plain.glb').then(({scene:src})=>{
   for(const a of[0,90,180,270]){const ad=a*D;
     for(const sgn of[-1,1])for(let k=0;k<4;k++){const b=src.clone(true);const len=16.5/4,r=2.75+len*(k+.5);
