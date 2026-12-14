@@ -27,6 +27,7 @@ import { loadReefModel, createStaticReefAssets } from './reef-model-loader.js';
 import { animateProps } from './prop-motion.js';
 import { createBerryBush } from './reef-berry-bush.js';
 import { buildForestSettlement } from './reef-forest-settlement.js';
+import { OLD_LAYOUT } from './layout-switch.js';
 import { createSettlementStream } from './reef-settlement-stream.js';
 
 // The Sunpetal seabed town. No floating islands: the town sits on the sea floor, joined by warm
@@ -893,7 +894,8 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.stream=buildVillageStream(T,group,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.boardwalk=buildBoardwalks(T,group,groundHeight);state.forests=buildForests(group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildSeaCreatures(T,group).then(a=>{state.sea=a;}).catch(()=>{});buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildPondLife(T,group,groundHeight).then(a=>{state.pondLife=a;}).catch(e=>console.warn('pond life',e));buildWorldNature(T,group,groundHeight).catch(()=>{});};
+  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();if(!OLD_LAYOUT)return; // cleared map: bare ground only
+  buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.stream=buildVillageStream(T,group,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.boardwalk=buildBoardwalks(T,group,groundHeight);state.forests=buildForests(group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildSeaCreatures(T,group).then(a=>{state.sea=a;}).catch(()=>{});buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildPondLife(T,group,groundHeight).then(a=>{state.pondLife=a;}).catch(e=>console.warn('pond life',e));buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
     try{
@@ -934,6 +936,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     if(state.ready)return state.ready;
     state.loaded=true;
     loadGround();
+    if(!OLD_LAYOUT){buildSky();state.ready=Promise.resolve(null);return state.ready;} // cleared map: no town, settlement or forest
     buildFountain();
     // the old park and market kitchen are retired (the town kit replaced them), so they are not built or animated
     state.gather=buildGather(group,groundHeight);

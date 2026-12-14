@@ -31,6 +31,7 @@ import { loadSeaLife } from './sea-life.js';
 import { createFurniture } from './reef-furniture.js'; // [sunpetal-shop]
 import { createJuice } from './reef-juice.js';
 import { createProps } from './reef-props.js';
+import { OLD_LAYOUT } from './layout-switch.js';
 
 const tau = Math.PI*2;
 const material = (color, options = {}) => new T.MeshStandardMaterial({ color, roughness: .82, ...options });
@@ -241,7 +242,7 @@ export function createReef(canvas, places) {
   }
 
   const waterTime={value:0};
-  growCoastalCover(scene,waterTime);
+  if(OLD_LAYOUT)growCoastalCover(scene,waterTime); // cleared map: no coast
   const effects={value:quality==='low'?.45:1};
   const causticGLSL=`
     vec2 reefCell(vec2 p){
@@ -1285,7 +1286,13 @@ export function createReef(canvas, places) {
       }).catch(e=>console.warn('plaza building unavailable',file,e));
     }
   }
-  buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);swapPlazaBuildings(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>60)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
+  // Cleared map: the town kit does not load. The shopkeepers keep their old spots (shop ring R 38 kit units, 10 in from the shop fronts).
+  if(!OLD_LAYOUT){
+    const SHOP_PHI={bakery:40,cafe:106,flower_shop:140,general_store:180,boutique:288,craft_workshop:322};
+    placeShopkeepers({RG:Object.entries(SHOP_PHI).map(([shop,phi])=>{const a=phi*Math.PI/180;return {shop,grp:{position:{x:38*Math.sin(a),z:38*Math.cos(a)}}};})});
+    retireOldTown();
+  }
+  else buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);swapPlazaBuildings(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>60)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
   const syncGrass=()=>plaza.setGrassLot?.(buildLot.id,(x,z)=>homeBuild.covered(x,z));
   syncGrass();
@@ -1348,6 +1355,7 @@ export function createReef(canvas, places) {
   };
   // The home garden: the plots beside the player's own lot, drawn in the village with the same field look as the farm.
   const homePlots=places.fieldPlots.filter(p=>p.home);
+  if(!OLD_LAYOUT)farmArea.group.visible=false; // cleared map: no farm field (its game logic stays)
   const homeField=createField(scene,homePlots,{x:0,z:0},{overlay:false,scale:.36*places.farmIsland.scale/16*.8,surface:.1,ground:plot=>places.floorAt(plot.x,plot.z)});
   homeField.group.visible=false;
   const farmBedBoxes=places.fieldPlots.map(({x,z})=>new T.Box3(
@@ -1389,7 +1397,7 @@ export function createReef(canvas, places) {
   artFallbacks.coral.home.length=0;
   artFallbacks.kelp.home.length=0;
   const environment=staticArt?loadEnvironmentArt(scene,{home,wardrobe,kitchen,beds,crafted,landing},places,renderer,staticArt.load):null;
-  const regionalArt=staticArt?createRegionalArt(scene,staticArt.load,waterTime,artFallbacks,renderer):null;
+  const regionalArt=staticArt&&OLD_LAYOUT?createRegionalArt(scene,staticArt.load,waterTime,artFallbacks,renderer):null;
   let lastArea,lastSpace;
   const avatar=places.playerOutfit&&!review?createAvatar(scene):null;
   const avatarReady=avatar?.equip(places.playerOutfit).then(ok=>ok||((places.playerOutfit==='Sunpetal_Rigged_Base_Skirt_V1')?avatar.equip(places.fallbackPlayerOutfit==='Sunpetal_Rigged_Base_Skirt_V1'?'Elf_Girl':(places.fallbackPlayerOutfit||'Elf_Girl')):false));
@@ -1443,7 +1451,7 @@ export function createReef(canvas, places) {
   let huntOn=false,huntBlend=0;const huntFocus=new T.Vector3(),huntCamTo=new T.Vector3(),huntAimTo=new T.Vector3(),projV=new T.Vector3();
   function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[] }) {
     effectsReduced=Boolean(reduceMotion);
-    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
+    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);if(OLD_LAYOUT)forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(width!==viewWidth||height!==viewHeight){
       viewWidth=width;viewHeight=height;
@@ -1471,14 +1479,14 @@ export function createReef(canvas, places) {
       cookingBlend=0;
       channelFraming=0;
     }
-    farmArea.group.visible=!inCottage&&!player.forestVisit;
+    farmArea.group.visible=OLD_LAYOUT&&!inCottage&&!player.forestVisit;
     lastSpace=space;
     if(!inCottage){
       farmArea.update(crops,reduceMotion);
       const islandCount=places.fieldPlots.length-homePlots.length;
       farmArea.setTargets?.(farmTargets.filter(i=>i<islandCount));
       homeField.setTargets(farmTargets.filter(i=>i>=islandCount).map(i=>i-islandCount));
-      homeField.group.visible=space==='outdoor'&&homePlots.length>0;
+      homeField.group.visible=OLD_LAYOUT&&space==='outdoor'&&homePlots.length>0;
       if(homeField.group.visible){homeField.update(crops.slice(crops.length-homePlots.length));homeField.tick(dt,t);}
       farmArea.tick?.(dt,t);
       plaza.tick(t,player.x,player.z);
@@ -1660,7 +1668,7 @@ export function createReef(canvas, places) {
         clearBuildLot(true);
         villageReady.then(()=>clearBuildLot(homeBuild.active));
       }
-      startSeaLife();
+      if(OLD_LAYOUT)startSeaLife();
     } // the town and its sea life load once she leaves her Homebase
     const overPlaza=player.x>=plazaLeft-1&&player.x<24;
     // The town is a walkable meadow: she only swims over the lagoon, the pond, the open sea beyond it, or on Luma's current.

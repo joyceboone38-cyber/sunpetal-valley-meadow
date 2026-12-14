@@ -7,6 +7,7 @@ import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, player
 import { homeStore, createHomeDialog } from './reef-homes.js';
 import { NATURE_SOLIDS } from './reef-forests.js';
 import { townSolids } from './reef-town-solids.js';
+import { OLD_LAYOUT } from './layout-switch.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -912,12 +913,14 @@ function move(now, dt) {
   const startX=player.x,startZ=player.z;
   player.x = clamp(player.x+player.vx*dt,bounds.left,bounds.right);
   player.z = clamp(player.z+player.vz*dt,bounds.back,bounds.front);
-  if(player.space==='outdoor')for(const solid of seabedSolidsWorld){
+  if(player.space==='outdoor'&&OLD_LAYOUT)for(const solid of seabedSolidsWorld){
     if(solid.id===buildLot.original&&view.isBuildLotActive())continue;
     const dx=player.x-solid.x,dz=player.z-solid.z,d=Math.hypot(dx,dz);
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
   }
-  if(player.space==='outdoor'){
+  // Cleared map: the Everlasting Bloom's trunk is the only solid outdoors (the town kit's plaza-centre circle, 6.4 kit units).
+  if(player.space==='outdoor'&&!OLD_LAYOUT){const dx=player.x-seabedFrame.x,dz=player.z-seabedFrame.z,d=Math.hypot(dx,dz),r=6.4/2.3+.3;if(d<r){const k=r/(d||.001);player.x=seabedFrame.x+dx*k;player.z=seabedFrame.z+dz*k;}}
+  if(player.space==='outdoor'&&OLD_LAYOUT){
     if(!natureGrid||natureCount!==NATURE_SOLIDS.length){natureCount=NATURE_SOLIDS.length;natureGrid=new Map();for(const [x,z,r] of NATURE_SOLIDS){const wx=x+seabedFrame.x,wz=z+seabedFrame.z,key=Math.floor(wx/6)+','+Math.floor(wz/6);(natureGrid.get(key)||natureGrid.set(key,[]).get(key)).push([wx,wz,r]);}}
     const gx=Math.floor(player.x/6),gz=Math.floor(player.z/6);
     for(let i=gx-1;i<=gx+1;i++)for(let j=gz-1;j<=gz+1;j++){const cell=natureGrid.get(i+','+j);if(!cell)continue;for(const [cx,cz,cr] of cell){const dx=player.x-cx,dz=player.z-cz,d=Math.hypot(dx,dz),m=cr+.28;if(d<m){const k=m/(d||.001);player.x=cx+dx*k;player.z=cz+dz*k;}}}
