@@ -28,6 +28,7 @@ import { animateProps } from './prop-motion.js';
 import { createBerryBush } from './reef-berry-bush.js';
 import { buildForestSettlement } from './reef-forest-settlement.js';
 import { OLD_LAYOUT } from './layout-switch.js';
+import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js';
 import { createSettlementStream } from './reef-settlement-stream.js';
 
 // The Sunpetal seabed town. No floating islands: the town sits on the sea floor, joined by warm
@@ -94,7 +95,9 @@ export function buildSeabed(scene) {
     return carveTo(meadow+roll-lagoon.depth*(1-smooth(.72,1.45,shore))+relief(x,z)+ledgeRise(x,z),x,z);
   }
 
-  setTerrainHeight(groundHeight);
+  // Cleared map: Joyce's Hub V18 terrain is the ground she walks on; the game's grass tucks just under it.
+  const meshHeight=OLD_LAYOUT?groundHeight:(x,z)=>hubGroundUnder(x,z,groundHeight);
+  setTerrainHeight(OLD_LAYOUT?groundHeight:(x,z)=>hubWalkHeight(x,z,groundHeight));
   function buildGround(){
     const size=340,seg=420;
     const geo=new T.PlaneGeometry(size,size,seg,seg);
@@ -107,7 +110,7 @@ export function buildSeabed(scene) {
     const c=new T.Color(),snowWhite=hex('#f4f8fc'),sandBed=hex('#d8cfa8'),deepBed=hex('#2d6f86');
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),z=pos.getZ(i);
-      pos.setY(i,groundHeight(x,z));
+      pos.setY(i,meshHeight(x,z));
       const shade=noise(x*.55+3,z*.55-5);
       const patch=noise(x*.11-9,z*.11+4);
       c.copy(grass).lerp(grassLight,smooth(0,.7,shade)*.9).lerp(grassDeep,smooth(0,.7,-shade)*1);
@@ -936,7 +939,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     if(state.ready)return state.ready;
     state.loaded=true;
     loadGround();
-    if(!OLD_LAYOUT){buildSky();state.ready=Promise.resolve(null);return state.ready;} // cleared map: no town, settlement or forest
+    if(!OLD_LAYOUT){buildSky();state.hub=loadHub(scene,seabedFrame,settlementAssets.load);state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
     buildFountain();
     // the old park and market kitchen are retired (the town kit replaced them), so they are not built or animated
     state.gather=buildGather(group,groundHeight);
@@ -958,6 +961,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     refreshGrass(){const g=state.grassFollow;if(g)g.userData.refresh();},
     group,
     tick(time,px,pz){
+      if(state.hub){const dt=Math.min(.1,time-(state.hubTime??time));state.hubTime=time;state.hub.update(dt,{x:px,z:pz});}
       state.water?.userData.update?.(time);state.stream?.userData.update?.(time);
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       natureLod.update(px-seabedFrame.x,pz-seabedFrame.z,time);

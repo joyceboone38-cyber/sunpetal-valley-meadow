@@ -4,10 +4,12 @@ import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
+const HUB_WORLD_SOLIDS=hubSolids(seabedFrame);
 import { homeStore, createHomeDialog } from './reef-homes.js';
 import { NATURE_SOLIDS } from './reef-forests.js';
 import { townSolids } from './reef-town-solids.js';
 import { OLD_LAYOUT } from './layout-switch.js';
+import { hubSolids } from './hub-world.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -917,6 +919,18 @@ function move(now, dt) {
     if(solid.id===buildLot.original&&view.isBuildLotActive())continue;
     const dx=player.x-solid.x,dz=player.z-solid.z,d=Math.hypot(dx,dz);
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
+  }
+  // Cleared map: the Everlasting Bloom's trunk plus the walls, posts, beds and rails of Joyce's Hub V18 (her draft collision proxies).
+  if(player.space==='outdoor'&&!OLD_LAYOUT){
+    for(const b of HUB_WORLD_SOLIDS){
+      const dx=player.x-b.x,dz=player.z-b.z;if(dx*dx+dz*dz>400)continue;
+      const lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,m=.3;
+      if(lx>b.x0-m&&lx<b.x1+m&&lz>b.z0-m&&lz<b.z1+m){
+        const push=[[lx-(b.x0-m),-1,0],[(b.x1+m)-lx,1,0],[lz-(b.z0-m),0,-1],[(b.z1+m)-lz,0,1]].sort((p,q)=>p[0]-q[0])[0];
+        const nlx=push[1]?(push[1]<0?b.x0-m:b.x1+m):lx,nlz=push[2]?(push[2]<0?b.z0-m:b.z1+m):lz;
+        player.x=b.x+nlx*b.c+nlz*b.s;player.z=b.z-nlx*b.s+nlz*b.c;
+      }
+    }
   }
   // Cleared map: the Everlasting Bloom's trunk is the only solid outdoors (the town kit's plaza-centre circle, 6.4 kit units).
   if(player.space==='outdoor'&&!OLD_LAYOUT){const dx=player.x-seabedFrame.x,dz=player.z-seabedFrame.z,d=Math.hypot(dx,dz),r=6.4/2.3+.3;if(d<r){const k=r/(d||.001);player.x=seabedFrame.x+dx*k;player.z=seabedFrame.z+dz*k;}}
