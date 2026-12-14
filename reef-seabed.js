@@ -628,6 +628,20 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
         // scaled down to a cozy village gate: about three times the player's height, the opening just wider than the road
         const k=.6;gate.scale.setScalar(k);
         gate.position.set(gx,groundHeight(gx,gz)-.03,gz);group.add(gate);
+        // Joyce's Stone Fence V2 runs out from both sides of the arch at the same 60% scale: wall, pillar, wall, pillar, wall, blossom pillar at the end.
+        const half=11.74*k/2,seg=4*k;
+        const pieces=[];for(const side of [-1,1]){let x=half;
+          const add=(file,len)=>{pieces.push([file,side*(x+len/2),len]);x+=len;};
+          add('Fence_Blossom_4m',seg);add('Fence_Pillar',.92*k);add('Fence_Straight_4m',seg);add('Fence_Pillar',.92*k);add('Fence_Blossom_4m',seg);add('Fence_Pillar_Blossom',1.16*k);}
+        const fenceParts={};
+        for(const [file,x,len] of pieces){
+          (fenceParts[file]||=settlementAssets.load('./environment/fence/'+file+'.glb')).then(({scene:src})=>{
+            const p=src.clone(true);p.scale.setScalar(k);p.position.set(gx+x,groundHeight(gx+x,gz)-.02,gz);
+            p.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});group.add(p);
+          }).catch(()=>{});
+          const hw=/Pillar/.test(file)?.46*k:len/2,hd=(/Pillar/.test(file)?.46:.345)*k;
+          townSolids.boxes.push({x:seabedFrame.x+gx+x,z:seabedFrame.z+gz,c:1,s:0,x0:-hw,x1:hw,z0:-hd,z1:hd,id:'gate-fence'});
+        }
         for(const [x0,x1] of [[-5.9*k,-2.15*k],[2.15*k,5.9*k]])townSolids.boxes.push({x:seabedFrame.x+gx,z:seabedFrame.z+gz,c:1,s:0,x0,x1,z0:-.9*k,z1:.9*k,id:'grand-entrance'});
       }).catch(()=>{});}
     // The old town buildings (boutique, tavern, market stalls) were retired by the town kit: not loaded at all, so they never
