@@ -10,6 +10,7 @@ import { NATURE_SOLIDS } from './reef-forests.js';
 import { townSolids } from './reef-town-solids.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { hubSolids } from './hub-world.js';
+import { shopOpen, shopHours } from './hub-shops.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -91,7 +92,7 @@ const storageKey = 'sunpetal-3d-progress-v1';
 const decorKey = 'sunpetal-fountain-spot';
 
 const { farm, jelly, shelf, station, grotto, glass, secondBed, displaySpots, travelLandings,
-  farmIsland, outdoorBounds, onFarmIsland, cottageRoom, cottageDoor, cottageExit, boutiqueRoom, boutiqueDoor, boutiqueExit, farmDock, kitchen, wardrobe } = reefLayout;
+  farmIsland, outdoorBounds, onFarmIsland, cottageRoom, cottageDoor, cottageExit, boutiqueRoom, boutiqueDoor, boutiqueExit, boutiqueExitHeading, farmDock, kitchen, wardrobe } = reefLayout;
 const inBoutique=()=>player.space==='cottage'&&player.room==='boutique';
 const roomBounds=()=>player.space!=='cottage'?outdoorBounds:inBoutique()?boutiqueRoom.bounds:cottageRoom.bounds;
 const quests = [
@@ -419,6 +420,8 @@ function openStation(){
 }
 function talkShopkeeper(s){
   stopForAction();
+  // Off the clock: they are home, not at the shop, and say when they open again.
+  if(!OLD_LAYOUT&&!shopOpen(s.id)){showHomeDialog({heading:'The '+s.name,text:"I'm off for the day. The shop is open "+shopHours(s.id)+'. Come and see me then!',buttons:[{label:'Okay',primary:true}]});storyEmit('talk-npc',{npc:s.id,kind:'shopkeeper'});return;}
   if(revealThen(s.id,s.name,()=>{}))return;const session=startDialogue('shop-'+s.id);if(!session)return;
   storyEmit('talk-npc',{npc:s.id,kind:'shopkeeper'});showLine(session,s.name,s.id);
 }
@@ -497,7 +500,7 @@ function changeSpace(space,arrival,heading,room){
 let homeReturn;
 function leaveCottage(){
   if(homeReturn&&!inBoutique()){const back=homeReturn;homeReturn=undefined;changeSpace('outdoor',{x:back.x,z:back.z},back.heading);return;}
-  if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},1.82);
+  if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},boutiqueExitHeading);
   else changeSpace('outdoor',{x:cottageExit.x,z:cottageExit.z},0);
 }
 function openBoutique(onArrival){

@@ -32,6 +32,7 @@ import { createFurniture } from './reef-furniture.js'; // [sunpetal-shop]
 import { createJuice } from './reef-juice.js';
 import { createProps } from './reef-props.js';
 import { OLD_LAYOUT } from './layout-switch.js';
+import { HUB_SHOPS, shopkeeperSpot } from './hub-shops.js';
 
 const tau = Math.PI*2;
 const material = (color, options = {}) => new T.MeshStandardMaterial({ color, roughness: .82, ...options });
@@ -1287,12 +1288,28 @@ export function createReef(canvas, places) {
     }
   }
   // Cleared map: the town kit does not load. The shopkeepers keep their old spots (shop ring R 38 kit units, 10 in from the shop fronts).
+  // Cleared map: shopkeepers work in front of their shop in Joyce's hub during opening hours and hang out in front of their own house when off.
+  // They only change places while she is more than 22 m from both spots, so nobody pops in or out in front of her.
+  const hubKeeperAt=(id,now)=>{const [x,z]=shopkeeperSpot(id,now);const wx=seabedFrame.x+x,wz=seabedFrame.z+z;return {x:wx,z:wz,y:places.floorAt(wx,wz)};};
+  const hubKeepers=[];
   if(!OLD_LAYOUT){
-    const SHOP_PHI={bakery:40,cafe:106,flower_shop:140,general_store:180,boutique:288,craft_workshop:322};
-    placeShopkeepers({RG:Object.entries(SHOP_PHI).map(([shop,phi])=>{const a=phi*Math.PI/180;return {shop,grp:{position:{x:38*Math.sin(a),z:38*Math.cos(a)}}};})});
+    for(const id of Object.keys(HUB_SHOPS)){
+      const p=hubKeeperAt(id);
+      createCaretaker(T,scene,{x:p.x,z:p.z,y:p.y,model:SHOP_MODELS[id]||STORY_CONFIG.caretaker.model,name:SHOP_NAMES[id],range:2.4}).then(v=>{v.id=id;shopkeepers.push(v);hubKeepers.push(v);}).catch(()=>{});
+    }
     retireOldTown();
   }
-  else buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);swapPlazaBuildings(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>60)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
+  let keeperCheck=0;
+  const moveHubKeepers=(dt,px,pz)=>{
+    if((keeperCheck+=dt)<2)return;keeperCheck=0;
+    for(const v of hubKeepers){
+      const p=hubKeeperAt(v.id),r=v.root.position;
+      if(Math.hypot(p.x-r.x,p.z-r.z)<.5)continue;
+      if(Math.hypot(px-r.x,pz-r.z)<22||Math.hypot(px-p.x,pz-p.z)<22)continue;
+      r.set(p.x,p.y,p.z);
+    }
+  };
+  if(OLD_LAYOUT)buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);swapPlazaBuildings(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>60)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
   const syncGrass=()=>plaza.setGrassLot?.(buildLot.id,(x,z)=>homeBuild.covered(x,z));
   syncGrass();
@@ -1451,7 +1468,7 @@ export function createReef(canvas, places) {
   let huntOn=false,huntBlend=0;const huntFocus=new T.Vector3(),huntCamTo=new T.Vector3(),huntAimTo=new T.Vector3(),projV=new T.Vector3();
   function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[] }) {
     effectsReduced=Boolean(reduceMotion);
-    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);if(OLD_LAYOUT)forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
+    caretaker?.update(dt||.016,player.x,player.z);moveHubKeepers(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);if(OLD_LAYOUT)forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(width!==viewWidth||height!==viewHeight){
       viewWidth=width;viewHeight=height;

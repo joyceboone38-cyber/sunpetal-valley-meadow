@@ -1,5 +1,7 @@
 import { floorAt, onPlazaFloor, onPlaza } from './reef-plaza-floor.js';
 import { homeLots, seabedFrame } from './reef-seabed-layout.js';
+import { OLD_LAYOUT } from './layout-switch.js';
+import { HUB_SHOPS } from './hub-shops.js';
 
 // The Underwater Plaza replaced the old Homebase island, so these spots sit on its platforms:
 // the cottage on the north-west one, the crafting table on the north-east one, the two garden
@@ -21,8 +23,11 @@ const cottageDoor = onPlaza(-16.5,-1.72);
 const cottageExit = { x: cottageDoor.x, z: cottageDoor.z + 1.27 };
 // The boutique's front door: the purple-roofed town-kit shop west of the plaza, facing the Everlasting Bloom.
 // (It used to sit at the old Rosewood Boutique spot, which is now the end of the west stream bridge, so crossing the bridge pulled you inside.)
-const boutiqueDoor = { x: -33.46, z: 5.46 };
-const boutiqueExit = { x: -32.3, z: 5.16 };
+// Cleared map: the boutique is the Connected Townhouses on the north-west of Joyce's hub plaza; its front door faces south (+z).
+const hubBoutique=HUB_SHOPS.boutique.door;
+const boutiqueDoor = OLD_LAYOUT ? { x: -33.46, z: 5.46 } : { x: seabedFrame.x+hubBoutique[0], z: seabedFrame.z+hubBoutique[1]+.55 };
+const boutiqueExit = OLD_LAYOUT ? { x: -32.3, z: 5.16 } : { x: boutiqueDoor.x, z: boutiqueDoor.z+1.2 };
+const boutiqueExitHeading = OLD_LAYOUT ? 1.82 : 0;
 const boutiqueRoom = { x: -112, z: 40, arrival:{x:-112,z:42.45}, bounds:{left:-115.4,right:-108.6,back:38.72,front:42.85} };
 const farmDock = {x:32,z:98.3}; // end of the south lake pier, world coordinates // the pier on the south east pond, where Farm Island is reached
 const farmWest = -95; // the Homebase sits well away from the plaza, reached by the long bridge path
@@ -88,6 +93,6 @@ const displaySpots = [
 const homeVisible = false;
 
 export const reefLayout = {
-  farm, farmHome:null, cottage, cottageLanding, cottageDoor, cottageExit, boutiqueDoor, boutiqueExit, boutiqueRoom, farmDock, farmIsland, outdoorBounds, onFarmIsland, cottageRoom, fieldPlots, homeGarden,
+  farm, farmHome:null, cottage, cottageLanding, cottageDoor, cottageExit, boutiqueDoor, boutiqueExit, boutiqueExitHeading, boutiqueRoom, farmDock, farmIsland, outdoorBounds, onFarmIsland, cottageRoom, fieldPlots, homeGarden,
   homeVisible, floorAt, onPlazaFloor, jelly, shelf, moonlacePearl, station, grotto, glass, secondBed, wardrobe, kitchen, nook, displaySpots, travelLandings
 };
