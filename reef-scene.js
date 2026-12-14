@@ -33,6 +33,7 @@ import { createJuice } from './reef-juice.js';
 import { createProps } from './reef-props.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { HUB_SHOPS, shopkeeperSpot } from './hub-shops.js';
+import { loadHomeInterior } from './home-interior.js';
 
 const tau = Math.PI*2;
 const material = (color, options = {}) => new T.MeshStandardMaterial({ color, roughness: .82, ...options });
@@ -1405,6 +1406,24 @@ export function createReef(canvas, places) {
     buoys.push(holder);
   }
   const cottageArea=buildCottageRoom(scene,places,materials,kitchen,wardrobe);
+  // Cleared map: the inside of her Player Home V6 is its own interior model (environment/player-home/interior), read through
+  // the naming contract in home-interior.js. The old code-built room is hidden; its lights stay, and the wardrobe mirror
+  // and kitchen station move to the model's STATION_ spots.
+  let homeInterior=null;
+  if(!OLD_LAYOUT){
+    const oldRoom=[...cottageArea.children].filter(c=>c!==kitchen&&c!==wardrobe&&!c.isLight);
+    loadHomeInterior(cottageArea,loadReefModel,'./environment/player-home/interior/Player_Home_Interior.glb').then(home=>{
+      for(const c of oldRoom)c.visible=false;
+      for(const [name,obj,spot] of [['Wardrobe',wardrobe,places.wardrobe],['Kitchen',kitchen,places.kitchen]]){
+        const st=home.stations[name];if(!st)continue;
+        obj.position.x=st.x;obj.position.z=st.z;obj.rotation.y=st.heading;
+        spot.x=places.cottageRoom.x+st.x;spot.z=places.cottageRoom.z+st.z;
+      }
+      Object.assign(places.cottageRoom.bounds,{left:places.cottageRoom.x+home.bounds.left,right:places.cottageRoom.x+home.bounds.right,back:places.cottageRoom.z+home.bounds.back,front:places.cottageRoom.z+home.bounds.front});
+      Object.assign(places.cottageRoom.arrival,{x:places.cottageRoom.x+home.spawn.x,z:places.cottageRoom.z+home.spawn.z});
+      homeInterior=home;
+    }).catch(e=>console.error('home interior',e));
+  }
   const boutiqueArea=buildBoutiqueRoom(scene,places,materials);
   const furniture=createFurniture(cottageArea);
   halo(scene,places.cottageDoor.x,.18,places.cottageDoor.z,.55,haloMaterials.amber);
@@ -1573,6 +1592,9 @@ export function createReef(canvas, places) {
       const lot=homeBuild.floorHeight(player.x,player.z,player.level|0);
       player.level=lot.level;
       floorNow=Math.max(floorNow,lot.y);
+    }else if(space==='cottage'&&player.room!=='boutique'&&homeInterior){
+      const f=homeInterior.floor(player.x-places.cottageRoom.x,player.z-places.cottageRoom.z,player.level|0);
+      player.level=f.level;floorNow=f.y;homeInterior.showLevel(f.level);
     }else if(player.level)player.level=0;
     floorFollow+=(floorNow-floorFollow)*(1-Math.exp(-dt*(reduceMotion?16:6)));
     const tight=camera.aspect<.9?1.27:1;
@@ -1593,8 +1615,8 @@ export function createReef(canvas, places) {
     if(inCottage){
       const position=player.room==='boutique'?places.boutiqueRoom:places.cottageRoom;
       const x=T.MathUtils.lerp(position.x,player.x,.28);
-      camera.position.set(x,4.4*tight,position.z+6.8*tight);
-      aim.set(x,.85,position.z-.58);
+      camera.position.set(x,4.4*tight+floorFollow,position.z+6.8*tight);
+      aim.set(x,.85+floorFollow,position.z-.58);
     }
     const tending=!current&&lumaWork;
     animateLuma(t,current||Boolean(tending),{
@@ -1919,6 +1941,7 @@ export function createReef(canvas, places) {
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,setLook,setDusk,duskLevel:()=>duskK,
     prepareArea:area=>regionalArt?.ensure(area),
     isBuildLotActive:()=>homeBuild.active,
+    homeInterior:()=>homeInterior,
     // Point Build Mode at the home the player owns.
     setBuildHome(house){
       if(!OLD_LAYOUT)return; // cleared map: the Build Mode lot stays on its pad in her hub

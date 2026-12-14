@@ -1,4 +1,4 @@
-import "./reef-save.js";
+import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
@@ -499,6 +499,22 @@ function changeSpace(space,arrival,heading,room){
 }
 
 let homeReturn;
+// Her bed: a cozy rest that saves the game.
+function sleepAtHome(){
+  stopForAction();
+  backupNow();
+  showHomeDialog({heading:'Sweet dreams',text:'You curl up for a cozy rest. Your game is saved.',buttons:[{label:'Good morning!',primary:true}]});
+}
+// Start small, unlock rooms: a locked room opens for its shell price, saved with the game.
+function unlockHomeRoom(home,room){
+  stopForAction();
+  showHomeDialog({heading:'Open the '+room.name.toLowerCase()+'?',text:'Fix up the '+room.name.toLowerCase()+' for '+room.cost+' shells.',buttons:[
+    {label:'Not yet'},
+    {label:'Unlock · '+room.cost,primary:true,run:()=>{
+      if(!life.spendShells(room.cost)){life.report('You need '+room.cost+' shells to open the '+room.name.toLowerCase()+'.');return;}
+      home.unlock(room.name);backupNow();life.report('The '+room.name.toLowerCase()+' is open. Make it yours!');
+    }}]});
+}
 function leaveCottage(){
   if(homeReturn&&!inBoutique()){const back=homeReturn;homeReturn=undefined;changeSpace('outdoor',{x:back.x,z:back.z},back.heading);return;}
   if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},boutiqueExitHeading);
@@ -599,6 +615,15 @@ function nearbyAreaAction(now=Date.now()){
       : {label:'Ask Luma',run:life.askLuma};
   }
   if(inBoutique())return {label:'Browse the Boutique',run:()=>life.show('Boutique')};
+  const home=player.space==='cottage'&&!inBoutique()?view?.homeInterior?.():null;
+  if(home){
+    const lx=player.x-cottageRoom.x,lz=player.z-cottageRoom.z,lv=player.level|0;
+    if(lv===0&&Math.hypot(lx-home.exit.x,lz-home.exit.z)<1)return {label:'Go outside',run:leaveCottage};
+    const bed=home.stations.Bed;
+    if(bed&&Math.hypot(lx-bed.x,lz-bed.z)<1.7)return {label:'Sleep',run:sleepAtHome};
+    const locked=home.lockedNear(lx,lz,lv);
+    if(locked)return {label:'Unlock '+locked.name+' · '+locked.cost+' shells',run:()=>unlockHomeRoom(home,locked)};
+  }
   if(player.space==='cottage')return {label:'Decorate',run:()=>decor.enter('')};
   if(player.space!=='outdoor')return;
   const kp=player.space==='outdoor'?keepsakes?.near(player.x,player.z):null;
@@ -919,6 +944,16 @@ function move(now, dt) {
   const startX=player.x,startZ=player.z;
   player.x = clamp(player.x+player.vx*dt,bounds.left,bounds.right);
   player.z = clamp(player.z+player.vz*dt,bounds.back,bounds.front);
+  // Inside her Player Home: stay on the floors, stairs and unlocked rooms of the interior model; slide along walls.
+  const home=player.space==='cottage'&&!inBoutique()?view?.homeInterior?.():null;
+  if(home){
+    const rx=cottageRoom.x,rz=cottageRoom.z,lv=player.level|0,ok=(x,z)=>home.allowed(x-rx,z-rz,lv).ok;
+    if(!ok(player.x,player.z)){
+      if(ok(player.x,startZ)){player.z=startZ;player.vz=0;}
+      else if(ok(startX,player.z)){player.x=startX;player.vx=0;}
+      else{player.x=startX;player.z=startZ;player.vx=0;player.vz=0;}
+    }
+  }
   if(player.space==='outdoor'&&OLD_LAYOUT)for(const solid of seabedSolidsWorld){
     if(solid.id===buildLot.original&&view.isBuildLotActive())continue;
     const dx=player.x-solid.x,dz=player.z-solid.z,d=Math.hypot(dx,dz);
