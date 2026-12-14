@@ -1332,7 +1332,7 @@ export function createReef(canvas, places) {
   });
   document.body.append(wallsButton);
   const buildGrid=new T.GridHelper(lotHalf*2,buildLot.size,'#fbdf96','#dfce9c');
-  buildGrid.position.set(buildLot.x,.105,buildLot.z);
+  buildGrid.position.set(buildLot.x,buildLot.y+.105,buildLot.z);
   const buildCursor=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
     color:'#ffe2a1',transparent:true,opacity:.62,depthWrite:false,side:T.DoubleSide
   }));
@@ -1787,7 +1787,7 @@ export function createReef(canvas, places) {
       const zoom=lotHalf/3;
       const distance=buildOverhead?.01:9.4*range*zoom;
       const heading=buildAngle+(buildOverhead?0:Math.PI/5);
-      aim.set(buildLot.x,buildOverhead?0:1,buildLot.z);
+      aim.set(buildLot.x,buildLot.y+(buildOverhead?0:1),buildLot.z);
       camera.position.set(aim.x+Math.sin(heading)*distance,(buildOverhead?13.4:5.8)*range*zoom,aim.z+Math.cos(heading)*distance);
     }
     // Hunting: the camera eases in over her shoulder toward the animal she is aiming at, and eases back when the hunt ends.
@@ -1817,7 +1817,7 @@ export function createReef(canvas, places) {
     renderer.draw(scene,camera);
   }
 
-  const buildPlaneBase=-.12;
+  const buildPlaneBase=-(.12+buildLot.y); // picking plane sits on the lot's pad
   const buildPlane=new T.Plane(new T.Vector3(0,1,0),buildPlaneBase);
   const buildHit=new T.Vector3();
 
@@ -1921,11 +1921,12 @@ export function createReef(canvas, places) {
     isBuildLotActive:()=>homeBuild.active,
     // Point Build Mode at the home the player owns.
     setBuildHome(house){
+      if(!OLD_LAYOUT)return; // cleared map: the Build Mode lot stays on its pad in her hub
       if(!house||buildLot.id===house.id)return;
       clearBuildLot(false);
       retargetBuildLot(house);
       homeBuild.moveTo(buildLot.x,buildLot.z);
-      buildGrid.position.set(buildLot.x,.105,buildLot.z);
+      buildGrid.position.set(buildLot.x,buildLot.y+.105,buildLot.z);
       homeBuild.set(loadBuildLot());syncGrass();
       clearedBuild=false;
     },
@@ -1969,7 +1970,7 @@ export function createReef(canvas, places) {
     overheadBuild(value){buildOverhead=value;},
     cutawayBuild(value){buildCutaway=value;},
     // Which floor Build Mode is editing (1 or 2). The picking plane and the grid rise with it.
-    setBuildFloor(n){buildFloor=n===2?2:1;buildPlane.constant=buildFloor===2?-(.12+2.2):buildPlaneBase;buildGrid.position.y=(buildFloor===2?2.2:0)+.105;},
+    setBuildFloor(n){buildFloor=n===2?2:1;buildPlane.constant=buildFloor===2?-(.12+2.2+buildLot.y):buildPlaneBase;buildGrid.position.y=buildLot.y+(buildFloor===2?2.2:0)+.105;},
     buildPoint(event,clamp){
       const ray=screenRay(event.clientX,event.clientY).ray;
       const hit=ray.intersectPlane(buildPlane,buildHit);
@@ -1982,7 +1983,7 @@ export function createReef(canvas, places) {
       buildCursor.visible=!!point;
       if(!point)return;
       const [x,z]=point;
-      buildCursor.position.set(buildLot.x-lotHalf+x*buildLot.cell,.12+(buildFloor===2?2.2:0),buildLot.z-lotHalf+z*buildLot.cell);
+      buildCursor.position.set(buildLot.x-lotHalf+x*buildLot.cell,buildLot.y+.12+(buildFloor===2?2.2:0),buildLot.z-lotHalf+z*buildLot.cell);
       buildCursor.scale.set(buildLot.cell*(axis==='v'?.18:.92),buildLot.cell*(axis==='h'?.18:.92),1);
     },
     dispose(){

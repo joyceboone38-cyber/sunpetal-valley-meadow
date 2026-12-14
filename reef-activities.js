@@ -195,7 +195,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   let section=null,outfitRequest=0,noticeTimer,selectedUid='';   // section null = the phone's home screen
   let lumaButton;
   const landmarks=[
-    {id:'shell',name:'Seashell Cottage',point:layout.cottageLanding,hint:'Sunpetal Plaza'},
+    {id:'shell',name:'My Home',point:layout.cottageLanding,hint:'Past the street arch'},
     {id:'pool',name:'Shell Fountain',point:onPlaza(-9.9,3.4),hint:'Sunpetal Plaza'},
     {id:'shelf',name:'Moonlace Shelf',point:layout.shelf,hint:'Moonlace Reef'},
     {id:'grotto',name:'Glassfin Grotto',point:layout.grotto,hint:'Moonlace Reef'}
@@ -1149,6 +1149,26 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   }
 
   function homeApp() {
+    // House colours: Joyce's Player Home palette (roof, walls, timber, stone, door and trim). Tapping a swatch repaints the house right away and saves it.
+    const hc=globalThis.sunpetalHomeColours;
+    if(hc){
+      heading('House colours');
+      const NAMES={roof:'Roof',walls:'Walls',timber:'Timber',stone:'Stone',joinery:'Door & trim'};
+      for(const [cat,options] of Object.entries(hc.palette.categories)){
+        const row=document.createElement('div');row.className='life-row';row.style.cssText='flex-direction:column;align-items:flex-start;gap:6px';
+        const label=document.createElement('strong');label.textContent=NAMES[cat]||cat;row.append(label);
+        const sw=document.createElement('div');sw.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+        const paint=()=>{for(const b of sw.children){const on=b.dataset.id===hc.selection[cat];b.style.outline=on?'3px solid #d1587f':'1px solid #0002';b.style.outlineOffset=on?'2px':'0';b.setAttribute('aria-pressed',on);}};
+        for(const o of options){
+          const b=document.createElement('button');b.type='button';b.dataset.id=o.id;b.title=o.name;b.setAttribute('aria-label',(NAMES[cat]||cat)+': '+o.name);
+          b.style.cssText=`width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:${o.hex};cursor:pointer;padding:0;box-shadow:0 1px 3px #0003`;
+          b.addEventListener('click',async()=>{note.textContent='Painting the '+(NAMES[cat]||cat).toLowerCase()+' '+o.name+'…';const ok=await hc.choose(cat,o.id);note.textContent=ok?(NAMES[cat]||cat)+': '+o.name:'';paint();});
+          sw.append(b);
+        }
+        row.append(sw);content.append(row);paint();
+      }
+      heading('Furniture');
+    }
     infoLine(state.home.length+' piece'+(state.home.length===1?'':'s')+' in your cottage. Furniture sells back for 75% of what you paid, once it is in your stash.');
     const decorate=makeButton('Decorate cottage',()=>{panel.close();startDecorating?.('');});
     decorate.className='life-route';

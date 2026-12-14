@@ -1,0 +1,468 @@
+{
+  "version": 6,
+  "default": {
+    "roof": "blush-pink",
+    "walls": "warm-ivory",
+    "timber": "honey-oak",
+    "stone": "ivory-stone",
+    "joinery": "rose-pink"
+  },
+  "categories": {
+    "roof": [
+      {
+        "id": "blush-pink",
+        "name": "Blush Pink",
+        "hex": "#E9A4B5",
+        "materials": {
+          "EXT_ROOF": {
+            "texture": "textures/roof/blush-pink.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "dusty-rose",
+        "name": "Dusty Rose",
+        "hex": "#CB7893",
+        "materials": {
+          "EXT_ROOF": {
+            "texture": "textures/roof/dusty-rose.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "terracotta",
+        "name": "Terracotta",
+        "hex": "#BB6B50",
+        "materials": {
+          "EXT_ROOF": {
+            "texture": "textures/roof/terracotta.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "peach-coral",
+        "name": "Peach Coral",
+        "hex": "#E99B83",
+        "materials": {
+          "EXT_ROOF": {
+            "texture": "textures/roof/peach-coral.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "lavender-mauve",
+        "name": "Lavender Mauve",
+        "hex": "#B69ABC",
+        "materials": {
+          "EXT_ROOF": {
+            "texture": "textures/roof/lavender-mauve.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "sage-green",
+        "name": "Sage Green",
+        "hex": "#A5B58C",
+        "materials": {
+          "EXT_ROOF": {
+            "texture": "textures/roof/sage-green.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "sky-blue",
+        "name": "Sky Blue",
+        "hex": "#94B6D8",
+        "materials": {
+          "EXT_ROOF": {
+            "texture": "textures/roof/sky-blue.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "cream",
+        "name": "Cream",
+        "hex": "#EADBC5",
+        "materials": {
+          "EXT_ROOF": {
+            "texture": "textures/roof/cream.jpg",
+            "color": "#ffffff"
+          }
+        }
+      }
+    ],
+    "walls": [
+      {
+        "id": "warm-ivory",
+        "name": "Warm Ivory",
+        "hex": "#F4E6CE",
+        "materials": {
+          "EXT_WALLS": {
+            "texture": "textures/walls/warm-ivory.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "soft-white",
+        "name": "Soft White",
+        "hex": "#FAF7F2",
+        "materials": {
+          "EXT_WALLS": {
+            "texture": "textures/walls/soft-white.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "pale-blush",
+        "name": "Pale Blush",
+        "hex": "#F2C9C8",
+        "materials": {
+          "EXT_WALLS": {
+            "texture": "textures/walls/pale-blush.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "buttercream",
+        "name": "Buttercream",
+        "hex": "#F5E2AB",
+        "materials": {
+          "EXT_WALLS": {
+            "texture": "textures/walls/buttercream.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "pale-peach",
+        "name": "Pale Peach",
+        "hex": "#F5CBB2",
+        "materials": {
+          "EXT_WALLS": {
+            "texture": "textures/walls/pale-peach.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "light-mint",
+        "name": "Light Mint",
+        "hex": "#D1E5CC",
+        "materials": {
+          "EXT_WALLS": {
+            "texture": "textures/walls/light-mint.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "powder-blue",
+        "name": "Powder Blue",
+        "hex": "#CBDDEB",
+        "materials": {
+          "EXT_WALLS": {
+            "texture": "textures/walls/powder-blue.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "soft-lavender",
+        "name": "Soft Lavender",
+        "hex": "#DED0E9",
+        "materials": {
+          "EXT_WALLS": {
+            "texture": "textures/walls/soft-lavender.jpg",
+            "color": "#ffffff"
+          }
+        }
+      }
+    ],
+    "timber": [
+      {
+        "id": "honey-oak",
+        "name": "Honey Oak",
+        "hex": "#C79860",
+        "materials": {
+          "EXT_TIMBER": {
+            "texture": "textures/timber/honey-oak.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "warm-walnut",
+        "name": "Warm Walnut",
+        "hex": "#A77A52",
+        "materials": {
+          "EXT_TIMBER": {
+            "texture": "textures/timber/warm-walnut.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "rosy-wood",
+        "name": "Rosy Wood",
+        "hex": "#C58A83",
+        "materials": {
+          "EXT_TIMBER": {
+            "texture": "textures/timber/rosy-wood.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "dark-espresso",
+        "name": "Dark Espresso",
+        "hex": "#60412F",
+        "materials": {
+          "EXT_TIMBER": {
+            "texture": "textures/timber/dark-espresso.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "whitewashed-wood",
+        "name": "Whitewashed Wood",
+        "hex": "#E4D1BD",
+        "materials": {
+          "EXT_TIMBER": {
+            "texture": "textures/timber/whitewashed-wood.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "golden-maple",
+        "name": "Golden Maple",
+        "hex": "#D9AB68",
+        "materials": {
+          "EXT_TIMBER": {
+            "texture": "textures/timber/golden-maple.jpg",
+            "color": "#ffffff"
+          }
+        }
+      }
+    ],
+    "stone": [
+      {
+        "id": "ivory-stone",
+        "name": "Ivory Stone",
+        "hex": "#E7D9C3",
+        "materials": {
+          "EXT_STONE": {
+            "texture": "textures/stone/ivory-stone.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "warm-beige",
+        "name": "Warm Beige",
+        "hex": "#C7B69A",
+        "materials": {
+          "EXT_STONE": {
+            "texture": "textures/stone/warm-beige.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "rosy-limestone",
+        "name": "Rosy Limestone",
+        "hex": "#DCB4AE",
+        "materials": {
+          "EXT_STONE": {
+            "texture": "textures/stone/rosy-limestone.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "pale-gray",
+        "name": "Pale Gray",
+        "hex": "#BCB9BF",
+        "materials": {
+          "EXT_STONE": {
+            "texture": "textures/stone/pale-gray.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "soft-sand",
+        "name": "Soft Sand",
+        "hex": "#DDC4A4",
+        "materials": {
+          "EXT_STONE": {
+            "texture": "textures/stone/soft-sand.jpg",
+            "color": "#ffffff"
+          }
+        }
+      },
+      {
+        "id": "cream-sandstone",
+        "name": "Cream Sandstone",
+        "hex": "#EAD4AD",
+        "materials": {
+          "EXT_STONE": {
+            "texture": "textures/stone/cream-sandstone.jpg",
+            "color": "#ffffff"
+          }
+        }
+      }
+    ],
+    "joinery": [
+      {
+        "id": "rose-pink",
+        "name": "Rose Pink",
+        "hex": "#D889A4",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#b86e7d"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#d696a0"
+          }
+        }
+      },
+      {
+        "id": "lavender",
+        "name": "Lavender",
+        "hex": "#B4A0CA",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#b4a0ca"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#e9cfff"
+          }
+        }
+      },
+      {
+        "id": "mint",
+        "name": "Mint",
+        "hex": "#A8C9A5",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#a8c9a5"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#daffd6"
+          }
+        }
+      },
+      {
+        "id": "butter-yellow",
+        "name": "Butter Yellow",
+        "hex": "#F1D080",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#f1d080"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#ffffa6"
+          }
+        }
+      },
+      {
+        "id": "baby-blue",
+        "name": "Baby Blue",
+        "hex": "#93BEDC",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#93bedc"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#bef6ff"
+          }
+        }
+      },
+      {
+        "id": "coral",
+        "name": "Coral",
+        "hex": "#E39C92",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#e39c92"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#ffcabd"
+          }
+        }
+      },
+      {
+        "id": "sage",
+        "name": "Sage",
+        "hex": "#A7B68D",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#a7b68d"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#d8ecb7"
+          }
+        }
+      },
+      {
+        "id": "cream",
+        "name": "Cream",
+        "hex": "#F4DFBF",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#f4dfbf"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#fffff7"
+          }
+        }
+      },
+      {
+        "id": "soft-teal",
+        "name": "Soft Teal",
+        "hex": "#87B7B3",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#87b7b3"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#afede8"
+          }
+        }
+      },
+      {
+        "id": "mauve",
+        "name": "Mauve",
+        "hex": "#B77D99",
+        "materials": {
+          "EXT_JOINERY": {
+            "color": "#b77d99"
+          },
+          "EXT_JOINERY_PANEL": {
+            "color": "#eda2c6"
+          }
+        }
+      }
+    ]
+  },
+  "fixed_materials": [
+    "FIXED_GLASS",
+    "FIXED_BRASS",
+    "FIXED_IVORY",
+    "FIXED_PETAL",
+    "FIXED_IRON"
+  ],
+  "notes": "V5 stable category and option IDs preserved. Four embedded default atlases. Category swaps use one lazy 512px atlas each; joinery uses two flat material colors. Atlas UVs must not be modified. Hexes are nominal UI swatches."
+}

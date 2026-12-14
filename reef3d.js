@@ -45,7 +45,8 @@ const farmAccess = document.querySelector('#farm-access');
 let villageGo = document.querySelector('#village-go');
 if(!villageGo){villageGo=document.createElement('button');villageGo.type='button';villageGo.id='village-go';villageGo.textContent='Homes Village';const cs=getComputedStyle(farmAccess);['display','width','minHeight','marginTop','padding','border','borderRadius','background','color','fontSize','fontWeight','fontFamily','cursor','boxShadow'].forEach(k=>{villageGo.style[k]=cs[k];});villageGo.style.display='block';farmAccess.after(villageGo);}
 const isBuildLot=house=>playerLotIds.includes(house.id);
-const ownedBuildLot=()=>villageBuildings.find(house=>isBuildLot(house)&&homeStore.owned(house.id));
+// Cleared map: the Build Mode lot past the street arch is always hers (no BUILD LOT signs to buy from yet); it keeps lot 3's save slot.
+const ownedBuildLot=()=>OLD_LAYOUT?villageBuildings.find(house=>isBuildLot(house)&&homeStore.owned(house.id)):{id:buildLot.id};
 const buildButton=document.querySelector('#build-open');
 let beforeBuilding,appliedBuild;
 const buildArrival=()=>({x:buildLot.x-buildLot.cell/2,z:buildLot.z+buildLot.toward*(buildLot.size*buildLot.cell/2+.55)});

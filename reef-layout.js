@@ -2,13 +2,13 @@ import { floorAt, onPlazaFloor, onPlaza } from './reef-plaza-floor.js';
 import { homeLots, seabedFrame } from './reef-seabed-layout.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { HUB_SHOPS } from './hub-shops.js';
+import { HUB_HOME } from './hub-world.js';
 
 // The Underwater Plaza replaced the old Homebase island, so these spots sit on its platforms:
 // the cottage on the north-west one, the crafting table on the north-east one, the two garden
 // beds on the big south platform, and Luma beside Moonlace Reef on the east one.
 const farm = onPlaza(-6.6,8);
 const cottage = onPlaza(-16.5,-4);
-const cottageLanding = onPlaza(-16.18,.4);
 const jelly = onPlaza(-.2,2.9);
 const shelf = { x: 13, z: -1.5 };
 const moonlacePearl = { x: 14.9, z: -2.88 };
@@ -19,8 +19,10 @@ const secondBed = onPlaza(-3,8.3);
 const wardrobe = { x: -114.60, z: -1.93 };
 const kitchen = { x: -112, z: -2.25 };
 const nook = onPlaza(-16.8,5);
-const cottageDoor = onPlaza(-16.5,-1.72);
+// Cleared map: the player's room is entered through the front door of her Player Home V6 past the street arch.
+const cottageDoor = OLD_LAYOUT ? onPlaza(-16.5,-1.72) : { x: seabedFrame.x+HUB_HOME.door.x, z: seabedFrame.z+HUB_HOME.door.z };
 const cottageExit = { x: cottageDoor.x, z: cottageDoor.z + 1.27 };
+const cottageLanding = OLD_LAYOUT ? onPlaza(-16.18,.4) : { x: cottageExit.x, z: cottageExit.z + .4 };
 // The boutique's front door: the purple-roofed town-kit shop west of the plaza, facing the Everlasting Bloom.
 // (It used to sit at the old Rosewood Boutique spot, which is now the end of the west stream bridge, so crossing the bridge pulled you inside.)
 // Cleared map: the boutique is the Connected Townhouses on the north-west of Joyce's hub plaza; its front door faces south (+z).

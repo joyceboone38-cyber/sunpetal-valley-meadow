@@ -2,7 +2,14 @@
 // placed on the cleared map with its centre on the Everlasting Bloom. Hub coordinates are local metres,
 // x east and z south, the same axes as the game, so the hub only needs moving to the Bloom, never turning.
 import * as T from './vendor/three.module.min.js';
-import { HUB, HUB_HEIGHTS, HUB_BRIDGES, HUB_SOLIDS } from './hub-layout.js';
+import { HUB, HUB_HEIGHTS, HUB_BRIDGES, HUB_SOLIDS, HUB_PADS } from './hub-layout.js';
+
+// Her Player Home V6 stands on the west pad past the street arch, front door facing south to the north loop road.
+// Its door (her ENTRY_TRIGGER, local -0.8, 2.75) is the way into the player's room. The east pad is the Build Mode lot.
+export const HUB_HOME={x:HUB_PADS.home.c[0],z:HUB_PADS.home.c[1],y:HUB_PADS.home.y,yaw:0,door:{x:HUB_PADS.home.c[0]-.8,z:HUB_PADS.home.c[1]+2.75}};
+export const HUB_LOT={x:HUB_PADS.lot.c[0],z:HUB_PADS.lot.c[1],y:HUB_PADS.lot.y};
+// Walls either side of the door from her collision.json, plus a blocker behind the doorway so the shell cannot be walked into.
+const HOME_WALLS=[[-2.56,-1.30,-2.22,1.40],[-.30,2.56,-2.22,1.40],[-1.30,-.30,-2.22,1.15]];
 
 const {x0,z0,nx,nz}=HUB;
 const x1=x0+nx-1,z1=z0+nz-1;
@@ -41,7 +48,8 @@ export function hubGroundUnder(lx,lz,base){
 
 // Collision boxes from her draft proxies, in world space for the walker (c=cos yaw, s=sin yaw, margin added there).
 export function hubSolids(frame){
-  return HUB_SOLIDS.map(([x,z,hx,hz,yaw,top,id])=>({x:frame.x+x,z:frame.z+z,c:Math.cos(yaw),s:Math.sin(yaw),x0:-hx,x1:hx,z0:-hz,z1:hz,top,id}));
+  return [...HUB_SOLIDS.map(([x,z,hx,hz,yaw,top,id])=>({x:frame.x+x,z:frame.z+z,c:Math.cos(yaw),s:Math.sin(yaw),x0:-hx,x1:hx,z0:-hz,z1:hz,top,id})),
+    ...HOME_WALLS.map(([x0,x1,z0,z1])=>({x:frame.x+HUB_HOME.x,z:frame.z+HUB_HOME.z,c:Math.cos(HUB_HOME.yaw),s:Math.sin(HUB_HOME.yaw),x0,x1,z0,z1,top:2.3,id:'player-home'}))];
 }
 
 // Loads her three exported pieces: ground (terrain, river, banks, bridges, paving, tree garden), buildings, and decor.
@@ -60,6 +68,18 @@ export function loadHub(group,frame,load){
     // Her V4 fountain plays its Fountain_Flow_Loop on repeat.
     if(gltf.animations?.length){mixer=new T.AnimationMixer(scene);for(const clip of gltf.animations)mixer.clipAction(clip).play();}
   })));
+  // Player Home V6 with her colour palette; choices are saved and the Phone's Home app repaints it.
+  Promise.all([load('./environment/player-home/Player_Home_V6.glb'),fetch('./environment/player-home/palette.json').then(r=>r.json()),import('./environment/player-home/home-palette.mjs')]).then(([{scene},palette,{createHomePalette}])=>{
+    const home=scene.clone(true);home.name='Player Home V6';
+    home.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    home.position.set(HUB_HOME.x,HUB_HOME.y,HUB_HOME.z);home.rotation.y=HUB_HOME.yaw;root.add(home);
+    const colours=createHomePalette(T,home,palette,new URL('./environment/player-home/',location.href).href);
+    let saved={};try{saved=JSON.parse(localStorage.getItem('sunpetal-home-colours-v1')||'{}');}catch{}
+    const valid=Object.fromEntries(Object.entries(saved).filter(([k,v])=>palette.categories[k]?.some(o=>o.id===v)));
+    if(Object.keys(valid).length)colours.apply(valid).catch(()=>{});
+    globalThis.sunpetalHomeColours={palette,get selection(){return colours.selection;},
+      async choose(cat,id){const ok=await colours.apply({[cat]:id});if(ok){try{localStorage.setItem('sunpetal-home-colours-v1',JSON.stringify(colours.selection));}catch{}}return ok;}};
+  }).catch(e=>console.warn('player home unavailable',e));
   const centre=new T.Vector3(),box=new T.Box3();
   ready.then(()=>{for(const o of decorParts){box.setFromObject(o);box.getCenter(centre);o.userData.hubCentre=centre.clone();o.userData.hubSize=box.getSize(new T.Vector3()).length();}});
   let cull=0;

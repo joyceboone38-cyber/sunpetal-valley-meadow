@@ -6,6 +6,8 @@ import {cottagePalette} from './reef-build-palette.js';
 import {createStaticReefAssets,loadReefModel} from './reef-model-loader.js';
 import {PRESET_HOMES,mirrorForLot} from './reef-build-presets.js';
 import {furnitureById,furnitureRadius,buildFurniturePiece} from './reef-furniture.js';
+import {OLD_LAYOUT} from './layout-switch.js';
+import {HUB_LOT} from './hub-world.js';
 
 const buildModels={
   wall:{file:'kenney/timber-wall',roughness:.91},
@@ -25,8 +27,10 @@ export const buildLot={
   x:seabedFrame.x+editableVillageHome.building.x,
   z:seabedFrame.z+editableVillageHome.building.z,
   size:16,cell:1,toward:Math.sign(Math.cos(editableVillageHome.building.yaw))||1,original:editableVillageHome.collisionId, // lot 3 faces the road like every other lot
-  id:editableVillageHome.building.id,propertyId:editableVillageHome.building.id
+  id:editableVillageHome.building.id,propertyId:editableVillageHome.building.id,y:0
 };
+// Cleared map: the Build Mode lot is the level pad east of her Player Home past the street arch, facing the north loop road (south).
+if(!OLD_LAYOUT)Object.assign(buildLot,{x:seabedFrame.x+HUB_LOT.x,z:seabedFrame.z+HUB_LOT.z,y:HUB_LOT.y,toward:1});
 // The build lot follows whichever home the player owns. Lot 3 keeps the original save slot.
 const storageKey=()=>buildLot.id==='house-lot3'?'sunpetal-build-lot-v1':'sunpetal-build-lot-v1-'+buildLot.id;
 export function retargetBuildLot(house){
@@ -96,7 +100,7 @@ export function preloadHomeModels(){for(const f of Object.values(HOME_MODELS))lo
 export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={}){
   const group=new T.Group();
   group.name='Player-built home';
-  group.position.set(buildLot.x,.025,buildLot.z);
+  group.position.set(buildLot.x,buildLot.y+.025,buildLot.z);
   scene.add(group);
   const materials=Object.fromEntries(Object.entries(cottagePalette)
     .map(([key,color])=>[key,new T.MeshStandardMaterial({color,roughness:.91})]));
@@ -856,10 +860,10 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
   }
   // The floor height under the player and which level they are on. Staircases blend the two.
   function floorHeight(x,z,level=0){
-    if(!layout||!hasUp)return {y:0,level:0};
+    if(!layout||!hasUp)return {y:buildLot.y,level:0};
     const p=rampProgress(x,z);
-    if(p===null)return {y:level?STORY:0,level};
-    return {y:p*STORY,level:p>=.93?1:p<=.04?0:level};
+    if(p===null)return {y:buildLot.y+(level?STORY:0),level};
+    return {y:buildLot.y+p*STORY,level:p>=.93?1:p<=.04?0:level};
   }
   function blocked(x,z,level=0){
     if(!layout)return false;
@@ -883,7 +887,7 @@ export function makeBuildLot(scene,{initialLayout=loadBuildLot(),onModelReady}={
       saveBuildLot(nextLayout);set(nextLayout);
       return !!doors[dk];
     },
-    moveTo(x,z){group.position.set(x,.025,z);},
+    moveTo(x,z){group.position.set(x,buildLot.y+.025,z);},
     get active(){return !!layout;},
     // o: {level, editing, cutaway, floor}. Roof and upper story hide while you are inside the house.
     show(inWorld,x,z,o={}){
