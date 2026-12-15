@@ -27,10 +27,16 @@ const CSS=`
 .bag-tile .nm{font-size:12px;font-weight:700;margin-top:4px;line-height:1.15}
 .bag-tile .ct{position:absolute;top:-7px;right:-5px;background:#ff8fb1;color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:2px 8px;box-shadow:0 2px 0 #d9647f}
 .bag-tile .st{font-size:11px;color:#e0a030;letter-spacing:1px}
+.bag-tools{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.bag-tool{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #f5d6e2;border-radius:16px;padding:8px 12px;box-shadow:0 3px 0 #f0c3d6;font:700 14px system-ui,sans-serif;color:#5a3a4a;cursor:pointer}
+.bag-tool .ic{font-size:26px}
+.bag-tool small{display:block;font-weight:600;font-size:11px;color:#a07a8a}
+.bag-tool.on{border-color:#ff8fb1;background:#fff0f5}
 .bag-empty{padding:36px 10px;text-align:center;font-size:14px;line-height:1.5;color:#8a6a7a}
 html.hud2 #bag-open::before{content:"🎒"}
 `;
-export function createBag(cooking){
+// Tools (free digging): tools = {list:[{id,name,icon,note}], holding:()=>id|null, hold:id|null=>void}
+export function createBag(cooking,tools=null){
   if(!document.getElementById('bag-css')){const s=document.createElement('style');s.id='bag-css';s.textContent=CSS;document.head.append(s);}
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
   const root=el('div','bag');root.hidden=true;
@@ -42,6 +48,18 @@ export function createBag(cooking){
     const total=items.reduce((s,i)=>s+cooking.stock(i.id),0)+dishes.reduce((s,d)=>s+d.n,0);
     chip.textContent=total+(total===1?' item':' items');
     body.replaceChildren();
+    // Tools first, like Animal Crossing's tool ring: tap to hold, tap again to put away
+    if(tools){
+      const sec=el('section','bag-group'),h=el('h3','','🧰 Tools'),row=el('div','bag-tools');
+      for(const t of tools.list){
+        const on=tools.holding()===t.id,b=el('button','bag-tool'+(on?' on':''));b.type='button';
+        const txt=el('span','',(on?'Put away the ':'Hold the ')+t.name.toLowerCase());txt.append(el('small','',on?'In your hand':t.note));
+        b.append(el('span','ic',t.icon),txt);
+        b.onclick=()=>{tools.hold(on?null:t.id);hide();};
+        row.append(b);
+      }
+      sec.append(h,row);body.append(sec);
+    }
     if(!total){body.append(el('div','bag-empty','Your bag is empty.\nPick berries and herbs in the woods, fish at the pier, or hunt in the forest and it all goes in here.'));body.lastChild.style.whiteSpace='pre-line';return;}
     const used=new Set();
     for(const g of GROUPS){

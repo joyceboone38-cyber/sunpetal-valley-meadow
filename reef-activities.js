@@ -4,7 +4,8 @@ import "./reef-save.js";
 import { onPlaza } from './reef-plaza-floor.js';
 import { outfits } from './reef-avatar.js';
 import { reefPosterUrl } from './reef-model-loader.js';
-import { reefLayout } from './reef-layout.js';
+import { reefLayout, placePlot, clearPlot, HOME_GARDEN_FIRST } from './reef-layout.js';
+import { seabedFrame } from './reef-seabed-layout.js';
 import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
 import { MARKET_STALLS, marketOpen } from './market.js';
 import { sanitizeCooking } from './reef-cook-data.js';
@@ -101,11 +102,12 @@ const msUntilNewShelf=now=>(shelfDay(now)+1)*864e5+8*3600e3-now;
 function validPlot(value) {
   if(!value||typeof value!=='object'||'readyAt' in value)return null;
   // an empty plot in a save was a dug hole (that is all an empty plot could be), so it stays one
-  if(!value.crop)return cropById[value.last]?{dug:true,last:value.last}:{dug:true};
+  const at=Number.isFinite(value.x)&&Number.isFinite(value.z)?{x:value.x,z:value.z}:{};   // where a dug hole is (free digging)
+  if(!value.crop)return cropById[value.last]?{dug:true,last:value.last,...at}:{dug:true,...at};
   const crop=cropById[value.crop];
-  if(!crop||!Number.isInteger(value.watered)||value.watered<0||value.watered>crop.waters)return {dug:true};
-  if(!Number.isFinite(value.until)||value.until<0)return {dug:true};
-  const plot={crop:crop.id,watered:value.watered,until:value.until};
+  if(!crop||!Number.isInteger(value.watered)||value.watered<0||value.watered>crop.waters)return {dug:true,...at};
+  if(!Number.isFinite(value.until)||value.until<0)return {dug:true,...at};
+  const plot={crop:crop.id,watered:value.watered,until:value.until,...at};
   if(cropById[value.last])plot.last=value.last;
   if(Number.isFinite(value.tendAt)&&value.tendAt>0){
     plot.tendAt=value.tendAt;
@@ -155,6 +157,13 @@ export function loadLife() {
       }
       if(typeof saved.seedPick==='string'&&cropById[saved.seedPick]) start.seedPick=saved.seedPick;
       start.plots=start.plots.map((_,index)=>validPlot(saved.plots?.[index]));
+      // free digging: a crop slot is only in the world while its hole is; one without a place is empty
+      start.plots=start.plots.map((plot,index)=>{const slot=reefLayout.fieldPlots[index];if(!slot?.free)return plot;
+        if(plot&&Number.isFinite(plot.x)){placePlot(index,plot.x,plot.z);return plot;}
+        // a crop from the old garden beds keeps growing: it gets a hole where that bed was, in the yard west of the Player Home
+        const k=index-HOME_GARDEN_FIRST;
+        if(plot?.crop&&k>=0&&k<12){const x=seabedFrame.x-36+(k%3)*1.0,z=seabedFrame.z-62+Math.floor(k/3)*1.1;plot.x=x;plot.z=z;placePlot(index,x,z);return plot;}
+        return null;});
       if(Array.isArray(saved.discovered)) start.discovered=saved.discovered.filter(value=>typeof value==='string');
       if(typeof saved.meal?.name==='string'&&Number.isFinite(saved.meal.until)) start.meal=saved.meal;
       start.style.charmMade=saved.style?.charmMade===true;
@@ -243,7 +252,8 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   }
   addEventListener('sunpetal-cheat',()=>store());
   const near=point=>destination(player,point)<1.7;
-  const homeGardenNear=()=>player.space==='outdoor'&&Boolean(layout.homeGarden)&&Math.hypot(player.x-layout.homeGarden.x,player.z-layout.homeGarden.z)<layout.homeGarden.r;
+  const freeDigging=layout.fieldPlots.some(p=>p.free);
+  const homeGardenNear=()=>player.space==='outdoor'&&(freeDigging?layout.fieldPlots.some(p=>p.placed&&Math.hypot(player.x-p.x,player.z-p.z)<2.4):Boolean(layout.homeGarden)&&Math.hypot(player.x-layout.homeGarden.x,player.z-layout.homeGarden.z)<layout.homeGarden.r);
   const farmAt=()=>player.space==='farm'||homeGardenNear();
 
   function report(message) {
@@ -561,7 +571,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   function work(indexes,now) {
     const stage=stageOf(indexes[0],now);
     if(stage===0){
-      for(const i of indexes)state.plots[i]={dug:true};
+      for(const i of indexes){const p=layout.fieldPlots[i];state.plots[i]=p.free?{dug:true,x:p.x,z:p.z}:{dug:true};}
       return indexes.length===1?'Dug a hole. Plant a seed in it.':'Dug '+indexes.length+' holes. Plant your seeds in them.';
     }
     if(stage===1){
@@ -571,7 +581,8 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       for(const i of indexes){
         if(!(state.seeds[id]>0))break;
         state.seeds[id]--;
-        state.plots[i]={crop:id,watered:0,until:0,...(state.plots[i]?.last?{last:state.plots[i].last}:{})};
+        const was=state.plots[i]||{};
+        state.plots[i]={crop:id,watered:0,until:0,...(was.last?{last:was.last}:{}),...(Number.isFinite(was.x)?{x:was.x,z:was.z}:{})};
         planted++;storyEmit('plant-crop',{crop:id,plotId:i});
       }
       if(state.seeds[id]<1)delete state.seeds[id];
@@ -598,7 +609,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
         // Seed saving: now and then a harvest hands the seed back.
         if(Math.random()<.15){state.seeds[crop.id]=(state.seeds[crop.id]??0)+1;savedSeeds[crop.label]=(savedSeeds[crop.label]??0)+1;}
         storyEmit('harvest-crop',{crop:crop.id,plotId:i,count:amount});storyEmit('collect-item',{item:crop.id,count:amount});
-        state.plots[i]={dug:true,last:crop.id};
+        state.plots[i]={dug:true,last:crop.id,...(Number.isFinite(state.plots[i].x)?{x:state.plots[i].x,z:state.plots[i].z}:{})};
       }
       const text=Object.entries(found).map(([name,count])=>count+' '+name.toLowerCase()).join(', ');
       const saved=Object.entries(savedSeeds).map(([name,count])=>count+' '+name.toLowerCase()+' seed'+(count>1?'s':'')).join(', ');
@@ -635,6 +646,45 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       report(message);
       note.textContent=message;
       update();
+    });
+  }
+
+  // ---- Free digging (cleared map), like Animal Crossing ----
+  // She holds the shovel (picked in the Bag). Then the button digs a hole on the grass just ahead of her, or fills an
+  // empty hole back in. A seed goes in a hole with the button as before, shovel or not. 24 holes can be in use at once.
+  let holding=null,canDigAt=()=>false;
+  function digSpot(){
+    const h=player.heading??0,x=player.x+Math.sin(h)*.75,z=player.z+Math.cos(h)*.75;
+    const gx=Math.round(x/.9)*.9,gz=Math.round(z/.9)*.9;    // a soft grid, so rows of holes line up like in Animal Crossing
+    if(layout.fieldPlots.some(p=>p.placed&&Math.hypot(p.x-gx,p.z-gz)<.8))return null;
+    return canDigAt(gx,gz)?{x:gx,z:gz}:null;
+  }
+  function shovelAction(){
+    if(!freeDigging||holding!=='shovel'||player.space!=='outdoor'||getView()?.isFarming())return null;
+    const i=closestBed(),now=Date.now();
+    if(i>=0&&tileDistance(i)<.9){
+      if(stageOf(i,now)===1)return {label:'Fill in the hole',run:()=>fillHole(i)};
+      return null;   // a plant here: the usual water and harvest
+    }
+    const spot=digSpot();
+    if(!spot)return {label:'Can’t dig here',disabled:true};
+    if(!layout.fieldPlots.some((p,k)=>p.free&&!p.placed&&!state.plots[k]))return {label:'All 24 holes are in use',disabled:true};
+    return {label:'Dig a hole',run:()=>digHole(spot)};
+  }
+  function digHole(spot){
+    const i=layout.fieldPlots.findIndex((p,k)=>p.free&&!p.placed&&!state.plots[k]);
+    if(i<0)return;
+    placePlot(i,spot.x,spot.z);state.plots[i]=null;
+    performWork(i,0,[i]);
+    // if the dig was cancelled (she walked off), the slot goes back unused
+    setTimeout(()=>{if(!state.plots[i]&&!getView()?.isFarming())clearPlot(i);},4000);
+  }
+  function fillHole(i){
+    const eligible=()=>tileDistance(i)<reach+.35&&stageOf(i,Date.now())===1;
+    let done=false;
+    performFarm(i,'Dig',1.15,eligible,()=>{
+      if(done||!eligible())return;done=true;
+      state.plots[i]=null;clearPlot(i);store();report('Filled in the hole.');update();
     });
   }
 
@@ -1338,6 +1388,11 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     addShells(amount){if(amount>0){state.shells=Math.min(shellCap,state.shells+amount);store();}},
     // Story rewards: 'moonlace-seed' style ids add seeds, anything else is a pantry ingredient. Unknown ids are ignored, never invented.
     grantItem(id,count=1){const seed=/^(.+)-seed$/.exec(id);if(seed&&cropById[seed[1]]){state.seeds[seed[1]]=(state.seeds[seed[1]]||0)+count;store();return true;}if(id in state.pantry){state.pantry[id]+=count;store();return true;}return false;},
+    // free digging: what she holds (null or 'shovel'), the dig test from the world, and the button's shovel job
+    get holding(){return holding;},
+    setHolding(tool){holding=tool||null;getView()?.holdTool?.(holding);},
+    setDigTest(fn){canDigAt=fn;},
+    shovelAction,freeDigging,
     spendShells(amount){if(!(amount>=0)||state.shells<amount)return false;state.shells-=amount;store();return true;},
     get home(){return state.home;},
     get stash(){return state.stash;},

@@ -305,6 +305,21 @@ export function createAvatar(scene) {
   }
   function stopEmote(){emote=undefined;}
 
+  // A tool she carries between jobs (free digging: the shovel from the Bag), in the same hand the Dig clip uses.
+  let heldName=null,held=null,heldOn=null;
+  function holdTool(name){heldName=name||null;if(held){held.removeFromParent();held=null;heldOn=null;}}
+  function updateHeld(){
+    const want=heldName&&!gesture&&current?.wrist;
+    if(!want){if(held)held.visible=false;return;}
+    if(!held||heldOn!==current.wrist){
+      held?.removeFromParent();held=new T.Group();heldOn=current.wrist;current.wrist.add(held);
+      const mine=held;
+      handTool('./environment/tools-v2/Shovel.glb').then(src=>{if(!src||held!==mine)return;const m=src.clone(true);m.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+        const h=new T.Group();h.add(m);h.position.set(0,.02,0);mine.add(h);});
+    }
+    held.visible=true;
+    current.wrist.getWorldScale(handScale);held.scale.set(1/handScale.x,1/handScale.y,1/handScale.z);
+  }
   function playFarm(name,at,commit){
     if(!current?.review||gesture)return false;
     gesture={name,at,commit,committed:false};
@@ -422,6 +437,7 @@ export function createAvatar(scene) {
       tool.scale.set(1/handScale.x,1/handScale.y,1/handScale.z);
       if(gesture?.name==='Water')tool.position.y=.06*current.pivot.scale.y/handScale.y;
     }
+    updateHeld();
     // Watering Can V5 pours like its preview: upright, tip forward until the rose points down, pour, come back up.
     // The can is turned in world space (spout ahead of her), so it pours the same whatever her wrist does.
     if(canHolder&&tool&&gesture?.name==='Water'&&active&&canHolder.parent){
@@ -567,7 +583,7 @@ export function createAvatar(scene) {
     } else if(charm) charm.visible=false;
     return true;
   }
-  return {equip,update,playFarm,cancelFarm,playEmote,stopEmote,fishPose,fishTip,huntPose,huntShot,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
+  return {equip,update,playFarm,holdTool,cancelFarm,playEmote,stopEmote,fishPose,fishTip,huntPose,huntShot,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
     outfit:actor.userData.outfit,animation:actor.userData.animation,rodVisible:rod.visible,bowVisible:bow.visible,height:current?.height,clipCount:current?.clipCount,forward:current?.forward,farmTime:gesture?active?.time:null,
     eyeLine:current?1.12:undefined,hover:actor.position.y,charm:charm?.visible??false
   })};

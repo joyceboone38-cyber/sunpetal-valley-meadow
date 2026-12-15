@@ -41,6 +41,10 @@ export function createField(parent,plots,origin,options={}) {
   const ripple=new T.CapsuleGeometry(.028,.95,3,6);
   ripple.rotateZ(pi/2);
   const holeGeometry=new T.SphereGeometry(1,16,10);
+  // Animal Crossing style hole (plot units: 1 m is about 2 units here): dark pit, earthy lip
+  const acPitGeometry=new T.CircleGeometry(.5,28),acRimGeometry=new T.RingGeometry(.46,.66,28),acPatchGeometry=new T.CircleGeometry(.42,24);
+  const acPitMaterial=new T.MeshStandardMaterial({color:'#2e1c10',roughness:1,polygonOffset:true,polygonOffsetFactor:-2});
+  const acRimMaterial=new T.MeshStandardMaterial({color:'#6b4527',roughness:1,polygonOffset:true,polygonOffsetFactor:-1});
   const crumb=new T.SphereGeometry(1,8,6);
   const sand=new T.MeshStandardMaterial({color:'#5e3f2a',roughness:.97});
   const sandAlt=new T.MeshStandardMaterial({color:'#573925',roughness:.97});
@@ -218,7 +222,22 @@ export function createField(parent,plots,origin,options={}) {
     const models=new T.Group();
     models.scale.setScalar(1/1.7);
     plant.add(models);
-    return {corners,models,visuals:{},procedural:[stem,...leaves,...blades,bloom],motes,root,soilMesh:undefined,hole,dirt,plant,stem,leaves,blades,bloom,drop,tileMesh:overlay?tileMesh:undefined,ripeGlow:overlay?ripeGlow:undefined,shown:undefined,pop:undefined,crop:undefined};
+    // Free digging (cleared map), like Animal Crossing: no bed or soil patch, just the hole in the grass,
+    // a small dark dip with a lip of loose earth and a few clods thrown beside it. The plot surface sits on the ground.
+    let acHole=null,acPatch=null;
+    if(plot.free){
+      root.children.forEach(c=>{if(c.userData.oldSoil)c.visible=false;});
+      plant.position.y=0;drop.position.y=.8;motes.position.y=.3;corners.position.y=.2;
+      acHole=new T.Group();acHole.visible=false;root.add(acHole);
+      const pit=new T.Mesh(acPitGeometry,acPitMaterial);pit.rotation.x=-pi/2;pit.position.y=.012;acHole.add(pit);
+      const rim=new T.Mesh(acRimGeometry,acRimMaterial);rim.rotation.x=-pi/2;rim.position.y=.03;acHole.add(rim);
+      for(const [a,r,sz] of [[.3,.78,.09],[1.4,.72,.07],[2.5,.8,.08],[3.9,.75,.06],[5.2,.8,.08]]){
+        const c=new T.Mesh(crumb,acRimMaterial);c.scale.set(sz,sz*.6,sz);c.position.set(Math.cos(a)*r,.02,Math.sin(a)*r);acHole.add(c);
+      }
+      // under a growing crop the hole is filled in: a little patch of turned earth
+      acPatch=new T.Mesh(acPatchGeometry,acRimMaterial);acPatch.rotation.x=-pi/2;acPatch.position.y=.01;acPatch.visible=false;root.add(acPatch);
+    }
+    return {free:Boolean(plot.free),plotRef:plot,acHole,acPatch,corners,models,visuals:{},procedural:[stem,...leaves,...blades,bloom],motes,root,soilMesh:undefined,hole,dirt,plant,stem,leaves,blades,bloom,drop,tileMesh:overlay?tileMesh:undefined,ripeGlow:overlay?ripeGlow:undefined,shown:undefined,pop:undefined,crop:undefined};
   });
 
   // Joyce's soil patch from the Cottage Home Lot is the look for every farming plot: mounded furrows with pebbles.
@@ -229,6 +248,7 @@ export function createField(parent,plots,origin,options={}) {
     // The patch is sunk into the ground so its mounds sit low, and the seedlings and holes rise from the top of the furrows.
     const hh=size.y*k*1.05,sink=hh*.42,rise=top-.03-sink+hh*.62;
     tiles.forEach(tile=>{
+      if(tile.free)return;   // free digging has no soil patch, only the hole
       const holder=new T.Group();
       const part=src.clone(true);
       part.scale.set(k,k*1.05,k);
@@ -330,7 +350,12 @@ export function createField(parent,plots,origin,options={}) {
     tile.motes.visible=s===4;
     const crop=cropById[c];
     // Digging leaves the pack's planting hole; the seed goes into it, and it stays until the first watering starts the plant.
-    const showHole=modelsReady?(s===1||(s===2&&p<.02)):s>=1;
+    if(tile.free){
+      tile.acHole.visible=s===1||(s===2&&p<.02);
+      tile.acPatch.visible=s>=2&&!tile.acHole.visible;
+      tile.hole.visible=false;
+    }
+    const showHole=!tile.free&&(modelsReady?(s===1||(s===2&&p<.02)):s>=1);
     if(modelsReady&&showHole&&!tile.holeModel){
       tile.holeModel=true;
       makeHole().then(h=>{if(!h)return;tile.holeModel=h;tile.hole.children.forEach(o=>{o.visible=false;});tile.hole.add(h);});
@@ -370,13 +395,19 @@ export function createField(parent,plots,origin,options={}) {
     },
     update(list=[]) {
       tiles.forEach((tile,index)=>{
+        if(tile.free){
+          // a crop slot follows its hole; an unused slot is hidden
+          const p=tile.plotRef;
+          if(!p.placed){tile.root.visible=false;state[index]=undefined;return;}
+          if(tile.at!==p.x+','+p.z){tile.at=p.x+','+p.z;tile.root.position.set(p.x-origin.x,(options.ground?options.ground(p):0)+.005,p.z-origin.z);}
+        }
         const value=list[index]??{s:0,c:'',p:0};
         const key=value.s+'|'+value.c+'|'+(value.s===3?Math.round(value.p*20):0)+'|'+(value.locked?1:0);
         if(state[index]===key)return;
         const first=state[index]===undefined;
         const before=state[index]?.split('|')[0];
         state[index]=key;
-        tile.root.visible=!value.locked;
+        tile.root.visible=!value.locked&&(!tile.free||tile.plotRef.placed);
         apply(tile,value);
         if(!first&&before!==String(value.s)&&value.s>0)tile.pop=0;
         if(!first&&before!==String(value.s)&&overlay){
@@ -426,8 +457,8 @@ export function createField(parent,plots,origin,options={}) {
         if(tile.holePop!==undefined){
           // the hole opens up as the shovel comes out: from a dent to full size with a little bounce
           tile.holePop+=dt/.45;const h=Math.min(1,tile.holePop);
-          tile.hole.scale.setScalar(.25+.75*h+.12*Math.sin(h*pi)*(1-h));
-          if(h>=1){tile.hole.scale.setScalar(1);tile.holePop=undefined;}
+          const hs=.25+.75*h+.12*Math.sin(h*pi)*(1-h);(tile.free?tile.acHole:tile.hole).scale.setScalar(hs);
+          if(h>=1){(tile.free?tile.acHole:tile.hole).scale.setScalar(1);tile.holePop=undefined;}
         }
         if(tile.pop===undefined)return;
         tile.pop+=dt/.5;

@@ -1858,7 +1858,10 @@ export function createReef(canvas, places) {
     const ray=screenRay(x,y).ray;
     let picked=-1,nearest=Infinity;
     farmBedBoxes.forEach((box,index)=>{
-      if(places.fieldPlots[index].retired||!ray.intersectBox(box,bedHit))return;
+      const plot=places.fieldPlots[index];
+      // free-dug holes move: their box follows the hole and the ground under it
+      if(plot.free){if(!plot.placed)return;const y=places.floorAt(plot.x,plot.z);box.min.set(plot.x-.45,y-.1,plot.z-.45);box.max.set(plot.x+.45,y+.9,plot.z+.45);}
+      if(plot.retired||!ray.intersectBox(box,bedHit))return;
       const distance=ray.origin.distanceToSquared(bedHit);
       if(distance<nearest){nearest=distance;picked=index;}
     });
@@ -1937,6 +1940,8 @@ export function createReef(canvas, places) {
     huntPose:name=>avatar?.huntPose(name)??false,
     huntShot:(p,d)=>avatar?.huntShot(p,d)??false,
     isFarming:()=>avatar?.isFarming(),
+    canDigAt:(x,z)=>plaza.diggable?.(x,z)??false,
+    holdTool:name=>avatar?.holdTool?.(name),
     canJump:()=>avatar?.canJump(),
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:(value,{heading=.15,frame=null,zoom=1}={})=>{fitting=value;fittingHeading=heading;fittingFrame=frame;fittingZoom=zoom;},
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,setLook,setDusk,duskLevel:()=>duskK,

@@ -72,16 +72,23 @@ const fieldPlots=plotModel.map(([mx,mz],index)=>{
 fieldPlots.forEach(p=>{p.retired=true;}); // the old island plots are retired; the home garden is the farm
 const gardenLot=homeLots.find(l=>l.id==='lot3');
 export const HOME_GARDEN_FIRST=fieldPlots.length;
+export const FREE_PLOT_COUNT=24;
+const UNPLACED=1e5;   // an unused crop slot sits far away, so nothing ever finds it nearby
 {
   // Cleared map: the garden is in the yard west of the Player Home (village x -36..-34, z -62..-58.7), beside its fruit tree spots.
   const gx=OLD_LAYOUT?seabedFrame.x+gardenLot.x+8.6:seabedFrame.x-36,gz=OLD_LAYOUT?seabedFrame.z+gardenLot.z-1.65:seabedFrame.z-62;
   // Four rows of three. The first two rows are open from the start; the others open as you level up, like Heartopia's plant boxes.
   const unlockAt=[1,1,3,5];
-  for(let r=0;r<4;r++)for(let c=0;c<3;c++){
+  if(OLD_LAYOUT)for(let r=0;r<4;r++)for(let c=0;c<3;c++){
     const x=gx+c*1.0,z=gz+r*1.1;
     fieldPlots.push({x,z,number:fieldPlots.length+1,approach:{x,z:z+.6},yaw:0,home:true,unlock:unlockAt[r]});
   }
+  // Cleared map, like Animal Crossing: no garden beds. Holding the shovel she digs a hole wherever there is grass, and a
+  // seed goes in the hole. These are the 24 crop slots; a slot has a place only while its hole is there (placePlot).
+  else for(let i=0;i<FREE_PLOT_COUNT;i++)fieldPlots.push({x:UNPLACED,z:UNPLACED,number:fieldPlots.length+1,approach:{x:UNPLACED,z:UNPLACED},yaw:0,home:true,free:true,unlock:1});
 }
+export function placePlot(index,x,z){const p=fieldPlots[index];if(!p?.free)return;p.x=x;p.z=z;p.approach={x,z:z+.55};p.placed=true;}
+export function clearPlot(index){const p=fieldPlots[index];if(!p?.free)return;p.x=p.z=UNPLACED;p.approach={x:UNPLACED,z:UNPLACED};p.placed=false;}
 const homeGarden=OLD_LAYOUT?{x:seabedFrame.x+gardenLot.x+9.6,z:seabedFrame.z+gardenLot.z,r:5}:{x:seabedFrame.x-35,z:seabedFrame.z-60.4,r:5};
 const travelLandings = {
   home: {x:-20,z:11}, // south of the fountain, on the plaza deck

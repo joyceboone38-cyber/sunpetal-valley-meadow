@@ -32,7 +32,9 @@ import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js';
 import { loadFestival } from './festival.js';
 import { floorAt as worldFloorAt, setWaterBlock } from './reef-plaza-floor.js';
 import { buildWorldNature as buildWildValley } from './world-nature.js';
-import { buildOrchard } from './orchard.js';
+import { buildOrchard, orchardBlock } from './orchard.js';
+import { natureBlock } from './world-nature.js';
+import { biomeAt, growsHere } from './world-terrain.js';
 // fireflies and moths come out in the real evening, like the game's lanterns
 const nightNow=()=>{const h=new Date().getHours();return h>=19||h<6;};
 import { ING } from './reef-cook-data.js';
@@ -51,6 +53,7 @@ const noise=(x,z)=>{
 };
 const hex=c=>new T.Color(c);
 
+const digRay=new T.Raycaster(),digFrom=new T.Vector3(),digDown=new T.Vector3(0,-1,0);
 export function buildSeabed(scene) {
   const group=new T.Group();
   group.name='Sunpetal Seabed Town';
@@ -1043,6 +1046,23 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
       }
     },
     setViewHeight(){},
+    // Can she dig a hole here (world x,z)? Grass only, like Animal Crossing: not paths, paving, sand, snow, water,
+    // tree trunks or buildings. In the village the ground under her is looked at directly: only the meadow counts.
+    diggable(wx,wz){
+      if(OLD_LAYOUT)return false;
+      const x=wx-seabedFrame.x,z=wz-seabedFrame.z,b=biomeAt(x,z);
+      if(b==='snow'||b==='desert'||b==='beach'||b==='plateau')return false;
+      if(natureBlock(x,z,.55)||orchardBlock(x,z,.6))return false;
+      if(b==='village'){
+        const root=state.hub?.root;if(!root)return false;
+        digRay.set(digFrom.set(wx,40,wz),digDown);
+        const hit=digRay.intersectObject(root,true).find(h=>h.object.visible&&h.object.isMesh);
+        if(!hit)return false;
+        const m=Array.isArray(hit.object.material)?hit.object.material[0]:hit.object.material;
+        return /meadow/i.test(m?.name||'')&&Math.abs(hit.point.y-worldFloorAt(wx,wz))<.35;
+      }
+      return growsHere(x,z,.35);
+    },
     get loaded(){return state.loaded;}
   };
 }

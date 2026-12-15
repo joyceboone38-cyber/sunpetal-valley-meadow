@@ -449,7 +449,12 @@ const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
   onChange:()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;}});
 let worldMap=null;
 let cine=null;   // the arrival cutscene while it plays
-const bag=createBag(life.cooking);
+// Free digging (cleared map): the shovel lives in the Bag's Tools. Hold it and the button digs; put it away to stop.
+const bag=createBag(life.cooking,!OLD_LAYOUT&&life.freeDigging?{
+  list:[{id:'shovel',name:'Shovel',icon:'🪏',note:'Dig a hole on the grass, plant a seed in it'}],
+  holding:()=>life.holding,
+  hold:id=>{life.setHolding(id);life.report(id?'Holding the shovel. Stand on grass and dig a hole.':'You put the shovel away.');}
+}:null);
 // Lighting: Storybook (the golden valley) or Studio (Blender's default viewport lighting). Saved on this device.
 const lookBtn=document.createElement('button');lookBtn.type='button';lookBtn.id='look-toggle';
 let look='studio';try{look=localStorage.getItem('sunpetal-look')==='storybook'?'storybook':'studio';}catch{}
@@ -679,6 +684,8 @@ function nearbyAreaAction(now=Date.now()){
       return {label:f.label,disabled:true,run:()=>{}};
     }}
     if(!OLD_LAYOUT){const w=nearestWild(lx,lz,1.9);if(w){w.wild=true;return {label:wildLabel(w),run:()=>pickForage(w)};}}
+    // holding the shovel: dig a hole on the grass, or fill an empty one (Animal Crossing style)
+    if(!OLD_LAYOUT&&life.holding==='shovel'){const a=life.shovelAction();if(a)return a;}
     const node=OLD_LAYOUT?nearestForage(lx,lz,1.9):null;
     if(node)return {label:forageLabel(node),run:()=>pickForage(node)};
   }
@@ -825,6 +832,7 @@ function chooseSpot(index) {
 }
 
 function interact() {
+  if(view&&player.space==='outdoor'&&life.holding==='shovel'&&!menuOpen()&&!current&&!cooking&&!player.jump&&!view.isFarming()){const a=life.shovelAction();if(a){if(!a.disabled)a.run();return;}}
   if(view&&player.space==='outdoor'&&life.inGarden()&&!menuOpen()&&!current&&!cooking&&!player.jump&&!view.isFarming()&&life.closestBed()>=0){life.farmAction();return;}
   if(view&&!menuOpen()&&!current&&!cooking&&player.space==='outdoor'&&!player.jump){
     const q=activeQuest();
@@ -1087,11 +1095,13 @@ function frame(now) {
   trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();ensureKeepsakes();keepsakes?.update(dt,player);ensureTeachers();for(const n of teacherNpcs)n?.update(dt,player.x,player.z);ensureFinale();updateAfterglow(dt);finaleFx?.update(performance.now()/1000,fxLevels);maybeOfferFinale();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
   if(decor.active&&player.space!=='cottage')decor.exit();
   const wallTime=Date.now();
+  if(view&&!life.digWired){life.setDigTest(view.canDigAt);life.digWired=true;}
   life.tick(wallTime);
   const quest = activeQuest();
   const bedTarget=target?.farmBed;
   const nearbyBed=life.inGarden()?life.closestBed():-1;
-  const plotAction=life.inGarden()?life.worldBedAction(nearbyBed,wallTime):null;
+  const shovelHere=player.space==='outdoor'&&life.holding==='shovel'?life.shovelAction():null;
+  const plotAction=shovelHere||(life.inGarden()?life.worldBedAction(nearbyBed,wallTime):null);
   const label = current ? 'Riding current…' : pendingAction ? 'Swimming to marker…'
     : bedTarget!==undefined ? 'Swimming to bed…'
     : plotAction ? plotAction.label
