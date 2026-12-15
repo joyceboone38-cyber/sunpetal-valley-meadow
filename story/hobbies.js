@@ -4,7 +4,7 @@
 import {story,saveStory} from './state.js';
 import {on} from './events.js';
 import {crops} from '../reef-crops.js';
-import {ING,FISH,INGREDIENTS,RECIPES} from '../reef-cook-data.js';
+import {ING,FISH_ALL,INGREDIENTS,RECIPES} from '../reef-cook-data.js';
 
 export const HOBBY_MAX=10;
 export const HOBBIES={
@@ -54,7 +54,7 @@ export const forageExtra=()=>perkPick(hobbyLevel('foraging'));
 export const dishPriceFactor=()=>1+(hobbyLevel('cooking')-1)*.04;
 
 // ---- collection ----
-const FISH_IDS=new Set([...FISH.fresh,...FISH.sea].map(f=>f.id));
+const FISH_IDS=new Set(FISH_ALL.map(f=>f.id));
 const FORAGE_KINDS=new Set(['berry','herb','mushroom','nut','treasure']);
 const FORAGE_IDS=new Set(INGREDIENTS.filter(i=>FORAGE_KINDS.has(i.kind)).map(i=>i.id));
 const bump=(group,id,n=1,extra)=>{
@@ -66,7 +66,7 @@ export function collectionData(){
   const c=state().collection;
   const row=(group,list)=>({group,items:list.map(i=>({...i,got:c[group][i.id]||null}))});
   return [
-    {title:'Fish',...row('fish',[...FISH.fresh,...FISH.sea].map(f=>({id:f.id,name:ING[f.id]?.name||f.id,icon:ING[f.id]?.icon||'🐟'})))},
+    {title:'Fish',...row('fish',FISH_ALL.map(f=>({id:f.id,name:ING[f.id]?.name||f.id,icon:ING[f.id]?.icon||'🐟'})))},
     {title:'Crops',...row('crop',crops.map(x=>({id:x.id,name:x.name,icon:'🌸',color:x.bloom})))},
     {title:'Foraged',...row('forage',INGREDIENTS.filter(i=>FORAGE_KINDS.has(i.kind)).map(i=>({id:i.id,name:i.name,icon:i.icon})))},
     {title:'Dishes',...row('dish',RECIPES.map(r=>({id:r.id,name:r.name,icon:r.icon||'🍽️'})))}

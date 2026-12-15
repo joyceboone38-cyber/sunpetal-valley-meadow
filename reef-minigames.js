@@ -1,5 +1,5 @@
 // Fishing and hunting mini-games: small, forgiving, one-thumb. Both are bottom-of-screen cards over the live world.
-import {ING,FISH} from './reef-cook-data.js';
+import {ING,FISH,bitesAt,hoursText} from './reef-cook-data.js';
 import {setBusy} from './reef-busy.js';
 import {bobberApi} from './reef-gather.js';
 import {fishBarBonus} from './story/hobbies.js';
@@ -36,8 +36,9 @@ const FISH_COLOR={perch:'#7fae6a',carp:'#d9a05a',trout:'#e0889c',catfish:'#8f7f7
 export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}){
   if(active)return;
   const c=card();active={close:()=>finish()};setBusy('fishing');
-  bobberApi.prepare(target.x,target.z,from.x,from.z);bobberApi.setTip(tip||null);
-  const table=FISH[kind];
+  bobberApi.prepare(target.x,target.z,from.x,from.z,target.y);bobberApi.setTip(tip||null);
+  // only the fish that bite at this hour on her clock; the rare night and morning fish join the list in their hours
+  const hour=new Date().getHours(),table=(FISH[kind]||FISH.river).filter(f=>bitesAt(f,hour));
   let phase='cast',t=0,raf=0,last=performance.now(),fish=null,held=false,zone=.5,zv=0,fpos=.5,ftarget=.5,fnext=0,progress=.3,reelT=0,splashT=0,gone=false,nextFishIn=0,ending=false;
   let hooked=null,F=null;
   const title=document.createElement('h4'),msg=document.createElement('p');
@@ -120,7 +121,7 @@ export function startFishing({kind,target,from,onCatch,onEnd,pose=()=>false,tip}
       const ing=ING[fish.id];const size=Math.round((.6+Math.random()*1.1)*(fish.diff>.8?3:fish.diff>.5?1.6:1)*10)/10;
       say('…','');
       bobberApi.catchFish(FISH_COLOR[fish.id]||'#8fb8d8',Math.min(.7,.3+size*.14),()=>{
-        say('You caught '+(/^[aeiou]/i.test(ing.name)?'an ':'a ')+ing.name.replace(/s$/,'')+'!',ing.icon+' '+size+' kg');
+        say('You caught '+(/^[aeiou]/i.test(ing.name)?'an ':'a ')+ing.name.replace(/s$/,'')+'!',ing.icon+' '+size+' kg'+(fish.hours?' · only bites '+hoursText(fish):''));
         onCatch?.(fish.id,size);quit.textContent='Done';c.insertBefore(again,quit);
       },fish.id);
     }else{

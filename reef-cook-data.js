@@ -1,6 +1,6 @@
 // Everything about food: ingredients (foraged, fished, hunted, farmed or bought), the cookbook, and cooking skill.
 // Pure data and small helpers, so the world, the market, the stove and the saves all read the same numbers.
-export const KINDS={treasure:'Treasures',fruit:'Fruit',berry:'Berries',herb:'Herbs',mushroom:'Mushrooms',nut:'Nuts',fish:'Fish',shellfish:'Shellfish',game:'Game',hunt:'Hunt goods',veg:'Vegetables',dairy:'Dairy and eggs',pantry:'Pantry',sweet:'Sweet things',spice:'Spices',holiday:'Holiday'};
+export const KINDS={treasure:'Treasures',fruit:'Fruit',berry:'Berries',herb:'Herbs',mushroom:'Mushrooms',nut:'Nuts',fish:'Fish',prizefish:'Prize fish',shellfish:'Shellfish',game:'Game',hunt:'Hunt goods',veg:'Vegetables',dairy:'Dairy and eggs',pantry:'Pantry',sweet:'Sweet things',spice:'Spices',holiday:'Holiday'};
 const I=(id,name,icon,kind,sell,buy=0,extra={})=>({id,name,icon,kind,sell,buy,...extra});
 export const INGREDIENTS=[
   // foraged in the woods
@@ -18,6 +18,18 @@ export const INGREDIENTS=[
   I('acorn','Acorns','🌰','treasure',3),I('pinecone','Pinecones','🌲','treasure',3),I('clover','Four leaf clover','🍀','treasure',45),I('autumnleaf','Autumn leaf','🍂','treasure',2),
   // fished
   I('perch','Perch','🐟','fish',18),I('trout','River trout','🐟','fish',26),I('carp','Carp','🐟','fish',22),I('catfish','Catfish','🐟','fish',34),I('goldkoi','Golden koi','🎏','fish',240),
+  // Fish Pack V2 (40 animated fish). Perch, trout, carp, catfish, golden koi and sardines are the pack's yellow perch, rainbow trout,
+  // common carp, catfish, koi and sardine, so saves and recipes keep working. Prize fish are for the collection and the market, not the stove.
+  I('salmon','Salmon','🐟','fish',44),I('pike','Northern pike','🐟','fish',58),I('bluegill','Bluegill','🐟','fish',16),I('bass','Largemouth bass','🐟','fish',38),
+  I('tilapia','Tilapia','🐟','fish',20),I('sturgeon','Sturgeon','🐟','fish',320),I('arapaima','Arapaima','🐟','fish',380),
+  I('mackerel','Mackerel','🐟','fish',20),I('cod','Cod','🐟','fish',36),I('snapper','Red snapper','🐟','fish',46),I('flounder','Flounder','🐟','fish',30),
+  I('goldflounder','Golden flounder','🐟','fish',260),I('mahimahi','Mahi-mahi','🐟','fish',90),I('barracuda','Barracuda','🐟','fish',110),
+  I('tuna','Bluefin tuna','🐟','fish',420),I('marlin','Blue marlin','🐟','fish',480),I('eel','Spotted eel','🐟','fish',70),
+  I('goldfish','Fancy goldfish','🐠','prizefish',30),I('guppy','Guppy','🐠','prizefish',26),I('betta','Betta','🐠','prizefish',60),I('discus','Discus','🐠','prizefish',90),
+  I('clownfish','Clownfish','🐠','prizefish',55),I('angelfish','Marine angelfish','🐠','prizefish',70),I('butterflyfish','Butterflyfish','🐠','prizefish',50),
+  I('seahorse','Seahorse','🐠','prizefish',110),I('pufferfish','Pufferfish','🐡','prizefish',80),I('parrotfish','Parrotfish','🐠','prizefish',95),I('bluetang','Blue tang','🐠','prizefish',65),
+  I('triggerfish','Clown triggerfish','🐠','prizefish',120),I('lionfish','Lionfish','🐠','prizefish',140),I('damselfish','Blue damselfish','🐠','prizefish',28),
+  I('goby','Spotted goby','🐠','prizefish',24),I('sunfish','Ocean sunfish','🐟','prizefish',400),I('anglerfish','Anglerfish','🐟','prizefish',360),
   I('sardine','Sardines','🐟','fish',14),I('seabass','Sea bass','🐟','fish',40),I('shrimp','Shrimp','🦐','shellfish',22),I('crab','Crab','🦀','shellfish',48),I('squid','Squid','🦑','shellfish',36),I('lobster','Lobster','🦞','shellfish',210),
   // hunted
   I('rabbitmeat','Rabbit meat','🍗','game',40),I('haremeat','Hare meat','🍗','game',48),I('venison','Venison','🥩','game',90),I('duckbreast','Duck breast','🍗','game',70),
@@ -47,7 +59,9 @@ export const GROUPS={'g:berry':{label:'any berry or fruit',kinds:['berry','fruit
   'g:fish':{label:'any fish',kinds:['fish','shellfish'],icon:'🐟'}};
 export const isGroup=id=>id in GROUPS;
 // group members that are really edible ingredients (crops count as berries and herbs too, but never the truffle for plain dishes)
-export const groupMembers=id=>Object.values(ING).filter(i=>GROUPS[id].kinds.includes(i.kind)&&i.id!=='truffle'&&i.id!=='goldkoi'&&i.id!=='lobster'&&i.id!=='lavender');
+export const groupMembers=id=>Object.values(ING).filter(i=>GROUPS[id].kinds.includes(i.kind)&&!RARE_CATCH.has(i.id)&&i.id!=='lavender');
+// rare catches are never used up by an "any fish" recipe slot; she picks them on purpose
+const RARE_CATCH=new Set(['truffle','goldkoi','lobster','sturgeon','arapaima','goldflounder','tuna','marlin']);
 
 export const CATEGORIES=['Breakfast','Soups and stews','Fish and shellfish','Game','Sides and salads','Baking and sweets','Drinks','Holiday'];
 // method: how the stove scene plays (pan, pot, oven, board, kettle). lvl: cooking level needed. secs: scene length.
@@ -108,10 +122,34 @@ export const starMultiplier=stars=>stars>=3?1.6:stars===2?1.25:1;
 export const recipeXp=(recipe,stars)=>Math.round((8+recipe.lvl*6)*(stars+1)/2);
 
 // ---- fishing ----
+// Where each fish lives on the biome map (river, pond, sea), how often it bites (w), how hard it pulls (diff) and,
+// for the rare ones, the hours it bites on her own clock (from-to, 24 h; wrapping past midnight), the way Animal Crossing does.
+const NIGHT=[19,4],EVENING=[16,9],MORNING=[4,9];
 export const FISH={
-  fresh:[{id:'perch',w:40,diff:.25},{id:'carp',w:28,diff:.32},{id:'trout',w:22,diff:.42},{id:'catfish',w:9,diff:.6},{id:'goldkoi',w:1,diff:.9}],
-  sea:[{id:'sardine',w:34,diff:.25},{id:'shrimp',w:24,diff:.22},{id:'seabass',w:18,diff:.45},{id:'squid',w:12,diff:.5},{id:'crab',w:10,diff:.4},{id:'lobster',w:2,diff:.85}]
+  river:[{id:'trout',w:22,diff:.42},{id:'salmon',w:10,diff:.5},{id:'pike',w:7,diff:.6},{id:'perch',w:26,diff:.25},{id:'bluegill',w:24,diff:.2},
+    {id:'bass',w:14,diff:.45},{id:'tilapia',w:16,diff:.3},{id:'guppy',w:10,diff:.18},{id:'betta',w:5,diff:.35},{id:'discus',w:3,diff:.5},
+    {id:'sturgeon',w:2,diff:.85,hours:MORNING},{id:'arapaima',w:2,diff:.9,hours:EVENING}],
+  pond:[{id:'carp',w:34,diff:.32},{id:'catfish',w:14,diff:.6},{id:'goldfish',w:20,diff:.22},{id:'bluegill',w:18,diff:.2},{id:'goldkoi',w:3,diff:.85,hours:EVENING}],
+  sea:[{id:'sardine',w:30,diff:.25},{id:'mackerel',w:24,diff:.3},{id:'cod',w:14,diff:.45},{id:'snapper',w:10,diff:.5},{id:'flounder',w:12,diff:.35},
+    {id:'seabass',w:14,diff:.45},{id:'shrimp',w:18,diff:.22},{id:'crab',w:9,diff:.4},{id:'squid',w:10,diff:.5},{id:'lobster',w:2,diff:.85},
+    {id:'mahimahi',w:5,diff:.65},{id:'barracuda',w:4,diff:.7},{id:'eel',w:5,diff:.6},
+    {id:'clownfish',w:8,diff:.25},{id:'angelfish',w:6,diff:.35},{id:'butterflyfish',w:7,diff:.3},{id:'seahorse',w:3,diff:.3},{id:'pufferfish',w:5,diff:.4},
+    {id:'parrotfish',w:5,diff:.45},{id:'bluetang',w:6,diff:.3},{id:'triggerfish',w:3,diff:.55},{id:'lionfish',w:3,diff:.55},{id:'damselfish',w:9,diff:.2},{id:'goby',w:9,diff:.18},
+    {id:'goldflounder',w:2,diff:.8,hours:NIGHT},{id:'anglerfish',w:2,diff:.8,hours:NIGHT},{id:'tuna',w:2,diff:.9,hours:EVENING},{id:'marlin',w:1,diff:.95,hours:MORNING},{id:'sunfish',w:2,diff:.8,hours:MORNING}]
 };
+FISH.fresh=FISH.river;   // the old map's rivers and lakes (and older saves) used 'fresh'
+// every fish once, for the collection book
+export const FISH_ALL=[...new Map([...FISH.river,...FISH.pond,...FISH.sea].map(f=>[f.id,f])).values()];
+// Does this fish bite at this hour? Fish without hours bite all day.
+export const bitesAt=(f,hour)=>!f.hours||(f.hours[0]<f.hours[1]?hour>=f.hours[0]&&hour<f.hours[1]:hour>=f.hours[0]||hour<f.hours[1]);
+export const hoursText=f=>{if(!f.hours)return '';const h=n=>((n+11)%12+1)+(n<12?' am':' pm');return h(f.hours[0])+' to '+h(f.hours[1]);};
+// The pack model for each catch (Fish Pack V2 file names); shrimp, crab, squid, lobster and sea bass keep their own models.
+export const FISH_MODEL={trout:'rainbow_trout',perch:'yellow_perch',carp:'common_carp',catfish:'catfish',goldkoi:'koi',sardine:'sardine',
+  salmon:'salmon',pike:'northern_pike',bluegill:'bluegill',bass:'largemouth_bass',tilapia:'tilapia',sturgeon:'sturgeon',arapaima:'arapaima',
+  mackerel:'mackerel',cod:'cod',snapper:'red_snapper',flounder:'brown_flounder',goldflounder:'golden_flounder',mahimahi:'mahi_mahi',barracuda:'barracuda',
+  tuna:'bluefin_tuna',marlin:'blue_marlin',eel:'spotted_eel',goldfish:'fancy_goldfish',guppy:'guppy',betta:'betta',discus:'discus',clownfish:'clownfish',
+  angelfish:'marine_angelfish',butterflyfish:'butterflyfish',seahorse:'seahorse',pufferfish:'pufferfish',parrotfish:'parrotfish',bluetang:'blue_tang',
+  triggerfish:'clown_triggerfish',lionfish:'lionfish',damselfish:'blue_damselfish',goby:'spotted_goby',sunfish:'ocean_sunfish',anglerfish:'anglerfish'};
 // ---- hunting ----
 export const HUNT={rabbit:'rabbitmeat','arctic hare':'haremeat',deer:'venison',duck:'duckbreast'};
 // each animal also leaves one thing besides meat. Deer sometimes drop a shed antler as well (only from a better bow).

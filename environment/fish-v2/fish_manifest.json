@@ -1,0 +1,821 @@
+{
+  "count": 40,
+  "units": "meters",
+  "axis": "Y up; fish generally faces -X; origin centered",
+  "assets": [
+    {
+      "id": "rainbow_trout",
+      "name": "Rainbow Trout",
+      "file": "rainbow_trout.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.3801,
+        0.1781,
+        0.0672
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 19468,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.35
+    },
+    {
+      "id": "salmon",
+      "name": "Salmon",
+      "file": "salmon.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.5499,
+        0.274,
+        0.1035
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 19920,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.506
+    },
+    {
+      "id": "largemouth_bass",
+      "name": "Largemouth Bass",
+      "file": "largemouth_bass.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.4201,
+        0.22,
+        0.1056
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 25836,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.386
+    },
+    {
+      "id": "catfish",
+      "name": "Catfish",
+      "file": "catfish.glb",
+      "triangles": 4800,
+      "vertices": 2402,
+      "size_m": [
+        0.45,
+        0.2217,
+        0.0945
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 31516,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.414
+    },
+    {
+      "id": "common_carp",
+      "name": "Common Carp",
+      "file": "common_carp.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.4801,
+        0.2675,
+        0.1297
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 25148,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.442
+    },
+    {
+      "id": "koi",
+      "name": "Koi",
+      "file": "koi.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.4598,
+        0.241,
+        0.1017
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 23236,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.423
+    },
+    {
+      "id": "bluegill",
+      "name": "Bluegill",
+      "file": "bluegill.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.2299,
+        0.1469,
+        0.0551
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 27628,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.212
+    },
+    {
+      "id": "yellow_perch",
+      "name": "Yellow Perch",
+      "file": "yellow_perch.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.2803,
+        0.1399,
+        0.0533
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 20932,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.258
+    },
+    {
+      "id": "northern_pike",
+      "name": "Northern Pike",
+      "file": "northern_pike.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.75,
+        0.2742,
+        0.0867
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 14448,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.69
+    },
+    {
+      "id": "bluefin_tuna",
+      "name": "Bluefin Tuna",
+      "file": "bluefin_tuna.glb",
+      "triangles": 22206,
+      "vertices": 11105,
+      "size_m": [
+        0.9,
+        0.4838,
+        0.2262
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 22206,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.828
+    },
+    {
+      "id": "red_snapper",
+      "name": "Red Snapper",
+      "file": "red_snapper.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.4198,
+        0.2221,
+        0.0983
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 22388,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.386
+    },
+    {
+      "id": "cod",
+      "name": "Cod",
+      "file": "cod.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.6498,
+        0.3063,
+        0.1204
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 20048,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.598
+    },
+    {
+      "id": "mackerel",
+      "name": "Mackerel",
+      "file": "mackerel.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.38,
+        0.1568,
+        0.0621
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 15528,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.35
+    },
+    {
+      "id": "sardine",
+      "name": "Sardine",
+      "file": "sardine.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.1699,
+        0.0616,
+        0.0209
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 13088,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.156
+    },
+    {
+      "id": "golden_flounder",
+      "name": "Golden Flounder",
+      "file": "golden_flounder.glb",
+      "triangles": 2798,
+      "vertices": 1401,
+      "size_m": [
+        0.3199,
+        0.1882,
+        0.0404
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 20764,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.294
+    },
+    {
+      "id": "clownfish",
+      "name": "Clownfish",
+      "file": "clownfish.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.1799,
+        0.099,
+        0.0386
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 24036,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.166
+    },
+    {
+      "id": "marine_angelfish",
+      "name": "Marine Angelfish",
+      "file": "marine_angelfish.glb",
+      "triangles": 4800,
+      "vertices": 2402,
+      "size_m": [
+        0.2502,
+        0.2441,
+        0.0391
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 42076,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.23
+    },
+    {
+      "id": "butterflyfish",
+      "name": "Butterflyfish",
+      "file": "butterflyfish.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.2,
+        0.149,
+        0.037
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 27616,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.184
+    },
+    {
+      "id": "seahorse",
+      "name": "Seahorse",
+      "file": "seahorse.glb",
+      "triangles": 4800,
+      "vertices": 2402,
+      "size_m": [
+        0.1337,
+        0.1699,
+        0.0295
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 40844,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.156
+    },
+    {
+      "id": "pufferfish",
+      "name": "Pufferfish",
+      "file": "pufferfish.glb",
+      "triangles": 4800,
+      "vertices": 2402,
+      "size_m": [
+        0.2401,
+        0.1694,
+        0.1437
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 45864,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.221
+    },
+    {
+      "id": "fancy_goldfish",
+      "name": "Fancy Goldfish",
+      "file": "fancy_goldfish.glb",
+      "triangles": 2800,
+      "vertices": 1401,
+      "size_m": [
+        0.2,
+        0.159,
+        0.055
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 37248,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.184
+    },
+    {
+      "id": "guppy",
+      "name": "Guppy",
+      "file": "guppy.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.11,
+        0.069,
+        0.023
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 26140,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.12
+    },
+    {
+      "id": "betta",
+      "name": "Betta",
+      "file": "betta.glb",
+      "triangles": 4800,
+      "vertices": 2402,
+      "size_m": [
+        0.14,
+        0.1127,
+        0.0433
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 38008,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.129
+    },
+    {
+      "id": "discus",
+      "name": "Discus",
+      "file": "discus.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.22,
+        0.2153,
+        0.0392
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 37052,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.202
+    },
+    {
+      "id": "tilapia",
+      "name": "Tilapia",
+      "file": "tilapia.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.3199,
+        0.2106,
+        0.0902
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 31016,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.294
+    },
+    {
+      "id": "sturgeon",
+      "name": "Sturgeon",
+      "file": "sturgeon.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.9495,
+        0.4044,
+        0.1452
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 23644,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.874
+    },
+    {
+      "id": "spotted_eel",
+      "name": "Spotted Eel",
+      "file": "spotted_eel.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.6498,
+        0.4895,
+        0.1241
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 36780,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.598
+    },
+    {
+      "id": "barracuda",
+      "name": "Barracuda",
+      "file": "barracuda.glb",
+      "triangles": 2800,
+      "vertices": 1400,
+      "size_m": [
+        0.8,
+        0.2844,
+        0.0921
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 13868,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.736
+    },
+    {
+      "id": "blue_marlin",
+      "name": "Blue Marlin",
+      "file": "blue_marlin.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        1.0994,
+        0.5917,
+        0.1718
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 21440,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.95
+    },
+    {
+      "id": "mahi_mahi",
+      "name": "Mahi Mahi",
+      "file": "mahi_mahi.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.7998,
+        0.4128,
+        0.1858
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 22304,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.736
+    },
+    {
+      "id": "parrotfish",
+      "name": "Parrotfish",
+      "file": "parrotfish.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.3499,
+        0.2095,
+        0.0834
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 27012,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.322
+    },
+    {
+      "id": "blue_tang",
+      "name": "Blue Tang",
+      "file": "blue_tang.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.25,
+        0.1642,
+        0.0468
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 26308,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.23
+    },
+    {
+      "id": "clown_triggerfish",
+      "name": "Clown Triggerfish",
+      "file": "clown_triggerfish.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.3001,
+        0.2086,
+        0.0675
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 28512,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.276
+    },
+    {
+      "id": "lionfish",
+      "name": "Lionfish",
+      "file": "lionfish.glb",
+      "triangles": 4800,
+      "vertices": 2402,
+      "size_m": [
+        0.3203,
+        0.256,
+        0.0668
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 50948,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.295
+    },
+    {
+      "id": "blue_damselfish",
+      "name": "Blue Damselfish",
+      "file": "blue_damselfish.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.1701,
+        0.1067,
+        0.0435
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 28056,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.156
+    },
+    {
+      "id": "spotted_goby",
+      "name": "Spotted Goby",
+      "file": "spotted_goby.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.1599,
+        0.0785,
+        0.0287
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 21920,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.147
+    },
+    {
+      "id": "arapaima",
+      "name": "Arapaima",
+      "file": "arapaima.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.9998,
+        0.3939,
+        0.2089
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 20400,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.92
+    },
+    {
+      "id": "ocean_sunfish",
+      "name": "Ocean Sunfish",
+      "file": "ocean_sunfish.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.683,
+        0.8498,
+        0.1528
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 27032,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.782
+    },
+    {
+      "id": "brown_flounder",
+      "name": "Brown Flounder",
+      "file": "brown_flounder.glb",
+      "triangles": 2800,
+      "vertices": 1402,
+      "size_m": [
+        0.32,
+        0.185,
+        0.0397
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 20268,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.294
+    },
+    {
+      "id": "anglerfish",
+      "name": "Anglerfish",
+      "file": "anglerfish.glb",
+      "triangles": 4800,
+      "vertices": 2402,
+      "size_m": [
+        0.3799,
+        0.2518,
+        0.1276
+      ],
+      "closed_mesh": true,
+      "animated": true,
+      "source_triangles": 50560,
+      "clips": {
+        "Catch_Wriggle": 1.25,
+        "Catch_Display_Idle": 2.0
+      },
+      "shadow_length_m": 0.35
+    }
+  ],
+  "version": "2.0",
+  "shadow": {
+    "file": "fish_shadow.glb",
+    "texture": "fish_shadow.png",
+    "clips": {
+      "Shadow_Glide": 2.4,
+      "Shadow_Nibble": 0.65,
+      "Shadow_Bite": 0.35
+    },
+    "base_length_m": 1,
+    "placement": "below water, Y up; visibility driven by gameplay; requires compatible water rendering"
+  },
+  "fish_visibility": "Only show fish mesh after crossing water surface on confirmed catch. Hide shadow at reveal.",
+  "animation_notes": "In-place morph target animations with root rotation. No skeletal rig or root translation; use parent transform for fishing line/player attachment."
+}

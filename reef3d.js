@@ -600,7 +600,11 @@ function pickForage(node){
 function castLine(spot){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
   player.heading=Math.atan2(spot.x-lx,spot.z-lz);
-  startFishing({kind:spot.kind,target:spot,from:{x:lx,z:lz},pose:n=>view?.fishPose?.(n)??false,tip:out=>view?.fishTip?.(out)??false,onCatch:(id,size)=>{life.cooking.add(id,1);storyEmit('catch-fish',{fish:id});storyEmit('collect-item',{item:id,count:1});life.report('Caught '+ING[id].name.toLowerCase().replace(/s$/,'')+' ('+size+' kg)');view?.celebrate?.('harvest');}});
+  // The game camera looks north, so water to her south (the beach, a river's south bank) would sit below the screen:
+  // then the camera eases over her shoulder toward the bobber, the way it does for hunting, and back when she stops.
+  const facingCamera=spot.z>lz+1.5;
+  if(facingCamera)view?.huntView?.(true,spot.x+seabedFrame.x,spot.y??0,spot.z+seabedFrame.z);
+  startFishing({kind:spot.kind,target:spot,from:{x:lx,z:lz},pose:n=>view?.fishPose?.(n)??false,tip:out=>view?.fishTip?.(out)??false,onCatch:(id,size)=>{life.cooking.add(id,1);storyEmit('catch-fish',{fish:id});storyEmit('collect-item',{item:id,count:1});life.report('Caught '+ING[id].name.toLowerCase().replace(/s$/,'')+' ('+size+' kg)');view?.celebrate?.('harvest');},onEnd:()=>{if(facingCamera)view?.huntView?.(false);}});
 }
 function huntAt(prey){
   stopForAction();const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;
