@@ -155,7 +155,7 @@ export function createCloset(model,{wardrobe,tops,shoes}){
 // They borrow Sunpetal's animation library (walk, run, jumps, farming, emotes, sits): same bone names, so the clips fit.
 export const ANIMATION_LIBRARY='./characters/Sunpetal_Animation_Library.glb';
 export const CHARACTERS=Object.freeze({
-  Sunpetal_Player_Updo:{file:'./characters/Sunpetal_Player_Updo.glb',name:'Updo',sit:'skirt'},
+  Sunpetal_Player_Updo:{file:'./characters/Sunpetal_Player_Updo.glb',name:'Updo',sit:'skirt',targetHeight:1.31},
   Sunpetal_Player_LongCurl:{file:'./characters/Sunpetal_Player_LongCurl.glb',name:'LongCurl',sit:'skirt'},
   Sunpetal_Braids_Teal:{file:'./characters/Sunpetal_Braids_Teal.glb',name:'Teal Braids',sit:'skirt'}
 });
@@ -173,7 +173,7 @@ export async function prepareRiggedCharacter(T,loadReefModel,id){
   if(def.sit!=='skirt'){const chair=clips.get('Chair_Sit_Idle_F');if(chair){const c=chair.clone();c.name='Sit_Cross_Legged';clips.set('Sit_Cross_Legged',c);}}
   const head=model.getObjectByName('Head');
   const eyeLine=head?head.getWorldPosition(new T.Vector3()).y+height*.06-bounds.min.y:height*.87;
-  const factor=1.12/eyeLine;
+  const factor=def.targetHeight ? def.targetHeight/height : 1.12/eyeLine;
   model.position.set(-center.x,-bounds.min.y,-center.z);
   const pivot=new T.Group();pivot.add(model);pivot.scale.setScalar(factor);
   const bodies=[];model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;if(o.morphTargetDictionary)bodies.push(o);}});
