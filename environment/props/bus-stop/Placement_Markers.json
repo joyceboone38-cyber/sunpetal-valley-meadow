@@ -1,0 +1,26 @@
+{
+  "axes": "glTF/Three.js, X right, Y up, Z toward the shelter opening. Ground at Y=0; coordinates in meters.",
+  "origin": "center of the shelter slab",
+  "markers": {
+    "Bench_Sit_Left": [
+      -0.49,
+      0.583,
+      -0.165
+    ],
+    "Bench_Sit_Right": [
+      0.49,
+      0.583,
+      -0.165
+    ],
+    "Bus_Stop_Approach": [
+      2.665,
+      0.0,
+      1.2
+    ],
+    "Shelter_Entry": [
+      0.0,
+      0.16,
+      1.04
+    ]
+  }
+}

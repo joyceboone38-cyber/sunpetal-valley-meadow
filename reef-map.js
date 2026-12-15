@@ -5,8 +5,13 @@ import {riverPaths,seaStart} from './reef-world-water.js';
 import {relief} from './reef-relief.js';
 import {seabedPads,seabedFrame,homeLots} from './reef-seabed-layout.js';
 import {BUS_STOPS} from './reef-bus.js';
+import {OLD_LAYOUT} from './layout-switch.js';
+import {RIVERS,PATHS,PONDS,BRIDGES,FESTIVAL_TREE_AT} from './world-terrain.js';
+import {loadWorldGround} from './world-ground.js';
+import {HUB} from './hub-layout.js';
 
-const S=720,HALF=170,K=S/(HALF*2);
+// The cleared map covers the whole 800 m biome map; the old island map was 340 m.
+const S=720,HALF=OLD_LAYOUT?170:400,K=S/(HALF*2);
 const px=(x,z)=>[(x+HALF)*K,(z+HALF)*K];
 const PLACES=[
   {id:'hub',label:'Town Center',x:0,z:-14,go:{x:0,z:6}},
@@ -18,7 +23,43 @@ const PLACES=[
   {id:'pier',label:'Farm Island pier',x:52,z:94,go:{x:52,z:93}},
   {id:'mountains',label:'Mountains and Onsen',x:0,z:-136,note:'after Christmas'}
 ];
+// Cleared map: area names (not walk targets, the village is too far from them; the bus gets you there).
+const BIOME_PLACES=[
+  {id:'village',label:'Sunpetal Village',x:0,z:-20},
+  {id:'mountain',label:'Snowy Mountain',x:-300,z:-120},
+  {id:'desert',label:'Sunstone Desert',x:-60,z:-280},
+  {id:'marsh',label:'Willowfen Marsh',x:40,z:200},
+  {id:'forest',label:'Forest',x:-240,z:200},
+  {id:'hills',label:'East Hills',x:230,z:-80},
+  {id:'sea',label:'Sea',x:0,z:360}
+];
 
+// Cleared map: drawn from the baked biome map's own colours, with the rivers, dirt paths, bridges and the village on top.
+function drawBiomeBase(){
+  const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+  g.fillStyle='#bfe3c8';g.fillRect(0,0,S,S);
+  loadWorldGround().then(w=>{
+    const img=g.createImageData(w.N,w.N);
+    for(let k=0;k<w.N*w.N;k++){
+      const i=k%w.N,j=(k/w.N)|0,h=w.H[k],sh=(w.H[Math.min(w.N*w.N-1,k+w.N+1)]-w.H[Math.max(0,k-w.N-1)])*-6;
+      img.data[k*4]=w.col[k*3]+sh;img.data[k*4+1]=w.col[k*3+1]+sh;img.data[k*4+2]=w.col[k*3+2]+sh;img.data[k*4+3]=255;}
+    const tmp=document.createElement('canvas');tmp.width=tmp.height=w.N;tmp.getContext('2d').putImageData(img,0,0);
+    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+    const [a0,b0]=px(w.O,w.O),[a1,b1]=px(w.O+(w.N-1)*w.STEP,w.O+(w.N-1)*w.STEP);g.drawImage(tmp,a0,b0,a1-a0,b1-b0);
+    g.lineCap='round';g.lineJoin='round';
+    const line=(pts,col,wd)=>{g.strokeStyle=col;g.lineWidth=wd;g.beginPath();pts.forEach(([x,z],i)=>{const [a,b]=px(x,z);i?g.lineTo(a,b):g.moveTo(a,b);});g.stroke();};
+    for(const r of RIVERS){line(r.pts,'#5fb6d4',Math.max(3,r.hw*2*K));}
+    for(const [x,z,rx,rz] of PONDS){const [a,b]=px(x,z);g.fillStyle='#5fb6d4';g.beginPath();g.ellipse(a,b,rx*K,rz*K,0,0,7);g.fill();}
+    for(const p of PATHS){line(p.pts,'#fff6e2',5);line(p.pts,'#c9a77a',3);}
+    for(const b of BRIDGES){const [a,c]=px(b.x,b.z);g.save();g.translate(a,c);g.rotate(-b.yaw);g.fillStyle='#8a6240';g.fillRect(-3,-b.half*K,6,b.half*2*K);g.restore();}
+    // the village
+    const [ha,hb]=px(HUB.x0,HUB.z0),[hc,hd]=px(HUB.x0+HUB.nx-1,HUB.z0+HUB.nz-1);
+    g.fillStyle='#f4e6cc';g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();g.roundRect(ha+(hc-ha)*.18,hb+(hd-hb)*.12,(hc-ha)*.64,(hd-hb)*.66,10);g.fill();g.stroke();
+    g.fillStyle='#d9704f';for(const [x,z] of [[-25,-5],[25,-5],[-20,-30],[20,-30],[-20,35],[20,35],[0,-25],[-35,0],[35,0]]){const [a,b]=px(x,z);g.fillRect(a-3,b-3,6,6);}
+    const [ta,tb]=px(FESTIVAL_TREE_AT.x,FESTIVAL_TREE_AT.z);g.fillStyle='#2f7d55';g.beginPath();g.moveTo(ta,tb-9);g.lineTo(ta+6,tb+5);g.lineTo(ta-6,tb+5);g.fill();
+  }).catch(e=>console.error('map',e));
+  return c;
+}
 function drawBase(){
   const c=document.createElement('canvas');c.width=c.height=S;
   const g=c.getContext('2d');
@@ -85,10 +126,10 @@ function drawBase(){
 }
 
 export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}}){
-  let mode='walk',fromStop=null;
+  let mode='walk',fromStop=null;const places=OLD_LAYOUT?PLACES:BIOME_PLACES;
   const style=document.createElement('style');
   style.textContent=`#map-open{}#map-dialog{width:min(780px,calc(100vw - 20px));max-width:none;padding:14px;max-height:calc(100dvh - 20px);overflow:auto}
-#map-dialog h2{margin:0 0 8px;font:italic bold 1.35rem Georgia,serif}#map-wrap{position:relative;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px #fff8}
+#map-dialog h2{margin:0 0 8px;font:italic bold 1.35rem Georgia,serif}#map-wrap{position:relative;width:min(100%,calc(100dvh - 130px));margin:0 auto;aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px #fff8}
 #map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#map-hint{margin:8px 0 0;font-size:.85rem;opacity:.85}
 #map-close{position:absolute;top:10px;right:12px}`;
   document.head.append(style);
@@ -96,7 +137,7 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
   dialog.innerHTML='<button type="button" id="map-close" aria-label="Close map">Close</button><h2 id="map-title">Sunpetal Island</h2><div id="map-wrap"></div><p id="map-hint">Tap a place to walk there. M or Esc closes the map.</p>';
   document.body.append(dialog);
   const wrap=dialog.querySelector('#map-wrap');
-  const base=drawBase();
+  const base=OLD_LAYOUT?drawBase():drawBiomeBase();
   const layer=document.createElement('canvas');layer.width=layer.height=S;
   wrap.append(base,layer);
   const g=layer.getContext('2d');
@@ -104,7 +145,7 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
   const labels=()=>{
     hit.length=0;
     g.font='700 17px Georgia,serif';g.textAlign='center';g.textBaseline='middle';
-    for(const p of PLACES){
+    for(const p of places){
       const [a,b]=px(p.x,p.z);
       const text=p.label+(p.note?' ('+p.note+')':'');
       const w=g.measureText(text).width+16;
@@ -125,9 +166,9 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
       g.fillStyle='#fff';g.fillRect(a-6,b-5,12,8);g.fillStyle=here?'#9aa7b4':'#2f7fc4';g.fillRect(a-4,b-3,3,3);g.fillRect(a+1,b-3,3,3);
       g.fillStyle='#fff';g.beginPath();g.arc(a-3.5,b+4.5,1.6,0,7);g.arc(a+3.5,b+4.5,1.6,0,7);g.fill();
       if(mode==='bus'){
-        g.font='700 15px Georgia,serif';const w=g.measureText(st.name).width+14;
+        g.font='700 15px Georgia,serif';g.textAlign='center';g.textBaseline='middle';const label=here?st.name+' (you are here)':st.name,w=g.measureText(label).width+14;
         g.fillStyle=here?'#e5eaef':'#fff';g.strokeStyle='#2f7fc4';g.lineWidth=2;g.beginPath();g.roundRect(a-w/2,b+r+3,w,22,11);g.fill();g.stroke();
-        g.fillStyle='#1f5f9a';g.fillText(here?st.name+' (you are here)':st.name,a,b+r+15);
+        g.fillStyle='#1f5f9a';g.fillText(label,a,b+r+15);
         if(!here)busHit.push({st,x0:a-Math.max(w/2,r),x1:a+Math.max(w/2,r),y0:b-r,y1:b+r+25});
       }
     }
@@ -143,8 +184,8 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
   const open=(opts={})=>{
     if(dialog.open)return;
     mode=opts.bus?'bus':'walk';fromStop=opts.from||null;
-    dialog.querySelector('#map-title').textContent=mode==='bus'?'Where to? Pick a bus stop':'Sunpetal Island';
-    dialog.querySelector('#map-hint').textContent=mode==='bus'?'Tap a blue stop to ride there. Esc closes the map.':'Tap a place to walk there. Blue dots are bus stops. M or Esc closes the map.';
+    dialog.querySelector('#map-title').textContent=mode==='bus'?'Where to? Pick a bus stop':OLD_LAYOUT?'Sunpetal Island':'Sunpetal Valley';
+    dialog.querySelector('#map-hint').textContent=mode==='bus'?'Tap a blue stop to ride there. Esc closes the map.':OLD_LAYOUT?'Tap a place to walk there. Blue dots are bus stops. M or Esc closes the map.':'Blue dots are bus stops: find one and take the bus. M or Esc closes the map.';
     dialog.showModal();raf=requestAnimationFrame(frame);
   };
   const close=()=>{if(dialog.open)dialog.close();};

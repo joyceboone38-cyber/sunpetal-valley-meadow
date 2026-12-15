@@ -1544,7 +1544,7 @@ export function createReef(canvas, places) {
     }
     const depth=T.MathUtils.smoothstep(player.x,0,16);
     const fi=places.farmIsland;
-    const farmFraming=inCottage?0:1-T.MathUtils.smoothstep(player.x,fi.x+9,fi.x+21);
+    const farmFraming=inCottage||!OLD_LAYOUT?0:1-T.MathUtils.smoothstep(player.x,fi.x+9,fi.x+21);   // the old farm island framing; the cleared map has no farm island (it locked the camera low on the mountain)
     scene.fog.color.copy(nearWater).lerp(deepWater,depth*.82);
     const townOpen=space==='outdoor'?T.MathUtils.smoothstep(player.x,-50,-40):0;
     scene.fog.near=11+13*townOpen;

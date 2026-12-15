@@ -11,6 +11,7 @@ export const PLATEAU={x:-257,z:22,hx:42,hz:55,y:16,fall:40};   // the Winter Fes
 export const FESTIVAL_OFFSET={x:-145,z:-23,y:PLATEAU.y};          // moves the V4 district (built around -100,58) onto it
 // The skating pond (V4 district pond at -122,22 moved by the offset): ground sits just under the ice, she skates on the ice.
 export const FESTIVAL_POND={x:-122+FESTIVAL_OFFSET.x,z:22+FESTIVAL_OFFSET.z,rx:11,rz:22,ice:PLATEAU.y-.17};
+export const FESTIVAL_TREE_AT={x:-100+FESTIVAL_OFFSET.x,z:58+FESTIVAL_OFFSET.z};
 export const onFestivalPond=(x,z)=>Math.hypot((x-FESTIVAL_POND.x)/FESTIVAL_POND.rx,(z-FESTIVAL_POND.z)/FESTIVAL_POND.rz)<.97;
 
 // ---- small helpers ----
@@ -55,6 +56,24 @@ export const PATHS=[
   {id:'east',pts:[[48,7],[76,8],[110,12],[145,15],[185,20]]}
 ];
 export const PATH_HALF=1.35;
+
+// Bus stops: one in the village by the south gate, and one at the end of each dirt path, set just north of it with the
+// shelter's open front facing south, toward the path and toward the game camera (which always looks north), so you
+// arrive in view in front of it. Each sits on a small level pad so the shelter floor is flush with the ground.
+export const BUS_ROUTE=[
+  {id:'village',name:'Sunpetal Village',x:8,z:54,yaw:-Math.PI/2,inHub:true},
+  {id:'festival',name:'Winter Festival',x:-224,z:52,yaw:0},
+  {id:'desert',name:'Sunstone Desert',x:-90,z:-212,yaw:0},
+  {id:'forest',name:'Forest Path',x:-197,z:143,yaw:0},
+  {id:'marsh',name:'Willowfen Marsh',x:-27,z:167,yaw:0},
+  {id:'east',name:'East Hills',x:185,z:13,yaw:0}
+];
+const STOP_PAD=3.6,STOP_BLEND=8;
+function stopPad(x,z,h){
+  for(const st of BUS_ROUTE){if(st.inHub)continue;const d=Math.hypot(x-st.x,z-st.z);if(d>STOP_PAD+STOP_BLEND)continue;
+    st.padY??=groundNoPad(st.x,st.z);h=lerp(st.padY,h,smooth(STOP_PAD,STOP_PAD+STOP_BLEND,d));}
+  return h;
+}
 
 function baseHeight(x,z){
   // meadow: gentle rolls
@@ -156,10 +175,9 @@ export function bridgeTop(x,z){
 }
 
 // Ground height (no bridges): base terrain, paths cut in, rivers carved.
+function groundNoPad(x,z){let h=baseHeight(x,z);const p=pathHeight(x,z);if(p)h=lerp(p.y,h,smooth(PATH_HALF,PATH_HALF+3.5,p.d));return h;}
 export function worldGround(x,z){
-  let h=baseHeight(x,z);
-  const p=pathHeight(x,z);
-  if(p)h=lerp(p.y,h,smooth(PATH_HALF,PATH_HALF+3.5,p.d));
+  let h=stopPad(x,z,groundNoPad(x,z));
   const rv=riverAt(x,z);
   if(rv){const {d,lv,r}=rv,bed=lv-r.depth*(1-Math.min(1,d/r.hw)**2);
     if(d<r.hw)h=Math.min(h,bed);
@@ -199,4 +217,17 @@ export function worldColor(x,z,h,slope){
   if(z>shore+12&&h<-.3)c=mix(SEABED,DEEP,smooth(-.3,-3,h));
   const p=pathHeight(x,z);if(p)c=mix(c,winter>.5?C('#e9e4dc'):DIRT,(1-smooth(PATH_HALF*.6,PATH_HALF+.6,p.d))*.9);
   return c;
+}
+
+// The area name shown at the top of the screen on the cleared map.
+export function areaName(x,z){
+  if(x>HUB.x0&&x<HUB.x0+HUB.nx-1&&z>HUB.z0&&z<HUB.z0+HUB.nz-1)return 'Sunpetal Village';
+  if(Math.abs(x-PLATEAU.x)<PLATEAU.hx+4&&Math.abs(z-PLATEAU.z)<PLATEAU.hz+4)return 'Winter Festival';
+  if(z>262)return 'Sunpetal Beach';
+  if(inPoly(x,z,WINTER))return 'Snowy Mountain';
+  if(inPoly(x,z,DESERT))return 'Sunstone Desert';
+  if(inPoly(x,z,FOREST))return 'Forest';
+  if(inPoly(x,z,MARSH))return 'Willowfen Marsh';
+  if(x>80)return 'East Hills';
+  return 'Sunpetal Meadow';
 }

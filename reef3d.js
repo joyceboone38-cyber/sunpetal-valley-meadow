@@ -4,7 +4,7 @@ import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
-const HUB_WORLD_SOLIDS=[...hubSolids(seabedFrame),...marketSolids(seabedFrame)];
+const HUB_WORLD_SOLIDS=[...hubSolids(seabedFrame),...marketSolids(seabedFrame),...busSolids(seabedFrame)];
 const FESTIVAL_ON=festivalOn();
 import { homeStore, createHomeDialog } from './reef-homes.js';
 import { NATURE_SOLIDS } from './reef-forests.js';
@@ -14,13 +14,14 @@ import { hubSolids } from './hub-world.js';
 import { shopOpen, shopHours } from './hub-shops.js';
 import { marketSolids, stallAt } from './market.js';
 import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './festival.js';
+import { areaName } from './world-terrain.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
 import { createWorldMap } from './reef-map.js';
 import { iceAt } from './reef-world-water.js';
-import { nearestBusStop, busStopWorld } from './reef-bus.js';
+import { nearestBusStop, busArrival, busSolids } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
 import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter, finaleAt, finaleReady, markFinaleSeen, GUESTS, guestSpot, FINALE_TREE, FINALE_TOTAL, FINALE_LETTER, FINALE_NOTE, FINALE_REWARD, isEvening } from './story/index.js';
 import { createFinaleFx } from './reef-finale-fx.js';
@@ -1107,6 +1108,7 @@ function frame(now) {
   areaAction.disabled=Boolean(here?.disabled);
   if(here&&areaAction.textContent!==here.label)areaAction.textContent=here.label;
   const region = player.space==='farm'?'Pearl Reef Sanctuary':inBoutique()?'Rosewood Boutique':player.space==='cottage'?'Sunpetal Cottage'
+    :!OLD_LAYOUT?areaName(player.x-seabedFrame.x,player.z-seabedFrame.z)
     :player.x < -69 ? 'Homes Village' :player.x < 4 ? 'Sunpetal Plaza' : player.x > 8 ? (player.z < -3.3 ? 'Glassfin Grotto' : 'Moonlace Reef') : 'Luma’s Current';
   if (location.textContent !== region) location.textContent = region;
   document.body.dataset.questStep = String(step);
@@ -1118,7 +1120,7 @@ function frame(now) {
   document.body.dataset.jump=player.jump?.phase??'';
   document.body.dataset.farming=String(!!view.isFarming());
   try {
-    const lumaWork=player.space!=='cottage'&&player.x<-78.5?life.lumaWork(wallTime):undefined;
+    const lumaWork=OLD_LAYOUT&&player.space!=='cottage'&&player.x<-78.5?life.lumaWork(wallTime):undefined;   // old map farm only
     view.render({ player, quest:player.space==='outdoor'?quest:null, step, dt, time: now/1000, display,
       current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds() });
   } catch(error) {
@@ -1281,8 +1283,8 @@ document.body.append(fade);
 function rideBus(stop){
   fade.style.opacity='1';
   setTimeout(()=>{
-    const w=busStopWorld(stop);
-    changeSpace('outdoor',{x:w.x+(stop.id==='hub'?0:0),z:w.z+2.6},stop.yaw??0);
+    const a=busArrival(stop);
+    changeSpace('outdoor',{x:a.x,z:a.z},a.heading);
     setTimeout(()=>{fade.style.opacity='0';},250);
   },380);
 }

@@ -1,7 +1,7 @@
 import {relief} from './reef-relief.js';
 import {carveTo,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import {buildEventsArea,snowAt} from './reef-events-area.js';
-import {buildBusStops} from './reef-bus.js';
+import {buildBusStops,loadBusStopModels} from './reef-bus.js';
 import {natureLod} from './reef-world-nature.js';
 import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
@@ -109,6 +109,7 @@ export function buildSeabed(scene) {
     world=w;setWaterBlock(w.blocks);
     const mesh=buildWorldMesh(w,meshHeight);
     group.add(mesh,buildBiomeWater(),buildBridges(),buildDirtPaths(walkHeight));
+    loadBusStopModels(group,settlementAssets.load,walkHeight);
     state.hub?.ready.then(()=>dressWithMeadow(mesh,state.hub.root,seabedFrame));
     return w;
   }).catch(e=>console.error('biome map',e));
