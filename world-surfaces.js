@@ -41,9 +41,9 @@ export function loadSurfaces(){
       t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.magFilter=t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;};
     const tex=async(n,color)=>{const t=new T.Texture(await bitmap(DIR+n+'.webp'));t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.flipY=false;
       t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;return t;};
-    const [wa,wb,normal,glint,sea,river,pond,lake]=await Promise.all([weight('surface_a'),weight('surface_b'),tex('ripple_normal'),tex('ripple_highlight_mask'),
+    const [wa,wb,wc,normal,glint,sea,river,pond,lake]=await Promise.all([weight('surface_a'),weight('surface_b'),weight('surface_c'),tex('ripple_normal'),tex('ripple_highlight_mask'),
       tex('sea_color',true),tex('river_color',true),tex('pond_color',true),tex('lake_color',true)]);
-    return {ground,wa,wb,normal,glint,water:{sea,river,pond,lake}};
+    return {ground,wa,wb,wc,normal,glint,water:{sea,river,pond,lake}};
   })();
   return shared;
 }
@@ -75,7 +75,7 @@ function makeNoiseTexture(){
 // frame: where seabed-local (0,0) is in the world, so world-space positions map onto the baked weight maps.
 export function makeGroundMaterial(S,frame,{vertexColors=true}={}){
   const mat=new T.MeshStandardMaterial({vertexColors,roughness:.96,metalness:0});
-  const u={uTiles:{value:S.ground},uWA:{value:S.wa},uWB:{value:S.wb},uFrame:{value:new T.Vector2(frame.x,frame.z)},
+  const u={uTiles:{value:S.ground},uWA:{value:S.wa},uWB:{value:S.wb},uWC:{value:S.wc},uFrame:{value:new T.Vector2(frame.x,frame.z)},
     uMap:{value:new T.Vector3(WORLD.o,WORLD.step*(WORLD.n-1),WORLD.n)},uNoise:{value:makeNoiseTexture()},uTone:{value:new T.Vector3(.9,1.0,.86)}};
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,u);
@@ -84,7 +84,7 @@ export function makeGroundMaterial(S,frame,{vertexColors=true}={}){
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec2 uFrame;varying vec2 vSurf;varying vec2 vSlow;\n'+NOISE)
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSurf=(modelMatrix*vec4(transformed,1.)).xz;{vec2 q=vSurf-uFrame;vSlow=vec2(smoothstep(.38,.62,svNoise(q*.045)),.92+.16*svNoise(q*.018+3.1));}');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform highp sampler2DArray uTiles;uniform sampler2D uWA,uWB,uNoise;uniform vec2 uFrame;uniform vec3 uMap,uTone;varying vec2 vSurf;varying vec2 vSlow;
+uniform highp sampler2DArray uTiles;uniform sampler2D uWA,uWB,uWC,uNoise;uniform vec2 uFrame;uniform vec3 uMap,uTone;varying vec2 vSurf;varying vec2 vSlow;
 ${NOISE}
 vec3 svTile(float layer,vec2 uvA,vec2 uvB,float mixAB,vec2 gA,vec2 gB,vec2 gC,vec2 gD){
   // most of the land is fully one sampling or the other: only the soft bands between pay for both
@@ -94,8 +94,8 @@ vec3 svTile(float layer,vec2 uvA,vec2 uvB,float mixAB,vec2 gA,vec2 gB,vec2 gC,ve
 vec3 svGround(out float paint){
   vec2 p=vSurf-uFrame;
   vec2 wuv=((p-uMap.x)/uMap.y*(uMap.z-1.)+.5)/uMap.z;
-  vec4 wa=texture2D(uWA,wuv),wb=texture2D(uWB,wuv);paint=wb.a;
-  float w[7];w[0]=wa.r;w[1]=wa.g;w[2]=wa.b;w[3]=wa.a;w[4]=wb.r;w[5]=wb.g;w[6]=wb.b;
+  vec3 wa=texture2D(uWA,wuv).rgb,wb=texture2D(uWB,wuv).rgb,wc=texture2D(uWC,wuv).rgb;paint=wc.g;
+  float w[7];w[0]=wa.r;w[1]=wa.g;w[2]=wa.b;w[3]=wb.r;w[4]=wb.g;w[5]=wb.b;w[6]=wc.r;
   // break the edges: every tile's weight wobbles with its own noise, then the strongest win
   float sum=0.;
   // (only tiles that are present pay for their noise: most pixels have two or three)
@@ -107,10 +107,13 @@ vec3 svGround(out float paint){
   float mixAB=vSlow.x;
   vec2 gA=dFdx(uvA),gB=dFdy(uvA),gC=dFdx(uvB),gD=dFdy(uvB);
   vec3 c=vec3(0);
-  if(sum<1e-4){w[0]=1.;sum=1.;}
+  // the strongest tile is always drawn, so no pixel can end up with no tile (that was the black seams on iPhone)
+  int top=0;for(int i=1;i<7;i++)if(w[i]>w[top])top=i;
+  if(sum<1e-4){top=0;w[0]=1.;sum=1.;}
   // the marsh muds are toned down a little from her tiles' orange so the marsh reads brown and boggy, not red
   const float SAT[7]=float[7](1.,1.,1.,1.,.66,.7,.92);const float VAL[7]=float[7](1.,1.,1.,1.,.9,.88,1.);
-  for(int i=0;i<7;i++){if(w[i]>.003){vec3 t=svTile(float(i),uvA,uvB,mixAB,gA,gB,gC,gD);t=mix(vec3(dot(t,vec3(.3,.59,.11))),t,SAT[i])*VAL[i];c+=t*(w[i]/sum);}}
+  float used=0.;for(int i=0;i<7;i++){if(i==top||w[i]>.02*sum){used+=w[i];vec3 t=svTile(float(i),uvA,uvB,mixAB,gA,gB,gC,gD);t=mix(vec3(dot(t,vec3(.3,.59,.11))),t,SAT[i])*VAL[i];c+=t*w[i];}}
+  c/=max(used,1e-5);
   // a very slow light and dark drift over the land, like cloud shade, so big fields never look flat
   c*=vSlow.y;
   return c*uTone;
