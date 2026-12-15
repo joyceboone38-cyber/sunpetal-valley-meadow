@@ -13,7 +13,7 @@ import { OLD_LAYOUT } from './layout-switch.js';
 import { hubSolids } from './hub-world.js';
 import { shopOpen, shopHours } from './hub-shops.js';
 import { marketSolids, stallAt } from './market.js';
-import { festivalOn, festivalCircles } from './festival.js';
+import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './festival.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -641,7 +641,7 @@ function nearbyAreaAction(now=Date.now()){
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
   if(shopper)return {label:'Talk to the '+shopper.name,run:()=>withRemark(shopper.id,'The '+shopper.name,()=>talkShopkeeper(shopper))};
   // The Festival Tree: in the old event area, or in the Winter Festival plaza on the cleared map (December to Lunar New Year).
-  if(OLD_LAYOUT||festivalOn()){const ft=worldPlan.events.tree;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
+  if(OLD_LAYOUT||festivalOn()){const ft=OLD_LAYOUT?worldPlan.events.tree:FESTIVAL_TREE;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
   {const nb=view?.noticeBoard;if(nb&&Math.hypot(player.x-nb.x,player.z-nb.z)<2.4)return {label:'Read the notice board',run:openBoard};}
   if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:()=>withRemark('elena','Elena, Mail Carrier',talkElena)};
   if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:()=>withRemark('caretaker',view.caretaker.name,talkCaretaker)};
@@ -942,7 +942,7 @@ function move(now, dt) {
   const magnitude = Math.hypot(x,z) || 1;
   // A calm stroll: slower than before. Shift or the Burst button still sprints.
   const speed = (keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*life.speedBoost;
-  const onIce=(OLD_LAYOUT||festivalOn())&&player.space==='outdoor'&&iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z);
+  const onIce=player.space==='outdoor'&&(OLD_LAYOUT?iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z):festivalOn()&&onFestivalPond(player.x-seabedFrame.x,player.z-seabedFrame.z));
   const response = 1-Math.exp(-dt*(onIce ? (x||z ? 1.6 : .45) : distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
   player.vx += (x/magnitude*speed-player.vx)*response;
   player.vz += (z/magnitude*speed-player.vz)*response;

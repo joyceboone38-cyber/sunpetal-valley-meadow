@@ -50,8 +50,12 @@ export function onPlazaFloor(x,z){
   if(OLD_LAYOUT&&pierAt(x-seabedFrame.x,z-seabedFrame.z))return true;   // the fishing piers are floors too: she walks out on them instead of swimming through the planks
   if(!terrainHeight)return false;
   const lx=x-seabedFrame.x,lz=z-seabedFrame.z;
+  // Cleared map: the 800 m biome map, and its rivers and marsh ponds (which sit above sea level) are water too.
+  if(!OLD_LAYOUT)return Math.abs(lx)<392&&Math.abs(lz)<392&&terrainHeight(lx,lz)>-.62&&!(waterBlock&&waterBlock(lx,lz));
   return lx>-132&&lx<150&&lz>-130&&lz<175&&terrainHeight(lx,lz)>-.62;
 }
+let waterBlock=null;
+export function setWaterBlock(fn){waterBlock=fn;}
 const smooth=(value,low,high)=>{const t=Math.min(1,Math.max(0,(value-low)/(high-low)));return t*t*(3-2*t);};
 export function setTerrainHeight(fn){terrainHeight=fn;}
 export function floorAt(x,z){

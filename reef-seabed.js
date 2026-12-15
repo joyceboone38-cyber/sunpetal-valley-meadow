@@ -30,7 +30,8 @@ import { buildForestSettlement } from './reef-forest-settlement.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js';
 import { loadFestival } from './festival.js';
-import { floorAt as worldFloorAt } from './reef-plaza-floor.js';
+import { floorAt as worldFloorAt, setWaterBlock } from './reef-plaza-floor.js';
+import { loadWorldGround, dressWithMeadow, buildWorldMesh, buildWorldWater as buildBiomeWater, buildBridges, buildDirtPaths } from './world-ground.js';
 import { createSettlementStream } from './reef-settlement-stream.js';
 
 // The Sunpetal seabed town. No floating islands: the town sits on the sea floor, joined by warm
@@ -98,8 +99,19 @@ export function buildSeabed(scene) {
   }
 
   // Cleared map: Joyce's Hub V18 terrain is the ground she walks on; the game's grass tucks just under it.
-  const meshHeight=OLD_LAYOUT?groundHeight:(x,z)=>hubGroundUnder(x,z,groundHeight);
-  setTerrainHeight(OLD_LAYOUT?groundHeight:(x,z)=>hubWalkHeight(x,z,groundHeight));
+  // Beyond the hub: the baked 800 m biome map (world-terrain.js), loaded once; meadow height until it arrives.
+  let world=null;
+  const worldGroundAt=(x,z)=>world?world.ground(x,z):.6,worldStandAt=(x,z)=>world?world.height(x,z):.6;
+  const meshHeight=OLD_LAYOUT?groundHeight:(x,z)=>hubGroundUnder(x,z,worldGroundAt);
+  const walkHeight=(x,z)=>hubWalkHeight(x,z,worldStandAt);
+  setTerrainHeight(OLD_LAYOUT?groundHeight:walkHeight);
+  const worldReady=OLD_LAYOUT?null:loadWorldGround().then(w=>{
+    world=w;setWaterBlock(w.blocks);
+    const mesh=buildWorldMesh(w,meshHeight);
+    group.add(mesh,buildBiomeWater(),buildBridges(),buildDirtPaths(walkHeight));
+    state.hub?.ready.then(()=>dressWithMeadow(mesh,state.hub.root,seabedFrame));
+    return w;
+  }).catch(e=>console.error('biome map',e));
   function buildGround(){
     const size=340,seg=420;
     const geo=new T.PlaneGeometry(size,size,seg,seg);
@@ -899,7 +911,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
   }
 
   // The meadow itself is cheap and also lies round the Homebase, so it is built at once; the rest waits until she leaves.
-  const loadGround=()=>{if(state.ground)return;state.ground=true;buildGround();if(!OLD_LAYOUT)return; // cleared map: bare ground only
+  const loadGround=()=>{if(state.ground)return;state.ground=true;if(!OLD_LAYOUT)return;buildGround(); // cleared map: the biome map replaces the old ground
   buildGrassTufts();state.water=buildWorldWater(T,group,hex,groundHeight);state.stream=buildVillageStream(T,group,groundHeight);state.paths=buildPaths(T,group,groundHeight);state.boardwalk=buildBoardwalks(T,group,groundHeight);state.forests=buildForests(group,groundHeight);state.events=buildEventsArea(T,group,groundHeight);buildBusStops(T,group,groundHeight);state.farmZone=buildFarmZone(T,group,groundHeight);buildSeaCreatures(T,group).then(a=>{state.sea=a;}).catch(()=>{});buildAnimals(T,group,groundHeight).then(a=>{state.animals=a;}).catch(()=>{});buildPondLife(T,group,groundHeight).then(a=>{state.pondLife=a;}).catch(e=>console.warn('pond life',e));buildWorldNature(T,group,groundHeight).catch(()=>{});};
   // A whole sky of pastel clouds. The model is read once and cloned, so the clouds share a single download.
   async function placeClouds(count){
@@ -941,7 +953,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     if(state.ready)return state.ready;
     state.loaded=true;
     loadGround();
-    if(!OLD_LAYOUT){buildSky();state.hub=loadHub(scene,seabedFrame,settlementAssets.load);state.festival=loadFestival(scene,seabedFrame,settlementAssets.load,worldFloorAt,state.hub.paving);state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
+    if(!OLD_LAYOUT){buildSky();state.hub=loadHub(scene,seabedFrame,settlementAssets.load);state.festival=loadFestival(scene,seabedFrame,settlementAssets.load,worldFloorAt,worldReady);state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
     buildFountain();
     // the old park and market kitchen are retired (the town kit replaced them), so they are not built or animated
     state.gather=buildGather(group,groundHeight);

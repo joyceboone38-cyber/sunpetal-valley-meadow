@@ -3,12 +3,13 @@
 // on the phone's own date. Each stall sells its own holiday pieces; what she buys is hers to keep all year.
 // Positions are the market builder's proposed spots, in seabed-local metres (x east, z south), front of each stall = its +Z.
 import * as T from './vendor/three.module.min.js';
+import { FESTIVAL_OFFSET as OFF } from './world-terrain.js';
 
 // Counter spots and blockers from the Winter Festival V4 README, in each stall's unrotated local x,z.
 export const MARKET_STALLS=[
-  {id:'cocoa',name:'Cocoa Chalet',x:-116,z:59,yaw:90,counter:[1.55,2.1],half:2.5,extra:[[-1,1,2.1,2.6],[-2.49,-1.69,1.64,2.22]]}, // bench, fireplace
-  {id:'gingerbread',name:'Gingerbread Stall',x:-111,z:70,yaw:140,counter:[0,2.1],half:1.7,extra:[]},
-  {id:'gift',name:'Gift Stall',x:-99,z:74,yaw:180,counter:[0,2.1],half:1.7,extra:[]}
+  {id:'cocoa',name:'Cocoa Chalet',x:-116+OFF.x,z:59+OFF.z,yaw:90,counter:[1.55,2.1],half:2.5,extra:[[-1,1,2.1,2.6],[-2.49,-1.69,1.64,2.22]]}, // bench, fireplace
+  {id:'gingerbread',name:'Gingerbread Stall',x:-111+OFF.x,z:70+OFF.z,yaw:140,counter:[0,2.1],half:1.7,extra:[]},
+  {id:'gift',name:'Gift Stall',x:-99+OFF.x,z:74+OFF.z,yaw:180,counter:[0,2.1],half:1.7,extra:[]}
 ];
 // Lunar New Year (month, day) by year, from published calendars.
 const LUNAR_NEW_YEAR={2026:[2,17],2027:[2,6],2028:[1,26],2029:[2,13],2030:[2,3],2031:[1,23],2032:[2,11],2033:[1,31],2034:[2,19],2035:[2,8],2036:[1,28]};

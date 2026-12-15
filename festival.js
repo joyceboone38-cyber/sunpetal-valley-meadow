@@ -7,9 +7,12 @@ import * as T from './vendor/three.module.min.js';
 import { marketOpen } from './market.js';
 import { worldUVs } from './reef-path-materials.js';
 import { HUB } from './hub-layout.js';
+import { FESTIVAL_OFFSET as OFF, onFestivalPond } from './world-terrain.js';
+export { onFestivalPond };
 
 export const festivalOn=(now=new Date())=>marketOpen(now);
-export const FESTIVAL_TREE={x:-100,z:58};
+// The V4 district was built around the tree at (-100,58); on the biome map it sits on the mountain plateau (FESTIVAL_OFFSET).
+export const FESTIVAL_TREE={x:-100+OFF.x,z:58+OFF.z};
 // From the west end of the south loop road (-34,46) out of the hub's west side to the edge of the festival plaza.
 const WALK=[[-34,46],[-40,46.6],[-58,47.2],[-76,47.6],[-83,49.8],[-90.2,53.1]];
 const WALK_WIDTH=2.7;
@@ -19,10 +22,10 @@ const fir=(x,z,s)=>[x,z,.45*s];
 let circles=null;
 export function festivalCircles(){
   if(circles)return circles;
-  circles=[[FESTIVAL_TREE.x,FESTIVAL_TREE.z,4.0],[-90,67,.6],[-104,77,.6],[-94,45,.6]];
+  circles=[[FESTIVAL_TREE.x,FESTIVAL_TREE.z,4.0],...[[-90,67],[-104,77],[-94,45]].map(([x,z])=>[x+OFF.x,z+OFF.z,.6])];
   return circles;
 }
-export function addFirs(list){for(const [x,z,s] of list)festivalCircles().push(fir(x,z,s));}
+export function addFirs(list){for(const [x,z,s] of list)festivalCircles().push(fir(x+OFF.x,z+OFF.z,s));}
 
 function walkRibbon(frame,floorAt,material){
   const pos=[],idx=[];const pts=[];
@@ -39,12 +42,12 @@ function walkRibbon(frame,floorAt,material){
   const m=new T.Mesh(g,material);m.name='Festival walk';m.receiveShadow=true;return m;
 }
 
-export function loadFestival(scene,frame,load,floorAt,pavingMaterial){
+export function loadFestival(scene,frame,load,floorAt,worldReady){
   if(!festivalOn())return null;
   const root=new T.Group();root.name='Sunpetal Winter Festival';scene.add(root);
   let mixer=null;
-  load('./environment/festival/Winter-District.glb').then(gltf=>{
-    const d=gltf.scene;d.position.set(frame.x,0,frame.z);root.add(d);d.updateMatrixWorld(true);
+  Promise.resolve(worldReady).then(()=>load('./environment/festival/Winter-District.glb')).then(gltf=>{
+    const d=gltf.scene;d.position.set(frame.x+OFF.x,OFF.y,frame.z+OFF.z);root.add(d);d.updateMatrixWorld(true);
     d.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!/Terrain/.test(o.name);}});
     // Her snow ground was shaped to the old map's ground; the game's ground differs by a few centimetres (and eases into
     // the hub near it), so grass showed through. Every snow vertex is refitted to today's ground plus 5 cm,
@@ -55,7 +58,7 @@ export function loadFestival(scene,frame,load,floorAt,pavingMaterial){
       for(let i=0;i<p.count;i++){
         v.fromBufferAttribute(p,i);
         if(((v.x+122)/11)**2+((v.z-22)/22)**2<1.35)continue;
-        p.setY(i,floorAt(frame.x+v.x,frame.z+v.z)+.05);
+        p.setY(i,floorAt(frame.x+OFF.x+v.x,frame.z+OFF.z+v.z)+.05-OFF.y);
       }
       p.needsUpdate=true;snow.geometry.computeVertexNormals();snow.geometry.computeBoundingSphere();
     }
@@ -63,6 +66,6 @@ export function loadFestival(scene,frame,load,floorAt,pavingMaterial){
     addFirs(firs);
     if(gltf.animations?.length){mixer=new T.AnimationMixer(d);for(const c of gltf.animations)mixer.clipAction(c).play();}
   }).catch(e=>console.warn('winter festival',e));
-  Promise.resolve(pavingMaterial).then(mat=>root.add(walkRibbon(frame,floorAt,mat||new T.MeshStandardMaterial({color:'#efe4d0',roughness:.9}))));
+  // the old paved walk is replaced by the biome map's dirt path up the mountain
   return {root,update(dt){mixer?.update(dt);}};
 }

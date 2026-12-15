@@ -87,7 +87,7 @@ export function createReef(canvas, places) {
   if(renderer.supportsHDR!==false) scene.environment=makeUnderwaterProbe();
   scene.environmentIntensity=.55+.15*glam;
   const materials=makeReefMaterials();
-  const camera = new T.PerspectiveCamera(44,1,.2,115);
+  const camera = new T.PerspectiveCamera(44,1,.2,OLD_LAYOUT?115:600); // the biome map is 800 m across: see the mountain from the village
   const focus = new T.Vector3(-7,.7,2);
   const gold = materials.gold;
   const amber = glow('#ffc078');
@@ -1553,7 +1553,8 @@ export function createReef(canvas, places) {
     const sunny=inCottage?0:1;
     scene.fog.color.lerp(skyFog,sunny*.92);
     scene.fog.near=T.MathUtils.lerp(scene.fog.near,45,sunny);
-    scene.fog.far=T.MathUtils.lerp(scene.fog.far,165,sunny);
+    scene.fog.near=T.MathUtils.lerp(scene.fog.near,OLD_LAYOUT?45:80,sunny);
+    scene.fog.far=T.MathUtils.lerp(scene.fog.far,OLD_LAYOUT?165:380,sunny);
     underwater.setSunny?.(sunny);
     scene.background.copy(scene.fog.color);
     sky.visible=sunny>.5;
