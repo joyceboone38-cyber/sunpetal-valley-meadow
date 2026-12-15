@@ -503,7 +503,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
   const illustratedView=document.querySelector('#illustrated-view');
   const illustratedFrame=document.querySelector('#illustrated-frame');
   const back=document.querySelector('#illustrated-back');
-  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js');
+  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=wardrobe-phone-2');
   const loadIllustrated=frame=>{
     if(window.sunpetalPreview)frame.srcdoc=window.sunpetalPreview.illustrated();
     else frame.src='./illustrated.html';

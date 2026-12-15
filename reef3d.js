@@ -17,7 +17,7 @@ import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './fe
 import { areaName } from './world-terrain.js';
 import { nearestWild, harvestWild, wildLabel, wildKind, natureBlock } from './world-nature.js';
 import { orchardNearby, orchardBlock, shakeTree, plantTree, FRUIT_TREES } from './orchard.js';
-import { connectLife, loadLife } from './reef-activities.js';
+import { connectLife, loadLife } from './reef-activities.js?v=wardrobe-phone-2';
 import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
