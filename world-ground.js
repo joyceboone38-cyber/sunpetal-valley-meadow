@@ -5,6 +5,7 @@ import { riverLevel, RIVERS, PATHS, PATH_HALF, BRIDGES, PONDS, bridgeTop, deckHe
 import { marketOpen } from './market.js';
 import { usePathMaterial, worldUVs } from './reef-path-materials.js';
 import { HUB } from './hub-layout.js';
+import { heightTexture, makeWaterMaterial, stillFlow } from './world-surfaces.js';
 
 export async function loadWorldGround(url='./environment/world/world-ground.bin'){
   const buf=await (await fetch(url)).arrayBuffer(),dv=new DataView(buf);
@@ -38,31 +39,41 @@ export function buildWorldMesh(world,meshHeight){
   m.name='Biome ground';m.receiveShadow=true;return m;
 }
 
-const waterMat=()=>new T.MeshStandardMaterial({color:'#5cb4d8',roughness:.12,metalness:.05,transparent:true,opacity:.86});
 // Water: river ribbons (outside the hub; the hub has its own), marsh ponds, and the sea along the south.
-export function buildWorldWater(){
-  const g=new T.Group();g.name='Biome water';const mat=waterMat();
+// Each gets its own animated material (world-surfaces.js). Meshes reach a little under the banks: the shoreline is where the
+// ground meets the water, and the shader finds depth (foam, clear shallows) from the ground height under each pixel.
+export function buildWorldWater(world,S,frame){
+  const g=new T.Group();g.name='Biome water';
+  const heights=heightTexture('world',world);
+  const mats={sea:makeWaterMaterial('sea',S,heights,frame),river:makeWaterMaterial('river',S,heights,frame),pond:makeWaterMaterial('pond',S,heights,frame)};
   const inHub=(x,z)=>x>HUB.x0+.5&&x<HUB.x0+HUB.nx-1.5&&z>HUB.z0+.5&&z<HUB.z0+HUB.nz-1.5;
   for(const r of RIVERS){
-    const pos=[],idx=[];let prev=-1,acc=0;
+    const pos=[],idx=[],flow=[];let prev=-1,acc=0;
     for(let i=0;i<r.pts.length-1;i++){
       const [ax,az]=r.pts[i],[bx,bz]=r.pts[i+1],n=Math.ceil(Math.hypot(bx-ax,bz-az)/1.5);
       let dx=bx-ax,dz=bz-az;const l=Math.hypot(dx,dz);dx/=l;dz/=l;
       for(let k=0;k<=n;k++){
         if(i<r.pts.length-2&&k===n)continue;
-        const t=k/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t,y=riverLevel(r,acc+t*l),w=r.hw+.6;
+        const t=k/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t,y=riverLevel(r,acc+t*l),w=r.hw+1.2;
         if(inHub(x,z)){prev=-1;continue;}
-        const v=pos.length/3;pos.push(x-dz*w,y,z+dx*w,x+dz*w,y,z-dx*w);
-        if(prev>=0)idx.push(prev,prev+1,v,prev+1,v+1,v);
+        const v=pos.length/3;pos.push(x-dz*w,y,z+dx*w,x+dz*w,y,z-dx*w);flow.push(dx,dz,dx,dz);
+        if(prev>=0)idx.push(prev,v,prev+1,prev+1,v,v+1);   // facing up (the old order faced down, so most of the river was culled)
         prev=v;
       }
       acc+=l;
     }
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
-    const m=new T.Mesh(geo,mat);m.name='River '+r.id;g.add(m);
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('flow',new T.Float32BufferAttribute(flow,2));
+    geo.setIndex(idx);geo.computeVertexNormals();
+    const m=new T.Mesh(geo,mats.river);m.name='River '+r.id;g.add(m);
   }
-  for(const [x,z,rx,rz] of PONDS){const m=new T.Mesh(new T.CircleGeometry(1,40),mat);m.rotation.x=-Math.PI/2;m.scale.set(rx,rz,1);m.position.set(x,-.3,z);m.name='Marsh pond';g.add(m);}
-  const sea=new T.Mesh(new T.PlaneGeometry(1600,700),mat);sea.rotation.x=-Math.PI/2;sea.position.set(0,-.6,620);sea.name='Sea';g.add(sea);
+  // pond discs reach past the carved bowl so the bank, not the disc's rim, makes the shoreline
+  for(const [x,z,rx,rz] of PONDS){
+    const geo=new T.CircleGeometry(1,48);geo.rotateX(-Math.PI/2);const P=geo.attributes.position;
+    for(let k=0;k<P.count;k++)P.setXYZ(k,x+P.getX(k)*rx*1.25,-.3,z+P.getZ(k)*rz*1.25);
+    stillFlow(geo);const m=new T.Mesh(geo,mats.pond);m.name='Marsh pond';g.add(m);
+  }
+  const sg=new T.PlaneGeometry(1600,700,1,1);sg.rotateX(-Math.PI/2);sg.translate(0,-.6,620);stillFlow(sg);
+  const sea=new T.Mesh(sg,mats.sea);sea.name='Sea';g.add(sea);
   return g;
 }
 

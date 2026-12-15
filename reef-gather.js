@@ -158,7 +158,7 @@ export function buildGather(group,groundHeight,opts={}){
     pack.loading=true;
     loadReefModel(PACK+'fish_shadow.glb').then(g=>{
       const outer=new T.Group();outer.name='Fish shadow (pack)';outer.visible=false;outer.add(g.scene);shadow.add(outer);
-      const mats=[];g.scene.traverse(o=>{if(o.isMesh){o.renderOrder=5;o.frustumCulled=false;const m=o.material;m.transparent=true;m.depthWrite=false;m.userData.base=m.opacity;mats.push(m);}});
+      const mats=[];g.scene.traverse(o=>{if(o.isMesh){o.renderOrder=5;o.frustumCulled=false;const m=o.material;m.transparent=true;m.depthWrite=false;m.color.set('#5f8a96');m.userData.base=m.opacity;mats.push(m);/* tinted by the water above it */}});
       const mixer=new T.AnimationMixer(g.scene),clip=n=>{const a=mixer.clipAction(T.AnimationClip.findByName(g.animations,n));return a;};
       const glide=clip('Shadow_Glide');glide.play();
       const once=n=>{const a=clip(n);a.setLoop(T.LoopOnce,1);a.clampWhenFinished=false;a.reset().setEffectiveWeight(1).fadeIn(.06).play();glide.fadeOut(.06);
@@ -312,7 +312,7 @@ export function buildGather(group,groundHeight,opts={}){
     debug(){const w=new T.Vector3();bob.getWorldPosition(w);return {catchOn:catchState.on,catchPack:catchState.pack,catchT:catchState.t,shown:catchState.shown,arrived:catchState.arrived,wy,packShadow:Boolean(pack.shadow),packFish:Object.keys(packModels).map(k=>k+':'+packModels[k].ready),on:bobber.on,mode:bobber.mode,x:bobber.x,z:bobber.z,vis:bob.visible,local:bob.position.toArray(),world:w.toArray(),line:line.visible,rootVis:fxRoot.visible,par:root.parent?.name||root.parent?.type,shadow:shadow.visible};},
     shadow(x,z,yaw,size,alpha,id){
       const ps=packShadow(),entry=packFish(id);   // start loading the fish now so it is ready for the reveal
-      shadow.visible=true;shadow.position.set(x,wy+.03,z);shadow.rotation.y=yaw;shadow.userData.alpha=alpha;
+      shadow.visible=true;shadow.position.set(x,wy-.09,z);/* just under the surface, drawn after the water so it stays visible through it */shadow.rotation.y=yaw;shadow.userData.alpha=alpha;
       if(ps){
         if(shadowCur)shadowCur.visible=false;
         // the pack shadow's head is +X here (it noses the bobber, checked in game); its length comes from her manifest (a hint at the size, never the species)

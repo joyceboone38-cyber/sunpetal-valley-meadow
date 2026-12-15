@@ -36,6 +36,7 @@ import { buildOrchard } from './orchard.js';
 // fireflies and moths come out in the real evening, like the game's lanterns
 const nightNow=()=>{const h=new Date().getHours();return h>=19||h<6;};
 import { ING } from './reef-cook-data.js';
+import { loadSurfaces, makeGroundMaterial, dressHubMeadow, tickWater, heightTexture, makeWaterMaterial } from './world-surfaces.js';
 import { loadWorldGround, dressWithMeadow, buildWorldMesh, buildWorldWater as buildBiomeWater, buildBridges, buildDirtPaths } from './world-ground.js';
 import { createSettlementStream } from './reef-settlement-stream.js';
 
@@ -110,17 +111,28 @@ export function buildSeabed(scene) {
   const meshHeight=OLD_LAYOUT?groundHeight:(x,z)=>hubGroundUnder(x,z,worldGroundAt);
   const walkHeight=(x,z)=>hubWalkHeight(x,z,worldStandAt);
   setTerrainHeight(OLD_LAYOUT?groundHeight:walkHeight);
-  const worldReady=OLD_LAYOUT?null:loadWorldGround().then(w=>{
+  const worldReady=OLD_LAYOUT?null:Promise.all([loadWorldGround(),loadSurfaces().catch(e=>{console.error('textures',e);return null;})]).then(([w,S])=>{
     world=w;setWaterBlock(w.blocks);
     const mesh=buildWorldMesh(w,meshHeight);
-    group.add(mesh,buildBiomeWater(),buildBridges(),buildDirtPaths(walkHeight));
+    // Sunpetal Texture Starter V1: painted ground and four animated waters (world-surfaces.js)
+    if(S)mesh.material=makeGroundMaterial(S,seabedFrame);
+    group.add(mesh,buildBridges(),buildDirtPaths(walkHeight));
+    if(S)group.add(buildBiomeWater(w,S,seabedFrame));
     loadBusStopModels(group,settlementAssets.load,walkHeight);
     // Woodcutting V2 trees, Wild Foraging V2 plants and Garden Insects V2 across the valley
     // Orchard V4 fruit trees first, so the wild trees and plants keep clear of them
     state.orchard=buildOrchard(group,{groundHeight:walkHeight});
     const fruitTrees=state.orchard.trees;
     state.nature=buildWildValley(group,seabedFrame,id=>ING[id]?.name.toLowerCase()??id,(x,z,r)=>fruitTrees.some(t=>Math.abs(t.x-x)<r+2&&Math.abs(t.z-z)<r+2));
-    state.hub?.ready.then(()=>dressWithMeadow(mesh,state.hub.root,seabedFrame));
+    state.hub?.ready.then(()=>{
+      if(!S){dressWithMeadow(mesh,state.hub.root,seabedFrame);return;}
+      dressHubMeadow(state.hub.root,S,seabedFrame);
+      // her village river: the river water, with depth from her hub terrain, flowing east toward the sea
+      const hubRiver=makeWaterMaterial('river',S,heightTexture('hub'),seabedFrame);
+      state.hub.root.traverse(o=>{if(o.isMesh&&/Stream turquoise/i.test(o.material?.name||'')){
+        const n=o.geometry.attributes.position.count,f=new Float32Array(n*2);for(let k=0;k<n;k++)f[k*2]=1;
+        o.geometry.setAttribute('flow',new T.BufferAttribute(f,2));o.material=hubRiver;o.receiveShadow=false;o.renderOrder=0;}});
+    });
     return w;
   }).catch(e=>console.error('biome map',e));
   function buildGround(){
@@ -987,7 +999,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     group,
     tick(time,px,pz){
       if(state.hub){const dt=Math.min(.1,time-(state.hubTime??time));state.hubTime=time;state.hub.update(dt,{x:px,z:pz});state.festival?.update(dt);state.nature?.update(time,px-seabedFrame.x,pz-seabedFrame.z,nightNow());state.orchard?.update(time,px-seabedFrame.x,pz-seabedFrame.z);}
-      state.water?.userData.update?.(time);state.stream?.userData.update?.(time);
+      state.water?.userData.update?.(time);state.stream?.userData.update?.(time);tickWater(time);
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       natureLod.update(px-seabedFrame.x,pz-seabedFrame.z,time);
       state.animals?.update(time,px-seabedFrame.x,pz-seabedFrame.z);

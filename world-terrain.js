@@ -261,3 +261,45 @@ export function growsHere(x,z,r=1){
   const s=Math.max(Math.abs(worldGround(x+1.5,z)-worldGround(x-1.5,z)),Math.abs(worldGround(x,z+1.5)-worldGround(x,z-1.5)))/3;
   return s<.55;
 }
+
+// ---- painted ground (Sunpetal Texture Starter V1) ----
+// How much of each of her seven ground tiles shows at a point, and how much of the ground is painted at all
+// (snow, rock, sand, the beach, dirt paths and water beds keep the baked map colours).
+// Tiles: 0 meadow grass, 1 shaded grass, 2 worn grass, 3 flower meadow, 4 dry mud, 5 wet mud, 6 moss.
+export const SURFACE_TILES=['meadow_grass','shaded_grass','worn_grass','flower_meadow','marsh_dry_mud','marsh_wet_mud','marsh_moss'];
+export function surfaceWeights(x,z,h,slope=0,inVillage=false){
+  const w=[1,0,0,0,0,0,0];
+  const n=fbm(x*.08,z*.08,2),n2=fbm(x*.02+9,z*.02-4,3),n3=fbm(x*.045-31,z*.045+17,2);
+  // two greens across open ground so the meadow never reads as one repeated tile
+  w[1]=smooth(.05,.55,-n2)*.55;
+  // sparse flower patches, never in the woods or the marsh
+  const forest=inVillage?0:region(x,z,FOREST,20),marsh=inVillage?0:region(x,z,MARSH,20);
+  w[3]=smooth(.32,.6,fbm(x*.03+50,z*.03-12,2))*(1-forest)*(1-marsh)*.9;
+  if(inVillage)return {paint:1,w};
+  // the woods: shaded grass with a little worn floor
+  w[0]*=1-forest*.85;w[1]=Math.max(w[1],forest*1.2);w[2]+=forest*smooth(.1,.6,n)*.5;
+  // worn grass beside the dirt paths and round the bus stop pads
+  const p=pathHeight(x,z);if(p)w[2]+=(1-smooth(PATH_HALF+.4,PATH_HALF+3.2,p.d))*1.4;
+  for(const st of BUS_ROUTE){if(st.inHub)continue;const d=Math.hypot(x-st.x,z-st.z);if(d<STOP_PAD+5)w[2]+=(1-smooth(STOP_PAD,STOP_PAD+5,d))*1.2;}
+  // river banks: worn grass, and wet mud right at the water
+  const rv=riverAt(x,z);
+  let bank=0;if(rv)bank=1-smooth(rv.r.hw,rv.r.hw+3.5,rv.d);
+  // Willowfen: wet mud round the ponds and the river, moss and dry mud in patches, shaded grass between
+  let pond=0;for(const [px,pz,rx,rz] of PONDS){const r=Math.hypot((x-px)/rx,(z-pz)/rz);pond=Math.max(pond,1-smooth(1.02,1.45,r));}
+  if(marsh>0){
+    const wetMud=Math.max(pond,bank),moss=smooth(.0,.35,n3)*(1-wetMud),dry=smooth(.15,.5,-n3)*(1-wetMud);
+    for(let i=0;i<4;i++)w[i]*=1-marsh*.75;
+    w[1]+=marsh*.5;w[4]+=marsh*dry*1.6;w[5]+=marsh*wetMud*2.2;w[6]+=marsh*moss*1.7;
+  }
+  w[2]+=bank*(1-marsh)*1.1;w[5]+=bank*(1-marsh)*smooth(.5,1,bank)*1.2;
+  // where the baked map paints snow, rock, sand, the beach, paths and water beds, those colours stay
+  const winter=Math.max(region(x+fbm(x*.03,z*.03)*14,z,WINTER,14),smooth(14,22,h));
+  const desert=region(x,z,DESERT,18),shore=258+fbm(x*.01,3)*10,beach=smooth(shore-22,shore-6,z);
+  const rock=smooth(.55,.95,slope)*smooth(6,14,h),path=p?1-smooth(PATH_HALF*.6,PATH_HALF+.6,p.d):0;
+  // river and pond beds: muddy, so the bed under clear water matches the wet banks instead of pale sand
+  const bedR=rv?1-smooth(rv.r.hw-1.5,rv.r.hw+.8,rv.d):0,bedP=smooth(.6,1,pond);
+  const bed=Math.max(bedR,bedP);for(let i=0;i<4;i++)w[i]*=1-bed;w[2]*=1-bed;w[4]+=bed*1.4;w[5]+=bed*.6;
+  const paint=(1-winter)*(1-desert)*(1-beach)*(1-rock)*(1-path*.9);
+  const s=w.reduce((a,b)=>a+b,0)||1;
+  return {paint:Math.max(0,Math.min(1,paint)),w:w.map(v=>v/s)};
+}
