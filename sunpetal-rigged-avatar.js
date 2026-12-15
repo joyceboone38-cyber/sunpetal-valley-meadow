@@ -1,3 +1,4 @@
+import {makeFishingClips,makeHuntClips} from './character-gait.js';
 // Sunpetal prototype: keep the original authored skeleton and morph tracks.
 export const TEST_OUTFIT='Sunpetal_Rigged_Base_Skirt_V1';
 export const CLIP_MAP=Object.freeze({Idle:'human_000093',Walk:'human_000089',Run:'human_000029','Channel Swim':'human_000061',
@@ -158,11 +159,12 @@ export const CHARACTERS=Object.freeze({
   Sunpetal_Player_Updo:{file:'./characters/Sunpetal_Player_Updo.glb',name:'Updo',sit:'skirt',targetHeight:1.31},
   Sunpetal_Player_LongCurl:{file:'./characters/Sunpetal_Player_LongCurl.glb',name:'LongCurl',sit:'skirt'},
   Sunpetal_Braids_Teal:{file:'./characters/Sunpetal_Braids_Teal.glb',name:'Teal Braids',sit:'skirt'},
-  Sunpetal_Player_Updo_Shorts:{file:'./characters/Sunpetal_Updo_Green_Shorts_Refined.glb',name:'Green Shorts Updo',sit:'shorts',targetHeight:1.31,preferredAuthoredMotion:true}
+  Sunpetal_Player_Updo_Shorts:{file:'./characters/Sunpetal_Updo_Green_Shorts_Refined.glb',name:'Green Shorts Updo',sit:'shorts',targetHeight:1.31,preferredAuthoredMotion:true},
+ Sunpetal_Player_Second:{file:'./characters/Sunpetal_Lavender_Shorts_Refined.glb',name:'Lavender Shorts LongCurl',sit:'shorts',targetHeight:1.31,preferredAuthoredMotion:true}
 });
-// Only the Green Shorts rig has a different bind pose. Keep its authored
+// The two baked shorts rigs use different bind poses. Keep their authored
 // locomotion and apply action deltas to its own rest offsets, not another avatar's.
-function fitShortsActions(T,character,library){
+function fitBakedActions(T,character,library){
   const target=character.scene,source=library.scene;
   const owned=new Map(character.animations.map(clip=>[clip.name,clip]));
   const native=new Set([CLIP_MAP.Idle,CLIP_MAP.Walk,CLIP_MAP.Run]);
@@ -203,7 +205,7 @@ export async function prepareRiggedCharacter(T,loadReefModel,id){
   const def=CHARACTERS[id];if(!def)throw new Error('Unknown character '+id);
   const [character,library]=await Promise.all([loadReefModel(def.file),loadReefModel(ANIMATION_LIBRARY)]);
   const model=character.scene;
-  const animations=def.preferredAuthoredMotion ? fitShortsActions(T,character,library) : library.animations;
+  const animations=def.preferredAuthoredMotion ? fitBakedActions(T,character,library) : library.animations;
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true),center=bounds.getCenter(new T.Vector3());
   const height=bounds.max.y-bounds.min.y;
@@ -212,6 +214,24 @@ export async function prepareRiggedCharacter(T,loadReefModel,id){
   const lockTravel=clip=>{const t=clip.tracks.find(k=>k.name===hips.name+'.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]=t.values[0];t.values[i+2]=t.values[2];}return clip;};
   for(const [state,source] of Object.entries(ACTION_CLIPS)){const c=clips.get(source);if(!c)continue;const copy=lockTravel(c.clone());copy.name=state;clips.set(state,copy);}
   if(def.sit!=='skirt'){const chair=clips.get('Chair_Sit_Idle_F');if(chair){const c=chair.clone();c.name='Sit_Cross_Legged';clips.set('Sit_Cross_Legged',c);}}
+  if(def.preferredAuthoredMotion)for(const clip of [...makeFishingClips(model),...makeHuntClips(model)])clips.set(clip.name,clip);
+  // These cut-and-sewn short legs are baked to the skin. Keep the hand and
+  // torso motion, but avoid importing the donor's deepest hip flexion.
+  if(def.preferredAuthoredMotion){
+    const idle=clips.get('Idle');
+    const neutral=new Map(idle.tracks.filter(t=>/^(Left|Right)(UpLeg|Leg)\.quaternion$/.test(t.name))
+      .map(t=>[t.name,new T.Quaternion().fromArray(t.values).normalize()]));
+    const root=idle.tracks.find(t=>t.name==='Hips.position');
+    const qt=new T.Quaternion(),blended=new T.Quaternion();
+    for(const [name,factor] of Object.entries({Dig:.64,Plant:id==='Sunpetal_Player_Second'?.27:.44,Water:.75,Harvest:.65,...((id==='Sunpetal_Player_Second')&&{JumpStart:.75,JumpAir:.76,JumpLand:.75})})){
+      const clip=clips.get(name);
+      for(const t of clip?.tracks||[]){
+        const pose=neutral.get(t.name);
+        if(pose)for(let i=0;i<t.values.length;i+=4)blended.copy(pose).slerp(qt.fromArray(t.values,i),factor).normalize().toArray(t.values,i);
+        if(root&&t.name==='Hips.position')for(let i=1;i<t.values.length;i+=3)t.values[i]=root.values[1]+(t.values[i]-root.values[1])*factor;
+      }
+    }
+  }
   const head=model.getObjectByName('Head');
   const eyeLine=head?head.getWorldPosition(new T.Vector3()).y+height*.06-bounds.min.y:height*.87;
   const factor=def.targetHeight ? def.targetHeight/height : 1.12/eyeLine;
@@ -232,7 +252,7 @@ export async function prepareRiggedCharacter(T,loadReefModel,id){
     }
   }};
   return {soleSamples:[],pivot,clips,height:height*factor,mixer:new T.AnimationMixer(pivot),
-    expression,wrist:model.getObjectByName('LeftHand'),
+    expression,wrist:model.getObjectByName('LeftHand'),rodHand:model.getObjectByName('RightHand'),
     authoredRig:true,hasOwnRun:true,grounded:true,review:clips.has('JumpStart')&&clips.has('Dig'),
     clipCount:animations.length,forward:'+Z'};
 }
