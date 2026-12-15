@@ -6,7 +6,7 @@ import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
 import { createReefRenderer } from './reef-renderer.js';
 import { buildOpalCottage } from './opal-cottage.js';
-import { buildLuma } from './puffer.js';
+import { buildLuma } from './luma.js';
 import { createGlimmer } from './reef-glimmer.js';
 import { addReefLife } from './reef-life.js';
 import { makeReefMaterials, makeUnderwaterProbe } from './reef-surfaces.js';
@@ -1036,7 +1036,7 @@ export function createReef(canvas, places) {
   tendRing.rotation.x=-Math.PI/2;
   tendRing.visible=false;
   scene.add(luma);
-  halo(luma,0,.10,.28,2.8,haloMaterials.violet);
+  halo(luma,0,.02,-.3,1.1,haloMaterials.violet);   // a soft glow behind Luma, small enough that her face and colours stay clear
 
   const character=new T.Group();
   const body=new T.Group();
