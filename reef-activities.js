@@ -3,7 +3,6 @@ import { levelInfo } from './story/levels.js';
 import "./reef-save.js";
 import { onPlaza } from './reef-plaza-floor.js';
 import { outfits } from './reef-avatar.js';
-import { reefPosterUrl } from './reef-model-loader.js';
 import { reefLayout } from './reef-layout.js';
 import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
 import { MARKET_STALLS, marketOpen } from './market.js';
@@ -205,7 +204,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   const phoneShells=panel.querySelector('#phone-shells');
   const status=document.querySelector('#life-feedback');
   const lowGraphics=document.querySelector('#low-graphics');
-  let section=null,outfitRequest=0,noticeTimer,selectedUid='';   // section null = the phone's home screen
+  let section=null,noticeTimer,selectedUid='';   // section null = the phone's home screen
   let lumaButton;
   const landmarks=[
     {id:'shell',name:'My Home',point:layout.cottageLanding,hint:'Past the street arch'},
@@ -315,17 +314,18 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   // Mix-and-match clothes belong to the Sunpetal character; the Characters tab switches between whole character models.
   const MODULAR='Sunpetal_Rigged_Base_Skirt_V1',MODEL_KEY='sunpetal-model-v1';
   const currentModel=()=>globalThis.sunpetalModel||MODULAR;
-  function dressUp(allowed){
+  function dressUp(allowed,{preview=true}={}){
     const closet=globalThis.sunpetalCloset??{look:()=>({}),wear(){},save(){},items:{},colour:()=>'#e8d8cf'},view=getView();
     // One session per visit to the app: the panel redraws now and then, but "before" stays what she had on when you opened it.
     if(!dressSession){
       dressSession={before:closet.look(),isModular:currentModel()===MODULAR};
-      const refit=()=>dressSession?.fit?.();addEventListener('resize',refit);
+      const refit=()=>dressSession?.fit?.();if(preview)addEventListener('resize',refit);
       onLeave(()=>{removeEventListener('resize',refit);if(dressSession.isModular)closet.wear(dressSession.before);dressSession=null;view?.setFitting(false);});
     }
     const before=dressSession.before;
     // Frame her in the part of the screen the phone leaves free: left of it when docked at the side, above it when docked below.
     const fit=()=>{
+      if(!preview)return;
       const r=panel.getBoundingClientRect(),W=innerWidth,H=innerHeight;
       const below=r.top>H*.3;
       const frame=below?{x:.5,y:Math.max(.2,r.top/2/H)}:{x:Math.max(.2,r.left/2/W),y:.5};
@@ -336,7 +336,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     fit();
     const turn=document.createElement('div');turn.className='dress-turn';
     turn.append(makeButton('\u21BA Turn',()=>{dressHeading+=Math.PI/4;fit();}),makeButton('Front',()=>{dressHeading=.15;fit();}),makeButton('Turn \u21BB',()=>{dressHeading-=Math.PI/4;fit();}));
-    content.append(turn);
+    if(preview)content.append(turn);
     const bar=document.createElement('div');bar.className='dress-tabs';
     const grid=document.createElement('div');grid.className='dress-grid';
     const slots=SLOT_TABS.filter(([slot])=>allowed.includes(slot)&&(slot==='model'||closet.items[slot]?.length));
@@ -400,84 +400,16 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     paint();
     if(!note.textContent)note.textContent=onlyCharacters?'Tap a character to swap. Your choice is remembered.':'Tap a piece to try it on. Nothing changes until you tap Save.';
   }
-  // For now the mirror in the cottage is where you swap characters (clothes and hair customisation come later).
-  function awayFromMirror(){
-    infoLine('Swap characters at the mirror in your cottage.');
-    const who=outfits.find(o=>o.id===currentModel());
-    content.append(give('Playing as',who?.id===MODULAR?'Sunpetal':who?.name||'Sunpetal'));
-    const mirror=makeButton('Go to my mirror',visitWardrobe);mirror.className='life-route';
-    content.append(mirror);
-  }
+  // The phone's wardrobe can switch whole characters anywhere.
+  // The cottage mirror still offers a close-up and turn controls.
   function wardrobe(){
-    {   // characters swap at the mirror for everyone (Elf Girl players too); the closet is only needed for clothes
-      if(!atMirror()){awayFromMirror();return;}
-      dressUp(['model']);
-      const style=state.style;
-      const accessory=give('Moonlace Charm',style.charmMade
-        ? style.charmEquipped?'Equipped \u00B7 Floats beside your wrist':'A pearl and gold wrist charm'
-        : 'Collect a Moonlace Pearl and craft it at the Workshop.');
-      accessory.append(style.charmMade?makeButton(style.charmEquipped?'Remove charm':'Wear charm',()=>{style.charmEquipped=!style.charmEquipped;store();update();}):makeButton('Workshop',()=>{section='Workshop';update();}));
-      content.append(accessory);
-      return;
-    }
-    infoLine('Choose a look for your playable character.');
-    if(!atMirror()){
-      const mirror=makeButton('Visit the mirror',visitWardrobe);
-      mirror.className='life-route';
-      content.append(mirror);
-    }
-    const grid=document.createElement('div');
-    grid.className='outfit-grid';
-    for(const outfit of outfits){
-      const owned=state.owned.outfits.includes(outfit.id);
-      const button=makeButton('',async()=>{
-        if(!owned){show('Boutique');return;}
-        const ticket=++outfitRequest;
-        const oldLabel=label.textContent;
-        label.textContent='Putting on…';
-        const view=getView();
-        const equipped=await view?.equip(outfit.id);
-        if(ticket!==outfitRequest||view!==getView()) return;
-        if(equipped){
-          state.outfit=outfit.id;
-          store();
-          panel.close();
-          report('Wearing '+outfit.name);
-          update();
-        }else{
-          label.textContent=oldLabel;
-          note.textContent='That look could not load. Try choosing it again.';
-        }
-      });
-      button.setAttribute('aria-pressed',String(owned&&outfit.id===state.outfit));
-      button.className='outfit-card'+(owned?'':' locked');
-      const poster=document.createElement('img');
-      poster.src=reefPosterUrl('./characters/'+outfit.id+'.webp');
-      poster.alt='';
-      const label=document.createElement('span');
-      label.textContent=owned?outfit.name:outfit.name+' · '+(outfitPrices[outfit.id]??0)+' shells';
-      button.append(poster,label);
-      grid.append(button);
-    }
-    content.append(grid);
+    dressUp(['model'],{preview:atMirror()});
     const style=state.style;
     const accessory=give('Moonlace Charm',style.charmMade
       ? style.charmEquipped?'Equipped · Floats beside your wrist':'A pearl and gold wrist charm'
       : 'Collect a Moonlace Pearl and craft it at the Workshop.');
-    accessory.append(style.charmMade
-      ? makeButton(style.charmEquipped?'Remove charm':'Wear charm',()=>{
-        style.charmEquipped=!style.charmEquipped;
-        store();
-        update();
-      })
-      :makeButton('Workshop',()=>show('Workshop')));
+    accessory.append(style.charmMade?makeButton(style.charmEquipped?'Remove charm':'Wear charm',()=>{style.charmEquipped=!style.charmEquipped;store();update();}):makeButton('Workshop',()=>{section='Workshop';update();}));
     content.append(accessory);
-    const inspect=makeButton('View outfit',()=>{
-      panel.close();
-      getView()?.setFitting(true);
-    });
-    inspect.className='life-route';
-    content.append(inspect);
   }
 
   // ---- The field: dig, plant, water, wait, harvest ----
