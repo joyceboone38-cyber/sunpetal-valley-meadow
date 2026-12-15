@@ -122,7 +122,7 @@ export function dressWithMeadow(ground,hubRoot,frame){
   const solve=(A,y)=>{const M=A.map((r,i)=>[...r,y[i]]);for(let i=0;i<3;i++){let p=i;for(let k=i+1;k<3;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];
       for(let k=0;k<3;k++)if(k!==i){const f=M[k][i]/M[i][i];for(let j=i;j<4;j++)M[k][j]-=f*M[i][j];}}return M.map((r,i)=>r[3]/r[i]);};
   const fu=solve(S,ru),fv=solve(S,rv);
-  const geo=ground.geometry,G=geo.attributes.position,C=geo.attributes.color,n=G.count;
+  const geo=ground.geometry,G=geo.attributes.position,C=geo.attributes.color,N=geo.attributes.normal,n=G.count;
   const uv=new Float32Array(n*2),tint=new Float32Array(n*3),mask=new Float32Array(n);
   const avg=[.27,.46,.14];   // the meadow texture's average colour, linear
   const hx0=HUB.x0+frame.x,hx1=HUB.x0+HUB.nx-1+frame.x,hz0=HUB.z0+frame.z,hz1=HUB.z0+HUB.nz-1+frame.z;
@@ -131,7 +131,9 @@ export function dressWithMeadow(ground,hubRoot,frame){
     uv[i*2]=fu[0]*v.x+fu[1]*v.z+fu[2];uv[i*2+1]=fv[0]*v.x+fv[1]*v.z+fv[2];
     const r=C.getX(i),g=C.getY(i),b=C.getZ(i),green=Math.max(0,Math.min(1,(g-Math.max(r,b))/(g+.02)*2.2));
     const out=Math.max(hx0-v.x,v.x-hx1,hz0-v.z,v.z-hz1,0),near=1-Math.min(1,Math.max(0,(out-6)/40));
-    mask[i]=Math.max(green,near*.999);
+    // steep slopes (the mountain cliffs) keep their own colours: the flat texture would stretch into stripes there
+    const flat=Math.min(1,Math.max(0,(N.getY(i)-.72)/.16));
+    mask[i]=Math.max(green,near*.999)*flat;
     const k=1-near;tint[i*3]=1+(r/avg[0]-1)*k;tint[i*3+1]=1+(g/avg[1]-1)*k;tint[i*3+2]=1+(b/avg[2]-1)*k;}
   geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setAttribute('tint',new T.BufferAttribute(tint,3));geo.setAttribute('meadow',new T.BufferAttribute(mask,1));
   const map=src.material.map;map.wrapS=map.wrapT=T.RepeatWrapping;map.needsUpdate=true;

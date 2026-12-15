@@ -231,3 +231,33 @@ export function areaName(x,z){
   if(x>80)return 'East Hills';
   return 'Sunpetal Meadow';
 }
+
+// ---- where things grow (trees, wild plants, fruit trees) ----
+// biomeAt: which kind of land this is, by the same shapes that colour the ground.
+export function biomeAt(x,z){
+  if(x>HUB.x0-2&&x<HUB.x0+HUB.nx+1&&z>HUB.z0-2&&z<HUB.z0+HUB.nz+1)return 'village';
+  if(Math.abs(x-PLATEAU.x)<PLATEAU.hx&&Math.abs(z-PLATEAU.z)<PLATEAU.hz)return 'plateau';
+  const shore=258+fbm(x*.01,3)*10;if(z>shore-14)return 'beach';
+  const h=worldGround(x,z);
+  if(region(x+fbm(x*.03,z*.03)*14,z,WINTER,14)>.5||h>14)return 'snow';
+  if(inPoly(x,z,DESERT))return 'desert';
+  if(inPoly(x,z,FOREST))return 'forest';
+  if(inPoly(x,z,MARSH))return 'marsh';
+  if(x>80)return 'hills';
+  return 'meadow';
+}
+// Is this a free spot for a plant of this radius? Keeps off the village, paths, rivers, ponds, bridges,
+// bus stops, the festival, the beach and steep ground.
+export function growsHere(x,z,r=1){
+  if(!inWorld(x,z))return false;
+  if(x>HUB.x0-6-r&&x<HUB.x0+HUB.nx+5+r&&z>HUB.z0-6-r&&z<HUB.z0+HUB.nz+5+r)return false;
+  const p=pathHeight(x,z);if(p&&p.d<PATH_HALF+1.2+r)return false;
+  const rv=riverAt(x,z);if(rv&&rv.d<rv.r.hw+1.8+r)return false;
+  for(const [px,pz,rx,rz] of PONDS)if(Math.hypot((x-px)/(rx+1.5+r),(z-pz)/(rz+1.5+r))<1.15)return false;
+  for(const b of BRIDGES)if(Math.hypot(x-b.x,z-b.z)<b.half+3+r)return false;
+  for(const st of BUS_ROUTE)if(Math.hypot(x-st.x,z-st.z)<6+r)return false;
+  if(Math.abs(x-PLATEAU.x)<PLATEAU.hx+r&&Math.abs(z-PLATEAU.z)<PLATEAU.hz+r)return false;
+  const h=worldGround(x,z);if(h<-.25)return false;
+  const s=Math.max(Math.abs(worldGround(x+1.5,z)-worldGround(x-1.5,z)),Math.abs(worldGround(x,z+1.5)-worldGround(x,z-1.5)))/3;
+  return s<.55;
+}

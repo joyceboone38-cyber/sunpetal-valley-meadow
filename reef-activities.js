@@ -11,7 +11,7 @@ import { sanitizeCooking } from './reef-cook-data.js';
 import { createCooking } from './reef-cooking.js';
 import { emit as storyEmit } from './story/events.js';
 import { luckyHarvestBonus, rollCropQuality, QUALITY_MULT } from './story/hobbies.js';
-import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost } from './reef-crops.js';
+import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost, OLD_CROP_IDS } from './reef-crops.js';
 
 const makeButton=(label,action)=>{
   const button=document.createElement('button');
@@ -40,8 +40,8 @@ function pieceIcon(shape,colour){
 }
 const storageKey='sunpetal-life-v1';
 const recipes=[
-  {id:'moonlaceTea',name:'Moonlace tea',needs:{moonlace:2},duration:25,price:30},
-  {id:'tideglowStew',name:'Tideglow stew',needs:{moonlace:1,starkelp:1},duration:45,price:55}
+  {id:'moonlaceTea',name:'Fresh tomato juice',needs:{tomato:2},duration:25,price:30},
+  {id:'tideglowStew',name:'Harvest stew',needs:{tomato:1,potato:1},duration:45,price:55}
 ];
 const tabs=['Wardrobe','Garden','Market','Boutique','Home','Kitchen','Explore','Workshop'];
 // The phone's home screen: one app per activity. Pastel icons, like the apps on a NookPhone.
@@ -60,7 +60,7 @@ const apps={
 const outfitPrices={Elf_Girl:0};
 const shellCap=999999999;
 const starterShells=40;
-const starterSeeds={moonlace:6,starkelp:4};
+const starterSeeds={tomato:6,potato:4};
 const maxHome=150;
 const dailyPerShelf=4;
 // Where the first five furniture pieces used to sit, so older saves keep their layout.
@@ -113,6 +113,17 @@ function validPlot(value) {
   return plot;
 }
 
+// Saves from before Crop Collection V2 grew sea crops: each becomes the new crop on the same rung of the price ladder,
+// and tomatoes, potatoes and carrots bought at the market (now grown, not sold) move into the pantry with the harvest.
+function migrateCrops(saved){
+  const move=(obj,merge)=>{if(!obj||typeof obj!=='object')return;for(const [o,n] of Object.entries(OLD_CROP_IDS))if(o in obj){
+    if(merge&&Number.isFinite(obj[o])&&Number.isFinite(obj[n]??0))obj[n]=(obj[n]||0)+obj[o];else if(!(n in obj))obj[n]=obj[o];delete obj[o];}};
+  move(saved.pantry,true);move(saved.seeds,true);
+  if(saved.cropQ&&typeof saved.cropQ==='object')for(const [o,n] of Object.entries(OLD_CROP_IDS))if(saved.cropQ[o]){const a=saved.cropQ[o],b=saved.cropQ[n]||{s:0,g:0};saved.cropQ[n]={s:(b.s|0)+(a.s|0),g:(b.g|0)+(a.g|0)};delete saved.cropQ[o];}
+  if(OLD_CROP_IDS[saved.seedPick])saved.seedPick=OLD_CROP_IDS[saved.seedPick];
+  if(Array.isArray(saved.plots))for(const p of saved.plots)if(p&&typeof p==='object'){if(OLD_CROP_IDS[p.crop])p.crop=OLD_CROP_IDS[p.crop];if(OLD_CROP_IDS[p.last])p.last=OLD_CROP_IDS[p.last];}
+  if(saved.larder&&typeof saved.larder==='object'){saved.pantry??={};for(const id of ['tomato','potato','carrot'])if(Number.isFinite(saved.larder[id])){saved.pantry[id]=(saved.pantry[id]||0)+saved.larder[id];delete saved.larder[id];}}
+}
 export function loadLife() {
   const start={outfit:outfits[0].id,quality:'low',
     pantry:Object.fromEntries(crops.map(crop=>[crop.id,0])),cropQ:Object.fromEntries(crops.map(crop=>[crop.id,{s:0,g:0}])),seeds:{...starterSeeds},seedPick:'',
@@ -121,6 +132,7 @@ export function loadLife() {
     shells:starterShells,owned:{outfits:outfits.map(o=>o.id)},home:[],stash:{},sirenDefault:true,fastGrow:true};
   try{
     const saved=JSON.parse(localStorage.getItem(storageKey));
+    if(saved&&typeof saved==='object')migrateCrops(saved);
     if(saved&&typeof saved==='object'){
       if(outfits.some(outfit=>outfit.id===saved.outfit)) start.outfit=saved.outfit;
       if(saved.quality==='low'||saved.quality==='high') start.quality=saved.quality;

@@ -10,12 +10,12 @@ export const TIERS=[{name:'Stranger',at:0,reward:0},{name:'Acquaintance',at:40,r
 export const NEIGHBORS={
   caretaker:{name:'Village Caretaker',loves:['mint','rosemary'],kinds:['herb','sweet']},
   elena:{name:'Elena',loves:['strawberry'],kinds:['berry','fish','shellfish']},
-  marigold:{name:'Marigold',loves:['sunbloom'],kinds:['veg','herb']},
+  marigold:{name:'Marigold',loves:['pumpkin'],kinds:['veg','herb']},
   bram:{name:'Bram',loves:['trout'],kinds:['fish','game']},
   pip:{name:'Pip',loves:['raspberry'],kinds:['berry','sweet']},
   bakery:{name:'Baker',loves:['butter'],kinds:['pantry','dairy','sweet']},
   cafe:{name:'Cafe Keeper',loves:['honey'],kinds:['herb','berry']},
-  flower_shop:{name:'Florist',loves:['moonlace'],kinds:['herb','sweet']},
+  flower_shop:{name:'Florist',loves:['lavender','chamomile'],kinds:['herb','sweet']},
   general_store:{name:'Shopkeeper',loves:['salt'],kinds:['pantry','spice']},
   boutique:{name:'Boutique Keeper',loves:['cocoa'],kinds:['sweet','berry']},
   craft_workshop:{name:'Crafter',loves:['truffle'],kinds:['mushroom','nut']}

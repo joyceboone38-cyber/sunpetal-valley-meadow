@@ -15,6 +15,8 @@ import { shopOpen, shopHours } from './hub-shops.js';
 import { marketSolids, stallAt } from './market.js';
 import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './festival.js';
 import { areaName } from './world-terrain.js';
+import { nearestWild, harvestWild, wildLabel, wildKind, natureBlock } from './world-nature.js';
+import { orchardNearby, orchardBlock, shakeTree, plantTree, FRUIT_TREES } from './orchard.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -103,17 +105,17 @@ const roomBounds=()=>player.space!=='cottage'?outdoorBounds:inBoutique()?boutiqu
 const quests = [
   { ...jelly, name: 'Meet Luma', text: 'Swim to Luma, the little fox fairy, in the channel.', action: 'Meet Luma' },
   { ...jelly, name: 'Ride the current', text: 'Let Luma guide you to Moonlace Reef.', action: 'Ride current' },
-  { ...shelf, name: 'Find a moonlace seed', text: 'Collect the seed on the reef shelf.', action: 'Collect seed' },
+  { ...shelf, name: 'Find a tomato seed', text: 'Collect the seed on the reef shelf.', action: 'Collect seed' },
   { ...farm, name: 'Plant at home', text: 'Bring your seed to the glowing bed at home. Use Travel to return quickly.', action: 'Plant seed' },
-  { ...farm, name: 'Tend your moonlace', text: 'Tend the new shoots so they bloom.', action: 'Tend moonlace' },
-  { ...farm, name: 'First harvest', text: 'Harvest the blooms for your crafting table.', action: 'Harvest moonlace' },
-  { ...station, name: 'Craft a moonlace lantern', text: 'Take the blooms to the crafting table beside the farm.', action: 'Craft lantern' },
-  { ...grotto, name: 'The Glassfin Grotto', text: 'Travel to the reef and collect a starkelp seed among the violet arches.', action: 'Collect starkelp seed' },
+  { ...farm, name: 'Tend your tomatoes', text: 'Tend the new shoots so they fruit.', action: 'Tend tomatoes' },
+  { ...farm, name: 'First harvest', text: 'Harvest the tomatoes for your crafting table.', action: 'Harvest tomatoes' },
+  { ...station, name: 'Craft a moonlace lantern', text: 'Take the harvest to the crafting table beside the farm.', action: 'Craft lantern' },
+  { ...grotto, name: 'The Glassfin Grotto', text: 'Travel to the reef and collect a potato seed among the violet arches.', action: 'Collect potato seed' },
   { ...glass, name: 'A glint in the reef', text: 'Gather a piece of tideglass from the rocky edge.', action: 'Collect tideglass' },
-  { ...secondBed, name: 'Plant starkelp', text: 'Return home and plant starkelp in the second garden bed.', action: 'Plant starkelp' },
-  { ...secondBed, name: 'Tend your starkelp', text: 'Tend the fronds until their tips light up.', action: 'Tend starkelp' },
-  { ...secondBed, name: 'Harvest starkelp', text: 'Harvest the fronds for the fountain recipe.', action: 'Harvest starkelp' },
-  { ...station, name: 'Craft a tideglass fountain', text: 'Combine starkelp and tideglass at the crafting table.', action: 'Craft fountain' }
+  { ...secondBed, name: 'Plant potatoes', text: 'Return home and plant potatoes in the second garden bed.', action: 'Plant potatoes' },
+  { ...secondBed, name: 'Tend your potatoes', text: 'Tend the plants until they flower.', action: 'Tend potatoes' },
+  { ...secondBed, name: 'Harvest potatoes', text: 'Dig up the potatoes for the fountain recipe.', action: 'Harvest potatoes' },
+  { ...station, name: 'Craft a tideglass fountain', text: 'Combine potatoes and tideglass at the crafting table.', action: 'Craft fountain' }
 ];
 
 const lifeState=loadLife();
@@ -567,10 +569,26 @@ function mirrorNearby(){
 
 const HUNT_ICON={rabbit:'🐇','arctic hare':'🐇',deer:'🦌',duck:'🦆'};
 const stopForAction=()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;player.vx=player.vz=0;};
+// Fruit trees (orchard.js): shake a ripe one and gather what falls; buy a sapling for a spot in your yard.
+function shakeFruitTree(t){
+  stopForAction();
+  player.heading=Math.atan2(t.x-(player.x-seabedFrame.x),t.z-(player.z-seabedFrame.z));
+  const got=shakeTree(t);
+  setTimeout(()=>{life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});
+    life.report('Gathered '+got.count+' '+ING[got.id].name.toLowerCase()+' from the tree');view?.celebrate?.('harvest');},1300);
+}
+function chooseFruitTree(t){
+  stopForAction();
+  showHomeDialog({heading:'Plant a fruit tree',text:'Pick a sapling for this spot in your yard. It grows into a tree in about 45 minutes, then fruits. Shake it when the fruit is ripe; it grows back in about 3 hours.',
+    buttons:[...Object.entries(FRUIT_TREES).map(([kind,f])=>({label:f.name+' · '+f.price,disabled:life.shells<f.price,run:()=>{
+      if(!life.spendShells(f.price)){life.report('You need '+f.price+' shells for a '+f.name.toLowerCase()+' sapling.');return;}
+      plantTree(t,kind);backupNow();life.report('You planted a '+f.name.toLowerCase()+' sapling.');
+    }})),{label:'Not now'}]});
+}
 function pickForage(node){
   stopForAction();
   const commit=()=>{
-    const got=harvestForage(node);if(hasBuff('warm')&&Math.random()<.35)got.count+=1;life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});storyEmit('clear-resource',{kind:node.type,count:1});
+    const got=node.wild?harvestWild(node):harvestForage(node);if(hasBuff('warm')&&Math.random()<.35)got.count+=1;life.cooking.add(got.id,got.count);storyEmit('collect-item',{item:got.id,count:got.count});storyEmit('clear-resource',{kind:node.wild?wildKind(node):node.type,count:1});
     let extra='';if(Math.random()<.06){life.cooking.add('honey',1);extra=' and a bit of honeycomb!';}
     life.report('Picked '+got.count+' '+ING[got.id].name.toLowerCase()+extra);view?.celebrate?.('harvest');
   };
@@ -655,7 +673,13 @@ function nearbyAreaAction(now=Date.now()){
     const near=list=>list.some(o=>(o.level|0)===(player.level|0)&&Math.hypot(player.x-o.x,player.z-o.z)<1.7);
     if(near(homeKitchen.stoves))return {label:'Cook at the stove',run:()=>{stopForAction();life.cooking.open({station:'home'});}};
     if(near(homeKitchen.fridges))return {label:'Open the fridge',run:()=>{stopForAction();life.cooking.open({station:'home',tab:'Larder'});}};
-    const node=nearestForage(lx,lz,1.9);
+    if(!OLD_LAYOUT){const f=orchardNearby(lx,lz);if(f){
+      if(f.kind==='shake')return {label:f.label,run:()=>shakeFruitTree(f.tree)};
+      if(f.kind==='plant')return {label:'Plant a fruit tree',run:()=>chooseFruitTree(f.tree)};
+      return {label:f.label,disabled:true,run:()=>{}};
+    }}
+    if(!OLD_LAYOUT){const w=nearestWild(lx,lz,1.9);if(w){w.wild=true;return {label:wildLabel(w),run:()=>pickForage(w)};}}
+    const node=OLD_LAYOUT?nearestForage(lx,lz,1.9):null;
     if(node)return {label:forageLabel(node),run:()=>pickForage(node)};
   }
   const stop=nearestBusStop(player);
@@ -985,6 +1009,9 @@ function move(now, dt) {
       if(d<m){const k=m/(d||.001);player.x=seabedFrame.x+cx+dx*k;player.z=seabedFrame.z+cz+dz*k;}
     }
   }
+  // Cleared map: tree trunks in the wild valley
+  if(player.space==='outdoor'&&!OLD_LAYOUT){const p=natureBlock(player.x-seabedFrame.x,player.z-seabedFrame.z);if(p){player.x=p.x+seabedFrame.x;player.z=p.z+seabedFrame.z;}}
+  if(player.space==='outdoor'&&!OLD_LAYOUT){const p=orchardBlock(player.x-seabedFrame.x,player.z-seabedFrame.z);if(p){player.x=p.x+seabedFrame.x;player.z=p.z+seabedFrame.z;}}
   // Cleared map: the Everlasting Bloom's trunk is the only solid outdoors (the town kit's plaza-centre circle, 6.4 kit units).
   if(player.space==='outdoor'&&!OLD_LAYOUT){const dx=player.x-seabedFrame.x,dz=player.z-seabedFrame.z,d=Math.hypot(dx,dz),r=6.4/2.3+.3;if(d<r){const k=r/(d||.001);player.x=seabedFrame.x+dx*k;player.z=seabedFrame.z+dz*k;}}
   if(player.space==='outdoor'&&OLD_LAYOUT){

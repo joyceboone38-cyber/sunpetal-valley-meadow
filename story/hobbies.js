@@ -55,7 +55,7 @@ export const dishPriceFactor=()=>1+(hobbyLevel('cooking')-1)*.04;
 
 // ---- collection ----
 const FISH_IDS=new Set([...FISH.fresh,...FISH.sea].map(f=>f.id));
-const FORAGE_KINDS=new Set(['berry','herb','mushroom','nut']);
+const FORAGE_KINDS=new Set(['berry','herb','mushroom','nut','treasure']);
 const FORAGE_IDS=new Set(INGREDIENTS.filter(i=>FORAGE_KINDS.has(i.kind)).map(i=>i.id));
 const bump=(group,id,n=1,extra)=>{
   const g=state().collection[group],first=!g[id];

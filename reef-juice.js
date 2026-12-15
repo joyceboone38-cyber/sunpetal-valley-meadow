@@ -38,12 +38,12 @@ const fragmentShader=`
   }`;
 
 const cropColors={
-  moonlace:['#f4c6ff','#ffffff','#ff9bd8'],
-  starkelp:['#8dffd0','#ffffff','#d6ff9b'],
-  coralberry:['#ff8fb0','#ffffff','#ffc2dd'],
-  pearlbean:['#fff4e0','#ffffff','#d6f6ff'],
-  sunbloom:['#ffe27a','#ffffff','#ffb86b'],
-  glimmermelon:['#9fe8ff','#ffffff','#c9b6ff']
+  tomato:['#ff6b5a','#ffffff','#ffd0c4'],
+  potato:['#e6c48e','#ffffff','#fff1d0'],
+  carrot:['#ff9a3c','#ffffff','#ffd6a8'],
+  wheat:['#f3d36b','#ffffff','#fff2c2'],
+  corn:['#ffe066','#ffffff','#d9f59b'],
+  pumpkin:['#ff9a2e','#ffffff','#ffd3a0']
 };
 const warm=['#ffe3a0','#ffffff','#ffc2dd'];
 

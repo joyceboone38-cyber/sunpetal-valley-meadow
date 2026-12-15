@@ -1522,7 +1522,7 @@ export function createReef(canvas, places) {
       const islandCount=places.fieldPlots.length-homePlots.length;
       farmArea.setTargets?.(farmTargets.filter(i=>i<islandCount));
       homeField.setTargets(farmTargets.filter(i=>i>=islandCount).map(i=>i-islandCount));
-      homeField.group.visible=OLD_LAYOUT&&space==='outdoor'&&homePlots.length>0;
+      homeField.group.visible=space==='outdoor'&&homePlots.length>0;   // the home garden: on the cleared map it is beside the Player Home
       if(homeField.group.visible){homeField.update(crops.slice(crops.length-homePlots.length));homeField.tick(dt,t);}
       farmArea.tick?.(dt,t);
       plaza.tick(t,player.x,player.z);

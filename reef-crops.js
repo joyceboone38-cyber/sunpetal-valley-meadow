@@ -5,14 +5,17 @@
 // Add ?farmspeed=30 to the address to make crops grow 30 times faster while testing.
 const speed=Number(new URLSearchParams(globalThis.location?.search??'').get('farmspeed'))||1;
 
+// Crop Collection V2. Ids match the cooking ingredients, so the tomatoes you grow go into tomato soup.
 export const crops=[
-  {id:'moonlace',label:'Moonlace',name:'Moonlace blossoms',seconds:120,waters:1,seed:4,price:10,bloom:'#c78be5',leaf:'#5ec99f',shape:'petals'},
-  {id:'starkelp',label:'Starkelp',name:'Starkelp fronds',seconds:180,waters:1,seed:7,price:16,bloom:'#69cac0',leaf:'#3b8f79',shape:'frond'},
-  {id:'coralberry',label:'Coralberry',name:'Coralberries',seconds:300,waters:1,seed:12,price:30,bloom:'#ff6f9e',leaf:'#4fb58a',shape:'berry'},
-  {id:'pearlbean',label:'Pearlbean',name:'Pearlbeans',seconds:600,waters:2,seed:26,price:70,bloom:'#f5ecd7',leaf:'#6bcf9a',shape:'berry'},
-  {id:'sunbloom',label:'Sunbloom',name:'Sunblooms',seconds:1200,waters:2,seed:55,price:160,bloom:'#ffc94a',leaf:'#58b873',shape:'petals'},
-  {id:'glimmermelon',label:'Glimmermelon',name:'Glimmermelons',seconds:2700,waters:2,seed:120,price:400,bloom:'#9fe8ff',leaf:'#3f9f86',shape:'berry'}
+  {id:'tomato',label:'Tomato',name:'Tomatoes',seconds:120,waters:1,seed:4,price:10,bloom:'#e8443a',leaf:'#4f9e48',shape:'berry'},
+  {id:'potato',label:'Potato',name:'Potatoes',seconds:180,waters:1,seed:7,price:16,bloom:'#d9b27a',leaf:'#5aa253',shape:'berry'},
+  {id:'carrot',label:'Carrot',name:'Carrots',seconds:300,waters:1,seed:12,price:30,bloom:'#f08a2a',leaf:'#5fb25a',shape:'frond'},
+  {id:'wheat',label:'Wheat',name:'Wheat',seconds:600,waters:2,seed:26,price:70,bloom:'#e7c55e',leaf:'#a5b65a',shape:'frond'},
+  {id:'corn',label:'Corn',name:'Corn',seconds:1200,waters:2,seed:55,price:160,bloom:'#f6d046',leaf:'#4f9e48',shape:'frond'},
+  {id:'pumpkin',label:'Pumpkin',name:'Pumpkins',seconds:2700,waters:2,seed:120,price:400,bloom:'#f28c28',leaf:'#4c8f45',shape:'berry'}
 ];
+// The sea crops they replaced, for older saves: each one becomes the new crop in the same place on the price ladder.
+export const OLD_CROP_IDS={moonlace:'tomato',starkelp:'potato',coralberry:'carrot',pearlbean:'wheat',sunbloom:'corn',glimmermelon:'pumpkin'};
 export const cropById=Object.fromEntries(crops.map(crop=>[crop.id,crop]));
 let boost=1;
 // Magic growth: the Market can switch every crop to grow this many times faster.

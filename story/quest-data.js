@@ -19,7 +19,7 @@ export const CHAPTER_ONE=[
    objectives:[
      {id:'plant',event:'plant-crop',match:{},distinct:'plotId',count:3,label:'Plant three seeds',hint:'Stand at a bed and plant a seed.'},
      {id:'water',event:'water-crop',match:{},distinct:'plotId',count:3,label:'Water all three',hint:'Water each planted seed.'}],
-   rewards:[{type:'xp',amount:40},{type:'item',item:'moonlace-seed',count:3}],followUps:['something-homemade'],autoAccept:['something-homemade']},
+   rewards:[{type:'xp',amount:40},{type:'item',item:'tomato-seed',count:3}],followUps:['something-homemade'],autoAccept:['something-homemade']},
   {id:'something-homemade',title:'Something Homemade',category:'main',giver:'caretaker',scope:'individual',
    description:'Visit the crafting station and make your first item.',
    prerequisites:['planting-new-roots'],
@@ -64,7 +64,7 @@ export const STARTER_RECIPE={id:'garden-marker',name:'Garden Marker',needs:{stic
 export const DEBRIS={branch:{label:'fallen branch',gives:'stick'},rock:{label:'loose rock',gives:'stone'},weed:{label:'tangle of weeds',gives:'fiber'}};
 // Starter homestead gifts, granted once per player when a cottage is assigned.
 export const STARTER_KIT=[
-  {item:'basic-tools',count:1},{item:'moonlace-seed',count:6},{item:'storage-chest',count:1},{item:'magical-journal',count:1},{type:'shells',amount:150}
+  {item:'basic-tools',count:1},{item:'tomato-seed',count:6},{item:'storage-chest',count:1},{item:'magical-journal',count:1},{type:'shells',amount:150}
 ];
 // The Golden Seed is a story item: it can never be sold, cooked, crafted, planted, discarded or traded.
 export const STORY_ITEMS={

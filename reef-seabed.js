@@ -31,6 +31,11 @@ import { OLD_LAYOUT } from './layout-switch.js';
 import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js';
 import { loadFestival } from './festival.js';
 import { floorAt as worldFloorAt, setWaterBlock } from './reef-plaza-floor.js';
+import { buildWorldNature as buildWildValley } from './world-nature.js';
+import { buildOrchard } from './orchard.js';
+// fireflies and moths come out in the real evening, like the game's lanterns
+const nightNow=()=>{const h=new Date().getHours();return h>=19||h<6;};
+import { ING } from './reef-cook-data.js';
 import { loadWorldGround, dressWithMeadow, buildWorldMesh, buildWorldWater as buildBiomeWater, buildBridges, buildDirtPaths } from './world-ground.js';
 import { createSettlementStream } from './reef-settlement-stream.js';
 
@@ -110,6 +115,11 @@ export function buildSeabed(scene) {
     const mesh=buildWorldMesh(w,meshHeight);
     group.add(mesh,buildBiomeWater(),buildBridges(),buildDirtPaths(walkHeight));
     loadBusStopModels(group,settlementAssets.load,walkHeight);
+    // Woodcutting V2 trees, Wild Foraging V2 plants and Garden Insects V2 across the valley
+    // Orchard V4 fruit trees first, so the wild trees and plants keep clear of them
+    state.orchard=buildOrchard(group,{groundHeight:walkHeight});
+    const fruitTrees=state.orchard.trees;
+    state.nature=buildWildValley(group,seabedFrame,id=>ING[id]?.name.toLowerCase()??id,(x,z,r)=>fruitTrees.some(t=>Math.abs(t.x-x)<r+2&&Math.abs(t.z-z)<r+2));
     state.hub?.ready.then(()=>dressWithMeadow(mesh,state.hub.root,seabedFrame));
     return w;
   }).catch(e=>console.error('biome map',e));
@@ -976,7 +986,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     refreshGrass(){const g=state.grassFollow;if(g)g.userData.refresh();},
     group,
     tick(time,px,pz){
-      if(state.hub){const dt=Math.min(.1,time-(state.hubTime??time));state.hubTime=time;state.hub.update(dt,{x:px,z:pz});state.festival?.update(dt);}
+      if(state.hub){const dt=Math.min(.1,time-(state.hubTime??time));state.hubTime=time;state.hub.update(dt,{x:px,z:pz});state.festival?.update(dt);state.nature?.update(time,px-seabedFrame.x,pz-seabedFrame.z,nightNow());state.orchard?.update(time,px-seabedFrame.x,pz-seabedFrame.z);}
       state.water?.userData.update?.(time);state.stream?.userData.update?.(time);
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       natureLod.update(px-seabedFrame.x,pz-seabedFrame.z,time);

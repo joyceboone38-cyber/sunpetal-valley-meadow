@@ -1,0 +1,423 @@
+{
+  "units": "metres",
+  "coordinate_system": "glTF Y-up",
+  "species": {
+    "apple": {
+      "body": "apple_tree_empty.glb",
+      "ripe_fruit": "apple_fruit.glb",
+      "unripe_fruit": "apple_fruit_unripe.glb",
+      "empty": {
+        "file": "apple_tree_empty.glb",
+        "fruit_nodes": []
+      },
+      "unripe": {
+        "file": "apple_tree_unripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.8231229186058044,
+              1.5532476902008057,
+              0.7668184638023376
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.6362497806549072,
+              1.8732476234436035,
+              0.7120993733406067
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.7939639091491699,
+              1.5532476902008057,
+              -0.6035748720169067
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -0.9667592644691467,
+              1.8732476234436035,
+              -0.6495314836502075
+            ]
+          }
+        ]
+      },
+      "ripe": {
+        "file": "apple_tree_ripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.8231229186058044,
+              1.4553810358047485,
+              0.7668184638023376
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.6362497806549072,
+              1.7753809690475464,
+              0.7120993733406067
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.7939639091491699,
+              1.4553810358047485,
+              -0.6035748720169067
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -0.9667592644691467,
+              1.7753809690475464,
+              -0.6495314836502075
+            ]
+          }
+        ]
+      }
+    },
+    "peach": {
+      "body": "peach_tree_empty.glb",
+      "ripe_fruit": "peach_fruit.glb",
+      "unripe_fruit": "peach_fruit_unripe.glb",
+      "empty": {
+        "file": "peach_tree_empty.glb",
+        "fruit_nodes": []
+      },
+      "unripe": {
+        "file": "peach_tree_unripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.8847952485084534,
+              1.4143705368041992,
+              0.8242721557617188
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.6836162209510803,
+              1.6639705896377563,
+              0.765112578868866
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.8705349564552307,
+              1.4143705368041992,
+              -0.6617844700813293
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -1.0784766674041748,
+              1.6639705896377563,
+              -0.7245904803276062
+            ]
+          }
+        ]
+      },
+      "ripe": {
+        "file": "peach_tree_ripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.8847952485084534,
+              1.3068777322769165,
+              0.8242721557617188
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.6836162209510803,
+              1.5564777851104736,
+              0.765112578868866
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.8705349564552307,
+              1.3068777322769165,
+              -0.6617844700813293
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -1.0784766674041748,
+              1.5564777851104736,
+              -0.7245904803276062
+            ]
+          }
+        ]
+      }
+    },
+    "pear": {
+      "body": "pear_tree_empty.glb",
+      "ripe_fruit": "pear_fruit.glb",
+      "unripe_fruit": "pear_fruit_unripe.glb",
+      "empty": {
+        "file": "pear_tree_empty.glb",
+        "fruit_nodes": []
+      },
+      "unripe": {
+        "file": "pear_tree_unripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.6967923045158386,
+              1.6471086740493774,
+              0.6491292715072632
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.5448607802391052,
+              2.037508726119995,
+              0.6098155975341797
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.6813045144081116,
+              1.6471086740493774,
+              -0.5179306864738464
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -0.7664026021957397,
+              2.037508726119995,
+              -0.514918863773346
+            ]
+          }
+        ]
+      },
+      "ripe": {
+        "file": "pear_tree_ripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.6967923045158386,
+              1.5346286296844482,
+              0.6491292715072632
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.5448607802391052,
+              1.925028681755066,
+              0.6098155975341797
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.6813045144081116,
+              1.5346286296844482,
+              -0.5179306864738464
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -0.7664026021957397,
+              1.925028681755066,
+              -0.514918863773346
+            ]
+          }
+        ]
+      }
+    },
+    "orange": {
+      "body": "orange_tree_empty.glb",
+      "ripe_fruit": "orange_fruit.glb",
+      "unripe_fruit": "orange_fruit_unripe.glb",
+      "empty": {
+        "file": "orange_tree_empty.glb",
+        "fruit_nodes": []
+      },
+      "unripe": {
+        "file": "orange_tree_unripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.7797032594680786,
+              1.5270726680755615,
+              0.7263688445091248
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.6105620861053467,
+              1.827872633934021,
+              0.6833493709564209
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.7213647961616516,
+              1.5270726680755615,
+              -0.5483846664428711
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -0.881038248538971,
+              1.827872633934021,
+              -0.5919385552406311
+            ]
+          }
+        ]
+      },
+      "ripe": {
+        "file": "orange_tree_ripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.7797032594680786,
+              1.4328811168670654,
+              0.7263688445091248
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.6105620861053467,
+              1.733681082725525,
+              0.6833493709564209
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.7213647961616516,
+              1.4328811168670654,
+              -0.5483846664428711
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -0.881038248538971,
+              1.733681082725525,
+              -0.5919385552406311
+            ]
+          }
+        ]
+      }
+    },
+    "cherry": {
+      "body": "cherry_tree_empty.glb",
+      "ripe_fruit": "cherry_fruit.glb",
+      "unripe_fruit": "cherry_fruit_unripe.glb",
+      "empty": {
+        "file": "cherry_tree_empty.glb",
+        "fruit_nodes": []
+      },
+      "unripe": {
+        "file": "cherry_tree_unripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.9216836094856262,
+              1.5262500047683716,
+              0.858637273311615
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.7090811729431152,
+              1.817449927330017,
+              0.7936132550239563
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.9003555178642273,
+              1.5262500047683716,
+              -0.6844542026519775
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -1.0591663122177124,
+              1.817449927330017,
+              -0.7116165161132812
+            ]
+          }
+        ]
+      },
+      "ripe": {
+        "file": "cherry_tree_ripe.glb",
+        "fruit_nodes": [
+          {
+            "name": "FRUIT_01",
+            "translation": [
+              0.9216836094856262,
+              1.440500020980835,
+              0.858637273311615
+            ]
+          },
+          {
+            "name": "FRUIT_02",
+            "translation": [
+              -0.7090811729431152,
+              1.7316999435424805,
+              0.7936132550239563
+            ]
+          },
+          {
+            "name": "FRUIT_03",
+            "translation": [
+              0.9003555178642273,
+              1.440500020980835,
+              -0.6844542026519775
+            ]
+          },
+          {
+            "name": "FRUIT_04",
+            "translation": [
+              -1.0591663122177124,
+              1.7316999435424805,
+              -0.7116165161132812
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "legacy_alias": "orchard_tree_empty.glb is apple_tree_empty.glb",
+  "shared_sapling": "orchard_sapling.glb"
+}

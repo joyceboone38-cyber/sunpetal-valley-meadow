@@ -4,6 +4,7 @@ import { makeCookingClip, makeReefGaits, makeFishingClips, makeHuntClips } from 
 import { prepareCharacterExpression } from './character-expression.js';
 import { prepareCharacterFinish } from './character-finish.js';
 import { buildMoonlaceCharm } from './reef-keepsake.js';
+import { createWateringEffect } from './watering-effect.js';
 import { createSwimMotion } from './reef-motion.js';
 import { TEST_OUTFIT, prepareRiggedAvatar, CHARACTERS, prepareRiggedCharacter } from './sunpetal-rigged-avatar.js';
 
@@ -179,6 +180,13 @@ export function createAvatar(scene) {
     part(new T.CylinderGeometry(.011,.011,.05,8),mat('#d9c6b0'),.035,.01,0).rotation.z=Math.PI/2;
     for(const y of [.35,.62,.85])part(new T.TorusGeometry(.011,.0022,6,10),mat('#c8a070'),0,y,.012);
   }
+  // Fishing Rod V4 replaces the drawn rod once it loads: grip at the origin, rod along +Y, the line leaves from its tip guide.
+  let rodTipNode=null;
+  handTool('./environment/tools-v2/Fishing_Rod.glb').then(src=>{
+    if(!src)return;
+    const model=src.clone(true);model.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+    rod.clear();rod.add(model);rodTipNode=model.getObjectByName('ACTION_POINT_Fishing_Rod');
+  });
   const rodTipWorld=new T.Vector3(),rodBase=new T.Vector3(),rodFwd=new T.Vector3(),rodDir=new T.Vector3(),rodQ=new T.Quaternion();
   const ROD_TIP=1.045;
   // Which fishing pose she is in: cast, wait, bite, reel, catch, miss, or null to put the rod away.
@@ -209,7 +217,8 @@ export function createAvatar(scene) {
     const local=rodDir.clone().applyQuaternion(aq.clone().invert());
     rod.quaternion.setFromUnitVectors(UPV,local);
     rod.visible=true;
-    rodTipWorld.copy(rodBase).addScaledVector(rodDir,ROD_TIP);
+    if(rodTipNode){rod.updateMatrixWorld(true);rodTipNode.getWorldPosition(rodTipWorld);}
+    else rodTipWorld.copy(rodBase).addScaledVector(rodDir,ROD_TIP);
   }
   const fishTip=out=>{if(!fish||!rod.visible)return false;out.copy(rodTipWorld);return true;};
 
@@ -275,6 +284,9 @@ export function createAvatar(scene) {
   }
   function placeProps(dt){placeRod(dt);if(prop==='bow')placeBow();else{bow.visible=false;arrow.visible=false;strTop.visible=strBot.visible=false;}}
   const huntShot=(posOut,dirOut)=>{if(!shot.ok)return false;posOut.copy(shot.pos);dirOut.copy(shot.dir);return true;};
+  // the V5 can is 0.57 m long; at 0.75 it reads as a big friendly can without hiding her arm
+  const CAN_SCALE=.75,feetY=new T.Vector3();let canFx=null,canHolder=null;
+  const canQ=new T.Quaternion(),canQ2=new T.Quaternion(),canTurn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-Math.PI/2),canAxisZ=new T.Vector3(0,0,1);
   const toolGeometry=new T.BoxGeometry(1,1,1);
   const toolMaterial=new T.MeshStandardMaterial({color:'#8d996f',roughness:.9});
   const handScale=new T.Vector3();
@@ -314,22 +326,20 @@ export function createAvatar(scene) {
         tool.quaternion.set(-.0561224,-.5912037,-.804504,.0100894);
       }
       current.wrist.add(tool);
-      // Swap the plain boxes for the real props once they load: the shovel and the yellow watering can.
+      // Swap the plain boxes for Joyce's tools once they load: Gardening Shovel V4 and Watering Can V5.
+      // Both are built in metres with the grip at the origin (GRIP marker), so the grip goes in her hand.
       const mine=tool,isDig=name==='Dig';
-      handTool(isDig?'./environment/props/tn-shovel.glb':'./environment/props/tn-watering_can_b.glb').then(src=>{
+      handTool(isDig?'./environment/tools-v2/Shovel.glb':'./environment/tools-v2/Watering_Can.glb').then(src=>{
         if(!src||tool!==mine)return;
         const model=src.clone(true);
-        const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3());
-        const k=(isDig?.5:.27)/Math.max(size.x,size.y,size.z,1e-4);
-        model.scale.setScalar(k);
-        model.position.set(-mid.x*k,-mid.y*k,-mid.z*k);
         const holder=new T.Group();
         holder.add(model);
-        if(isDig){holder.position.set(0,.2,0);}
-        else{holder.position.set(.04,.1,.06);}
+        if(isDig){holder.position.set(0,.02,0);}
+        else{model.scale.setScalar(CAN_SCALE);holder.position.set(.02,.03,.04);canHolder=holder;}
         model.traverse(o=>{if(o.isMesh){o.castShadow=false;}});
         mine.clear();
         mine.add(holder);
+        if(!isDig){try{canFx?.dispose();canFx=createWateringEffect(T,model,scene,{groundHeight:()=>actor.getWorldPosition(feetY).y+.02});}catch(e){canFx=null;}}
       });
     }
     return true;
@@ -412,6 +422,16 @@ export function createAvatar(scene) {
       tool.scale.set(1/handScale.x,1/handScale.y,1/handScale.z);
       if(gesture?.name==='Water')tool.position.y=.06*current.pivot.scale.y/handScale.y;
     }
+    // Watering Can V5 pours like its preview: upright, tip forward until the rose points down, pour, come back up.
+    // The can is turned in world space (spout ahead of her), so it pours the same whatever her wrist does.
+    if(canHolder&&tool&&gesture?.name==='Water'&&active&&canHolder.parent){
+      const k=Math.min(1,active.time/Math.max(.1,active.getClip().duration)),ease=v=>v*v*(3-2*v),tilt=1.35*(k<.22?ease(k/.22):k<.78?1:ease(Math.max(0,1-(k-.78)/.22)));
+      actor.getWorldQuaternion(canQ).multiply(canTurn).multiply(canQ2.setFromAxisAngle(canAxisZ,-tilt));
+      canHolder.parent.getWorldQuaternion(canQ2).invert();
+      canHolder.quaternion.copy(canQ2.multiply(canQ));
+    }
+    // the can sprays only while she is watering and its spout points down (Watering Can V5's own rule)
+    if(canFx){canFx.update(dt,gesture?.name==='Water'&&Boolean(tool));if(!gesture&&!canFx.emitting&&canFx.mesh.count===0){/* keep for next time */}}
     // Hair and skirt motion: the hair and skirt bones trail behind her as she moves, spring back when she stops, and drift in a light breeze.
     {
       const pv=current.pivot;

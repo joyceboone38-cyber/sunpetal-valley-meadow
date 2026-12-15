@@ -4,7 +4,7 @@
 import * as T from './vendor/three.module.min.js';
 import { crops, cropById } from './reef-crops.js';
 import { loadReefModel } from './reef-model-loader.js';
-import { makePlant, cropModelsReady, CROP_LOOKS } from './reef-crop-models.js';
+import { makePlant, cropModelsReady, stageModel } from './reef-crop-models.js';
 
 const pi=Math.PI;
 const half=.71;
@@ -276,7 +276,7 @@ export function createField(parent,plots,origin,options={}) {
         petal.rotation.y=-angle;
         tile.bloom.add(petal);
       }
-      const center=new T.Mesh(berryGeometry,cropMaterials.get('sunbloom').bloom);
+      const center=new T.Mesh(berryGeometry,cropMaterials.get('corn').bloom);
       center.scale.setScalar(.045);
       tile.bloom.add(center);
     }
@@ -299,37 +299,27 @@ export function createField(parent,plots,origin,options={}) {
   }
 
   let modelsReady=false;
-  // Which pack models show for this crop and stage. Seedlings are the little sprout; glimmermelon grows on a vine and shows its fruit when ripe.
-  function kindsFor(crop,s,p) {
-    const vine=CROP_LOOKS[crop.id]?.vine;
-    if(vine)return s===4?['sprout',crop.id]:['sprout'];
-    return s===2&&p<.1?['sprout']:[crop.id];
-  }
+  // Crop Collection V2: each stage has its own model (seedling, growing, unripe, ripe), drawn at real size.
   function applyModel(tile,{s,c,p},crop) {
     tile.procedural.forEach(o=>{o.visible=false;});
-    const want=kindsFor(crop,s,p);
-    for(const kind of want){
-      if(tile.visuals[kind]===undefined){
-        tile.visuals[kind]=null;
-        makePlant(kind).then(group=>{
-          if(!group)return;
-          tile.visuals[kind]=group;tile.models.add(group);group.visible=false;
-          state[tile.index]=undefined;   // draw again now that it exists
-        });
-      }
+    const want=stageModel(crop.id,s,p);
+    if(tile.visuals[want]===undefined){
+      tile.visuals[want]=null;
+      makePlant(want).then(group=>{
+        if(!group)return;
+        tile.visuals[want]=group;tile.models.add(group);group.visible=false;
+        state[tile.index]=undefined;   // draw again now that it exists
+      });
     }
     for(const [kind,group] of Object.entries(tile.visuals)){
       if(!group)continue;
-      group.visible=want.includes(kind);
-      const u=group.userData.uniforms;
-      u.cmWilt.value=s===2?1:0;
-      u.cmGlow.value=0;
+      group.visible=kind===want;
+      group.userData.uniforms.cmWilt.value=s===2?1:0;
+      group.userData.uniforms.cmGlow.value=0;
     }
-    const sprouting=want[0]==='sprout'&&!CROP_LOOKS[crop.id]?.vine;
-    tile.baseScale=s===4?1:s===2?(sprouting?.95+.3*p:.5+.35*p):.55+.4*p;
-    if(CROP_LOOKS[crop.id]?.vine&&s!==4)tile.baseScale=.5+.5*p;
-    tile.plant.scale.setScalar(tile.baseScale*1.7);
-    tile.plant.rotation.z=s===2?.22:0;
+    tile.baseScale=1;
+    tile.plant.scale.setScalar(1.7);   // the models group inside is scaled 1/1.7, so the plant stands at its real size
+    tile.plant.rotation.z=s===2?.12:0;   // a thirsty plant droops a little
     tile.bloom.visible=false;
   }
 
