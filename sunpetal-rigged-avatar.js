@@ -155,6 +155,8 @@ export function createCloset(model,{wardrobe,tops,shoes}){
 // They borrow Sunpetal's animation library (walk, run, jumps, farming, emotes, sits): same bone names, so the clips fit.
 export const ANIMATION_LIBRARY='./characters/Sunpetal_Animation_Library.glb';
 export const CHARACTERS=Object.freeze({
+  Sunpetal_Player_Updo:{file:'./characters/Sunpetal_Player_Updo.glb',name:'Updo',sit:'skirt'},
+  Sunpetal_Player_LongCurl:{file:'./characters/Sunpetal_Player_LongCurl.glb',name:'LongCurl',sit:'skirt'},
   Sunpetal_Braids_Teal:{file:'./characters/Sunpetal_Braids_Teal.glb',name:'Teal Braids',sit:'skirt'}
 });
 export async function prepareRiggedCharacter(T,loadReefModel,id){

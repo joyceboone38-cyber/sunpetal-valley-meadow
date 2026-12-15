@@ -1436,7 +1436,14 @@ export function createReef(canvas, places) {
   const regionalArt=staticArt&&OLD_LAYOUT?createRegionalArt(scene,staticArt.load,waterTime,artFallbacks,renderer):null;
   let lastArea,lastSpace;
   const avatar=places.playerOutfit&&!review?createAvatar(scene):null;
-  const avatarReady=avatar?.equip(places.playerOutfit).then(ok=>ok||((places.playerOutfit==='Sunpetal_Rigged_Base_Skirt_V1')?avatar.equip(places.fallbackPlayerOutfit==='Sunpetal_Rigged_Base_Skirt_V1'?'Elf_Girl':(places.fallbackPlayerOutfit||'Elf_Girl')):false));
+  // If a Christmas character cannot load, keep the player visible on a known rig.
+  const avatarReady=(async()=>{
+    if(!avatar)return false;
+    for(const id of new Set([places.playerOutfit,places.fallbackPlayerOutfit,'Sunpetal_Rigged_Base_Skirt_V1','Sunpetal_Braids_Teal'])){
+      if(id&&await avatar.equip(id))return true;
+    }
+    return false;
+  })();
   // [sunpetal-juice] effects and drop-in props
   const juice=createJuice(scene);
   juice.setQuality(quality);

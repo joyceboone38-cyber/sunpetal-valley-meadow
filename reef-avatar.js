@@ -14,7 +14,7 @@ const actions={
   Dig:'Farm_Dig_Trowel_V2',Plant:'Farm_Plant_Seed_V1',
   Water:'Farm_Water_Can_V1',Harvest:'Farm_Harvest_Pull_V1'
 };
-export const outfits=[{id:'Elf_Girl',name:'Elf Girl'},{id:TEST_OUTFIT,name:'Sunpetal Prototype'},...Object.entries(CHARACTERS).map(([id,c])=>({id,name:c.name}))];
+export const outfits=[...Object.entries(CHARACTERS).map(([id,c])=>({id,name:c.name})),{id:TEST_OUTFIT,name:'Sunpetal Prototype'}];
 
 function swimClip(model){
   const times=[0,.275,.55,.825,1.1],tracks=[];
