@@ -1,0 +1,86 @@
+{
+  "bones": 52,
+  "triangles": 5335,
+  "weight_params": "baseline",
+  "v3_score": 0.12553703672489291,
+  "v4_score": 0.12553703672489291,
+  "v3_joint_metrics": {
+    "p95_abs_log_strain": 0.7991040945774232,
+    "stretch_gt_1_5_pct": 9.89404155772671,
+    "collapse_lt_0_6_pct": 6.62859501857713
+  },
+  "v4_joint_metrics": {
+    "p95_abs_log_strain": 0.7991040945774232,
+    "stretch_gt_1_5_pct": 9.89404155772671,
+    "collapse_lt_0_6_pct": 6.62859501857713
+  },
+  "rest_ground": -2.7398878721385245e-09,
+  "unweighted": 0,
+  "clips": {
+    "Big_Wave_Hello": {
+      "min_z": -0.002057284815236926,
+      "max_min_z": 0.0013127326965332031,
+      "half_frame_samples": 255
+    },
+    "Collect_Object": {
+      "min_z": -0.0005439415108412504,
+      "max_min_z": 6.910040974617004e-05,
+      "half_frame_samples": 289
+    },
+    "Farm_Dig_Trowel_V2": {
+      "min_z": -0.00037650950253009796,
+      "max_min_z": 0.0004807952791452408,
+      "half_frame_samples": 121
+    },
+    "Farm_Harvest_Pull_V1": {
+      "min_z": -0.0004744920879602432,
+      "max_min_z": 0.00029321201145648956,
+      "half_frame_samples": 145
+    },
+    "Farm_Plant_Seed_V1": {
+      "min_z": -0.0014063604176044464,
+      "max_min_z": 0.0025781700387597084,
+      "half_frame_samples": 127
+    },
+    "Farm_Water_Can_V1": {
+      "min_z": 1.4901161193847656e-07,
+      "max_min_z": 1.4901161193847656e-07,
+      "half_frame_samples": 145
+    },
+    "Hop": {
+      "min_z": -0.0028551919385790825,
+      "max_min_z": 0.003227400127798319,
+      "half_frame_samples": 223
+    },
+    "Idle": {
+      "min_z": -0.0029060260858386755,
+      "max_min_z": 0.0018577405717223883,
+      "half_frame_samples": 107
+    },
+    "Jump_Air": {
+      "min_z": -0.003799106925725937,
+      "max_min_z": 0.003444986417889595,
+      "half_frame_samples": 29
+    },
+    "Jump_Land": {
+      "min_z": -0.0025107264518737793,
+      "max_min_z": 0.005115709267556667,
+      "half_frame_samples": 19
+    },
+    "Jump_Start": {
+      "min_z": -0.005927346646785736,
+      "max_min_z": 0.0033068694174289703,
+      "half_frame_samples": 17
+    },
+    "Run": {
+      "min_z": -0.012285115197300911,
+      "max_min_z": 0.012987302616238594,
+      "half_frame_samples": 63
+    },
+    "Walk": {
+      "min_z": -0.0044645881280303,
+      "max_min_z": 0.006527544464915991,
+      "half_frame_samples": 51
+    }
+  }
+}
