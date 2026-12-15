@@ -1,7 +1,7 @@
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js';
+import { createReef } from './reef-scene.js?v=storybook-sky-1';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 const HUB_WORLD_SOLIDS=[...hubSolids(seabedFrame),...marketSolids(seabedFrame),...busSolids(seabedFrame)];

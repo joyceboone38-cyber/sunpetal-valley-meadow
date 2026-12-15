@@ -419,6 +419,15 @@ body:has(.walk-build[open]) #stick{visibility:visible}
 </head>
 <body>
 <canvas id="world" aria-label="Playable Sunpetal Valley underwater world. Tap the water to swim."></canvas>
+<style>
+#sky-pilot[hidden]{display:none}
+#sky-pilot{position:fixed;z-index:30;bottom:max(13px,env(safe-area-inset-bottom));left:50%;pointer-events:auto;transform:translateX(-50%);display:flex;gap:3px;align-items:center;padding:3px 5px;border:1px solid #d6abb8;border-radius:999px;background:#fff5eb;color:#4e334a;box-shadow:0 2px 12px #4638512c;white-space:nowrap;font-size:12px}
+#sky-pilot span{padding:0 4px}
+#sky-pilot button{font:inherit;font-weight:700;color:inherit;border:0;border-radius:999px;background:transparent;min-height:44px;min-width:44px;padding:4px 8px}
+#sky-pilot button[aria-pressed="true"]{background:#654a73;color:#fff9ef}
+@media(max-width:760px){#sky-pilot span{display:none}#sky-pilot button{padding:4px 7px}}
+</style>
+<div id="sky-pilot" role="group" aria-label="Sky lighting" hidden><span>Sky</span><button id="sky-pilot-day" type="button" aria-pressed="true">Day</button><button id="sky-pilot-night" type="button" aria-pressed="false">Night</button><button id="sky-pilot-horizon" type="button" aria-pressed="false" title="Look up at the sky">Sky view</button></div>
 <section id="startup" class="glass" aria-labelledby="startup-title">
   <h1 id="startup-title">Sunpetal Valley</h1>
   <p id="startup-message" role="status">Starting the 3D game…</p>
@@ -503,7 +512,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
   const illustratedView=document.querySelector('#illustrated-view');
   const illustratedFrame=document.querySelector('#illustrated-frame');
   const back=document.querySelector('#illustrated-back');
-  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=wardrobe-phone-2');
+  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=storybook-sky-1');
   const loadIllustrated=frame=>{
     if(window.sunpetalPreview)frame.srcdoc=window.sunpetalPreview.illustrated();
     else frame.src='./illustrated.html';

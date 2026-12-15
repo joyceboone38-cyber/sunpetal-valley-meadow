@@ -208,6 +208,7 @@ export function createUnderwaterEnvironment(scene,{center=new T.Vector3(),radius
   }
   return {
     root,
+    setBackdropVisible(visible){const prior=water.visible;water.visible=visible;return prior;},
     setSunny(v){water.material.uniforms.sunny.value=v;parts[0].group.visible=v<.5;},
     update(seconds,camera,renderer){
       water.material.uniforms.time.value=seconds;water.position.copy(camera.position);

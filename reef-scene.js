@@ -5,6 +5,7 @@ import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
 import { createReefRenderer } from './reef-renderer.js';
+import { createSkyControls, skyTransition, PILOT_SKY_FRAGMENT } from './sunpetal-sky-pilot.mjs';
 import { buildOpalCottage } from './opal-cottage.js';
 import { buildLuma } from './luma.js';
 import { createGlimmer } from './reef-glimmer.js';
@@ -26,7 +27,7 @@ import { STORY_CONFIG } from './story/story-config.js';
 import { seabedFrame } from './reef-seabed-layout.js';
 import { setTownSolids } from './reef-town-solids.js';
 import { plazaLeft } from './reef-plaza-floor.js';
-import { createUnderwaterEnvironment } from './underwater-environment.js';
+import { createUnderwaterEnvironment } from './underwater-environment.js?v=storybook-sky-1';
 import { loadSeaLife } from './sea-life.js';
 import { createFurniture } from './reef-furniture.js'; // [sunpetal-shop]
 import { createJuice } from './reef-juice.js';
@@ -114,26 +115,33 @@ export function createReef(canvas, places) {
   // Storybook sky: a soft gradient dome with a warm sun glow and slow puffy clouds. Only shown above water.
   const sky=new T.Group();sky.renderOrder=-10;
   const sunDir=new T.Vector3(-.62,.2,-.76).normalize();
+  const pilotControls=createSkyControls(document);
+  let pilotNight=0,pilotLookUp=0;
+  const pilotColor=hex=>new T.Color(hex);
+  const pilotPalette={
+    cloudDay:pilotColor('#ffe9d8'),cloudNight:pilotColor('#a49ab8'),
+    fogDay:pilotColor('#c5c6cd'),fogNight:pilotColor('#6f70a9'),
+    moonKey:pilotColor('#b1c5ff'),ambientSky:pilotColor('#bec4ff'),ambientGround:pilotColor('#a096bb'),nightFill:pilotColor('#9293df')
+  };
+  const pilotClouds=new Map();
+  const addPilotCloud=mat=>{if(!pilotClouds.has(mat))pilotClouds.set(mat,{color:mat.color.clone(),opacity:mat.opacity});};
+  let pilotWasVisible=false;
+  const pilotBase={sun:new T.Color(),sky:new T.Color(),ground:new T.Color(),fill:new T.Color(),fog:new T.Color(),background:new T.Color()};
   const skyMat=new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,fog:false,
-    uniforms:{top:{value:new T.Color('#86bfe4')},mid:{value:new T.Color('#f3e4c8')},low:{value:skyFog.clone()},sunDir:{value:sunDir},sunColor:{value:new T.Color('#ffd79a')},time:{value:0}},
+    side:T.BackSide,depthWrite:false,fog:false,toneMapped:false,
+    uniforms:{top:{value:new T.Color('#86bfe4')},mid:{value:new T.Color('#f3e4c8')},low:{value:skyFog.clone()},sunDir:{value:sunDir},sunColor:{value:new T.Color('#ffd79a')},time:{value:0},
+      nightBlend:{value:0},pilotEnabled:{value:0},moonDir:{value:new T.Vector3(-.44,.245,-1).normalize()},
+      dayTop:{value:pilotColor('#7c9de8')},dayMid:{value:pilotColor('#8cc1ea')},dayLow:{value:pilotColor('#e0e2cd')},
+      nightTop:{value:pilotColor('#374489')},nightMid:{value:pilotColor('#6f75bf')},nightLow:{value:pilotColor('#989ccc')}},
     vertexShader:'varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec3 vDir;uniform vec3 top,mid,low,sunColor,sunDir;
-      void main(){
-        float h=clamp(vDir.y,-.2,1.);
-        vec3 c=mix(low,mid,smoothstep(0.,.22,h));
-        c=mix(c,top,smoothstep(.18,.85,h));
-        float d=max(dot(normalize(vDir),sunDir),0.);
-        c+=sunColor*(pow(d,6.)*.28+pow(d,64.)*.45);
-        c=mix(c,vec3(1.,.98,.92),smoothstep(.9992,.9996,d));
-        gl_FragColor=vec4(c,1.);
-      }`
+    fragmentShader:PILOT_SKY_FRAGMENT
   });
   const dome=new T.Mesh(new T.SphereGeometry(104,32,16),skyMat);
   dome.renderOrder=-10;dome.frustumCulled=false;
   sky.add(dome);
   const cloudGroup=new T.Group();
   const cloudMat=new T.MeshBasicMaterial({color:'#ffffff',fog:false,depthWrite:false,transparent:true,opacity:.94});
+  addPilotCloud(cloudMat);
   const puff=new T.SphereGeometry(1,14,10);
   const cloudCount=quality==='low'?7:13;
   for(let i=0;i<cloudCount;i++){
@@ -151,7 +159,7 @@ export function createReef(canvas, places) {
     const R=92;
     cloud.position.set(Math.cos(a)*R*Math.cos(elev),R*Math.sin(elev),Math.sin(a)*R*Math.cos(elev));
     cloud.lookAt(0,0,0);
-    cloud.scale.setScalar(.85+((i*13)%7)/10);
+    cloud.scale.setScalar((.85+((i*13)%7)/10)*.69);
     cloudGroup.add(cloud);
   }
   sky.add(cloudGroup);
@@ -163,14 +171,14 @@ export function createReef(canvas, places) {
       if(!o.isMesh)return;
       const m=o.material;
       if(!mats.has(m))mats.set(m,new T.MeshBasicMaterial({map:null,color:new T.Color('#fffaf1'),fog:false,depthWrite:false,transparent:true,opacity:.97}));
-      o.material=mats.get(m);o.castShadow=o.receiveShadow=false;o.renderOrder=-9;o.frustumCulled=false;
+      o.material=mats.get(m);addPilotCloud(o.material);o.castShadow=o.receiveShadow=false;o.renderOrder=-9;o.frustumCulled=false;
     });
     for(const c of [...cloudGroup.children])cloudGroup.remove(c);
     const n=quality==='low'?8:14;
     for(let i=0;i<n;i++){
       const a=i/n*Math.PI*2+Math.sin(i*4.3)*.25,elev=.2+((i*29)%9)/9*.24,R=90;
       const model=src.clone(true),holder=new T.Group();
-      const width=26+((i*17)%7)*5;
+      const width=18+((i*17)%7)*3;
       model.scale.setScalar(width/Math.max(size.x,size.z,1e-6));
       model.position.set(-(box.min.x+box.max.x)/2*model.scale.x,-box.min.y*model.scale.y,-(box.min.z+box.max.z)/2*model.scale.z);
       holder.add(model);
@@ -1783,11 +1791,12 @@ export function createReef(canvas, places) {
       yaw=wrapAngle(yaw+wrapAngle(targetYaw-yaw)*response);
       pitch=T.MathUtils.lerp(pitch,targetPitch,response);
       zoom=T.MathUtils.lerp(zoom,targetZoom,response);
-      if(Math.abs(yaw)+Math.abs(pitch)+Math.abs(zoom-1)>.0001){
+      pilotLookUp=skyTransition(pilotLookUp,pilotControls.skyFraming()&&sky.visible&&!camEditing&&!cineCam&&!fitting&&!huntOn,dt,reduceMotion);
+      if(Math.abs(yaw)+Math.abs(pitch)+Math.abs(zoom-1)+pilotLookUp>.0001){
         offset.subVectors(camera.position,aim);
         const distance=Math.max(lastSpace==='cottage'?2.55:1.15,offset.length()*zoom);
         const azimuth=Math.atan2(offset.x,offset.z)+yaw;
-        const elevation=T.MathUtils.clamp(Math.atan2(offset.y,Math.hypot(offset.x,offset.z))+pitch,.18,1.27);
+        const elevation=T.MathUtils.clamp(Math.atan2(offset.y,Math.hypot(offset.x,offset.z))+pitch-pilotLookUp*.52,.18,1.27);
         const centered=T.MathUtils.smoothstep(zoom,.12,.5);
         aim.x=T.MathUtils.lerp(player.x,aim.x,centered);
         aim.y=T.MathUtils.lerp(.79,aim.y,centered);
@@ -1842,9 +1851,59 @@ export function createReef(canvas, places) {
       camHillLift+=(need-camHillLift)*(1-Math.exp(-dt*(need>camHillLift?14:3)));
       camera.position.y+=Math.max(0,camHillLift);
     }else camHillLift=0;
+    if(pilotLookUp>.001&&sky.visible&&!camEditing&&!cineCam&&!fitting&&!huntOn){
+      camera.position.y+=pilotLookUp*1.6;
+      aim.y+=pilotLookUp*3.4;
+    }
     camera.lookAt(aim);
     camera.updateMatrixWorld();
-    renderer.draw(scene,camera);
+    const showPilot=sky.visible&&!editing&&!cineCam;
+    const canPreview=showPilot&&!fitting&&!huntOn&&!document.body.classList.contains('title-open')&&document.getElementById('game-ui')?.hidden===false;
+    pilotControls.visible(canPreview);
+    pilotNight=skyTransition(pilotNight,pilotControls.selection(),dt,reduceMotion);
+    // Preserve the native indoor and cutscene state; visual mutations are scoped to this draw.
+    skyMat.uniforms.pilotEnabled.value=showPilot?1:0;
+    // The older mermaid backdrop must not draw over the new outdoor sky.
+
+    if(showPilot)sky.position.copy(camera.position);
+    if(!showPilot){
+      if(pilotWasVisible){
+        for(const [mat,base] of pilotClouds){mat.color.copy(base.color);mat.opacity=base.opacity;}
+        pilotWasVisible=false;
+      }
+      skyMat.uniforms.nightBlend.value=0;
+      renderer.draw(scene,camera);
+      return;
+    }
+    pilotWasVisible=true;
+    const q=pilotNight;
+    skyMat.uniforms.nightBlend.value=q;
+    for(const mat of pilotClouds.keys()){
+      mat.color.copy(pilotPalette.cloudDay).lerp(pilotPalette.cloudNight,q);
+      mat.opacity=.72-.27*q;
+    }
+    const sunI=sun.intensity,ambientI=skylight.intensity,fillI=fill.intensity,envI=scene.environmentIntensity,shadowI=sun.shadow.intensity;
+    pilotBase.sun.copy(sun.color);pilotBase.sky.copy(skylight.color);pilotBase.ground.copy(skylight.groundColor);
+    pilotBase.fill.copy(fill.color);pilotBase.fog.copy(scene.fog.color);pilotBase.background.copy(scene.background);
+    sun.color.lerp(pilotPalette.moonKey,q);
+    sun.intensity*=1-.77*q;
+    skylight.color.lerp(pilotPalette.ambientSky,q);skylight.groundColor.lerp(pilotPalette.ambientGround,q);
+    skylight.intensity*=1-.13*q;
+    fill.color.lerp(pilotPalette.nightFill,q);fill.intensity*=1+.06*q;
+    scene.environmentIntensity*=1-.30*q;
+    sun.shadow.intensity*=1-.28*q;
+    scene.fog.color.lerp(pilotPalette.fogDay,.39).lerp(pilotPalette.fogNight,q);
+    scene.background.copy(scene.fog.color);
+    const priorBackdrop=underwater.setBackdropVisible(false);
+    try{
+      renderer.draw(scene,camera);
+    }finally{
+      underwater.setBackdropVisible(priorBackdrop);
+      sun.color.copy(pilotBase.sun);sun.intensity=sunI;
+      skylight.color.copy(pilotBase.sky);skylight.groundColor.copy(pilotBase.ground);skylight.intensity=ambientI;
+      fill.color.copy(pilotBase.fill);fill.intensity=fillI;scene.environmentIntensity=envI;sun.shadow.intensity=shadowI;
+      scene.fog.color.copy(pilotBase.fog);scene.background.copy(pilotBase.background);
+    }
   }
 
   const buildPlaneBase=-(.12+buildLot.y); // picking plane sits on the lot's pad
