@@ -34,7 +34,6 @@ import { createProps } from './reef-props.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { HUB_SHOPS, shopkeeperSpot } from './hub-shops.js';
 import { loadHomeInterior } from './home-interior.js';
-import { loadMarket } from './market.js';
 
 const tau = Math.PI*2;
 const material = (color, options = {}) => new T.MeshStandardMaterial({ color, roughness: .82, ...options });
@@ -1300,7 +1299,6 @@ export function createReef(canvas, places) {
       createCaretaker(T,scene,{x:p.x,z:p.z,y:p.y,model:SHOP_MODELS[id]||STORY_CONFIG.caretaker.model,name:SHOP_NAMES[id],range:2.4}).then(v=>{v.id=id;shopkeepers.push(v);hubKeepers.push(v);}).catch(()=>{});
     }
     retireOldTown();
-    loadMarket(scene,seabedFrame,loadReefModel,places.floorAt); // Sunpetal Market, December to Lunar New Year
   }
   let keeperCheck=0;
   const moveHubKeepers=(dt,px,pz)=>{

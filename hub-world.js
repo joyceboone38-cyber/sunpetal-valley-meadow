@@ -83,7 +83,9 @@ export function loadHub(group,frame,load){
   const centre=new T.Vector3(),box=new T.Box3();
   ready.then(()=>{for(const o of decorParts){box.setFromObject(o);box.getCenter(centre);o.userData.hubCentre=centre.clone();o.userData.hubSize=box.getSize(new T.Vector3()).length();}});
   let cull=0;
-  return {root,ready,update(dt,player){
+  // Her ivory paving material, for walks that join the hub (the Winter Festival walk).
+  const paving=ready.then(()=>{let m=null;root.traverse(o=>{if(!m&&o.isMesh&&/Paving/.test(o.name))m=o.material;});return m;});
+  return {root,ready,paving,update(dt,player){
     mixer?.update(dt);
     // Small garden pieces far from her are hidden so the phone draws less; the buildings always stay.
     if(player&&(cull+=dt)>.5){cull=0;for(const o of decorParts){const c=o.userData.hubCentre;if(!c||o.isInstancedMesh)continue;o.visible=Math.hypot(c.x-player.x,c.z-player.z)<45+o.userData.hubSize*3;}}

@@ -29,6 +29,8 @@ import { createBerryBush } from './reef-berry-bush.js';
 import { buildForestSettlement } from './reef-forest-settlement.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js';
+import { loadFestival } from './festival.js';
+import { floorAt as worldFloorAt } from './reef-plaza-floor.js';
 import { createSettlementStream } from './reef-settlement-stream.js';
 
 // The Sunpetal seabed town. No floating islands: the town sits on the sea floor, joined by warm
@@ -939,7 +941,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     if(state.ready)return state.ready;
     state.loaded=true;
     loadGround();
-    if(!OLD_LAYOUT){buildSky();state.hub=loadHub(scene,seabedFrame,settlementAssets.load);state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
+    if(!OLD_LAYOUT){buildSky();state.hub=loadHub(scene,seabedFrame,settlementAssets.load);state.festival=loadFestival(scene,seabedFrame,settlementAssets.load,worldFloorAt,state.hub.paving);state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
     buildFountain();
     // the old park and market kitchen are retired (the town kit replaced them), so they are not built or animated
     state.gather=buildGather(group,groundHeight);
@@ -961,7 +963,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     refreshGrass(){const g=state.grassFollow;if(g)g.userData.refresh();},
     group,
     tick(time,px,pz){
-      if(state.hub){const dt=Math.min(.1,time-(state.hubTime??time));state.hubTime=time;state.hub.update(dt,{x:px,z:pz});}
+      if(state.hub){const dt=Math.min(.1,time-(state.hubTime??time));state.hubTime=time;state.hub.update(dt,{x:px,z:pz});state.festival?.update(dt);}
       state.water?.userData.update?.(time);state.stream?.userData.update?.(time);
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       natureLod.update(px-seabedFrame.x,pz-seabedFrame.z,time);

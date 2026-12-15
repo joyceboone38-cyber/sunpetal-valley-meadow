@@ -1,0 +1,13 @@
+SUNPETAL VALLEY  |  WINTER FESTIVAL 4
+Open Winter.blend for the editable district. Winter-District.glb is the complete assembled scene. Swap to Winter-District-Far.glb for lower detail firs. Both use local seabed metres, Y up, X east and Z south. Place at the seabed group origin with identity transform. placements.json records baked object positions, XYZ radians and scales at frame 1. Individual stall GLBs are the recovered bases. Their upgrades are included in both assemblies and the market overlay.
+
+GAME INTEGRATION
+For the existing game at 4af52a9eab9c123dada3609e8f5ccade0720fff2, copy Market-overlay.glb to dist/Market-overlay.glb and run git apply market.patch from a clean source root in a test copy. The patch adds the enhanced stalls under the existing winter event, plays the hearth and suppresses nearby event firs after loading. Keep the game’s original tree, snow, terrain and skating system in this mode. The assembled scenes are separate alternatives for Blender and visual review. Loading both would duplicate the market. Embedded builds must include the new asset in their asset map.
+
+GAMEPLAY
+The tree and plaza share (-100,58), with plaza radius 11 m. The pond at (-122,22) uses radii 11 and 22 m. Keep reef-world-water.js authoritative for iceAt, normalized radius below 0.97 and height -0.19 m. The rendered rim is decorative. The snow mesh samples the game groundHeight on a one metre grid. Use the game surface for player height.
+Proposed colliders in each stall's unrotated local X,Z coordinates are boxes centered at (0,0), depth 3 m, width 5 m for cocoa and 3.4 m for the others. Add a 2 by 0.5 m bench at (0,2.35) and a 0.8 by 0.58 m fireplace at (-2.09,1.93) for cocoa. Suggested counter triggers at (0,2.1) for gift and gingerbread, (1.55,2.1) for cocoa, radius 0.75 m. Apply the building yaw and translation. Vendor actions, seating and blockers require game wiring. Test player movement, mobile rendering and terrain seams before release.
+
+SOURCES AND CHECKS
+Recovered Sunpetal-Market.zip models. Reconstructed scenery from reef-world-plan.js, reef-events-area.js, reef-seabed.js and reef-world-water.js. The historic V1-V3 Blender files were unavailable. Added pond perimeter firs and market trim. The tree uses the game procedural tier measurements. This is a new reconstruction.
+Blender reimport triangle counts: near 70482, far 45642, market 5254, individual fir 636 and 84. The repository Three.js loader parsed the overlay and the animation mixer changed the hearth scale. Patch applied in a temporary checkout. Browser gameplay and phone performance untested.

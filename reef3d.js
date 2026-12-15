@@ -5,6 +5,7 @@ import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 const HUB_WORLD_SOLIDS=[...hubSolids(seabedFrame),...marketSolids(seabedFrame)];
+const FESTIVAL_ON=festivalOn();
 import { homeStore, createHomeDialog } from './reef-homes.js';
 import { NATURE_SOLIDS } from './reef-forests.js';
 import { townSolids } from './reef-town-solids.js';
@@ -12,6 +13,7 @@ import { OLD_LAYOUT } from './layout-switch.js';
 import { hubSolids } from './hub-world.js';
 import { shopOpen, shopHours } from './hub-shops.js';
 import { marketSolids, stallAt } from './market.js';
+import { festivalOn, festivalCircles } from './festival.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -638,8 +640,8 @@ function nearbyAreaAction(now=Date.now()){
   {const tn=teacherNpcs.find(n=>n&&n.near(player.x,player.z));if(tn){const t=teacherById(tn.id);return {label:'Talk to '+t.name,run:()=>talkTeacher(t)};}}
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
   if(shopper)return {label:'Talk to the '+shopper.name,run:()=>withRemark(shopper.id,'The '+shopper.name,()=>talkShopkeeper(shopper))};
-  // The Festival Tree belonged to the old event area, which the Sunpetal Market replaces on the cleared map.
-  if(OLD_LAYOUT){const ft=worldPlan.events.tree;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
+  // The Festival Tree: in the old event area, or in the Winter Festival plaza on the cleared map (December to Lunar New Year).
+  if(OLD_LAYOUT||festivalOn()){const ft=worldPlan.events.tree;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
   {const nb=view?.noticeBoard;if(nb&&Math.hypot(player.x-nb.x,player.z-nb.z)<2.4)return {label:'Read the notice board',run:openBoard};}
   if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:()=>withRemark('elena','Elena, Mail Carrier',talkElena)};
   if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:()=>withRemark('caretaker',view.caretaker.name,talkCaretaker)};
@@ -940,7 +942,7 @@ function move(now, dt) {
   const magnitude = Math.hypot(x,z) || 1;
   // A calm stroll: slower than before. Shift or the Burst button still sprints.
   const speed = (keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*life.speedBoost;
-  const onIce=OLD_LAYOUT&&player.space==='outdoor'&&iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z);
+  const onIce=(OLD_LAYOUT||festivalOn())&&player.space==='outdoor'&&iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z);
   const response = 1-Math.exp(-dt*(onIce ? (x||z ? 1.6 : .45) : distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
   player.vx += (x/magnitude*speed-player.vx)*response;
   player.vz += (z/magnitude*speed-player.vz)*response;
@@ -973,6 +975,13 @@ function move(now, dt) {
         const nlx=push[1]?(push[1]<0?b.x0-m:b.x1+m):lx,nlz=push[2]?(push[2]<0?b.z0-m:b.z1+m):lz;
         player.x=b.x+nlx*b.c+nlz*b.s;player.z=b.z-nlx*b.s+nlz*b.c;
       }
+    }
+  }
+  // Winter Festival: the Solstice Tree, firs and snow friends are round blockers.
+  if(player.space==='outdoor'&&!OLD_LAYOUT&&FESTIVAL_ON){
+    for(const [cx,cz,r] of festivalCircles()){
+      const dx=player.x-(seabedFrame.x+cx),dz=player.z-(seabedFrame.z+cz),d=Math.hypot(dx,dz),m=r+.3;
+      if(d<m){const k=m/(d||.001);player.x=seabedFrame.x+cx+dx*k;player.z=seabedFrame.z+cz+dz*k;}
     }
   }
   // Cleared map: the Everlasting Bloom's trunk is the only solid outdoors (the town kit's plaza-centre circle, 6.4 kit units).
