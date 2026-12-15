@@ -86,37 +86,35 @@ export function makeGroundMaterial(S,frame,{vertexColors=true}={}){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform highp sampler2DArray uTiles;uniform sampler2D uWA,uWB,uWC,uNoise;uniform vec2 uFrame;uniform vec3 uMap,uTone;varying vec2 vSurf;varying vec2 vSlow;
 ${NOISE}
-vec3 svTile(float layer,vec2 uvA,vec2 uvB,float mixAB,vec2 gA,vec2 gB,vec2 gC,vec2 gD){
-  // most of the land is fully one sampling or the other: only the soft bands between pay for both
-  if(mixAB<.01)return textureGrad(uTiles,vec3(uvA,layer),gA,gB).rgb;
-  if(mixAB>.99)return textureGrad(uTiles,vec3(uvB,layer),gC,gD).rgb;
-  vec3 a=textureGrad(uTiles,vec3(uvA,layer),gA,gB).rgb,b=textureGrad(uTiles,vec3(uvB,layer),gC,gD).rgb;return mix(a,b,mixAB);}
+// iPhone-safe blend: no loops over arrays, no branches around texture reads. Every pixel draws exactly its two strongest
+// tiles (four plain texture reads), mixed by their weights, so a pixel can never come out without a tile.
+void svTop(float w,float l,inout float w1,inout float l1,inout float w2,inout float l2){
+  if(w>w1){w2=w1;l2=l1;w1=w;l1=l;}else if(w>w2){w2=w;l2=l;}}
+vec3 svTone(vec3 t,float l){
+  // the marsh muds are toned down a little from her tiles' orange so the marsh reads brown and boggy, not red
+  float sat=l>4.5&&l<5.5?.7:l>3.5&&l<4.5?.66:l>5.5?.92:1.,val=l>4.5&&l<5.5?.88:l>3.5&&l<4.5?.9:1.;
+  return mix(vec3(dot(t,vec3(.3,.59,.11))),t,sat)*val;}
+vec3 svLayer(float l,vec2 uvA,vec2 uvB,float mixAB){
+  return svTone(mix(texture(uTiles,vec3(uvA,l)).rgb,texture(uTiles,vec3(uvB,l)).rgb,mixAB),l);}
 vec3 svGround(out float paint){
   vec2 p=vSurf-uFrame;
   vec2 wuv=((p-uMap.x)/uMap.y*(uMap.z-1.)+.5)/uMap.z;
-  vec3 wa=texture2D(uWA,wuv).rgb,wb=texture2D(uWB,wuv).rgb,wc=texture2D(uWC,wuv).rgb;paint=wc.g;
-  float w[7];w[0]=wa.r;w[1]=wa.g;w[2]=wa.b;w[3]=wb.r;w[4]=wb.g;w[5]=wb.b;w[6]=wc.r;
-  // break the edges: every tile's weight wobbles with its own noise, then the strongest win
-  float sum=0.;
-  // (only tiles that are present pay for their noise: most pixels have two or three)
-  vec4 nA=texture2D(uNoise,p*.026),nB=texture2D(uNoise,p*.031+.37);   // one noise tile = ~38 m, two offset fetches, no repeat lines up
-  float nz[7];nz[0]=nA.r;nz[1]=nA.g;nz[2]=nA.b;nz[3]=nA.a;nz[4]=nB.r;nz[5]=nB.g;nz[6]=nB.b;
-  for(int i=0;i<7;i++){w[i]=w[i]>.002?max(0.,w[i]*1.35+(nz[i]-.5)*.6-.08):0.;w[i]*=w[i];sum+=w[i];}
+  vec3 wa=texture(uWA,wuv).rgb,wb=texture(uWB,wuv).rgb,wc=texture(uWC,wuv).rgb;paint=clamp(wc.g,0.,1.);
+  vec4 W1=vec4(wa,wb.r),W2=vec4(wb.g,wb.b,wc.r,0.);
+  // break the edges: every tile's weight wobbles with its own slow noise, so borders curl instead of following the map grid
+  vec4 nA=texture(uNoise,p*.026),nB=texture(uNoise,p*.031+.37);
+  W1=step(.002,W1)*max(vec4(0.),W1*1.35+(nA-.5)*.6-.08);W2=step(.002,W2)*max(vec4(0.),W2*1.35+(nB-.5)*.6-.08);W2.w=0.;
+  W1*=W1;W2*=W2;
+  float w1=1e-6,l1=0.,w2=0.,l2=0.;
+  svTop(W1.x,0.,w1,l1,w2,l2);svTop(W1.y,1.,w1,l1,w2,l2);svTop(W1.z,2.,w1,l1,w2,l2);svTop(W1.w,3.,w1,l1,w2,l2);
+  svTop(W2.x,4.,w1,l1,w2,l2);svTop(W2.y,5.,w1,l1,w2,l2);svTop(W2.z,6.,w1,l1,w2,l2);
   // two samplings of each tile: one at its own scale, one turned and a little larger, blended by a slow noise
   vec2 uvA=p/${TILE_M.toFixed(2)},uvB=mat2(.8,-.6,.6,.8)*p/${(TILE_M*1.63).toFixed(2)}+vec2(.37,.71);
   float mixAB=vSlow.x;
-  vec2 gA=dFdx(uvA),gB=dFdy(uvA),gC=dFdx(uvB),gD=dFdy(uvB);
-  vec3 c=vec3(0);
-  // the strongest tile is always drawn, so no pixel can end up with no tile (that was the black seams on iPhone)
-  int top=0;for(int i=1;i<7;i++)if(w[i]>w[top])top=i;
-  if(sum<1e-4){top=0;w[0]=1.;sum=1.;}
-  // the marsh muds are toned down a little from her tiles' orange so the marsh reads brown and boggy, not red
-  const float SAT[7]=float[7](1.,1.,1.,1.,.66,.7,.92);const float VAL[7]=float[7](1.,1.,1.,1.,.9,.88,1.);
-  float used=0.;for(int i=0;i<7;i++){if(i==top||w[i]>.02*sum){used+=w[i];vec3 t=svTile(float(i),uvA,uvB,mixAB,gA,gB,gC,gD);t=mix(vec3(dot(t,vec3(.3,.59,.11))),t,SAT[i])*VAL[i];c+=t*w[i];}}
-  c/=max(used,1e-5);
+  vec3 c=mix(svLayer(l1,uvA,uvB,mixAB),svLayer(l2,uvA,uvB,mixAB),w2/(w1+w2));
   // a very slow light and dark drift over the land, like cloud shade, so big fields never look flat
-  c*=vSlow.y;
-  return c*uTone;
+  c*=vSlow.y*uTone;
+  return clamp(c,0.,1.);
 }`)
       .replace('#include <map_fragment>','')
       .replace('#include <color_fragment>',vertexColors
