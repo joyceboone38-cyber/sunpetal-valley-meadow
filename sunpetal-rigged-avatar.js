@@ -157,12 +157,53 @@ export const ANIMATION_LIBRARY='./characters/Sunpetal_Animation_Library.glb';
 export const CHARACTERS=Object.freeze({
   Sunpetal_Player_Updo:{file:'./characters/Sunpetal_Player_Updo.glb',name:'Updo',sit:'skirt',targetHeight:1.31},
   Sunpetal_Player_LongCurl:{file:'./characters/Sunpetal_Player_LongCurl.glb',name:'LongCurl',sit:'skirt'},
-  Sunpetal_Braids_Teal:{file:'./characters/Sunpetal_Braids_Teal.glb',name:'Teal Braids',sit:'skirt'}
+  Sunpetal_Braids_Teal:{file:'./characters/Sunpetal_Braids_Teal.glb',name:'Teal Braids',sit:'skirt'},
+  Sunpetal_Player_Updo_Shorts:{file:'./characters/Sunpetal_Updo_Green_Shorts_Refined.glb',name:'Green Shorts Updo',sit:'shorts',targetHeight:1.31,preferredAuthoredMotion:true}
 });
+// Only the Green Shorts rig has a different bind pose. Keep its authored
+// locomotion and apply action deltas to its own rest offsets, not another avatar's.
+function fitShortsActions(T,character,library){
+  const target=character.scene,source=library.scene;
+  const owned=new Map(character.animations.map(clip=>[clip.name,clip]));
+  const native=new Set([CLIP_MAP.Idle,CLIP_MAP.Walk,CLIP_MAP.Run]);
+  const bones=new Map();
+  target.traverse(b=>{if(b.isBone)bones.set(b.name,b);});
+  const srcRoot=source.getObjectByName('Hips'),dstRoot=bones.get('Hips');
+  const srcY=Math.abs(srcRoot?.position.y||0),dstY=Math.abs(dstRoot?.position.y||0);
+  const rootRatio=srcY>.001&&dstY>.001?T.MathUtils.clamp(dstY/srcY,.75,1.25):1;
+  const q=new T.Quaternion(),change=new T.Quaternion();
+  return library.animations.map(clip=>{
+    if(native.has(clip.name)&&owned.has(clip.name))return owned.get(clip.name);
+    const fit=clip.clone();
+    fit.tracks=fit.tracks.filter(track=>{
+      const dot=track.name.lastIndexOf('.');
+      const key=track.name.slice(0,dot),field=track.name.slice(dot+1);
+      const from=source.getObjectByName(key),to=bones.get(key);
+      if(!from||!to)return false; // Baked outfit has no separate clothing morph tracks.
+      const v=track.values;
+      if(field==='quaternion'&&track.getValueSize()===4){
+        change.copy(to.quaternion).multiply(q.copy(from.quaternion).invert());
+        for(let i=0;i<v.length;i+=4)q.fromArray(v,i).premultiply(change).normalize().toArray(v,i);
+        return true;
+      }
+      if(field==='position'&&track.getValueSize()===3){
+        for(let i=0;i<v.length;i+=3){
+          v[i]=to.position.x+(key==='Hips'?(v[i]-from.position.x)*rootRatio:0);
+          v[i+1]=to.position.y+(key==='Hips'?(v[i+1]-from.position.y)*rootRatio:0);
+          v[i+2]=to.position.z+(key==='Hips'?(v[i+2]-from.position.z)*rootRatio:0);
+        }
+        return true;
+      }
+      return false;
+    });
+    return fit;
+  });
+}
 export async function prepareRiggedCharacter(T,loadReefModel,id){
   const def=CHARACTERS[id];if(!def)throw new Error('Unknown character '+id);
-  const [{scene:source},{animations}]=await Promise.all([loadReefModel(def.file),loadReefModel(ANIMATION_LIBRARY)]);
-  const model=source;
+  const [character,library]=await Promise.all([loadReefModel(def.file),loadReefModel(ANIMATION_LIBRARY)]);
+  const model=character.scene;
+  const animations=def.preferredAuthoredMotion ? fitShortsActions(T,character,library) : library.animations;
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true),center=bounds.getCenter(new T.Vector3());
   const height=bounds.max.y-bounds.min.y;
