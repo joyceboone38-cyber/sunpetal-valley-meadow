@@ -15,6 +15,7 @@ import { shopOpen, shopHours } from './hub-shops.js';
 import { marketSolids, stallAt } from './market.js';
 import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './festival.js';
 import { areaName } from './world-terrain.js';
+import { startCoop } from './coop.js';
 import { nearestWild, harvestWild, wildLabel, wildKind, natureBlock } from './world-nature.js';
 import { orchardNearby, orchardBlock, shakeTree, plantTree, FRUIT_TREES } from './orchard.js';
 import { connectLife, loadLife } from './reef-activities.js';
@@ -1375,6 +1376,8 @@ export function startReef({safeMode=false}={}) {
     window.sunpetalModel=startModel;
     view=createReef(canvas,{...reefLayout,quality,simpleGraphics:safeMode,playerOutfit:startModel,fallbackPlayerOutfit:lifeState.outfit});
     showLook();
+    // two-player co-op: only with a private co-op link opened on this device; otherwise nothing changes
+    try{startCoop({player,view});}catch(error){console.warn('co-op',error);}
   } catch(error) {
     console.error(error);
     showStartupError(safeMode?'3D graphics are still unavailable here. You can try the illustrated reef.'

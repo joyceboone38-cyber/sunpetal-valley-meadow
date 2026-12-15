@@ -567,7 +567,7 @@ export function createAvatar(scene) {
     } else if(charm) charm.visible=false;
     return true;
   }
-  return {equip,update,playFarm,cancelFarm,playEmote,stopEmote,fishPose,fishTip,huntPose,huntShot,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
+  return {actor,equip,update,playFarm,cancelFarm,playEmote,stopEmote,fishPose,fishTip,huntPose,huntShot,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
     outfit:actor.userData.outfit,animation:actor.userData.animation,rodVisible:rod.visible,bowVisible:bow.visible,height:current?.height,clipCount:current?.clipCount,forward:current?.forward,farmTime:gesture?active?.time:null,
     eyeLine:current?1.12:undefined,hover:actor.position.y,charm:charm?.visible??false
   })};

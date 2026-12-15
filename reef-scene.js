@@ -1437,11 +1437,46 @@ export function createReef(canvas, places) {
   let lastArea,lastSpace;
   const avatar=places.playerOutfit&&!review?createAvatar(scene):null;
   const avatarReady=avatar?.equip(places.playerOutfit).then(ok=>ok||((places.playerOutfit==='Sunpetal_Rigged_Base_Skirt_V1')?avatar.equip(places.fallbackPlayerOutfit==='Sunpetal_Rigged_Base_Skirt_V1'?'Elf_Girl':(places.fallbackPlayerOutfit||'Elf_Girl')):false));
+  // ---- Co-op: her best friend's character (coop.js feeds the smoothed pose; she never controls it) ----
+  let friendSource=null,friend=null;
+  const LOCOMOTION=new Set(['Idle','Walk','Run','Channel Swim','Water Idle','Cooking']);
+  function friendLabel(name){
+    const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
+    g.font='700 30px Georgia,serif';const w=Math.min(240,g.measureText(name).width+36);
+    g.fillStyle='rgba(255,248,243,.95)';g.strokeStyle='#e9a2c0';g.lineWidth=4;
+    g.beginPath();g.roundRect((256-w)/2,8,w,48,24);g.fill();g.stroke();
+    g.fillStyle='#a04a76';g.textAlign='center';g.textBaseline='middle';g.fillText(name,128,33);
+    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+    const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sp.scale.set(1.1,.275,1);sp.renderOrder=20;scene.add(sp);return sp;
+  }
+  function updateFriend(time,dt){
+    const fp=friendSource?.(time);
+    if(!fp||!fp.visible){if(friend){friend.avatar.actor.visible=false;friend.label.visible=false;}return;}
+    if(!friend){friend={avatar:createAvatar(scene),label:friendLabel(fp.name||'Friend'),outfit:'',anim:'',name:fp.name};friend.avatar.actor.name='Co-op friend';}
+    if(fp.name&&fp.name!==friend.name){scene.remove(friend.label);friend.label=friendLabel(fp.name);friend.name=fp.name;}
+    const outfit=fp.o||places.fallbackPlayerOutfit||'Elf_Girl';
+    if(outfit!==friend.outfit){friend.outfit=outfit;friend.avatar.equip(outfit).then(ok=>{if(!ok&&outfit!=='Elf_Girl')friend.avatar.equip('Elf_Girl');});}
+    // her emotes and farm moves play on the friend too; walking, running and idling come from her speed
+    if(fp.a!==friend.anim){
+      friend.anim=fp.a;
+      if(fp.a&&!LOCOMOTION.has(fp.a)&&!fp.a.startsWith('Jump')){
+        if(['Dig','Water','Plant','Harvest'].includes(fp.a))friend.avatar.playFarm(fp.a,99,()=>{});
+        else friend.avatar.playEmote(fp.a);
+      }else if(friend.avatar.isEmoting())friend.avatar.stopEmote();
+    }
+    const ground=fp.sp==='outdoor'?places.floorAt(fp.x,fp.z):fp.y;
+    const pose={x:fp.x,z:fp.z,heading:fp.h,vx:fp.vx,vz:fp.vz,jump:fp.jh>.01?{phase:'air',height:fp.jh}:null};
+    const loaded=friend.avatar.update(pose,time,dt,fp.w,false,effectsReduced,false,fp.a==='Cooking',ground);
+    friend.avatar.actor.visible=Boolean(loaded);
+    friend.label.visible=Boolean(loaded);
+    friend.label.position.set(fp.x,friend.avatar.actor.position.y+2.05,fp.z);
+  }
   // [sunpetal-juice] effects and drop-in props
   const juice=createJuice(scene);
   juice.setQuality(quality);
   const props=staticArt?createProps({scene,farmGroup:farmArea.group,cottageGroup:cottageArea,load:staticArt.load,hasModel:hasReefModel}):null;
   const lastPose={x:0,z:0};
+  const selfPose={inWater:false,y:0};
   let bedPulse=0,wasCooking=false,wakeClock=0,steamClock=0,effectsReduced=false;
   const dishPop=createDishPop(scene);
 
@@ -1720,7 +1755,9 @@ export function createReef(canvas, places) {
       const pose=fitting?{...player,heading:fittingHeading}:player;
       const loaded=avatar.update(pose,time,dt,inWater,current,reduceMotion,style.charmEquipped,cooking,floorNow);
       character.visible=!loaded&&avatar.usePlaceholder();
+      selfPose.inWater=inWater;selfPose.y=avatar.actor.position.y;
     }
+    updateFriend(time,dt);
     lastPose.x=player.x;lastPose.z=player.z;
     if(!reduceMotion&&inWater&&Math.hypot(player.vx,player.vz)>2.2){
       wakeClock+=dt;
@@ -1937,6 +1974,10 @@ export function createReef(canvas, places) {
     huntPose:name=>avatar?.huntPose(name)??false,
     huntShot:(p,d)=>avatar?.huntShot(p,d)??false,
     isFarming:()=>avatar?.isFarming(),
+    // co-op: what this player is doing right now (sent to her friend), and the source of the friend's pose
+    selfPose:()=>({anim:avatar?.actor.userData.animation||'Idle',outfit:avatar?.actor.userData.outfit||'',inWater:selfPose.inWater,y:selfPose.y}),
+    setFriendSource:fn=>{friendSource=fn;},
+    friendActor:()=>friend?.avatar.actor||null,
     canJump:()=>avatar?.canJump(),
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:(value,{heading=.15,frame=null,zoom=1}={})=>{fitting=value;fittingHeading=heading;fittingFrame=frame;fittingZoom=zoom;},
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,setLook,setDusk,duskLevel:()=>duskK,

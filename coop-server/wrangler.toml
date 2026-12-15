@@ -1,0 +1,18 @@
+# Sunpetal Valley co-op server: one private world for two friends.
+# Cloudflare Worker + one Durable Object (SQLite storage, WebSocket hibernation), fits the free plan.
+name = "sunpetal-coop"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[durable_objects.bindings]]
+name = "WORLD"
+class_name = "World"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["World"]
+
+[vars]
+# Pages allowed to connect (comma separated). Anything else is refused.
+ALLOWED_ORIGINS = "https://joyceboone38-cyber.github.io,https://raw.githack.com,http://localhost:8765"
+# SETUP_KEY is a secret: `npx wrangler secret put SETUP_KEY` (never put it in this file)
