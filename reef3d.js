@@ -4,13 +4,14 @@ import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
 import { createReef } from './reef-scene.js';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
-const HUB_WORLD_SOLIDS=hubSolids(seabedFrame);
+const HUB_WORLD_SOLIDS=[...hubSolids(seabedFrame),...marketSolids(seabedFrame)];
 import { homeStore, createHomeDialog } from './reef-homes.js';
 import { NATURE_SOLIDS } from './reef-forests.js';
 import { townSolids } from './reef-town-solids.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { hubSolids } from './hub-world.js';
 import { shopOpen, shopHours } from './hub-shops.js';
+import { marketSolids, stallAt } from './market.js';
 import { connectLife, loadLife } from './reef-activities.js';
 import { outfits } from './reef-avatar.js';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
@@ -609,6 +610,8 @@ function nearbyAreaAction(now=Date.now()){
   if(current)return;
   if(view?.isFarming())return {label:'Cancel farm action',run:()=>view.cancelFarm()};
   if((player.space==='farm'||player.space==='outdoor')&&distance(player,cottageDoor)<2.35)return {label:'Enter cottage',run:openCottage};
+  // Sunpetal Market (December to Lunar New Year): shop at whichever stall counter she is standing at.
+  {const stall=!OLD_LAYOUT&&player.space==='outdoor'?stallAt(player,seabedFrame):null;if(stall)return {label:'Shop at the '+stall.name,run:()=>life.openStall(stall.id)};}
   if(player.space==='farm'){
     return life.lumaTending(now)
       ? {label:'Luma watering…',disabled:true}
@@ -635,7 +638,8 @@ function nearbyAreaAction(now=Date.now()){
   {const tn=teacherNpcs.find(n=>n&&n.near(player.x,player.z));if(tn){const t=teacherById(tn.id);return {label:'Talk to '+t.name,run:()=>talkTeacher(t)};}}
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
   if(shopper)return {label:'Talk to the '+shopper.name,run:()=>withRemark(shopper.id,'The '+shopper.name,()=>talkShopkeeper(shopper))};
-  {const ft=worldPlan.events.tree;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
+  // The Festival Tree belonged to the old event area, which the Sunpetal Market replaces on the cleared map.
+  if(OLD_LAYOUT){const ft=worldPlan.events.tree;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
   {const nb=view?.noticeBoard;if(nb&&Math.hypot(player.x-nb.x,player.z-nb.z)<2.4)return {label:'Read the notice board',run:openBoard};}
   if(view?.elena?.near(player.x,player.z))return {label:'Talk to Elena',run:()=>withRemark('elena','Elena, Mail Carrier',talkElena)};
   if(view?.caretaker?.near(player.x,player.z))return {label:'Talk to '+view.caretaker.name,run:()=>withRemark('caretaker',view.caretaker.name,talkCaretaker)};
@@ -936,7 +940,7 @@ function move(now, dt) {
   const magnitude = Math.hypot(x,z) || 1;
   // A calm stroll: slower than before. Shift or the Burst button still sprints.
   const speed = (keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*life.speedBoost;
-  const onIce=player.space==='outdoor'&&iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z);
+  const onIce=OLD_LAYOUT&&player.space==='outdoor'&&iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z);
   const response = 1-Math.exp(-dt*(onIce ? (x||z ? 1.6 : .45) : distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
   player.vx += (x/magnitude*speed-player.vx)*response;
   player.vz += (z/magnitude*speed-player.vz)*response;

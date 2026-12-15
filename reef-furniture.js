@@ -197,13 +197,38 @@ export const furnitureCatalog=[
   {id:'floorWood',name:'Wood Floor',price:30,about:'A warm wood floor tile.',parts:[{file:'kn:floorFull',tint:'#b88a5e',width:1.5}]},
   {id:'floorCream',name:'Cream Floor',price:30,about:'A soft cream floor tile.',parts:[{file:'kn:floorFull',tint:'#efe0c4',width:1.5}]},
   {id:'floorRose',name:'Rose Floor',price:30,about:'A rose-pink floor tile.',parts:[{file:'kn:floorFull',tint:'#f0b9b4',width:1.5}]},
-  {id:'floorMint',name:'Mint Floor',price:30,about:'A mint green floor tile.',parts:[{file:'kn:floorFull',tint:'#bfe0c8',width:1.5}]}
+  {id:'floorMint',name:'Mint Floor',price:30,about:'A mint green floor tile.',parts:[{file:'kn:floorFull',tint:'#bfe0c8',width:1.5}]},
+  // Sunpetal Market holiday pieces (December to Lunar New Year). Sold at the market stalls only, kept all year.
+  {id:'hdCocoa',name:'Hot Cocoa Mug',price:60,stall:'cocoa',about:'A mug of cocoa with a marshmallow.',parts:[{file: "hd:hot_chocolate_decorated", tint: "#ffffff", height: 0.26}]},
+  {id:'hdCocoaPlain',name:'Cocoa Cup',price:40,stall:'cocoa',about:'Plain cocoa, still warm.',parts:[{file: "hd:hot_chocolate", tint: "#ffffff", height: 0.22}]},
+  {id:'hdMilk',name:'Milk Bottle',price:40,stall:'cocoa',about:'Fresh milk for the cocoa.',parts:[{file: "hd:milk", tint: "#ffffff", height: 0.3}]},
+  {id:'hdCookiePlate',name:'Cookie Plate',price:90,stall:'cocoa',about:'A plate of holiday cookies.',parts:[{file: "hd:plate_decorated_A", tint: "#ffffff", width: 0.4}]},
+  {id:'hdArmchair',name:'Fireside Armchair',price:420,stall:'cocoa',about:'A big red armchair for snowy evenings.',parts:[{file: "hd:chair_large_red", tint: "#ffffff", width: 0.95, solid: true}]},
+  {id:'hdFootstool',name:'Fireside Footstool',price:160,stall:'cocoa',about:'Put your feet up.',parts:[{file: "hd:footstool_red", tint: "#ffffff", width: 0.55}]},
+  {id:'hdGingerHouse',name:'Gingerbread House',price:220,stall:'gingerbread',about:'Iced and sprinkled.',parts:[{file: "hd:gingerbread_house_decorated", tint: "#ffffff", width: 0.6}]},
+  {id:'hdGingerHousePlain',name:'Plain Gingerbread House',price:150,stall:'gingerbread',about:'Ready for your own icing.',parts:[{file: "hd:gingerbread_house", tint: "#ffffff", width: 0.6}]},
+  {id:'hdGingerMan',name:'Gingerbread Friend',price:70,stall:'gingerbread',about:'He will not run away.',parts:[{file: "hd:gingerbread_man", tint: "#ffffff", height: 0.38}]},
+  {id:'hdCookie',name:'Big Cookie',price:50,stall:'gingerbread',about:'One very big cookie.',parts:[{file: "hd:cookie", tint: "#ffffff", width: 0.3}]},
+  {id:'hdCandyCane',name:'Candy Cane',price:60,stall:'gingerbread',about:'Red and white stripes.',parts:[{file: "hd:candycane_small", tint: "#ffffff", height: 0.5}]},
+  {id:'hdSnowman',name:'Snowman',price:280,stall:'gingerbread',about:'A cheerful snowman. He never melts indoors.',parts:[{file: "hd:snowman_A", tint: "#ffffff", height: 1.25, solid: true}]},
+  {id:'hdSnowmanB',name:'Little Snowman',price:220,stall:'gingerbread',about:'A smaller snowman friend.',parts:[{file: "hd:snowman_B", tint: "#ffffff", height: 1.0, solid: true}]},
+  {id:'hdTree',name:'Holiday Tree',price:650,stall:'gift',about:'A decorated tree with lights.',parts:[{file: "hd:christmas_tree_decorated", tint: "#ffffff", height: 2.1, solid: true}]},
+  {id:'hdWreath',name:'Wreath',price:180,stall:'gift',about:'Evergreen with a red bow.',parts:[{file: "hd:wreath", tint: "#ffffff", width: 0.6}]},
+  {id:'hdGiftRed',name:'Red Gift',price:90,stall:'gift',about:'Wrapped with care.',parts:[{file: "hd:present_A_red", tint: "#ffffff", width: 0.45}]},
+  {id:'hdGiftBlue',name:'Blue Gift',price:90,stall:'gift',about:'A tall blue gift.',parts:[{file: "hd:present_B_blue", tint: "#ffffff", width: 0.45}]},
+  {id:'hdGiftGreen',name:'Green Gift',price:90,stall:'gift',about:'A green gift with a bow.',parts:[{file: "hd:present_C_green", tint: "#ffffff", width: 0.45}]},
+  {id:'hdGiftRound',name:'Round Gift',price:110,stall:'gift',about:'A round yellow gift.',parts:[{file: "hd:present_sphere_A_yellow", tint: "#ffffff", width: 0.4}]},
+  {id:'hdBell',name:'Holiday Bell',price:120,stall:'gift',about:'Rings softly.',parts:[{file: "hd:bell_decorated", tint: "#ffffff", height: 0.32}]},
+  {id:'hdLantern',name:'Holiday Lantern',price:160,stall:'gift',about:'A warm little lantern.',parts:[{file: "hd:lantern_decorated", tint: "#ffffff", height: 0.5}]},
+  {id:'hdMistletoe',name:'Mistletoe',price:100,stall:'gift',about:'Hang it up high.',parts:[{file: "hd:mistletoe_A", tint: "#ffffff", height: 0.4}]},
+  {id:'hdTrain',name:'Toy Train',price:300,stall:'gift',about:'A shiny toy locomotive.',parts:[{file: "hd:train_locomotive", tint: "#ffffff", width: 0.7}]},
 ];
 furnitureCatalog.push(...packFurniture);   // plants, bath and cafe pieces from the optimized asset packs
-export const furnitureCategories=['Build','Living','Bedroom','Kitchen','Bath','Treats','Decor','Garden'];
+export const furnitureCategories=['Build','Living','Bedroom','Kitchen','Bath','Treats','Decor','Garden','Holiday'];
 export function furnitureCategory(item){
   const file=item.parts[0].file,pre=/^([a-z]{2}):/.exec(file)?.[1],name=file.replace(/^[a-z]{2}:/,'');
   if(/^(wall|floor)/.test(name)&&pre==='kn')return 'Build';
+  if(pre==='hd')return 'Holiday';
   if(pre==='tg')return 'Treats';
   if(pre==='tp')return 'Garden';
   if(pre==='gb')return 'Bath';

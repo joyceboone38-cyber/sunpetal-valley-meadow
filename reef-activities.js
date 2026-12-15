@@ -6,6 +6,7 @@ import { outfits } from './reef-avatar.js';
 import { reefPosterUrl } from './reef-model-loader.js';
 import { reefLayout } from './reef-layout.js';
 import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
+import { MARKET_STALLS, marketOpen } from './market.js';
 import { sanitizeCooking } from './reef-cook-data.js';
 import { createCooking } from './reef-cooking.js';
 import { emit as storyEmit } from './story/events.js';
@@ -1082,7 +1083,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   }
 
   function buyFurniture(item) {
-    if(!atStall('boutique')||state.shells<item.price)return;
+    if(!(item.stall?marketOpen():atStall('boutique'))||state.shells<item.price)return;
     const count=state.home.length+Object.values(state.stash).reduce((a,b)=>a+b,0);
     if(count>=maxHome){report('Your home is full.');return;}
     state.shells-=item.price;
@@ -1101,7 +1102,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     const have=state.home.filter(piece=>piece.id===item.id).length+(state.stash[item.id]??0);
     const row=give(item.name+(have?' · you have '+have:''),item.price.toLocaleString()+' shells · '+(detail??item.about));
     const buy=makeButton('Buy',()=>buyFurniture(item));
-    buy.disabled=!atStall('boutique')||state.shells<item.price;
+    buy.disabled=!(item.stall?marketOpen():atStall('boutique'))||state.shells<item.price;
     row.append(buy);
     content.append(row);
   }
@@ -1113,7 +1114,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     heading('Today’s shelf');
     infoLine('New pieces arrive in '+describeTime(msUntilNewShelf(now))+'.');
     for(const item of dailyShelf(now))priceRow(item);
-    const stock=furnitureCatalog.filter(piece=>!piece.daily);
+    const stock=furnitureCatalog.filter(piece=>!piece.daily&&!piece.stall); // market pieces are sold at the market stalls
     for(const category of furnitureCategories){
       const pieces=stock.filter(piece=>furnitureCategory(piece)===category);
       if(!pieces.length)continue;
@@ -1229,6 +1230,13 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   }
 
   const draw={Wardrobe:wardrobe,Garden:garden,Market:market,Boutique:boutique,Home:homeApp,Kitchen:kitchen,Explore:explore,Workshop:workshop};
+  // Sunpetal Market stalls: each opens its own little shop when she talks at its counter.
+  for(const stall of MARKET_STALLS)draw[stall.name]=()=>{
+    infoLine('You have '+state.shells.toLocaleString()+' shells.');
+    if(!marketOpen()){infoLine('The market has packed up until next December.');return;}
+    infoLine('Holiday pieces are yours to keep all year. Place them with Decorate at home.');
+    for(const item of furnitureCatalog.filter(piece=>piece.stall===stall.id))priceRow(item);
+  };
   for(const tab of tabs){
     const app=document.createElement('button');app.type='button';app.className='app';
     const icon=document.createElement('i');icon.textContent=apps[tab].icon;icon.style.background=apps[tab].bg;
@@ -1307,6 +1315,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   return {
     panel,show,tick,cooking,report,inGarden:farmAt,visitWardrobe,findPearl,closestBed,targetBeds,worldBedAction,useBed,farmAction,lumaWork,lumaTending,askLuma,
     goToStall,placeItem,moveItem,rotateItem,storeItem,selectItem,refreshHome,
+    openStall(id){const stall=MARKET_STALLS.find(s=>s.id===id);if(stall)show(stall.name);},
     get crops(){
       const now=Date.now();
       return state.plots.map((plot,index)=>({s:tileStage(plot,now),c:plot?.crop??'',p:tileProgress(plot,now),locked:lockedPlot(index)}));
