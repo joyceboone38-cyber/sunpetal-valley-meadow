@@ -23,9 +23,11 @@ export const setGrowthBoost=value=>{boost=Math.max(1,Number(value)||1);};
 export const legMs=crop=>crop.seconds*1000/crop.waters/speed/boost;
 
 // Tile stages: 1 ready soil (plant straight in, like Heartopia's plant boxes), 2 planted and thirsty, 3 growing, 4 ready to harvest. Stage 0 (bare sand) no longer exists.
+// 0 untouched ground (dig it), 1 a dug hole ready for a seed, 2 planted and thirsty, 3 growing, 4 ripe.
+// Harvesting lifts the crop out and leaves the hole, so the next seed goes straight in.
 export function tileStage(plot,now) {
-  if(!plot)return 1;
-  if(!plot.crop)return 1;
+  if(!plot)return 0;
+  if(!plot.crop)return plot.dug||plot.last?1:0;
   const crop=cropById[plot.crop];
   if(!crop)return 1;
   if(plot.until>now)return 3;

@@ -16,7 +16,7 @@ function proto(file){
   if(!cache.has(file))cache.set(file,loadReefModel(BASE+file).then(g=>g.scene).catch(()=>null));
   return cache.get(file);
 }
-export const cropModelsReady=()=>Promise.all(Object.keys(CROP_LOOKS).flatMap(id=>CROP_STAGES.map(s=>proto(id+'_'+s+'.glb'))));
+export const cropModelsReady=()=>Promise.all([proto('dug_planting_hole.glb'),...Object.keys(CROP_LOOKS).flatMap(id=>CROP_STAGES.map(s=>proto(id+'_'+s+'.glb')))]);
 
 function tuned(material,uniforms){
   const m=material.clone();
@@ -44,6 +44,15 @@ export async function makePlant(kind){
   const holder=new T.Group();holder.add(model);holder.scale.setScalar(PLOT_UNITS_PER_METRE);
   const root=new T.Group();root.add(holder);root.userData.uniforms=uniforms;
   return root;
+}
+// The dug planting hole from the same pack: what a plot shows once she has dug it, ready for a seed.
+export async function makeHole(){
+  const src=await proto('dug_planting_hole.glb');
+  if(!src)return null;
+  const model=src.clone(true);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+  const holder=new T.Group();holder.add(model);holder.scale.setScalar(PLOT_UNITS_PER_METRE);
+  return holder;
 }
 // Which model a plot shows: stage 2 is planted (thirsty), 3 growing with progress p, 4 ripe.
 export function stageModel(crop,s,p){

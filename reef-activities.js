@@ -100,10 +100,11 @@ const msUntilNewShelf=now=>(shelfDay(now)+1)*864e5+8*3600e3-now;
 
 function validPlot(value) {
   if(!value||typeof value!=='object'||'readyAt' in value)return null;
-  if(!value.crop)return cropById[value.last]?{last:value.last}:{};
+  // an empty plot in a save was a dug hole (that is all an empty plot could be), so it stays one
+  if(!value.crop)return cropById[value.last]?{dug:true,last:value.last}:{dug:true};
   const crop=cropById[value.crop];
-  if(!crop||!Number.isInteger(value.watered)||value.watered<0||value.watered>crop.waters)return {};
-  if(!Number.isFinite(value.until)||value.until<0)return {};
+  if(!crop||!Number.isInteger(value.watered)||value.watered<0||value.watered>crop.waters)return {dug:true};
+  if(!Number.isFinite(value.until)||value.until<0)return {dug:true};
   const plot={crop:crop.id,watered:value.watered,until:value.until};
   if(cropById[value.last])plot.last=value.last;
   if(Number.isFinite(value.tendAt)&&value.tendAt>0){
@@ -560,8 +561,8 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   function work(indexes,now) {
     const stage=stageOf(indexes[0],now);
     if(stage===0){
-      for(const i of indexes)state.plots[i]={};
-      return indexes.length===1?'Dug a hole.':'Dug '+indexes.length+' holes.';
+      for(const i of indexes)state.plots[i]={dug:true};
+      return indexes.length===1?'Dug a hole. Plant a seed in it.':'Dug '+indexes.length+' holes. Plant your seeds in them.';
     }
     if(stage===1){
       const id=currentSeed();
@@ -597,7 +598,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
         // Seed saving: now and then a harvest hands the seed back.
         if(Math.random()<.15){state.seeds[crop.id]=(state.seeds[crop.id]??0)+1;savedSeeds[crop.label]=(savedSeeds[crop.label]??0)+1;}
         storyEmit('harvest-crop',{crop:crop.id,plotId:i,count:amount});storyEmit('collect-item',{item:crop.id,count:amount});
-        state.plots[i]={last:crop.id};
+        state.plots[i]={dug:true,last:crop.id};
       }
       const text=Object.entries(found).map(([name,count])=>count+' '+name.toLowerCase()).join(', ');
       const saved=Object.entries(savedSeeds).map(([name,count])=>count+' '+name.toLowerCase()+' seed'+(count>1?'s':'')).join(', ');
@@ -808,10 +809,10 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       return;
     }
     const now=Date.now();
-    const counts=[0,0,0,0,0];
+    const counts=[0,0,0,0,0];   // untouched, dug, thirsty, growing, ready
     layout.fieldPlots.forEach((_,i)=>{if(!layout.fieldPlots[i].retired)counts[stageOf(i,now)]++;});
-    infoLine('Dug '+counts[1]+' · Thirsty '+counts[2]+' · Growing '+counts[3]+' · Ready '+counts[4]);
-    infoLine('Stand at a plot and the white corners show what the big button will work on: plant your chosen seed, water it, then harvest when it blooms. It works on every matching tile near you.');
+    infoLine('To dig '+counts[0]+' · Dug '+counts[1]+' · Thirsty '+counts[2]+' · Growing '+counts[3]+' · Ready '+counts[4]);
+    infoLine('Stand at a plot and the white corners show what the big button will work on: dig a hole, plant your chosen seed, water it, then harvest when it is ripe. It works on every matching tile near you.');
     lumaButton=makeButton(lumaTending(now)?'Luma is watering…':'Ask Luma to water',askLuma);
     lumaButton.className='life-route';
     lumaButton.disabled=lumaTending(now);

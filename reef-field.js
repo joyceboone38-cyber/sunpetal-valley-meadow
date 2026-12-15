@@ -4,7 +4,7 @@
 import * as T from './vendor/three.module.min.js';
 import { crops, cropById } from './reef-crops.js';
 import { loadReefModel } from './reef-model-loader.js';
-import { makePlant, cropModelsReady, stageModel } from './reef-crop-models.js';
+import { makePlant, makeHole, cropModelsReady, stageModel } from './reef-crop-models.js';
 
 const pi=Math.PI;
 const half=.71;
@@ -329,7 +329,13 @@ export function createField(parent,plots,origin,options={}) {
     if(tile.ripeGlow)tile.ripeGlow.visible=s===4;
     tile.motes.visible=s===4;
     const crop=cropById[c];
-    tile.hole.visible=!modelsReady&&s>=1;
+    // Digging leaves the pack's planting hole; the seed goes into it, and it stays until the first watering starts the plant.
+    const showHole=modelsReady?(s===1||(s===2&&p<.02)):s>=1;
+    if(modelsReady&&showHole&&!tile.holeModel){
+      tile.holeModel=true;
+      makeHole().then(h=>{if(!h)return;tile.holeModel=h;tile.hole.children.forEach(o=>{o.visible=false;});tile.hole.add(h);});
+    }
+    tile.hole.visible=showHole;
     tile.dirt.material=s>=3?soilWet:soil;
     tile.plant.visible=s>=2&&Boolean(crop);
     tile.drop.visible=s===2;
@@ -375,7 +381,7 @@ export function createField(parent,plots,origin,options={}) {
         if(!first&&before!==String(value.s)&&value.s>0)tile.pop=0;
         if(!first&&before!==String(value.s)&&overlay){
           const was=Number(before),now=value.s;
-          if(now===1&&was===0)burst(tile,'dig');
+          if(now===1&&was===0){burst(tile,'dig');tile.holePop=0;}
           else if(now===1&&was===4)burst(tile,'harvest',tile.crop);
           else if(now===2&&was===1)burst(tile,'plant');
           else if(now===3&&was===2)burst(tile,'water');
@@ -417,6 +423,12 @@ export function createField(parent,plots,origin,options={}) {
           });
         }
         if(tile.drop.visible)tile.drop.position.y=top+.82+Math.sin(time*3+index)*.06;
+        if(tile.holePop!==undefined){
+          // the hole opens up as the shovel comes out: from a dent to full size with a little bounce
+          tile.holePop+=dt/.45;const h=Math.min(1,tile.holePop);
+          tile.hole.scale.setScalar(.25+.75*h+.12*Math.sin(h*pi)*(1-h));
+          if(h>=1){tile.hole.scale.setScalar(1);tile.holePop=undefined;}
+        }
         if(tile.pop===undefined)return;
         tile.pop+=dt/.5;
         const u=Math.min(1,tile.pop);
