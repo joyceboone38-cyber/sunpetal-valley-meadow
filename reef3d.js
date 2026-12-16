@@ -3,7 +3,7 @@ import {stoneAt} from './sound-cues.mjs?v=1';
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js?v=orchard-gardens-1';
+import { createReef } from './reef-scene.js?v=scooter-1';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
@@ -26,7 +26,7 @@ import { areaName } from './world-terrain.js';
 import { nearestWild, harvestWild, wildLabel, wildKind, natureBlock } from './world-nature.js';
 import { orchardNearby, orchardBlock, shakeTree, plantTree, FRUIT_TREES } from './orchard.js';
 import { connectLife, loadLife } from './reef-activities.js?v=sunpetal-sound-1';
-import { outfits } from './reef-avatar.js?v=sunflower-cooking-1';
+import { outfits } from './reef-avatar.js?v=scooter-1';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
 import { createWorldMap } from './reef-map.js?v=storybook-3';
@@ -55,6 +55,7 @@ let canvas = document.querySelector('#world');
 const action = document.querySelector('#interact');
 const travelButton = document.querySelector('#travel');
 const areaAction = document.querySelector('#area-action');
+const scooterButton=document.querySelector('#scooter-control');
 const farmAccess = document.querySelector('#farm-access');
 let villageGo = document.querySelector('#village-go');
 if(!villageGo){villageGo=document.createElement('button');villageGo.type='button';villageGo.id='village-go';villageGo.textContent='Homes Village';const cs=getComputedStyle(farmAccess);['display','width','minHeight','marginTop','padding','border','borderRadius','background','color','fontSize','fontWeight','fontFamily','cursor','boxShadow'].forEach(k=>{villageGo.style[k]=cs[k];});villageGo.style.display='block';farmAccess.after(villageGo);}
@@ -81,6 +82,7 @@ const buildMode=createBuildMode({
   }
 });
 function startBuild(){
+  if(player.riding)return;
   if(!view||current||cooking||doorBusy||player.space==='cottage'||menuOpen())return;
   if(view.isFarming()||player.jump)return;
   if(!ownedBuildLot()){
@@ -529,6 +531,7 @@ function updateCooking(now){
 
 let doorBusy=false,doorArmed=false;
 function changeSpace(space,arrival,heading,room){
+  if(player.riding)parkScooter(false);
   view?.cancelFarm();
   delete player.jump;
   doorArmed=false;
@@ -667,6 +670,7 @@ function huntAt(prey){
   }});
 }
 function nearbyAreaAction(now=Date.now()){
+  if(player.riding)return;
   if(current)return;
   if(view?.isFarming())return {label:'Cancel farm action',run:()=>view.cancelFarm()};
   if(view?.hasOutdoorHearth?.()&&atOutdoorHearth(player,outdoorCookSite))return {label:'Cook at the sunflower hearth',run:openOutdoorHearth};
@@ -865,6 +869,7 @@ function chooseSpot(index) {
 }
 
 function interact() {
+  if(player.riding){parkScooter();return;}
   if(view&&player.space==='outdoor'&&life.inGarden()&&!menuOpen()&&!current&&!cooking&&!player.jump&&!view.isFarming()&&life.closestBed()>=0){life.farmAction();return;}
   if(view&&!menuOpen()&&!current&&!cooking&&player.space==='outdoor'&&!player.jump){
     const q=activeQuest();
@@ -926,7 +931,57 @@ function landAvailable(){
   return player.space!=='outdoor'||reefLayout.onPlazaFloor(player.x,player.z);
 }
 
+let scooterPending=false;
+function rideSolid(x,z,margin=.31){
+ for(const b of (neighborsReady(view?.scene)?SOLIDS_WITH_NEIGHBORS:HUB_WORLD_SOLIDS)){
+  const dx=x-b.x,dz=z-b.z;if(dx*dx+dz*dz>400)continue;
+  const lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c;
+  if(lx>b.x0-margin&&lx<b.x1+margin&&lz>b.z0-margin&&lz<b.z1+margin)return true;
+ }
+ if(Math.hypot(x-seabedFrame.x,z-seabedFrame.z)<3.10)return true;
+ return !!(natureBlock(x-seabedFrame.x,z-seabedFrame.z,margin)||orchardBlock(x-seabedFrame.x,z-seabedFrame.z,margin)||
+  blossomBlock(view?.scene,x,z)||landscapeBlock(view?.scene,x,z)||view?.buildLotBlocked(x,z,0)||
+  (view?.hasOutdoorHearth?.()&&hearthBlocked({x,z},outdoorCookSite)));
+}
+function clearRideSpot(x,z,heading,margin=.27,checkGround=true){
+ if(!reefLayout.onPlazaFloor(x,z)||rideSolid(x,z,margin))return false;
+ const F=reefLayout.floorAt(x,z),u=Math.sin(heading),v=Math.cos(heading);
+ for(const d of [-.60,.69]){
+  const xx=x+u*d,zz=z+v*d;
+  if(!reefLayout.onPlazaFloor(xx,zz)||rideSolid(xx,zz,margin))return false;
+  if(checkGround&&Math.abs(reefLayout.floorAt(xx,zz)-F)>.58)return false;
+ }
+ return true;
+}
+function parkScooter(stepAside=true){
+ if(!player.riding)return;
+ player.parkedScooter={x:player.x,z:player.z,heading:player.heading};
+ player.riding=false;stopForAction();
+ if(stepAside)for(const m of [-1,1]){
+  const x=player.x+Math.cos(player.heading)*m*.78,z=player.z-Math.sin(player.heading)*m*.78;
+  if(reefLayout.onPlazaFloor(x,z)&&!rideSolid(x,z,.27)){player.x=x;player.z=z;break;}
+ }
+}
+async function toggleScooter(){
+ if(!view||menuOpen()||current||cooking||buildMode.active||OLD_LAYOUT||player.space!=='outdoor'||player.jump||view.isFarming())return;
+ if(player.riding){parkScooter();return;}
+ if(scooterPending)return;
+ const v=view;
+ scooterPending=true;
+ const ready=await v.prepareScooter();
+ scooterPending=false;
+ if(v!==view||menuOpen()||current||player.space!=='outdoor'||player.jump||view.isFarming())return;
+ if(!ready){life.report('The scooter didn’t load. Tap Scooter to try again.');return;}
+ let heading=player.heading,found=false;
+ for(const a of [heading,heading+Math.PI/2,heading-Math.PI/2])
+  if(clearRideSpot(player.x,player.z,a,.29)){heading=a;found=true;break;}
+ if(!found){life.report('Find a clear, dry patch to call your scooter.');return;}
+ stopForAction();player.heading=heading;player.parkedScooter=null;player.riding=true;
+ try{if(!sessionStorage.getItem('sunpetal-scooter-tip')){sessionStorage.setItem('sunpetal-scooter-tip','1');life.report('Use the joystick or movement keys to ride. Tap Park to hop off.');}}catch{}
+}
+scooterButton?.addEventListener('click',toggleScooter);
 function requestJump(){
+  if(player.riding)return;
   if(!view?.canJump()||current||cooking||menuOpen()||buildMode.active||view.isFarming()||player.jump||!landAvailable())return;
   target=pendingAction=pendingVisit=undefined;
   player.jump={phase:'JumpStart',elapsed:0,height:0,velocity:3.10};sound.play('jump',.47);
@@ -1006,9 +1061,9 @@ function move(now, dt) {
   }
   const magnitude = Math.hypot(x,z) || 1;
   // A calm stroll: slower than before. Shift or the Burst button still sprints.
-  const speed = (keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*life.speedBoost;
+  const speed = (player.riding?13.4:keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*(player.riding?1:life.speedBoost);
   const onIce=player.space==='outdoor'&&(OLD_LAYOUT?iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z):festivalOn()&&onFestivalPond(player.x-seabedFrame.x,player.z-seabedFrame.z));
-  const response = 1-Math.exp(-dt*(onIce ? (x||z ? 1.6 : .45) : distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
+  const response = 1-Math.exp(-dt*(player.riding ? (x||z ? 5.6 : 8.5) : onIce ? (x||z ? 1.6 : .45) : distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
   player.vx += (x/magnitude*speed-player.vx)*response;
   player.vz += (z/magnitude*speed-player.vz)*response;
   const bounds=roomBounds();
@@ -1111,6 +1166,15 @@ function move(now, dt) {
     const fh=reefLayout.farmHome,dx=player.x-fh.x,dz=player.z-fh.z,d=Math.hypot(dx,dz);
     if(d<fh.radius){const k=fh.radius/(d||.001);player.x=fh.x+dx*k;player.z=fh.z+dz*k;}
   }
+  if(player.riding&&Math.hypot(player.x-startX,player.z-startZ)>.001){
+    const yaw=Math.atan2(player.vx,player.vz);
+    // Keep the bike's nose and tail on ground, without changing the walking or swimming rules.
+    if(!clearRideSpot(player.x,player.z,yaw,.28,false)){
+      player.x=startX;player.z=startZ;player.vx=player.vz=0;
+      // Allow turning on the spot when a steady rider approaches an obstacle.
+      for(const a of [yaw,yaw+.40,yaw-.40])if(clearRideSpot(startX,startZ,a,.27,false)){player.heading=a;break;}
+    }
+  }
   if (Math.hypot(player.vx,player.vz) > .25) {
     const heading = Math.atan2(player.vx,player.vz);
     const difference = Math.atan2(Math.sin(heading-player.heading),Math.cos(heading-player.heading));
@@ -1127,7 +1191,7 @@ function frame(now) {
   if(outdoorStoveLive())document.body.dataset.cookingOutdoors='true';
   else delete document.body.dataset.cookingOutdoors;
   if(stoveSlide){const k=Math.min(1,(now-stoveSlide.t)/450),e=k*k*(3-2*k);player.x=stoveSlide.x+(cookingPoint.x-stoveSlide.x)*e;player.z=stoveSlide.z+(cookingPoint.z-stoveSlide.z)*e;player.heading=Math.atan2(kitchen.x-player.x,kitchen.z+.16-player.z);if(k>=1)stoveSlide=null;}
-  const walkAudio=!cooking&&!current&&!stoveSlide&&!player.jump&&!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming()&&landAvailable();
+  const walkAudio=!player.riding&&!cooking&&!current&&!stoveSlide&&!player.jump&&!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming()&&landAvailable();
   const prevX=player.x,prevZ=player.z,prevSpace=player.space;
   if(cooking)updateCooking(now);
   else if(!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming())move(now,dt);
@@ -1168,8 +1232,16 @@ function frame(now) {
   buildButton.hidden=player.space==='cottage';
   buildButton.disabled=Boolean(current||cooking);
   document.querySelector('#life-open').disabled=Boolean(current);
-  jumpButton.disabled=!view.canJump()||!!(current||cooking||player.jump||view.isFarming())||!landAvailable();
-  emoteButton.disabled=!view||!!(current||cooking||player.jump||view.isFarming());
+  if(scooterButton){
+    scooterButton.hidden=OLD_LAYOUT||player.space!=='outdoor'||menuOpen()||buildMode.active||Boolean(current||cooking);
+    scooterButton.disabled=scooterPending||!!player.jump||view.isFarming();
+    const label=player.riding?'Park':scooterPending?'Calling…':'Scooter';
+    if(scooterButton.lastElementChild.textContent!==label)scooterButton.lastElementChild.textContent=label;
+    if(scooterButton.getAttribute('aria-label')!==label)scooterButton.setAttribute('aria-label',label);
+    document.body.toggleAttribute('data-riding-scooter',!!player.riding);
+  }
+  jumpButton.disabled=player.riding||!view.canJump()||!!(current||cooking||player.jump||view.isFarming())||!landAvailable();
+  emoteButton.disabled=player.riding||!view||!!(current||cooking||player.jump||view.isFarming());
   if(emoteButton.disabled)emotePanel.hidden=true;
   const travelLabel = inBoutique()?'Leave Boutique':player.space==='cottage'?'Leave cottage':player.space==='farm'?'Return to the Plaza'
     :current?'Traveling…':player.x<4.5?(mermaidOpen()?'Travel to Moonlace':'Moonlace opens at level '+mermaidLevel()):'Return to Sunpetal';
@@ -1183,7 +1255,7 @@ function frame(now) {
     // Only walk in on purpose: she has to be heading toward the door (or have tapped it), and a jump past the door never counts.
     const toward=near&&(()=>{const dx=near.p.x-player.x,dz=near.p.z-player.z,L=Math.hypot(dx,dz)||1,sp=Math.hypot(player.vx,player.vz);return sp>.3&&(player.vx*dx+player.vz*dz)/(sp*L)>.5;})();
     const tapped=near&&target&&Math.hypot((target.x??1e9)-near.p.x,(target.z??1e9)-near.p.z)<1.8;
-    if(near&&(toward||tapped)&&!player.jump&&doorArmed&&!doorBusy&&!current&&!cooking&&!buildMode.active){
+    if(near&&(toward||tapped)&&!player.riding&&!player.jump&&doorArmed&&!doorBusy&&!current&&!cooking&&!buildMode.active){
       doorBusy=true;keys.clear();target=pendingAction=pendingVisit=undefined;
       view.swingDoor?.(near.p.x,near.p.z,true);
       setTimeout(()=>{near.run();view.swingDoor?.(near.p.x,near.p.z,false);doorBusy=false;},520);
@@ -1227,6 +1299,14 @@ function frame(now) {
 function selectWorldPoint(event){
   if(decor.active){decor.tap(event);return;}
   if (current || cooking || menuOpen() || view.isFarming() || player.jump) return;
+  if(player.riding){
+    const point=view.pick(event.clientX,event.clientY);
+    if(point&&reefLayout.onPlazaFloor(point.x,point.z)&&!rideSolid(point.x,point.z)){
+      pendingAction=pendingVisit=undefined;
+      target={x:point.x,z:point.z};
+    }
+    return;
+  }
   const farmBed=view.pickFarmBed?.(event.clientX,event.clientY)??-1;
   if(farmBed>=0){
     target=pendingAction=pendingVisit=undefined;
@@ -1280,6 +1360,7 @@ window.addEventListener('keydown', event => {
       pendingVisit = undefined;
     }
   }
+  if (key === 'v' && !event.repeat) toggleScooter();
   if (key === 'e' && !event.repeat) interact();
   if (key === 't' && !event.repeat) travel();
   if (key === 'l' && !event.repeat && !current) life.show();
@@ -1402,6 +1483,8 @@ document.querySelector('#burst').addEventListener('click', () => { if(!cooking){
 document.querySelector('#help').addEventListener('click', () => { if(!cooking){keys.clear();guide.showModal();} });
 
 export function stopReef() {
+  if(player.riding)parkScooter(false);
+  if(scooterButton)scooterButton.hidden=true;
   sound.stop();
   if(frameRequest!==undefined)cancelAnimationFrame(frameRequest);
   frameRequest=undefined;

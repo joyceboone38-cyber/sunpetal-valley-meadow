@@ -420,6 +420,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
 <link rel="stylesheet" href="./petal-live.css?v=petal-ui-1">
 <link rel="stylesheet" href="./book-pass.css?v=storybook-3">
 <link rel="stylesheet" href="./petal-controls.css?v=petal-controls-1">
+<link rel="stylesheet" href="./scooter-controls.css?v=1">
 <link rel="preload" as="image" href="./assets/title-screen.webp" type="image/webp" crossorigin="anonymous">
 </head>
 <body>
@@ -469,6 +470,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
   <button type="button" id="interact">Go to quest marker</button>
   <button type="button" id="burst">Burst</button>
   <button type="button" id="jump">Jump</button>
+  <button type="button" id="scooter-control" hidden aria-label="Scooter" title="Call or park the scooter (V)"><span aria-hidden="true">🛵</span><span>Scooter</span></button>
   <button type="button" id="map-open">Map</button>
   <button type="button" id="emote-open">Emotes</button>
   <button type="button" id="life-open" class="life-open" aria-label="Open your phone"><span class="phone-glyph" aria-hidden="true"></span>Phone</button>
@@ -517,7 +519,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
   const illustratedView=document.querySelector('#illustrated-view');
   const illustratedFrame=document.querySelector('#illustrated-frame');
   const back=document.querySelector('#illustrated-back');
-  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=orchard-gardens-1');
+  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=scooter-1');
   const loadIllustrated=frame=>{
     if(window.sunpetalPreview)frame.srcdoc=window.sunpetalPreview.illustrated();
     else frame.src='./illustrated.html';

@@ -381,16 +381,33 @@ export function createAvatar(scene) {
     }
   }
 
+  const rigPos=new T.Vector3(),rigTarget=new T.Vector3(),bonePos=new T.Vector3(),rigAxis=new T.Vector3(),rigBase=new T.Quaternion(),rigTurn=new T.Quaternion();
+  function scooterBones(pivot){
+    if(!pivot.userData.scooterBones){const by={};pivot.traverse(o=>{if(o.isBone){const k=o.name.split(':').at(-1).replace(/^mixamorig/i,'').replace(/[^a-z]/gi,'').toLowerCase();by[k]??=o;}});
+      pivot.userData.scooterBones={hip:by.hips??by.pelvis,legs:[[by.leftupleg??by.leftthigh,by.leftleg??by.leftshin,by.leftfoot,by.lefttoebase??by.lefttoe],[by.rightupleg??by.rightthigh,by.rightleg??by.rightshin,by.rightfoot,by.righttoebase??by.righttoe]],arms:[[by.leftarm??by.lupperarm,by.leftforearm??by.llowerarm,by.lefthand??by.lhand],[by.rightarm??by.rupperarm,by.rightforearm??by.rlowerarm,by.righthand??by.rhand]]};
+    }
+    return pivot.userData.scooterBones;
+  }
+  function turnBone(bone,child,target,gain){
+    if(!bone?.parent||!child)return;
+    bone.getWorldPosition(bonePos);child.getWorldPosition(rigAxis);rigAxis.sub(bonePos).normalize();rigTarget.copy(target).sub(bonePos).normalize();
+    if(rigAxis.lengthSq()<.4||rigTarget.lengthSq()<.4)return;
+    rigTurn.identity().slerp(new T.Quaternion().setFromUnitVectors(rigAxis,rigTarget),gain);
+    bone.parent.getWorldQuaternion(rigBase);
+    rigTurn.premultiply(rigBase.clone().invert()).multiply(rigBase);
+    bone.quaternion.premultiply(rigTurn);bone.updateMatrixWorld(true);
+  }
   function update(player,time,dt,inWater,traveling,reducedMotion,charmEquipped,cooking,ground=0) {
     if(!current) return false;
     const speed=Math.hypot(player.vx,player.vz);
     const moving=speed>.25||traveling;
     if(emote&&(moving||inWater||cooking||player.jump?.phase))emote=undefined;
-    const clip=gesture?.name||fish||(current.review&&player.jump?.phase)||emote?.name||(cooking==='outdoor'&&current.clips.has('Outdoor Cooking')?'Outdoor Cooking':cooking&&current.clips.has('Cooking')?'Cooking'
+    const ride=player.scooterPose, chair=ride&&(current.clips.has('Chair_Sit_Idle_F')?'Chair_Sit_Idle_F':current.clips.has('Sit_Cross_Legged')?'Sit_Cross_Legged':'Idle');
+    const clip=chair||gesture?.name||fish||(current.review&&player.jump?.phase)||emote?.name||(cooking==='outdoor'&&current.clips.has('Outdoor Cooking')?'Outdoor Cooking':cooking&&current.clips.has('Cooking')?'Cooking'
       :inWater&&moving?'Channel Swim':inWater&&current.clips.has('Water Idle')?'Water Idle':speed>7.9?'Run':moving?'Walk':'Idle');
     if(clip!==activeName){
       const next=current.mixer.clipAction(current.clips.get(clip));
-      if(active) active.fadeOut(.24);
+      if(active){if(ride)active.stop();else active.fadeOut(.24);}
       const rate=clip==='Walk'&&!current.authoredRig?1.28:clip==='Run'&&!current.hasOwnRun?1.7:(clip==='Cooking'||clip==='Outdoor Cooking')&&reducedMotion?0:1;
       next.reset().setEffectiveWeight(1).setEffectiveTimeScale(rate);
       if(gesture||clip.startsWith('Jump')||(fish&&ONCE_FISH.has(clip))||(emote&&emote.once&&clip===emote.name)){
@@ -398,7 +415,7 @@ export function createAvatar(scene) {
         next.clampWhenFinished=true;
       }
       next.play();
-      if(active) next.fadeIn(.24);
+      if(active&&!ride) next.fadeIn(.24);
       active=next;
       activeName=clip;
       actor.userData.animation=clip;
@@ -406,12 +423,14 @@ export function createAvatar(scene) {
     const rate=Math.max(dt,Math.min(.085,time-lastTime));
     lastTime=time;
     const previous=active.time;
-    current.mixer.update(rate);
+    // Hold a stable seated frame instead of looping any chair-idle fidgets on the road.
+    if(ride){active.paused=true;active.time=Math.min(.15,active.getClip().duration*.24);current.mixer.update(0);}
+    else{active.paused=false;current.mixer.update(rate);}
     if(emote?.once&&active.time>=active.getClip().duration-.03)emote=undefined;
     placeProps(rate);
     // The authored sits are chair sits; on open ground she drops to the floor.
     {
-      const drop=emote?.name==='Sit_Cross_Legged'?-.52*current.pivot.scale.y:0;
+      const drop=!ride&&emote?.name==='Sit_Cross_Legged'?-.52*current.pivot.scale.y:0;
       current.pivot.position.y+=(drop-current.pivot.position.y)*Math.min(1,dt*9);
     }
     if(gesture){
@@ -544,7 +563,7 @@ export function createAvatar(scene) {
     body.scale.set(grounded?1:extra.sx,grounded?1:extra.sy,grounded?1:extra.sz);
     // The authored character's foot pose can sit below its rest-pose origin.
     // Correct penetration against the actual walking surface without editing the rig.
-    if(grounded&&current.soleSamples.length&&!emote&&!gesture&&!cooking&&!player.jump?.phase){
+    if(!ride&&grounded&&current.soleSamples.length&&!emote&&!gesture&&!cooking&&!player.jump?.phase){
       actor.updateMatrixWorld(true);
       let lowest=Infinity;
       for(const {mesh,indices} of current.soleSamples){
@@ -555,6 +574,47 @@ export function createAvatar(scene) {
       }
       if(Number.isFinite(lowest))actor.position.y+=Math.max(0,Math.min(.55,ground+.035-lowest));
       actor.updateMatrixWorld(true);
+    }
+    if(ride){
+      const bones=scooterBones(current.pivot);
+      body.rotation.z=ride.lean;
+      actor.updateMatrixWorld(true);
+      if(bones.hip){
+        bones.hip.getWorldPosition(rigPos);
+        actor.position.add(rigTarget.copy(ride.seat).sub(rigPos));
+        actor.position.x+=Math.sin(player.heading)*.19;actor.position.z+=Math.cos(player.heading)*.19;
+        actor.position.y+=.154;
+      }else actor.position.set(ride.seat.x,ride.seat.y+.03,ride.seat.z);
+      actor.updateMatrixWorld(true);
+      const fwd=new T.Vector3(Math.sin(player.heading),0,Math.cos(player.heading));
+      for(const [i,[upper,knee,foot,toe]] of bones.legs.entries()){
+        if(!upper||!knee||!foot)continue;
+        // The twist plane aims the knee forward and slightly outward, so the boots land flat on the board.
+        const A=upper.getWorldPosition(new T.Vector3());
+        const B=knee.getWorldPosition(new T.Vector3());
+        const C=foot.getWorldPosition(new T.Vector3());
+        const a=A.distanceTo(B),b=B.distanceTo(C);
+        const end=(i===0?ride.footL:ride.footR).clone().addScaledVector(fwd,-.145);end.y+=.067;
+        const axis=end.clone().sub(A),dist=Math.max(.03,Math.min(a+b-.008,axis.length()));axis.normalize();
+        const pole=fwd.clone().add(new T.Vector3(Math.cos(player.heading)*(i===0?-.3:.3),.11,-Math.sin(player.heading)*(i===0?-.3:.3)));
+        pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+        const proj=(a*a+dist*dist-b*b)/(2*dist),height=Math.sqrt(Math.max(0,a*a-proj*proj));
+        const mid=A.clone().addScaledVector(axis,proj).addScaledVector(pole,height);
+        turnBone(upper,knee,mid,1);turnBone(knee,foot,end,1);
+        if(toe){const aim=foot.getWorldPosition(new T.Vector3()).addScaledVector(fwd,.16);aim.y-=.04;turnBone(foot,toe,aim,1);}
+      }
+      for(const [i,[arm,elbow,hand]] of bones.arms.entries()){
+        if(arm&&elbow&&hand){
+          arm.getWorldPosition(rigPos);
+          const a=rigPos.distanceTo(elbow.getWorldPosition(bonePos)),b=bonePos.distanceTo(hand.getWorldPosition(rigAxis));
+          const grip=(i===0?ride.left:ride.right).clone();
+          // She reaches toward the bars with slack in her elbows, not a hard grip.
+          grip.lerp(rigPos,Math.max(.04,(a+b)*.16)/Math.max(.05,grip.distanceTo(rigPos)));
+          const side=i===0?-1:1;
+          const bent=rigPos.clone().lerp(grip,.52).add(new T.Vector3(Math.cos(player.heading)*side*.11,-.12,-Math.sin(player.heading)*side*.11));
+          turnBone(arm,elbow,bent,.93);turnBone(elbow,hand,grip,.92);
+        }
+      }
     }
     if(charmEquipped&&current.wrist){
       if(!charm){

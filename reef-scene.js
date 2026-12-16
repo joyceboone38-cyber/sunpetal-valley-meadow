@@ -1,3 +1,4 @@
+import {createScooter} from './sunpetal-scooter.mjs?v=scooter-1';
 import {createDishPop} from './reef-dish-pop.js';
 import { createField } from './reef-field.js';
 import { loadReefModel } from './reef-model-loader.js';
@@ -14,7 +15,7 @@ import { addReefLife } from './reef-life.js';
 import { makeReefMaterials, makeUnderwaterProbe } from './reef-surfaces.js';
 import { glam } from './reef-glam.js'; // [sunpetal-glam]
 import { buildHomeStations, buildGlassfin, growCoastalCover, loadEnvironmentArt } from './reef-landmarks.js';
-import { createAvatar } from './reef-avatar.js?v=sunflower-cooking-1';
+import { createAvatar } from './reef-avatar.js?v=scooter-1';
 import { buildMoonlacePearl } from './reef-keepsake.js';
 import { createStaticReefAssets, hasReefModel } from './reef-model-loader.js';
 import { createRegionalArt } from './reef-region-art.js';
@@ -1040,6 +1041,7 @@ export function createReef(canvas, places) {
       yaw:x*.28,scale:[2.6,2.43,2.57]});
   }
 
+  const scooter=createScooter(scene,places.floorAt);
   const {creature:luma,animate:animateLuma,emote:emoteLuma}=buildLuma();
   const tendRing=mesh(scene,new T.TorusGeometry(.66,.018,8,40),cyan);
   tendRing.rotation.x=-Math.PI/2;
@@ -1735,8 +1737,9 @@ export function createReef(canvas, places) {
     player.swimY=space==="outdoor"&&!current?-.78:undefined;
     if(current||cooking||Math.hypot(player.vx,player.vz)>.34) fitting=false;
     fittingBlend+=((fitting?1:0)-fittingBlend)*(1-Math.exp(-dt*(reduceMotion?18:5.6)));
+    const scooterPose=scooter.update(space==='outdoor'?(player.riding?player:player.parkedScooter):null,player.riding&&space==='outdoor',dt,reduceMotion);
     if(avatar){
-      const pose=fitting?{...player,heading:fittingHeading}:player;
+      const pose=scooterPose?{...player,scooterPose}:fitting?{...player,heading:fittingHeading}:player;
       const loaded=avatar.update(pose,time,dt,inWater,current,reduceMotion,style.charmEquipped,outdoorCooking?'outdoor':cooking,floorNow);
       character.visible=!loaded&&avatar.usePlaceholder();
     }
@@ -2026,6 +2029,7 @@ export function createReef(canvas, places) {
     hasOutdoorHearth:()=>hearth?.loaded??false,
     hitsOutdoorHearth:(x,y)=>hearth?.hit(screenRay(x,y).ray)??false,
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:(value,{heading=.15,frame=null,zoom=1}={})=>{fitting=value;fittingHeading=heading;fittingFrame=frame;fittingZoom=zoom;},
+    prepareScooter:scooter.prepare,scooterStatus:scooter.status,
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,setLook,setDusk,duskLevel:()=>duskK,
     prepareArea:area=>regionalArt?.ensure(area),
     isBuildLotActive:()=>homeBuild.active,
@@ -2098,6 +2102,7 @@ export function createReef(canvas, places) {
       buildCursor.scale.set(buildLot.cell*(axis==='v'?.18:.92),buildLot.cell*(axis==='h'?.18:.92),1);
     },
     dispose(){
+      scooter.dispose();
       homeBuild.dispose();wallsButton.remove();
       for(const object of [buildGrid,buildCursor]){object.geometry.dispose();object.material.dispose();}
       hearth?.dispose();
