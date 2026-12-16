@@ -29,6 +29,7 @@ import { createBerryBush } from './reef-berry-bush.js';
 import { buildForestSettlement } from './reef-forest-settlement.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js';
+import { addNeighborHomes } from './neighbor-homes.mjs';
 import { loadFestival } from './festival.js';
 import { floorAt as worldFloorAt, setWaterBlock } from './reef-plaza-floor.js';
 import { buildWorldNature as buildWildValley } from './world-nature.js';
@@ -976,7 +977,9 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     if(state.ready)return state.ready;
     state.loaded=true;
     loadGround();
-    if(!OLD_LAYOUT){buildSky();state.gather=buildGather(group,walkHeight,{fishingOnly:true});state.hub=loadHub(scene,seabedFrame,settlementAssets.load);state.festival=loadFestival(scene,seabedFrame,settlementAssets.load,worldFloorAt,worldReady);state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
+    if(!OLD_LAYOUT){buildSky();state.gather=buildGather(group,walkHeight,{fishingOnly:true});state.hub=loadHub(scene,seabedFrame,settlementAssets.load);
+      addNeighborHomes(scene,state.hub.root,settlementAssets.load,walkHeight).catch(e=>console.warn('North Loop cottages unavailable',e));
+      state.festival=loadFestival(scene,seabedFrame,settlementAssets.load,worldFloorAt,worldReady);state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
     buildFountain();
     // the old park and market kitchen are retired (the town kit replaced them), so they are not built or animated
     state.gather=buildGather(group,groundHeight);

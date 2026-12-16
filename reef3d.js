@@ -1,17 +1,20 @@
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js?v=sunflower-cooking-1';
+import { createReef } from './reef-scene.js?v=north-loop-cottages-1';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 const HUB_WORLD_SOLIDS=[...hubSolids(seabedFrame),...marketSolids(seabedFrame),...busSolids(seabedFrame)];
+const NEIGHBOR_WORLD_SOLIDS=neighborSolids(seabedFrame);
+const SOLIDS_WITH_NEIGHBORS=[...HUB_WORLD_SOLIDS,...NEIGHBOR_WORLD_SOLIDS];
 const FESTIVAL_ON=festivalOn();
 import { homeStore, createHomeDialog } from './reef-homes.js';
 import { NATURE_SOLIDS } from './reef-forests.js';
 import { townSolids } from './reef-town-solids.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { hubSolids } from './hub-world.js';
+import { neighborSolids, neighborsReady } from './neighbor-homes.mjs';
 import { shopOpen, shopHours } from './hub-shops.js';
 import { marketSolids, stallAt } from './market.js';
 import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './festival.js';
@@ -1021,7 +1024,7 @@ function move(now, dt) {
   if(view.hasOutdoorHearth?.()){const hit=hearthBlocked(player,outdoorCookSite);if(hit){player.x=hit.x;player.z=hit.z;if(hit.axis==='x')player.vx=0;else player.vz=0;}}
   // Cleared map: the Everlasting Bloom's trunk plus the walls, posts, beds and rails of Joyce's Hub V18 (her draft collision proxies).
   if(player.space==='outdoor'&&!OLD_LAYOUT){
-    for(const b of HUB_WORLD_SOLIDS){
+    for(const b of (neighborsReady(view?.scene)?SOLIDS_WITH_NEIGHBORS:HUB_WORLD_SOLIDS)){
       const dx=player.x-b.x,dz=player.z-b.z;if(dx*dx+dz*dz>400)continue;
       const lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,m=.3;
       if(lx>b.x0-m&&lx<b.x1+m&&lz>b.z0-m&&lz<b.z1+m){
