@@ -30,6 +30,8 @@ import { buildForestSettlement } from './reef-forest-settlement.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js';
 import { addNeighborHomes } from './neighbor-homes.mjs';
+import { addBlossomTrees } from './blossom-trees.mjs?v=orchard-gardens-1';
+import { addPlazaLandscaping } from './plaza-landscaping.mjs?v=orchard-gardens-1';
 import { loadFestival } from './festival.js';
 import { floorAt as worldFloorAt, setWaterBlock } from './reef-plaza-floor.js';
 import { buildWorldNature as buildWildValley } from './world-nature.js';
@@ -979,6 +981,10 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     loadGround();
     if(!OLD_LAYOUT){buildSky();state.gather=buildGather(group,walkHeight,{fishingOnly:true});state.hub=loadHub(scene,seabedFrame,settlementAssets.load);
       addNeighborHomes(scene,state.hub.root,settlementAssets.load,walkHeight).catch(e=>console.warn('North Loop cottages unavailable',e));
+      state.hub.ready.then(()=>addBlossomTrees(scene,state.hub.root,settlementAssets.load,walkHeight))
+        .catch(e=>console.warn('Orchard blossoms unavailable',e));
+      state.hub.ready.then(()=>addPlazaLandscaping(scene,state.hub.root,settlementAssets.load,walkHeight)).then(root=>{state.plazaLandscaping=root;})
+        .catch(e=>console.warn('Plaza landscaping unavailable',e));
       state.festival=loadFestival(scene,seabedFrame,settlementAssets.load,worldFloorAt,worldReady);state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
     buildFountain();
     // the old park and market kitchen are retired (the town kit replaced them), so they are not built or animated
@@ -1001,7 +1007,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     refreshGrass(){const g=state.grassFollow;if(g)g.userData.refresh();},
     group,
     tick(time,px,pz){
-      if(state.hub){const dt=Math.min(.1,time-(state.hubTime??time));state.hubTime=time;state.hub.update(dt,{x:px,z:pz});state.festival?.update(dt);state.nature?.update(time,px-seabedFrame.x,pz-seabedFrame.z,nightNow());state.orchard?.update(time,px-seabedFrame.x,pz-seabedFrame.z);}
+      if(state.hub){const dt=Math.min(.1,time-(state.hubTime??time));state.hubTime=time;state.hub.update(dt,{x:px,z:pz});if(time-(state.landscapeUpdate??-1)>.40){state.landscapeUpdate=time;state.plazaLandscaping?.userData.update(px,pz);}state.festival?.update(dt);state.nature?.update(time,px-seabedFrame.x,pz-seabedFrame.z,nightNow());state.orchard?.update(time,px-seabedFrame.x,pz-seabedFrame.z);}
       state.water?.userData.update?.(time);state.stream?.userData.update?.(time);tickWater(time);
       state.events?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       natureLod.update(px-seabedFrame.x,pz-seabedFrame.z,time);

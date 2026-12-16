@@ -3,7 +3,7 @@ import {stoneAt} from './sound-cues.mjs?v=1';
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js?v=north-loop-cottages-1';
+import { createReef } from './reef-scene.js?v=orchard-gardens-1';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
@@ -17,6 +17,8 @@ import { townSolids } from './reef-town-solids.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { hubSolids } from './hub-world.js';
 import { neighborSolids, neighborsReady } from './neighbor-homes.mjs';
+import { blossomBlock } from './blossom-trees.mjs?v=orchard-gardens-1';
+import { landscapeBlock } from './plaza-landscaping.mjs?v=orchard-gardens-1';
 import { shopOpen, shopHours } from './hub-shops.js';
 import { marketSolids, stallAt } from './market.js';
 import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './festival.js';
@@ -1047,6 +1049,10 @@ function move(now, dt) {
       const dx=player.x-(seabedFrame.x+cx),dz=player.z-(seabedFrame.z+cz),d=Math.hypot(dx,dz),m=r+.3;
       if(d<m){const k=m/(d||.001);player.x=seabedFrame.x+cx+dx*k;player.z=seabedFrame.z+cz+dz*k;}
     }
+  }
+  if(player.space==='outdoor'&&!OLD_LAYOUT){
+    const hit=blossomBlock(view?.scene,player.x,player.z)||landscapeBlock(view?.scene,player.x,player.z);
+    if(hit){player.x=hit.x;player.z=hit.z;}
   }
   // Cleared map: tree trunks in the wild valley
   if(player.space==='outdoor'&&!OLD_LAYOUT){const p=natureBlock(player.x-seabedFrame.x,player.z-seabedFrame.z);if(p){player.x=p.x+seabedFrame.x;player.z=p.z+seabedFrame.z;}}
