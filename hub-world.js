@@ -1,3 +1,4 @@
+import {createPlazaGlow} from './sunpetal-plaza-glow.mjs';
 // Joyce's Sunpetal Hub V18: the village built in her Blender review scene (Hub_V17_Review + V18 landscaping),
 // placed on the cleared map with its centre on the Everlasting Bloom. Hub coordinates are local metres,
 // x east and z south, the same axes as the game, so the hub only needs moving to the Bloom, never turning.
@@ -53,15 +54,16 @@ export function hubSolids(frame){
 }
 
 // Loads her three exported pieces: ground (terrain, river, banks, bridges, paving, tree garden), buildings, and decor.
-export function loadHub(group,frame,load){
+export function loadHub(group,frame,load,floorAt){
   const root=new T.Group();root.name='Sunpetal Hub V18';root.position.set(frame.x,0,frame.z);group.add(root);
-  let mixer=null;
+  const glow=createPlazaGlow(root,floorAt);let mixer=null;
   const decorParts=[];
   const ready=Promise.all(['ground','buildings','decor'].map(part=>load('./environment/hub/hub_'+part+'.glb').then(gltf=>{
     const scene=gltf.scene;scene.name='Hub '+part;
     scene.traverse(o=>{
       if(!o.isMesh)return;
       o.receiveShadow=true;o.castShadow=part!=='ground';
+      if(part!=='ground')glow.attach(o,part);
       if(part==='decor')decorParts.push(o);
     });
     root.add(scene);
@@ -81,11 +83,11 @@ export function loadHub(group,frame,load){
       async choose(cat,id){const ok=await colours.apply({[cat]:id});if(ok){try{localStorage.setItem('sunpetal-home-colours-v1',JSON.stringify(colours.selection));}catch{}}return ok;}};
   }).catch(e=>console.warn('player home unavailable',e));
   const centre=new T.Vector3(),box=new T.Box3();
-  ready.then(()=>{for(const o of decorParts){box.setFromObject(o);box.getCenter(centre);o.userData.hubCentre=centre.clone();o.userData.hubSize=box.getSize(new T.Vector3()).length();}});
+  ready.then(()=>{glow.prepare();for(const o of decorParts){box.setFromObject(o);box.getCenter(centre);o.userData.hubCentre=centre.clone();o.userData.hubSize=box.getSize(new T.Vector3()).length();}});
   let cull=0;
   // Her ivory paving material, for walks that join the hub (the Winter Festival walk).
   const paving=ready.then(()=>{let m=null;root.traverse(o=>{if(!m&&o.isMesh&&/Paving/.test(o.name))m=o.material;});return m;});
-  return {root,ready,paving,update(dt,player){
+  return {root,ready,paving,glow,update(dt,player){
     mixer?.update(dt);
     // Small garden pieces far from her are hidden so the phone draws less; the buildings always stay.
     if(player&&(cull+=dt)>.5){cull=0;for(const o of decorParts){const c=o.userData.hubCentre;if(!c||o.isInstancedMesh)continue;o.visible=Math.hypot(c.x-player.x,c.z-player.z)<45+o.userData.hubSize*3;}}

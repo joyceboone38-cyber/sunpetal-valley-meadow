@@ -20,7 +20,7 @@ import { buildMoonlacePearl } from './reef-keepsake.js';
 import { createStaticReefAssets, hasReefModel } from './reef-model-loader.js';
 import { createRegionalArt } from './reef-region-art.js';
 import { buildFarmIsland,buildCottageRoom } from './reef-homestead.js';
-import { buildSeabed as buildPlaza } from './reef-seabed.js?v=orchard-gardens-1';
+import { buildSeabed as buildPlaza } from './reef-seabed.js?v=plaza-night-all-1';
 import { buildTownKit } from './reef-town-kit.js';
 import { createCaretaker } from './story/caretaker.js';
 import { createForestLife } from './reef-forests.js';
@@ -1889,6 +1889,7 @@ export function createReef(canvas, places) {
 
     if(showPilot)sky.position.copy(camera.position);
     if(!showPilot){
+      plaza.setNightGlow?.(0);
       if(pilotWasVisible){
         for(const [mat,base] of pilotClouds){mat.color.copy(base.color);mat.opacity=base.opacity;}
         pilotWasVisible=false;
@@ -1899,6 +1900,7 @@ export function createReef(canvas, places) {
     }
     pilotWasVisible=true;
     const q=pilotNight;
+    plaza.setNightGlow?.(q);
     skyMat.uniforms.nightBlend.value=q;
     for(const mat of pilotClouds.keys()){
       mat.color.copy(pilotPalette.cloudDay).lerp(pilotPalette.cloudNight,q);

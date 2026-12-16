@@ -42,7 +42,7 @@ function walkRibbon(frame,floorAt,material){
   const m=new T.Mesh(g,material);m.name='Festival walk';m.receiveShadow=true;return m;
 }
 
-export function loadFestival(scene,frame,load,floorAt,worldReady){
+export function loadFestival(scene,frame,load,floorAt,worldReady,onReady=null){
   if(!festivalOn())return null;
   const root=new T.Group();root.name='Sunpetal Winter Festival';scene.add(root);
   let mixer=null;
@@ -63,7 +63,7 @@ export function loadFestival(scene,frame,load,floorAt,worldReady){
       p.needsUpdate=true;snow.geometry.computeVertexNormals();snow.geometry.computeBoundingSphere();
     }
     const firs=[];d.traverse(o=>{if(/^Fir/.test(o.name)&&o.parent===d)firs.push([o.position.x,o.position.z,o.scale.x]);});
-    addFirs(firs);
+    addFirs(firs);onReady?.(d);
     if(gltf.animations?.length){mixer=new T.AnimationMixer(d);for(const c of gltf.animations)mixer.clipAction(c).play();}
   }).catch(e=>console.warn('winter festival',e));
   // the old paved walk is replaced by the biome map's dirt path up the mountain

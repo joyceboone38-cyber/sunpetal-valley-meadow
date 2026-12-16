@@ -29,12 +29,13 @@ export function busSolids(frame){
   return out;
 }
 // The V1 model: one copy per stop. Its floor slab is 0.16 m thick, so it is set into the ground: no step up.
-export function loadBusStopModels(group,load,groundHeight){
+export function loadBusStopModels(group,load,groundHeight,onReady=null){
   const root=new (group.constructor)();root.name='Bus stops';group.add(root);
   load('./environment/props/bus-stop/Sunpetal_Bus_Stop.glb').then(gltf=>{
     gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     for(const st of BUS_ROUTE){const m=st===BUS_ROUTE[0]?gltf.scene:gltf.scene.clone();m.name='Bus stop '+st.name;
       m.position.set(st.x,groundHeight(st.x,st.z)-.14,st.z);m.rotation.y=st.yaw;root.add(m);}
+    onReady?.(root);
   }).catch(e=>console.error('bus stop model',e));
   return root;
 }

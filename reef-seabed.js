@@ -1,7 +1,7 @@
 import {relief} from './reef-relief.js';
 import {carveTo,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import {buildEventsArea,snowAt} from './reef-events-area.js';
-import {buildBusStops,loadBusStopModels} from './reef-bus.js';
+import {buildBusStops,loadBusStopModels} from './reef-bus.js?v=plaza-night-all-1';
 import {natureLod} from './reef-world-nature.js';
 import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
@@ -28,11 +28,11 @@ import { animateProps } from './prop-motion.js';
 import { createBerryBush } from './reef-berry-bush.js';
 import { buildForestSettlement } from './reef-forest-settlement.js';
 import { OLD_LAYOUT } from './layout-switch.js';
-import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js';
+import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js?v=plaza-night-all-1';
 import { addNeighborHomes } from './neighbor-homes.mjs';
 import { addBlossomTrees } from './blossom-trees.mjs?v=orchard-gardens-1';
 import { addPlazaLandscaping } from './plaza-landscaping.mjs?v=orchard-gardens-1';
-import { loadFestival } from './festival.js';
+import { loadFestival } from './festival.js?v=plaza-night-all-1';
 import { floorAt as worldFloorAt, setWaterBlock } from './reef-plaza-floor.js';
 import { buildWorldNature as buildWildValley } from './world-nature.js';
 import { buildOrchard } from './orchard.js';
@@ -121,7 +121,7 @@ export function buildSeabed(scene) {
     if(S)mesh.material=makeGroundMaterial(S,seabedFrame);
     group.add(mesh,buildBridges(),buildDirtPaths(walkHeight));
     if(S)group.add(buildBiomeWater(w,S,seabedFrame));
-    loadBusStopModels(group,settlementAssets.load,walkHeight);
+    loadBusStopModels(group,settlementAssets.load,walkHeight,root=>state.hub?.glow.subtree(root,'bus'));
     // Woodcutting V2 trees, Wild Foraging V2 plants and Garden Insects V2 across the valley
     // Orchard V4 fruit trees first, so the wild trees and plants keep clear of them
     state.orchard=buildOrchard(group,{groundHeight:walkHeight});
@@ -979,13 +979,13 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
     if(state.ready)return state.ready;
     state.loaded=true;
     loadGround();
-    if(!OLD_LAYOUT){buildSky();state.gather=buildGather(group,walkHeight,{fishingOnly:true});state.hub=loadHub(scene,seabedFrame,settlementAssets.load);
+    if(!OLD_LAYOUT){buildSky();state.gather=buildGather(group,walkHeight,{fishingOnly:true});state.hub=loadHub(scene,seabedFrame,settlementAssets.load,(x,z)=>walkHeight(x-seabedFrame.x,z-seabedFrame.z));
       addNeighborHomes(scene,state.hub.root,settlementAssets.load,walkHeight).catch(e=>console.warn('North Loop cottages unavailable',e));
       state.hub.ready.then(()=>addBlossomTrees(scene,state.hub.root,settlementAssets.load,walkHeight))
         .catch(e=>console.warn('Orchard blossoms unavailable',e));
       state.hub.ready.then(()=>addPlazaLandscaping(scene,state.hub.root,settlementAssets.load,walkHeight)).then(root=>{state.plazaLandscaping=root;})
         .catch(e=>console.warn('Plaza landscaping unavailable',e));
-      state.festival=loadFestival(scene,seabedFrame,settlementAssets.load,worldFloorAt,worldReady);state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
+      state.festival=loadFestival(scene,seabedFrame,settlementAssets.load,worldFloorAt,worldReady,root=>state.hub.glow.subtree(root,'festival'));state.ready=state.hub.ready.catch(e=>console.error('hub',e));return state.ready;} // cleared map: Joyce's Hub V18 instead of the old town, settlement and forest
     buildFountain();
     // the old park and market kitchen are retired (the town kit replaced them), so they are not built or animated
     state.gather=buildGather(group,groundHeight);
@@ -1000,6 +1000,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
 
   const tmpM=new T.Matrix4(),tmpQ=new T.Quaternion(),tmpE=new T.Euler(),tmpP=new T.Vector3(),tmpS=new T.Vector3();
   return {
+    setNightGlow(q){state.hub?.glow.setNight(q);},
     ensureLoaded:load,
     ensureGround:loadGround,
     // The player's own lot id and a test for 'something is built here'; grass stays off built ground only.
