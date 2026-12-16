@@ -1,0 +1,200 @@
+/* Sunpetal Valley • Petal UI. Paint and spacing only; gameplay components keep their handlers. */
+html.petal-ui{
+  color-scheme:light;
+  --petal-paper:#fff9ed;--petal-white:#fffdf7;--petal-ink:#453848;--petal-muted:#685566;
+  --petal-rose:#f4cfda;--petal-rose-deep:#9b4966;--petal-rose-edge:#d8a4b5;
+  --petal-mint:#cee8d8;--petal-mint-hi:#eaf7ec;--petal-sage:#375946;--petal-sage-edge:#9dbba8;
+  --petal-butter:#f9e7af;--petal-gold:#8a5b23;--petal-edge:#e7d4bd;
+  --petal-lilac:#e9def3;--petal-shadow:0 3px 0 #cfaf9b,0 8px 18px #39243340;
+  --petal-font:ui-rounded,"Nunito","Avenir Next",system-ui,sans-serif;
+  --petal-title:Georgia,"Times New Roman",serif;
+}
+html.petal-ui body{font-family:var(--petal-font)}
+html.petal-ui.hud2{--hud-card:var(--petal-paper);--hud-line:var(--petal-edge);--hud-ink:var(--petal-ink);--hud-pad:max(12px,env(safe-area-inset-left,0px));--hud-right:max(12px,env(safe-area-inset-right,0px));--hud-top:max(10px,env(safe-area-inset-top,0px));--hud-bot:max(12px,env(safe-area-inset-bottom,0px))}
+html.petal-ui.hud2 #hud-chip{gap:8px;padding:4px 13px 4px 5px;border:2px solid #fffaf5;background:linear-gradient(120deg,#e2f1df,var(--petal-paper) 74%);box-shadow:var(--petal-shadow)}
+html.petal-ui.hud2 #hud-lv{width:clamp(40px,7vh,52px);background:conic-gradient(#bf718a calc(var(--p)*1%),#f9e4e9 0)}
+html.petal-ui.hud2 #hud-lv::before{inset:4px;background:linear-gradient(150deg,#fae4ea,#edb7cb);box-shadow:inset 0 1px 0 white,inset 0 -2px 0 #d99ab0}
+html.petal-ui.hud2 #hud-lv b{color:#743d58;text-shadow:none}
+html.petal-ui.hud2 #hud-lv small{bottom:-2px;background:#8a5068;color:#fff}
+html.petal-ui.hud2 #hud-info .location{display:block!important;font:800 .72rem/1.15 var(--petal-font)!important}
+html.petal-ui.hud2 #hud-info .shells{background:#f8e7b7!important;border:1px solid #e1c382!important;color:#644716!important;padding:2px 7px!important;font:800 .69rem/1.2 var(--petal-font)!important}
+html.petal-ui #hud-icons{gap:6px}
+html.petal-ui.hud2 #game-ui #hud-icons button{
+  --icon-paper:var(--petal-mint-hi);width:clamp(46px,8vh,58px);height:clamp(47px,8vh,58px);
+  gap:3px;background:linear-gradient(var(--icon-paper),var(--petal-white))!important;color:var(--petal-ink)!important;
+  border-color:var(--petal-white)!important;border-radius:15px!important;
+  box-shadow:0 3px 0 #d0b8a7,0 5px 16px #362b3d4a!important;
+  font:800 .64rem/1 var(--petal-font)!important;
+}
+html.petal-ui.hud2 #game-ui #hud-icons :is(#bag-open,#hud-menu-btn){--icon-paper:#f9edce}
+html.petal-ui.hud2 #game-ui #hud-icons #journal-open{--icon-paper:#fae1e9}
+html.petal-ui.hud2 #game-ui #hud-icons #life-open{--icon-paper:#eee4f7}
+html.petal-ui.hud2 #game-ui #hud-icons #hud-menu-btn[aria-expanded=true]{--icon-paper:#f1d2dd}
+html.petal-ui.hud2 #game-ui #hud-icons button::before,html.petal-ui.hud2 #game-ui .actions :is(#burst,#jump)::before{
+  content:"";display:block;width:24px;height:24px;background:var(--petal-icon) center/contain no-repeat;
+}
+html.petal-ui.hud2 #game-ui #sv-track{
+  position:relative!important;width:min(226px,34vw);max-width:none;padding:9px 10px 8px 34px;
+  text-align:left;background:linear-gradient(110deg,#f8dce6,#fff8ef);color:var(--petal-ink);
+  border:2px solid #fff6f4;border-radius:14px;box-shadow:0 3px 0 #d2a0ad,0 5px 12px #371d311f;
+  font:800 .79rem/1.16 var(--petal-font);
+}
+html.petal-ui #sv-track::before{content:"";width:17px;height:17px;position:absolute;left:9px;top:11px;background:var(--flower) center/contain no-repeat}
+html.petal-ui #sv-track small{color:var(--petal-muted);font-size:.72rem;font-weight:600;margin-top:3px}
+html.petal-ui.hud2 #hud-menu{border-radius:23px;box-shadow:var(--petal-shadow);border-color:#fff9f1}
+html.petal-ui.hud2 #hud-menu header h1{color:var(--petal-sage)!important;font-family:var(--petal-title)}
+html.petal-ui.hud2 #hud-menu-grid button:not(:disabled){
+  background:linear-gradient(var(--petal-white),#f9e8ee)!important;color:var(--petal-ink)!important;box-shadow:0 3px 0 #d6a9b9!important;text-shadow:none!important
+}
+html.petal-ui.hud2 #hud-menu-grid :is(#farm-access,#village-go):not(:disabled){background:linear-gradient(#ebf6e8,var(--petal-mint))!important;box-shadow:0 3px 0 var(--petal-sage-edge)!important;color:var(--petal-sage)!important}
+html.petal-ui.hud2 #game-ui .actions{gap:9px!important}
+html.petal-ui.hud2 #game-ui .actions :is(#burst,#jump){
+  border:2px solid var(--petal-white);border-radius:21px!important;color:var(--petal-ink);margin-bottom:0;
+  background:linear-gradient(#faf1d7,#f6dfa2);box-shadow:0 3px 0 #be9655,0 5px 18px #362b3d3c;
+  width:clamp(46px,7vh,55px);height:clamp(46px,7vh,55px);
+}
+html.petal-ui.hud2 #game-ui .actions #jump{background:linear-gradient(#eaf6e9,#cce8d7);box-shadow:0 3px 0 #8da997,0 5px 18px #362b3d3c;width:clamp(53px,9vh,64px);height:clamp(53px,9vh,64px)}
+html.petal-ui.hud2 #game-ui .actions :is(#area-action,#interact){border:2px solid #fff9f0;background:linear-gradient(#fffaf0,#fce8dc);color:#573e39;box-shadow:0 3px 0 #c9a08d;font-size:.82rem!important}
+html.petal-ui.hud2 #stick{
+  width:clamp(84px,25vh,124px);height:clamp(84px,25vh,124px);
+  border:2px solid #fff3dba6;background:radial-gradient(circle at 48% 44%,#fff9dd70,#e5c99b44 65%,#5e574e47);
+  box-shadow:inset 0 0 0 5px #f9f2d648,0 4px 12px #25202342;
+}
+html.petal-ui.hud2 #stick::before{inset:9px;border:1px dashed #fff9d7af}
+html.petal-ui.hud2 #stick .pearl{
+  width:45px;height:45px;margin:-22.5px 0 0 -22.5px;background:var(--flower) center/31px no-repeat,radial-gradient(circle at 30% 20%,#fff9e7,#f2c5d4 68%,#c587a1);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 0 #ab6f893d,0 4px 10px #41283967;
+}
+html.petal-ui #life-feedback{top:auto;bottom:max(84px,calc(env(safe-area-inset-bottom,0px) + 68px));max-width:min(46vw,450px);padding:6px 11px;background:#fff9ed;color:var(--petal-ink);border:2px solid #fff;box-shadow:0 3px 0 #d1ae9a;font-size:.8rem}
+html.petal-ui [data-petal-buff]{top:calc(var(--hud-top,10px) + 60px)!important;left:var(--hud-pad,12px)!important;color:var(--petal-sage)!important;background:#eff6e8!important;font-size:.72rem!important;max-width:min(40vw,235px);overflow:hidden;text-overflow:ellipsis}
+
+/* Ivory paper, mint Phone/Bag/Build, rose journal, honey cookbook. */
+html.petal-ui :is(.sv-j .card,.bag .bag-card,.cook .cook-card,#life-panel.phone,#map-dialog,#home-dialog){
+  --panel-ink:var(--petal-ink);color:var(--panel-ink);
+  background:var(--petal-paper);border:3px solid var(--petal-white);
+  box-shadow:0 5px 0 #cdaea3,0 18px 42px #39203050;border-radius:24px
+}
+html.petal-ui :is(#life-panel,#map-dialog,#home-dialog)::backdrop{background:#3023345e;backdrop-filter:blur(2px)}
+html.petal-ui :is(#life-panel,#map-dialog,.sv-j,.bag,.cook,.build-mode,#home-dialog) button:not(:disabled):focus-visible,
+html.petal-ui.hud2 #game-ui button:not(:disabled):focus-visible{outline:3px solid #6c4384;outline-offset:2px}
+html.petal-ui #life-panel.phone{--phone-gutter:14px;width:min(474px,calc(100vw - 22px));height:min(630px,calc(100dvh - 25px));border:5px solid #d7e6d7;padding:0 var(--phone-gutter) 10px;overflow:auto;scrollbar-width:thin}
+html.petal-ui #life-panel.phone .phone-status{
+  background:#e9f3e7;color:#455e4c;margin:0 calc(-1 * var(--phone-gutter));padding-inline:calc(var(--phone-gutter) + 2px)
+}
+html.petal-ui #life-panel.phone .phone-notch,html.petal-ui #life-panel.phone .phone-homebar{background:#b8d2c0}
+html.petal-ui #life-panel.phone .life-heading{
+  background:#d7ebdc;color:var(--petal-sage);margin:0 calc(-1 * var(--phone-gutter)) 10px;padding:6px 9px 10px;border-bottom:2px dotted #a5bca9;border-radius:0 0 17px 17px;
+}
+html.petal-ui #life-panel.phone .life-heading h2{color:var(--petal-sage);font:700 clamp(1.04rem,3vh,1.42rem)/1.05 var(--petal-title);letter-spacing:-.02em}
+html.petal-ui #life-panel.phone :is(#phone-back,#life-close,#life-content button:not(.dress-item)){min-height:38px}
+html.petal-ui #life-panel.phone.dressing{width:min(425px,calc(100vw - 18px));height:calc(100dvh - 22px)}
+html.petal-ui #life-panel.phone.dressing::backdrop{background:transparent;backdrop-filter:none}
+html.petal-ui #phone-home{gap:9px;padding:4px 6px 8px}
+html.petal-ui #phone-home .app{min-height:62px;color:var(--petal-ink);gap:5px;border-radius:13px;outline-offset:3px}
+html.petal-ui #phone-home .app i{color:var(--petal-ink);width:49px;height:49px;border-radius:16px;box-shadow:0 3px 0 #8a687046;border:2px solid #fff}
+html.petal-ui #life-panel :is(.life-summary,#life-note,.life-row small){color:var(--petal-muted)}
+html.petal-ui #life-panel .life-row{background:#fffdf6;border:1px solid var(--petal-edge);border-radius:16px}
+html.petal-ui #life-panel .petal-wardrobe-intro{margin:0 0 8px;font-size:.79rem;line-height:1.2;font-weight:650;color:var(--petal-muted)}
+html.petal-ui #life-panel .dress-grid.petal-characters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html.petal-ui #life-panel .dress-grid.petal-characters .dress-item{
+  display:grid;grid-template-rows:auto auto;align-content:start;min-width:0;gap:4px;position:relative;overflow:hidden;
+  padding:4px 4px 7px;background:#fffdf6;color:var(--petal-ink);border:1px solid #e6d5c2;box-shadow:0 2px 0 #d6c2ad;
+  border-radius:14px;font-size:.71rem;
+}
+html.petal-ui #life-panel .petal-characters .dress-item[aria-pressed=true]{outline:none;border:2px solid #649177;background:#eff7e9;box-shadow:0 2px 0 #679176;padding:3px 3px 6px}
+html.petal-ui #life-panel .petal-characters .dress-item .petal-portrait{
+  width:100%;height:clamp(56px,17vh,118px);object-fit:contain;display:block;
+  background:radial-gradient(ellipse at 50% 40%,#fff7eb,var(--portrait-bg,#e2f0e3));border-radius:10px;
+}
+html.petal-ui #life-panel .petal-characters .dress-item svg{height:clamp(45px,15vh,84px);width:100%}
+html.petal-ui #life-panel .petal-characters .wearing-tag{position:absolute;top:7px;right:6px;border-radius:999px;padding:2px 4px;background:#3f6653;color:white;font-size:.48rem;font-weight:850}
+html.petal-ui #life-panel .dress-tabs:empty{display:none}
+html.petal-ui .sv-j .card{--panel-ink:var(--petal-ink);width:min(580px,calc(100vw - 24px));padding:12px;overflow:hidden}
+html.petal-ui .sv-j h2{color:#713c54;background:#f4d6e0;border-bottom:2px dotted #d8a9ba;margin:-12px -12px 5px;padding:10px 15px}
+html.petal-ui .sv-j .tabs{flex-wrap:nowrap;overflow:auto;padding:3px 2px 6px;scrollbar-width:thin}
+html.petal-ui .sv-j .tabs button{flex:none;min-height:36px;color:var(--petal-ink);background:#f9e2eb}
+html.petal-ui .sv-j .tabs button.sel{background:#88415c;color:white}
+html.petal-ui .sv-j .q{background:#fffdf7;border:1px solid var(--petal-edge);box-shadow:0 2px 0 #ebd9c9}
+html.petal-ui .sv-j .q .st{background:#f8ebbe;color:#69462a;border-radius:10px;padding:2px 7px;font-size:.66rem}
+html.petal-ui :is(.bag-head,.cook-head){background:#e1eddd;color:#365443;border-bottom:2px dotted #b7cdbb}
+html.petal-ui .cook-head{background:#f9e9bf;color:#624824;border-color:#d6bc8b}
+html.petal-ui :is(.bag-title,.cook-title,#map-title){font:700 1.24rem/1.15 var(--petal-title)}
+html.petal-ui :is(.bag .bag-x,.cook .cook-x,#map-close){min-width:44px;min-height:44px;padding:0 9px;color:var(--petal-ink);background:var(--petal-white);border-radius:14px}
+html.petal-ui .bag .bag-tile{background:#fffdf6;border-color:#e9d8c0;box-shadow:0 2px 0 #d5ba9e}
+html.petal-ui .bag-tile .ct{background:#795068;color:#fff;box-shadow:none}
+html.petal-ui #map-dialog{padding:12px;max-height:calc(100dvh - 18px)}
+html.petal-ui #map-dialog h2{padding:4px 68px 8px 5px;color:var(--petal-sage);font-style:normal}
+html.petal-ui #map-wrap{border-radius:16px;box-shadow:0 0 0 2px #a7c4a8}
+html.petal-ui :is(.build-mode.world-build .build-heading,.world-build .build-views,.world-build .build-footer,.build-mode.world-build .build-sidebar){
+  background:#fff8eeeF;border-color:#fff9ef;box-shadow:0 3px 0 #d1b79f,0 6px 18px #362b3a37;
+}
+html.petal-ui .world-build .build-heading h2{color:var(--petal-sage);font-family:var(--petal-title)}
+html.petal-ui .world-build .build-heading,.petal-ui .world-build .build-views{background:#e0eddf}
+html.petal-ui .world-build .build-status{color:#674956}
+html.petal-ui.hud2 .cook .cook-tabs button[aria-pressed=true],html.petal-ui.hud2 .cook .cook-filters button[aria-pressed=true]{color:#365540;background:#d9ecde}
+html.petal-ui .cook-card .cook-go:not(:disabled){background:#8b4863;color:#fff;box-shadow:0 3px 0 #613045}
+html.petal-ui .cook .cook-row[aria-selected=true]{border-color:#8cae97;background:#eff6eb}
+html.petal-ui .cook .cook-row :is(.sub,.desc),html.petal-ui .cook .cook-hint{color:#685566}
+
+/* Tasting card: side-docked, no full-width modal after the outdoor animation. */
+html.petal-ui .cook.live.outdoor-cooking .cook-card{width:min(232px,37vw);background:#fff9eb;border-radius:17px}
+html.petal-ui .cook.live .cook-stir{background:#8b4863;color:#fff;box-shadow:0 3px 0 #613045}
+html.petal-ui .cook.live .cook-skip{color:#5d4656;min-height:40px;padding:4px 7px;box-shadow:none;background:transparent}
+html.petal-ui #game-ui:has(~ .cook.live.outdoor-result) :is(#stick,.actions,#hud-menu,#hud-scrim,#life-feedback),
+html.petal-ui body:has(>.cook.live.outdoor-result) :is(#stick,.actions,#hud-menu,#hud-scrim,#life-feedback,#sky-pilot,[data-petal-buff]){
+  visibility:hidden!important;pointer-events:none;
+}
+html.petal-ui .cook.live.outdoor-result{justify-content:flex-start;align-items:flex-end;background:none;backdrop-filter:none}
+html.petal-ui .cook.live.outdoor-result .cook-card{width:min(306px,40vw);height:auto;margin:0 0 var(--hud-bot,12px) var(--hud-pad,12px);border-radius:19px}
+html.petal-ui .cook.live.outdoor-result .cook-live{padding:8px 10px}
+html.petal-ui .cook-result .petal-result-top{display:flex;align-items:center;gap:8px;text-align:left}
+html.petal-ui .cook-result .petal-dish-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;background:#f6e7bc;border-radius:12px;font-size:22px}
+html.petal-ui .cook-result .petal-result-info{min-width:0}
+html.petal-ui .cook-result .petal-result-title{font-weight:850;color:var(--petal-ink);line-height:1.17;font-size:.84rem}
+html.petal-ui .cook-result .petal-result-score{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--petal-muted);font-size:.69rem;line-height:1.2;margin-top:3px}
+html.petal-ui .cook-result .petal-result-score .cook-stars{font-size:.89rem;letter-spacing:1px;color:#8b5a1c}
+html.petal-ui .cook-result .cook-hint{font-size:.7rem;line-height:1.25;margin:5px 0 0;text-align:left}
+html.petal-ui .cook-result .petal-result-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}
+html.petal-ui .cook-result .petal-result-actions button{
+  display:block;min-height:44px;margin:0;padding:4px 5px;border:1px solid #e3cbb7;border-radius:13px;font:800 .73rem/1.08 var(--petal-font);
+  color:var(--petal-ink);background:#fff6e7;box-shadow:0 2px 0 #d2b89f;white-space:normal;
+}
+html.petal-ui .cook-result .petal-result-actions .petal-eat{background:#fae5b3;color:#624824}
+html.petal-ui .cook-result .petal-result-actions .petal-done{background:#d8efdf;color:#2e5140;border-color:#a9c9b3}
+html.petal-ui .cook-result .petal-result-actions button:disabled{opacity:.65}
+@media(max-height:430px){
+  html.petal-ui #hud-top-right{gap:6px}
+  html.petal-ui #life-panel.phone{--phone-gutter:10px}
+  html.petal-ui #life-panel.phone :is(#phone-back,#life-close){min-height:34px}
+  html.petal-ui #phone-home .app i{width:43px;height:43px}
+  html.petal-ui .sv-j .card{height:calc(100dvh - 24px)}
+  html.petal-ui .sv-j .tabs button{min-height:34px}
+}
+@media(max-width:650px) and (orientation:landscape){
+  html.petal-ui.hud2 #hud-info .location{font-size:.63rem!important}
+  html.petal-ui.hud2 #game-ui #hud-icons button{width:45px}
+  html.petal-ui #hud-icons{gap:4px}
+}
+@media(max-height:300px){
+  html.petal-ui .cook.live.outdoor-result .cook-card{max-height:calc(100dvh - 78px);overflow:auto}
+  html.petal-ui .cook.live .cook-stir{min-height:44px}
+}
+@media(max-width:700px) and (orientation:portrait){
+  html.petal-ui #life-panel.phone.dressing{width:auto;height:min(52dvh,520px)}
+  html.petal-ui.hud2 #hud-info .location{display:none!important}
+}
+
+html.petal-ui{--flower:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cg%20fill%3D%22%23fff0b9%22%20stroke%3D%22%239d6d43%22%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%227%22%20rx%3D%223.8%22%20ry%3D%225%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2225%22%20rx%3D%223.8%22%20ry%3D%225%22%2F%3E%3Cellipse%20cx%3D%227%22%20cy%3D%2216%22%20rx%3D%225%22%20ry%3D%223.8%22%2F%3E%3Cellipse%20cx%3D%2225%22%20cy%3D%2216%22%20rx%3D%225%22%20ry%3D%223.8%22%2F%3E%3Cellipse%20cx%3D%2210%22%20cy%3D%2210%22%20rx%3D%224%22%20ry%3D%224%22%2F%3E%3Cellipse%20cx%3D%2222%22%20cy%3D%2210%22%20rx%3D%224%22%20ry%3D%224%22%2F%3E%3Cellipse%20cx%3D%2210%22%20cy%3D%2222%22%20rx%3D%224%22%20ry%3D%224%22%2F%3E%3Cellipse%20cx%3D%2222%22%20cy%3D%2222%22%20rx%3D%224%22%20ry%3D%224%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225.2%22%20fill%3D%22%23eeb66b%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+html.petal-ui #bag-open{--petal-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M10%2010V8a6%206%200%200%201%2012%200v2%22%20fill%3D%22none%22%20stroke%3D%22%23714934%22%20stroke-width%3D%222.2%22%2F%3E%3Cpath%20d%3D%22M8%209h16l3%2017q0%203-3%203H8q-3%200-3-3Z%22%20fill%3D%22%23e5aa75%22%20stroke%3D%22%23714934%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M7%2012q9%208%2018%200M10%2024h12%22%20fill%3D%22none%22%20stroke%3D%22%23fff0c5%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%2014v5%22%20stroke%3D%22%23714934%22%20stroke-width%3D%222.4%22%2F%3E%3C%2Fsvg%3E")}
+html.petal-ui #map-open{--petal-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22m3%208%208-4%2010%204%208-4v21l-8%204-10-4-8%204Z%22%20fill%3D%22%23c7e5c5%22%20stroke%3D%22%234a7055%22%20stroke-width%3D%221.7%22%2F%3E%3Cpath%20d%3D%22m11%205%200%2019m10-15v19M5%2021q4-6%209-6t11-6%22%20fill%3D%22none%22%20stroke%3D%22%23629789%22%20stroke-width%3D%221.65%22%2F%3E%3Cpath%20d%3D%22M25%209c0-4-6-4-6%200%200%202%203%205%203%205s3-3%203-5Z%22%20fill%3D%22%23edb67b%22%20stroke%3D%22%236a564a%22%20stroke-width%3D%22.8%22%2F%3E%3C%2Fsvg%3E")}
+html.petal-ui #journal-open{--petal-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20x%3D%226%22%20y%3D%223%22%20width%3D%2221%22%20height%3D%2226%22%20rx%3D%224%22%20fill%3D%22%23e8a8bf%22%20stroke%3D%22%2379465c%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M10%204v24m2-6h8m-8%203h6%22%20fill%3D%22none%22%20stroke%3D%22%23fff3d7%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22M21%2012a3%203%200%200%200-4-3%203%203%200%200%200-3%204l3%204%203-3Z%22%20fill%3D%22%23fff0bf%22%2F%3E%3Ccircle%20cx%3D%2217.5%22%20cy%3D%2212.5%22%20r%3D%221.7%22%20fill%3D%22%23b46b64%22%2F%3E%3C%2Fsvg%3E")}
+html.petal-ui #life-open{--petal-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20x%3D%228%22%20y%3D%222.5%22%20width%3D%2216%22%20height%3D%2227%22%20rx%3D%224%22%20fill%3D%22%23ceb9e3%22%20stroke%3D%22%23665278%22%20stroke-width%3D%221.8%22%2F%3E%3Crect%20x%3D%2210.7%22%20y%3D%227%22%20width%3D%2210.6%22%20height%3D%2217%22%20rx%3D%222%22%20fill%3D%22%23fff5e6%22%2F%3E%3Cpath%20d%3D%22M14%205h4m-3%2022h2%22%20stroke%3D%22%23665278%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M13%2010h2v3h-2zm4%200h2v3h-2zm-4%205h2v3h-2zm4%200h2v3h-2z%22%20fill%3D%22%23a084b7%22%2F%3E%3C%2Fsvg%3E")}
+html.petal-ui #hud-menu-btn{--petal-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2211.5%22%20fill%3D%22%23f1d694%22%20stroke%3D%22%23886537%22%20stroke-width%3D%221.7%22%2F%3E%3Cpath%20d%3D%22M10%2012h12m-12%204h12m-12%204h12%22%20stroke%3D%22%23886537%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+html.petal-ui #jump{--petal-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M6%2025c2-8%206-12%2014-13l-1%206%209-10-12-3%204%205C11%209%206%2014%204%2021Z%22%20fill%3D%22%2378a990%22%20stroke%3D%22%23405f54%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+html.petal-ui #burst{--petal-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M17%203%207%2018h8l-2%2011%2012-17h-9l3-9Z%22%20fill%3D%22%23eaba64%22%20stroke%3D%22%23835e32%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+html.petal-ui.hud2 #hud-info .shells::before{content:"";width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M16%2027C9%2025%204%2021%203%2015c-1-5%202-8%206-8%201-4%205-6%208-3%204-2%208%201%208%205%204%201%206%204%204%208-2%205-7%208-13%2010Z%22%20fill%3D%22%23fae1a7%22%20stroke%3D%22%238a6843%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22M16%2024%209%2011m8%2013V8m0%2016%208-12%22%20fill%3D%22none%22%20stroke%3D%22%23bd884d%22%20stroke-width%3D%221.15%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html.petal-ui #sky-pilot{background:#fff8eb;border:2px solid #fff6ec;color:#3d4f45;box-shadow:0 3px 0 #c6ac9d,0 5px 15px #332c3c33;padding:2px 4px}
+html.petal-ui #sky-pilot button{background:transparent;box-shadow:none;font-size:.71rem}
+html.petal-ui #sky-pilot button[aria-pressed="true"]{color:#284a3b;background:#cee7d7;box-shadow:inset 0 -2px 0 #92b39e}
+html.petal-ui #sky-pilot #sky-pilot-night[aria-pressed="true"]{color:#563f6c;background:#e8daef;box-shadow:inset 0 -2px 0 #b6a2c7}
+html.petal-ui #life-panel.phone :is(.phone-status,.life-heading){flex:none}

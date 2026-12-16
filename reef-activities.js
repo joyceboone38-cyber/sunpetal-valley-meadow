@@ -7,7 +7,7 @@ import { reefLayout } from './reef-layout.js';
 import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
 import { MARKET_STALLS, marketOpen } from './market.js';
 import { sanitizeCooking } from './reef-cook-data.js';
-import { createCooking } from './reef-cooking.js?v=sunflower-cooking-1';
+import { createCooking } from './reef-cooking.js?v=petal-ui-1';
 import { emit as storyEmit } from './story/events.js';
 import { luckyHarvestBonus, rollCropQuality, QUALITY_MULT } from './story/hobbies.js';
 import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost, OLD_CROP_IDS } from './reef-crops.js';
@@ -314,6 +314,16 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   // Mix-and-match clothes belong to the Sunpetal character; the Characters tab switches between whole character models.
   const MODULAR='Sunpetal_Rigged_Base_Skirt_V1',MODEL_KEY='sunpetal-model-v1';
   const currentModel=()=>globalThis.sunpetalModel||MODULAR;
+  const portraits={
+    Sunpetal_Player_Updo_Shorts:['green','#d9ecd3'],
+    Sunpetal_Player_Second:['lavender','#e7d9f0'],
+    [MODULAR]:['sunpetal','#f5dfcd'],
+    Sunpetal_Player_Updo:['updo','#f4dacb'],
+    Sunpetal_Player_LongCurl:['curls','#edddf0'],
+    Sunpetal_Braids_Teal:['braids','#d5ebea'],
+  };
+  const featured=Object.keys(portraits);
+  const characterCards=[...outfits].sort((a,b)=>(featured.indexOf(a.id)<0?99:featured.indexOf(a.id))-(featured.indexOf(b.id)<0?99:featured.indexOf(b.id)));
   function dressUp(allowed,{preview=true}={}){
     const closet=globalThis.sunpetalCloset??{look:()=>({}),wear(){},save(){},items:{},colour:()=>'#e8d8cf'},view=getView();
     // One session per visit to the app: the panel redraws now and then, but "before" stays what she had on when you opened it.
@@ -345,8 +355,9 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
       [...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(slots[i][0]===dressTab)));
       grid.replaceChildren();
       const now=closet.look();
+      grid.classList.toggle('petal-characters',dressTab==='model');
       if(dressTab==='model'){
-        for(const outfit of outfits){
+        for(const outfit of characterCards){
           const card=makeButton('',async()=>{
             if(outfit.id===currentModel())return;
             note.textContent='Changing character…';
@@ -360,8 +371,18 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
           });
           card.className='dress-item';
           card.setAttribute('aria-pressed',String(outfit.id===currentModel()));
-          card.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="20" r="11" fill="'+(outfit.id===MODULAR?'#f3b3c6':'#b9d9a8')+'" stroke="#7a5560" stroke-width="2.2"/><path d="M14 58 Q16 34 32 33 Q48 34 50 58 Z" fill="'+(outfit.id===MODULAR?'#f3b3c6':'#b9d9a8')+'" stroke="#7a5560" stroke-width="2.2"/></svg>';
+          const portrait=portraits[outfit.id];
+          if(portrait){
+            const photo=document.createElement('img');photo.className='petal-portrait';photo.alt='';
+            photo.src='./assets/ui/petal/'+portrait[0]+'.webp';photo.decoding='async';
+            card.style.setProperty('--portrait-bg',portrait[1]);card.append(photo);
+          }else{
+            const flower=document.createElement('span');flower.textContent='✿';flower.setAttribute('aria-hidden','true');card.append(flower);
+          }
           const label=document.createElement('span');label.textContent=outfit.id===MODULAR?'Sunpetal':outfit.name;card.append(label);
+          if(outfit.id===currentModel()){
+            const mark=document.createElement('span');mark.className='wearing-tag';mark.textContent='Wearing';mark.setAttribute('aria-hidden','true');card.append(mark);
+          }
           grid.append(card);
         }
         return;
@@ -403,6 +424,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
   // The phone's wardrobe can switch whole characters anywhere.
   // The cottage mirror still offers a close-up and turn controls.
   function wardrobe(){
+    const hint=document.createElement('p');hint.className='petal-wardrobe-intro';hint.textContent='Tap a character to switch. Your choice saves automatically.';content.append(hint);
     dressUp(['model'],{preview:atMirror()});
     const style=state.style;
     const accessory=give('Moonlace Charm',style.charmMade

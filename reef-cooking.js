@@ -108,7 +108,8 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   const root=el('div','cook');root.hidden=true;
   const card=el('div','cook-card');root.append(card);document.body.append(root);
   state.larder??={};state.dishes??={};state.cookXp??=0;state.cooked??=0;state.dex??=[];state.favs??=[];state.variants??=[];
-  bindMeal(()=>state.meal);createBuffChip(()=>state.meal);
+  bindMeal(()=>state.meal);
+  const mealChip=createBuffChip(()=>state.meal);mealChip?.setAttribute('data-petal-buff','');
   let tab='Cook',cat='All',selected=RECIPES[0].id,station=null,marketMode='Buy',onlyReady=false,stage=null,narrow=false,showDetail=false,afterClose=null;
   const isCrop=id=>Boolean(ING[id]?.crop);
   const stock=id=>isCrop(id)?(state.pantry[id]||0):(state.larder[id]||0);
@@ -150,6 +151,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   function render(){
     card.replaceChildren();
     root.classList.toggle('live',Boolean(stage?.live));
+    root.classList.remove('outdoor-result');
     root.classList.toggle('outdoor-cooking',Boolean(stage?.live&&stage.phase==='cooking'&&station==='outdoor-hearth'));
     if(stage?.live){card.append(liveView());return;}
     const lv=level(),next=LEVEL_XP[lv+1]??LEVEL_XP[MAX_LEVEL],base=LEVEL_XP[lv];
@@ -167,7 +169,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   }
   function close(){
     if(stage&&stage.phase!=='done')return;
-    stopStage();stage=null;cookFx.live=false;root.classList.remove('live','outdoor-cooking');root.hidden=true;setBusy('');document.removeEventListener('keydown',onKey);
+    stopStage();stage=null;cookFx.live=false;root.classList.remove('live','outdoor-cooking','outdoor-result');root.hidden=true;setBusy('');document.removeEventListener('keydown',onKey);
     const fn=afterClose;afterClose=null;fn?.();
   }
   function open(opts={}){
@@ -422,18 +424,28 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     for(let k=0;k<40;k++)stage.particles.push({k:'spark',x:380+(Math.random()-.5)*60,y:250,vx:(Math.random()-.5)*320,vy:-160-Math.random()*220,life:1.2+Math.random()*.8,t:0});
     store();getView()?.celebrate?.('harvest');
     cookFx.serve={id:r.id,icon:r.icon,stars:starsEarned,at:performance.now()};cookFx.live=false;root.classList.remove('outdoor-cooking');
+    if(stage.live&&station==='outdoor-hearth')root.classList.add('outdoor-result');
     stage.hud.replaceChildren();
-    const res=el('div','cook-result');
-    res.append(el('div','cook-stars',stars(starsEarned)),el('div','nm',r.name+' made! +'+xp+' cooking xp'+(stage.levelUp?' · LEVEL UP: '+stage.levelUp:'')));
-    if(stage.newVariant)res.append(el('div','cook-hint','New variant for your collection: '+stage.variant+' (+6 xp)'));
+    const res=el('div','cook-result'),top=el('div','petal-result-top');
+    const icon=el('span','petal-dish-icon',r.icon);icon.setAttribute('aria-hidden','true');
+    const info=el('div','petal-result-info');info.setAttribute('role','status');
+    const scoreRow=el('div','petal-result-score');
+    const rating=el('span','cook-stars',stars(starsEarned));rating.setAttribute('role','img');rating.setAttribute('aria-label',starsEarned+' of 3 stars');
+    scoreRow.append(rating,el('span','', '+'+xp+' cooking XP'+(stage.levelUp?' · Level '+stage.levelUp:'')));
+    info.append(el('div','petal-result-title',r.name+' made!'),scoreRow);top.append(icon,info);res.append(top);
+    if(stage.newVariant)res.append(el('div','cook-hint','New variant: '+stage.variant+' (+6 XP)'));
     if(fineCount(stage.used)&&!stage.skipped)res.append(el('div','cook-hint','Fine ingredients lifted this dish.'));
     if(stage.unlocked.length)res.append(el('div','cook-hint','New recipes: '+stage.unlocked.join(', ')));
-    const row=el('div');row.style.cssText='display:flex;gap:10px;justify-content:center;margin-top:6px';
-    const again=btn('Cook again',()=>{const rr=stage.recipe;stopStage();stage=null;if(canCook(rr)){beginCook(rr);}else render();},'cook-go');again.style.cssText='white-space:nowrap;display:inline-block;margin:0;font-size:15px;padding:8px 24px';
+    const row=el('div','petal-result-actions');
+    const again=btn('Cook again',()=>{const rr=stage.recipe;stopStage();stage=null;if(canCook(rr)){beginCook(rr);}else render();},'petal-again');
     again.disabled=!canCook(r);
-    const back=btn('Back to the cookbook',()=>{stopStage();stage=null;render();},'cook-go');back.style.cssText='white-space:nowrap;display:inline-block;margin:0;font-size:15px;padding:8px 24px;background:linear-gradient(180deg,#ffb35c,#ff8a3d);box-shadow:0 4px 0 #cc6a25';
-    const key=r.id+':'+starsEarned;const eatB=btn('Eat it',()=>{if(eatQuiet(key)){eatB.textContent='Yum!';eatB.disabled=true;}},'cook-go');eatB.title=describe(kindsFor(r));eatB.style.cssText='white-space:nowrap;display:inline-block;margin:0;font-size:15px;padding:8px 20px;background:linear-gradient(180deg,#8ad3ab,#4fb58a);box-shadow:0 4px 0 #3a9170';
-    row.append(again,eatB,back);res.append(row);stage.hud.style.flexDirection='column';stage.hud.append(res);
+    const back=btn('Cookbook',()=>{stopStage();stage=null;render();},'petal-book');
+    const key=r.id+':'+starsEarned;
+    const eatB=btn('Eat it',()=>{if(eatQuiet(key)){eatB.textContent='Yum!';eatB.disabled=true;}},'petal-eat');
+    eatB.title=describe(kindsFor(r));
+    const done=btn('Done',()=>close(),'petal-done');
+    row.append(eatB,done,again,back);res.append(row);stage.hud.style.flexDirection='column';stage.hud.append(res);
+    done.focus({preventScroll:true});
     if(stage.cv)stage.cv.style.flex='1 1 auto';
   }
   const SAY={
