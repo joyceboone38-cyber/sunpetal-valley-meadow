@@ -1,0 +1,54 @@
+/* Sunpetal controls: style only; existing input handlers and visibility rules stay in charge. */
+html.petal-ui.hud2 #game-ui #stick {
+  --well: clamp(82px,24vh,108px);
+  --grip: clamp(39px,11.5vh,50px);
+  width:var(--well);height:var(--well);
+  border:2px solid #fff2d0c9;
+  background:radial-gradient(circle,#4a5c3c73 9%,#62775381 53%,#e4dbb554 100%);
+  box-shadow:inset 0 0 0 4px #e6dfb963,inset 0 0 0 6px #566f4b94,0 4px 11px #2a2e2452;
+}
+html.petal-ui.hud2 #game-ui #stick::before {
+  inset:10px;border:none;
+  background:url('./assets/ui/controls/compass.svg') center/contain no-repeat;
+}
+html.petal-ui.hud2 #game-ui #stick .pearl {
+  width:var(--grip);height:var(--grip);
+  margin:calc(var(--grip) / -2) 0 0 calc(var(--grip) / -2);
+  border:1px solid #fff5dc;
+  background:url('./assets/ui/controls/daisy.svg') center/76% no-repeat,radial-gradient(circle at 31% 24%,#fff7d9,#f3c78c 70%,#c18f56);
+  box-shadow:inset 0 -3px 0 #ae784251,0 3px 8px #2d32296b;
+  pointer-events:none;
+}
+html.petal-ui.hud2 #game-ui #stick.live {
+  border-color:#ffecad;
+  box-shadow:inset 0 0 0 4px #e7dbab85,inset 0 0 0 6px #526d4b,0 0 12px #ffeb8b87;
+}
+html.petal-ui.hud2 #game-ui .actions :is(#burst,#jump) {
+  --cap:clamp(52px,14vh,64px);
+  width:var(--cap);height:var(--cap);
+  border:2px solid #fffae9;border-radius:19px!important;
+  font:800 .65rem/1 system-ui,sans-serif!important;
+  text-shadow:none;letter-spacing:.055em;
+  gap:4px;margin-bottom:0;
+  background:linear-gradient(#fff1d2,#efc779);color:#52381f;
+  box-shadow:inset 0 0 0 2px #f9de97,0 4px 0 #a67341,0 6px 12px #3a2c2354;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+html.petal-ui.hud2 #game-ui .actions #jump {
+  --cap:clamp(61px,16vh,73px);
+  background:linear-gradient(#f2f7df,#bed6ad);color:#354831;
+  box-shadow:inset 0 0 0 2px #dcecc9,0 4px 0 #718760,0 6px 12px #26332252;
+}
+html.petal-ui.hud2 #game-ui .actions :is(#burst,#jump)::before {
+  content:"";background:var(--control-icon) center/contain no-repeat;width:29px;height:29px;
+}
+html.petal-ui.hud2 #game-ui .actions #burst {--control-icon:url('./assets/ui/controls/burst.svg')}
+html.petal-ui.hud2 #game-ui .actions #jump {--control-icon:url('./assets/ui/controls/jump.svg')}
+html.petal-ui.hud2 #game-ui .actions :is(#burst,#jump):active {
+  transform:translateY(2px);filter:brightness(1.055);
+  box-shadow:inset 0 0 0 2px #fff7db80,0 2px 0 #796251,0 3px 8px #30261b52;
+}
+@media (orientation:landscape) and (pointer:coarse) {
+  html.petal-ui.hud2 #game-ui #stick {left:max(20px,calc(env(safe-area-inset-left,0px) + 7px))!important;bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 7px))!important}
+  html.petal-ui.hud2 #game-ui .actions {right:max(20px,calc(env(safe-area-inset-right,0px) + 7px))!important;bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 7px))!important;gap:12px!important}
+}

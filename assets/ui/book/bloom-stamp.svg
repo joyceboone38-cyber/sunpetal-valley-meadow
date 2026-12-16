@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="255 118 145 139">
+<defs>
+ <linearGradient id="grass" x2=".27" y2="1"><stop stop-color="#dbe8ae"/><stop offset="1" stop-color="#a5c389"/></linearGradient>
+ <linearGradient id="lake" x2=".35" y2="1"><stop stop-color="#c0e4dc"/><stop offset="1" stop-color="#79b9ae"/></linearGradient>
+ <linearGradient id="path" x2="0" y2="1"><stop stop-color="#f7ebc9"/><stop offset="1" stop-color="#e5c995"/></linearGradient>
+ <radialGradient id="bloom"><stop stop-color="#fbcbd1"/><stop offset=".8" stop-color="#e799aa"/><stop offset="1" stop-color="#cc889b"/></radialGradient>
+ <pattern id="paper" width="19" height="13" patternUnits="userSpaceOnUse"><path d="M0 3h4m8 5h3m-8 3h4" stroke="#f9f1ce" stroke-width=".7" opacity=".62"/><circle cx="8" cy="7" r=".8" fill="#728b57" opacity=".22"/></pattern>
+ <g id="oak"><ellipse cy="8" rx="16" ry="8" fill="#5b7954" opacity=".25"/><path d="M-3 0 0 12 4 11 5 0" fill="#99714d"/><path d="M-15 0c-9-8-2-19 6-19 1-10 17-12 21-2 10 0 15 11 10 16C14 5-6 8-15 0Z" fill="#799e68" stroke="#678758" stroke-width="1.5"/><path d="M-13-8c1-11 10-11 16-12 8-5 15 3 15 8-6 5-19 9-31 4Z" fill="#a0b87b" opacity=".82"/><path d="M-10-13c5-6 14-8 19-4" fill="none" stroke="#d3dba2" stroke-width="1.2" stroke-linecap="round"/></g>
+ <g id="shrub"><ellipse rx="11" ry="7" fill="#7e9b65"/><path d="M-9-1q4-10 11-7 6 0 8 7-10 4-19 0" fill="#97b77e"/><circle cx="-4" cy="-3" r="1.8" fill="#f0c8bd"/><circle cx="3" cy="-6" r="1.7" fill="#f9e5ad"/><circle cx="6" cy="-2" r="1.4" fill="#ecb2b9"/></g>
+ <g id="bud"><path d="M0 5 Q-1 0 0-3m0 6 3-2m-3 0-3-2" fill="none" stroke="#6b935b" stroke-width="1"/><path d="M0-2C-6-4-4-8 0-6c4-2 6 2 0 4Z" fill="#f8d4bc"/><circle cy="-5" r="1" fill="#e7b45c"/></g>
+ <g id="roof"><path d="M-15 7v-13L0-14 14-4v13L0 15Z" fill="#fcdfad" stroke="#84674d" stroke-width="1.4"/><path d="M0-2v16l14-5V-4Z" fill="#e7b789"/><path d="m-20-5 14-15 17 4L21-2l-22-5-17 5Z" fill="currentColor" stroke="#76574d" stroke-width="1.4" stroke-linejoin="round"/><path d="m-10-9 5 1m1-8 5 2m3 1 5 1m2 5 4 1" stroke="#fff2cf" opacity=".62" stroke-linecap="round"/><path d="M-8 1v8l4 2V2Z" fill="#84644e"/><path d="M4 2v5l5-1V1Z" fill="#6c958a" stroke="#fff2c9" stroke-width="1"/></g>
+</defs>
+<rect width="660" height="440" fill="url(#grass)"/>
+<path d="M0 88c88 20 118-27 170-28s103 37 147 33c89-6 114-64 207-49 63 9 102 38 136 25V0H0Z" fill="#c0d39c" opacity=".85"/>
+<path d="M0 341c61-47 106-64 152-33 28 21 62 33 97 26 66-15 92-1 146 45 77 65 170 4 265-17v78H0Z" fill="#b5cc8e"/>
+<path d="M21 67c26-20 76-19 109 0m-104 10c25-13 58-15 82-7m389 17c45-19 91-14 121 12m-110-2c28-11 66-7 84 4M23 375c39-26 67-26 97-18m431 13c29-19 47-26 75-24" stroke="#719a68" stroke-width="2" fill="none" stroke-linecap="round" opacity=".32"/>
+<path d="M-20 317c72-20 113-28 164 0s75 40 134 13c57-24 113-20 153 0 66 34 118 22 154-8 35-29 62-39 95-38" fill="none" stroke="#7f9e71" stroke-width="43"/>
+<path d="M-20 317c72-20 113-28 164 0s75 40 134 13c57-24 113-20 153 0 66 34 118 22 154-8 35-29 62-39 95-38" fill="none" stroke="url(#lake)" stroke-width="36"/>
+<path d="M4 314c42-12 82-21 131 4s79 40 133 16c50-22 99-24 129-14m39 16c46 25 101 25 147-9m25-13 25-12" stroke="#e0efe0" opacity=".78" fill="none" stroke-linecap="round" stroke-width="2" stroke-dasharray="14 12 8 18"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M316-18q-17 89 5 160l9 55m-4 50q-6 57 4 81l-3 119M103 200q78-30 148-8l60 11m33 0q74 1 206-43M141 284q47-80 67-131t34-48m151-2q58 66 92 194m-277-143q25-66 107-65t78 11M154 271q65 28 116 18t77-2q101-3 137 0" stroke="#a79869" stroke-width="22" opacity=".57"/>
+<path d="M316-18q-17 89 5 160l9 55m-4 50q-6 57 4 81l-3 119M103 200q78-30 148-8l60 11m33 0q74 1 206-43M141 284q47-80 67-131t34-48m151-2q58 66 92 194m-277-143q25-66 107-65t78 11M154 271q65 28 116 18t77-2q101-3 137 0" stroke="url(#path)" stroke-width="17"/>
+<path d="M107 198q85-27 144-6m93 13q89-4 204-43M141 283q41-67 64-128M205 301q38-2 69-13m77 0q67-3 127 0" stroke="#fff4d1" stroke-width="1.5" opacity=".85"/>
+</g>
+<ellipse cx="327" cy="207" rx="83" ry="58" fill="#c8b483"/><ellipse cx="327" cy="204" rx="80" ry="54" fill="#f2ddaa"/>
+<ellipse cx="327" cy="203" rx="63" ry="42" fill="#acbc81" stroke="#bda36a" stroke-width="3"/>
+<ellipse cx="327" cy="199" rx="55" ry="35" fill="#cbd59e"/>
+<ellipse cx="332" cy="219" rx="47" ry="13" fill="#8a9d68" opacity=".54"/>
+<path d="M323 214q7-15 1-30l-11-13 18 7 14-14-6 16 12 13-14-6-6 26Z" fill="#856652" stroke="#725442" stroke-width="2"/>
+<path d="M286 179q-14-22 12-29-6-23 27-24 14-14 32 3 30-5 33 16 17 17-6 30-21 18-47 7-26 12-51-3Z" fill="url(#bloom)" stroke="#ad7683" stroke-width="2"/>
+<path d="M289 166q19 7 33-9 20 14 40 3 10 4 24-1m-86-14q9-13 24-9m16-4q6-2 15 6" fill="none" stroke="#fce5d4" opacity=".67" stroke-width="2.5" stroke-linecap="round"/>
+<g fill="#fbe2d2"><circle cx="304" cy="161" r="3"/><circle cx="318" cy="143" r="3.7"/><circle cx="339" cy="151" r="2.8"/><circle cx="360" cy="143" r="3"/><circle cx="376" cy="161" r="3.5"/></g>
+<g transform="translate(327 328)"><rect x="-13" y="-23" width="26" height="48" rx="3" fill="#c39365" stroke="#957254" stroke-width="2"/><path d="M-12-17h24m-24 7h24m-24 7h24m-24 7h24m-24 7h24m-24 7h24" stroke="#ebc797" stroke-width="1.5"/><path d="M-12-24v50m24-50v50" stroke="#86624b" stroke-width="3"/></g>
+<g>
+<use href="#oak" transform="translate(103 64) scale(1.2)"/><use href="#oak" transform="translate(130 91) scale(.8)"/><use href="#oak" transform="translate(92 130) scale(.87)"/><use href="#oak" transform="translate(66 231) scale(1.25)"/><use href="#oak" transform="translate(85 256) scale(.85)"/><use href="#oak" transform="translate(533 83) scale(1.17)"/><use href="#oak" transform="translate(561 102) scale(.85)"/><use href="#oak" transform="translate(612 239) scale(1.22)"/><use href="#oak" transform="translate(580 273) scale(.82)"/><use href="#oak" transform="translate(525 386) scale(1.16)"/><use href="#oak" transform="translate(555 395) scale(.8)"/><use href="#oak" transform="translate(127 379) scale(1.22)"/><use href="#oak" transform="translate(165 404) scale(.85)"/><use href="#oak" transform="translate(212 52) scale(.94)"/><use href="#oak" transform="translate(444 48) scale(.87)"/>
+<use href="#shrub" transform="translate(270 141)"/><use href="#shrub" transform="translate(386 141)"/><use href="#shrub" transform="translate(276 231)"/><use href="#shrub" transform="translate(380 232)"/><use href="#shrub" transform="translate(183 223)"/><use href="#shrub" transform="translate(492 227)"/><use href="#shrub" transform="translate(247 276)"/><use href="#shrub" transform="translate(395 272)"/><use href="#shrub" transform="translate(369 388)"/><use href="#shrub" transform="translate(290 389)"/>
+<use href="#roof" transform="translate(279 55) scale(.8)" color="#bf929c"/><use href="#roof" transform="translate(374 52) scale(.78)" color="#839d90"/><use href="#roof" transform="translate(256 382) scale(.76)" color="#b37c68"/><use href="#roof" transform="translate(405 387) scale(.8)" color="#899d77"/>
+<use href="#bud" transform="translate(210 300)"/><use href="#bud" transform="translate(230 312)"/><use href="#bud" transform="translate(195 292)"/><use href="#bud" transform="translate(482 313)"/><use href="#bud" transform="translate(465 308)"/><use href="#bud" transform="translate(455 299)"/>
+</g>
+<rect x="8" y="8" width="644" height="424" rx="16" fill="url(#paper)" stroke="#f7ebc0" stroke-width="1.8"/>
+<g transform="translate(604 48)" stroke="#7e845e" fill="none"><circle r="18" stroke-dasharray="2 3"/><path d="M0-16 5 4 0 1-5 4Z" fill="#78875b"/><path d="M-12 0h6m12 0h6M0 6v7"/></g>
+<text x="604" y="25" text-anchor="middle" fill="#465b40" font-size="13" font-weight="bold" font-family="Georgia,serif">N</text>
+<text x="330" y="250" text-anchor="middle" fill="#5a6948" font-size="13" font-style="italic" font-family="Georgia,serif">Everlasting Bloom</text>
+<text x="330" y="32" text-anchor="middle" fill="#6a7b54" font-size="12" letter-spacing="2" font-family="Georgia,serif">TOWARD THE NORTH LOOP</text>
+<text x="330" y="418" text-anchor="middle" fill="#536a4d" font-size="13" font-style="italic" font-family="Georgia,serif">Sunpetal Plaza</text>
+</svg>

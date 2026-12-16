@@ -135,12 +135,58 @@ export function runPrologue({onDone,replay=false}={}){
 const ICON={locked:'locked',available:'new',active:'in progress',ready:'ready to turn in',completed:'done'};
 export function createJournal({onReplay,onReplayArrival,onReplayFinale,coop}={}){
   css();
-  const box=el('div','sv-j');box.hidden=true;
+  const box=el('div','sv-j book-journal');box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','Magical Journal');
   const card=el('div','card');box.append(card);
-  const head=el('h2','','Magical Journal'),tabs=el('div','tabs'),body=el('div','body'),foot=el('div','row');
-  const close=el('button','','Close');foot.append(close);const lvl=el('div','note','');card.append(head,lvl,tabs,body,foot);document.body.append(box);
+  const head=el('header','book-head'),titleBlock=el('div','book-title-block');
+  const heading=el('h2','book-journal-title','Magical Journal'),tabs=el('div','tabs'),body=el('div','body');
+  const close=el('button','book-close','Close');close.type='button';
+  const lvl=el('div','book-level','');
+  titleBlock.append(el('div','book-kicker','Sunpetal Valley • Field notes'),heading,lvl);
+  head.append(titleBlock,close);card.append(head,tabs,body);document.body.append(box);
   const TABS=['Story','Active','Completed','Hobbies','Collection','Keepsakes','Together','Letters','People'];
-  let tab='Story';
+  let tab='Story',selectedEntry=null;
+  const firstSteps=()=>!flag('caretakerMet')?{id:'petal-first-care',title:'Say hello to the Caretaker',
+    description:'Follow Luma to the Everlasting Bloom in the town plaza and introduce yourself to the Caretaker.'}:null;
+  function spread(qs,chapter){
+    if(!qs.length&&tab!=='Completed'){
+      const first=firstSteps();if(first)qs=[first];
+    }
+    if(!qs.some(q=>q.id===selectedEntry))selectedEntry=qs.find(q=>q.id===story().tracked)?.id??qs[0]?.id??null;
+    const book=el('div','storybook-spread'),index=el('aside','folio-index'),page=el('article','folio-page'),list=el('div','folio-list');
+    index.append(el('p','book-kicker','Contents'),el('h3','',chapter),el('p','',qs.length===1?'1 entry':qs.length+' entries'),list);
+    for(const q of qs){
+      const b=el('button','folio-link');b.type='button';b.setAttribute('aria-pressed',String(q.id===selectedEntry));
+      const num=el('small','folio-number',String(list.children.length+1).padStart(2,'0'));num.setAttribute('aria-hidden','true');b.append(num);
+      b.append(el('strong','',q.title),el('span','',questStatus(q.id)==='completed'?'✓':'›'));
+      b.onclick=()=>{selectedEntry=q.id;render();};
+      list.append(b);
+    }
+    const active=qs.find(q=>q.id===selectedEntry);
+    const label=active?.title||'';
+    const scene=/home|cottage/i.test(label)?['home-postcard.webp','Cottage country']:/plant|garden|roots|tlc/i.test(label)?['garden-postcard.webp','The kitchen garden']:['bloom-stamp.svg','The Everlasting Bloom'];
+    const side=el('aside','folio-side'),postcard=el('figure','folio-postcard'),img=el('img','folio-art');img.alt='';img.src='./assets/ui/book/'+scene[0];
+    postcard.append(img,el('figcaption','',scene[1]));side.append(postcard);page.append(side,el('p','book-kicker','ADVENTURE NOTES'));
+    if(active?.id==='petal-first-care'){
+      const q=el('div','q');q.append(el('span','st','First steps'),el('b','',active.title),el('p','',active.description));page.append(q);
+    }else if(active){
+      page.append(questCard(active,{track:true}));
+      const status=questStatus(active.id),record=story().quests[active.id],items=active.objectives??[];
+      const done=items.filter(o=>status==='completed'||(record?.progress?.[o.id]||0)>=(o.count||1)).length;
+      const rewards=(active.rewards??[]).flatMap(r=>r.type==='shells'?[r.amount+' shells']:r.type==='xp'?[r.amount+' XP']:[]);
+      if(rewards.length)side.append(el('p','folio-rewards',(status==='completed'?'Earned: ':'Reward: ')+rewards.join('  ·  ')));
+      if(items.length){
+        const panel=el('div','folio-progress');const text=el('span','',done+' of '+items.length+' steps done');
+        const bar=el('progress');bar.max=items.length;bar.value=done;bar.setAttribute('aria-label','Quest steps completed');
+        panel.append(text,bar);side.append(panel);
+      }
+    }
+    else{
+      const q=el('div','q');q.append(el('b','',tab==='Completed'?'A fresh page':'Nothing to track yet'),el('p','',tab==='Completed'?'Finished quests will be written here as you explore.':'When an adventure opens up, it’ll appear here.'));page.append(q);
+    }
+    page.append(el('p','folio-credit','Chapter One  ·  '+String(Math.max(1,qs.findIndex(q=>q.id===selectedEntry)+1)).padStart(2,'0')));
+    book.append(index,page);body.append(book);
+  }
+
   const questCard=(q,{track}={})=>{
     const r=story().quests[q.id]||{status:'locked',progress:{}},c=el('div','q');
     const st=el('span','st',ICON[r.status]||r.status);const b=el('b','',q.title);c.append(st,b,el('p','',q.description));
@@ -187,17 +233,15 @@ export function createJournal({onReplay,onReplayArrival,onReplayFinale,coop}={})
   coop?.subscribe(()=>{if(!box.hidden&&tab==='Together')render();});
   function render(){
     {const li=levelInfo(),ml=mermaidLevel();lvl.textContent='Level '+li.level+(li.max?' (max)':'  ·  '+li.into+' / '+li.span+' xp')+(mermaidOpen()?'  ·  Moonlace Reef is open':'  ·  Moonlace Reef opens at level '+ml);}
+    const lastTabScroll=tabs.scrollLeft;
     tabs.replaceChildren();body.replaceChildren();
     for(const t of TABS){const b=el('button',t===tab?'sel':'',t);b.onclick=()=>{tab=t;render();};tabs.append(b);}
+    tabs.scrollLeft=lastTabScroll;
     const vis=q=>questStatus(q.id)!=='locked';
-    if(tab==='Story'){
-      body.append(el('div','note','Chapter One: A New Beginning'));
-      const done=flag('chapterOneComplete');
-      if(done)body.append(el('div','q',null)).lastChild.append(el('b','','THE FORGOTTEN BLOOM'),el('p','','The main storyline is unlocked. More of the valley’s story is on its way.'));
-      list(q=>q.category==='main'&&vis(q),{track:true});
-    }
-    if(tab==='Active')list(q=>['active','ready'].includes(questStatus(q.id)),{track:true});
-    if(tab==='Completed')list(q=>questStatus(q.id)==='completed');
+    const registered=allQuests(),quests=Array.isArray(registered)?registered:[];
+    if(tab==='Story')spread(quests.filter(q=>q.category==='main'&&vis(q)),flag('chapterOneComplete')?'The Forgotten Bloom':'A New Beginning');
+    if(tab==='Active')spread(quests.filter(q=>['active','ready'].includes(questStatus(q.id))),'In progress');
+    if(tab==='Completed')spread(quests.filter(q=>questStatus(q.id)==='completed'),'Completed adventures');
     if(tab==='Hobbies'){
       body.append(el('div','note','Every hobby levels on its own as you play. Each level makes that hobby a little better.'));
       const COLORS={gardening:'#6fbf73',fishing:'#5aa9e6',foraging:'#e0a43a',cooking:'#c77dd6'};
@@ -274,8 +318,8 @@ export function createJournal({onReplay,onReplayArrival,onReplayFinale,coop}={})
   open?.parentElement?.insertBefore(btn,open);btn.onclick=show;
   const pill=el('div');pill.id='sv-track';pill.hidden=true;document.body.append(pill);pill.onclick=show;
   const refresh=()=>{let t=trackedSummary();if(!t&&flag('prologueDone')&&!flag('caretakerMet'))t={title:'Say hello to the Caretaker',hint:'Follow Luma to the big tree in the town plaza.',progress:0,count:1};  // the very first goal, before any quest exists
-    if(!t){pill.hidden=true;return;}pill.hidden=false;pill.replaceChildren(document.createTextNode(t.title),Object.assign(el('small'),{textContent:t.hint+(t.count>1?`  (${t.progress}/${t.count})`:'')}));if(!box.hidden)render();};
-  subscribe(refresh);refresh();setInterval(refresh,1500);
+    if(!t){pill.hidden=true;return;}pill.hidden=false;pill.replaceChildren(document.createTextNode(t.title),Object.assign(el('small'),{textContent:t.hint+(t.count>1?`  (${t.progress}/${t.count})`:'')}));};
+  subscribe(()=>{refresh();if(!box.hidden&&!box.contains(document.activeElement))render();});refresh();setInterval(refresh,1500);
   return {show,hide};
 }
 

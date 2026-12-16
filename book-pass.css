@@ -1,0 +1,238 @@
+/* Review build: clothbound Sunpetal field guide. Only Map and Journal use this visual layer. */
+html.petal-ui{--book-paper:#f8e9c9;--book-light:#fff4d9;--book-ink:#4b392c;--book-muted:#63513e;--book-leaf:#526841;--book-gold:#aa8248;--book-line:#d5b585;--book-title:Georgia,'Times New Roman',serif}
+html.petal-ui :is(#map-dialog.book-plaza,.sv-j.book-journal .card){
+  width:min(900px,calc(100vw - 28px));height:auto;max-height:calc(100dvh - 20px);box-sizing:border-box;
+  border:4px solid #735842;border-right-width:7px;border-bottom-width:8px;border-radius:21px 25px 23px 19px;
+  background:var(--book-paper);color:var(--book-ink);box-shadow:0 1px 0 2px #e0be88 inset,0 5px 0 #4c3328,0 20px 60px #221a2866;
+  padding:8px 11px 11px;
+}
+html.petal-ui #map-dialog.book-plaza{overflow:auto}
+html.petal-ui #map-dialog.book-plaza::backdrop,.petal-ui .book-journal{background:#221e225f;backdrop-filter:blur(2px)}
+html.petal-ui #map-dialog.book-plaza #map-title,.petal-ui .book-journal .book-journal-title{
+  color:#536043;font:700 clamp(19px,3.4vh,29px)/1.05 var(--book-title);letter-spacing:-.02em;
+  margin:0;padding:2px 55px 5px 2px;background:none;border:0;
+}
+html.petal-ui .book-kicker{font:800 .56rem/1.2 system-ui,sans-serif;color:#796143;letter-spacing:.17em;text-transform:uppercase;margin:0 0 4px}
+html.petal-ui .book-viewbar{display:flex;gap:5px;align-items:center;margin:3px 0 7px;flex:none}
+html.petal-ui .book-viewbar[hidden]{display:none}
+html.petal-ui .book-viewbar button,.petal-ui .book-close{
+  background:#fbedce;color:var(--book-ink);border:1px solid #d4b687;border-radius:999px;
+  padding:4px 12px;min-height:34px;line-height:1;font-size:.73rem;font-weight:800;box-shadow:0 2px 0 #c2a170
+}
+html.petal-ui .book-viewbar button[aria-pressed=true]{background:#dce7c3;color:#425333}
+html.petal-ui #map-dialog.book-plaza #map-close{position:absolute;right:10px;top:8px;min-width:44px;min-height:44px;background:#fbebcc;color:var(--book-ink);border:1px solid #d4b687;box-shadow:0 2px 0 #c6a779;font-size:.74rem}
+html.petal-ui .book-atlas{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(175px,1fr);gap:10px;align-items:stretch}
+html.petal-ui .book-atlas[hidden]{display:none}
+html.petal-ui .atlas-picture{
+  isolation:isolate;position:relative;min-height:215px;aspect-ratio:3/2;
+  border:1px solid #9ca670;border-radius:16px;background:#cddb9c;overflow:hidden;box-shadow:0 2px 0 #bd9d70;align-self:start
+}
+html.petal-ui .atlas-bg{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
+html.petal-ui .atlas-marker{
+  position:absolute;transform:translate(-50%,-50%);width:clamp(53px,9.6vw,85px);height:53px;display:flex;
+  justify-content:center;align-items:center;flex-direction:column;gap:0;padding:0;
+  background:none!important;box-shadow:none!important;border:0!important;cursor:pointer;
+}
+html.petal-ui .atlas-marker:not(:disabled):hover,html.petal-ui .atlas-marker:not(:disabled):focus-visible{transform:translate(-50%,-50%);outline:2px solid #5d4d38;outline-offset:1px}
+html.petal-ui .atlas-marker svg{width:32px;height:26px;filter:drop-shadow(0 1.5px 0 #53483255)}
+html.petal-ui .atlas-marker span{
+  background:#fff5d9;color:#534233;border:1px solid #d6ba78;border-radius:10px;padding:2px 3px;
+  text-transform:none;font:800 clamp(8px,1.43vw,11px)/1.04 system-ui,sans-serif;
+  text-align:center;
+}
+html.petal-ui .atlas-marker[aria-pressed=true] span{background:#516744;color:#fff6dd;border-color:#46583e}
+html.petal-ui .atlas-marker.is-pinned::after{content:"";width:9px;height:9px;background:#d9868d;border:2px solid #fff2c9;border-radius:50%;position:absolute;right:7px;top:4px;box-shadow:0 1px 0 #814d55}
+html.petal-ui .atlas-detail{
+  background:radial-gradient(ellipse at 40% 10%,#fff5db,#f8e8c7);border:1px solid #d5b985;
+  padding:9px 11px;border-radius:13px;box-shadow:0 2px 0 #d4b580;
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;
+}
+html.petal-ui .atlas-shop-photo{
+  width:100%;height:clamp(62px,27vh,130px);display:block;object-fit:contain;border:3px solid #fff8e5;
+  background:#ebdfc2;border-radius:7px;margin:0 0 4px;box-shadow:0 1px 0 #ccac83
+}
+html.petal-ui .atlas-label,.petal-ui .atlas-note,.petal-ui .atlas-hours{
+  font:700 .67rem/1.25 system-ui,sans-serif;color:var(--book-muted);margin:0;
+}
+html.petal-ui .atlas-label{letter-spacing:.09em;font-size:.58rem;color:#78613d}
+html.petal-ui .atlas-name{font:700 clamp(16px,4vh,23px)/1.02 var(--book-title);margin:0;color:var(--book-ink)}
+html.petal-ui .atlas-copy{font:.79rem/1.24 system-ui,sans-serif;margin:0}
+html.petal-ui .atlas-hours{color:#536043;padding:2px 0}
+html.petal-ui .atlas-pin{background:#dce9c9;color:#435536;border:1px solid #9eae7a;border-radius:999px;box-shadow:0 2px 0 #a0a774;padding:4px 12px;min-height:41px;margin-top:auto}
+html.petal-ui #map-dialog.book-plaza #map-hint{margin:8px 0 0;color:var(--book-muted);line-height:1.24;font-size:.71rem}
+
+html.petal-ui .book-journal .card{overflow:hidden;display:flex;flex-direction:column}
+html.petal-ui .book-journal .book-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex:none}
+html.petal-ui .book-journal .book-journal-title{padding-right:0}
+html.petal-ui .book-journal .book-close{min-height:41px;min-width:48px;flex:none}
+html.petal-ui .book-journal .book-level{font:700 .65rem/1.2 system-ui,sans-serif;color:var(--book-muted);margin:2px 0}
+html.petal-ui .book-journal .tabs{gap:5px;padding:4px 2px 5px;margin:3px 0 4px;flex:none;overflow:auto;scrollbar-width:thin;border-bottom:1px dashed #b4966d}
+html.petal-ui .book-journal .tabs button{
+  flex:none;min-height:32px;background:#ecd5ac;border:1px solid #b99b6c;color:#5a4431;
+  box-shadow:0 2px 0 #bc9862;border-radius:9px 12px 4px 4px;padding:4px 9px;font-size:.7rem;white-space:nowrap;
+}
+html.petal-ui .book-journal .tabs button.sel{background:#dde8c4;color:#405536;box-shadow:0 2px 0 #8f9d6d}
+html.petal-ui .book-journal .body{min-height:0;overflow:auto;padding:1px 2px 3px}
+html.petal-ui .book-journal .storybook-spread{
+  display:grid;grid-template-columns:minmax(122px,35%) minmax(0,1fr);gap:0;
+  background:linear-gradient(to right,#f6e6c3 33%,#e3cca2 35%,#f9ebcb 37%,#fff2d4 100%);
+  border:1px solid #d8b884;border-radius:13px 16px 16px 13px;box-shadow:inset 0 -2px 0 #eed5a5;min-height:184px;
+}
+html.petal-ui .book-journal .folio-index,.petal-ui .book-journal .folio-page{min-width:0;padding:10px 11px;position:relative}
+html.petal-ui .book-journal .folio-index{border-right:1px solid #d0b68b}
+html.petal-ui .book-journal .folio-page{
+  background:repeating-linear-gradient(transparent 0 22px,#cba46c26 22px 23px);
+  padding-left:15px;padding-right:15px;
+}
+html.petal-ui .book-journal .folio-index h3{font:700 clamp(14px,3vh,21px)/1.1 var(--book-title);color:#536043;margin:0 0 3px}
+html.petal-ui .book-journal .folio-index p{margin:0 0 6px;font:.7rem/1.23 system-ui,sans-serif;color:var(--book-muted)}
+html.petal-ui .book-journal .folio-list{display:grid;gap:5px}
+html.petal-ui .book-journal .folio-link{
+  width:100%;min-height:41px;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;
+  border:1px solid #d0b17c;background:#fff2d3;color:var(--book-ink);box-shadow:0 1.5px 0 #c9ae84;
+  border-radius:10px;font:800 .73rem/1.14 var(--petal-font);padding:4px 6px;
+}
+html.petal-ui .book-journal .folio-link span{color:#536043}
+html.petal-ui .book-journal .folio-link[aria-pressed=true]{background:#e3e8c7;border:1px solid #a1a96e;color:#415331}
+html.petal-ui .book-journal .folio-page .q{padding:0;margin:0;color:var(--book-ink);background:transparent;border:none;box-shadow:none;border-radius:0}
+html.petal-ui .book-journal .folio-page .q b{display:block;font:700 clamp(16px,3.8vh,26px)/1.08 var(--book-title);color:#4a422d}
+html.petal-ui .book-journal .folio-page .q p{font-size:.77rem;line-height:1.26;margin:5px 0;color:#554331}
+html.petal-ui .book-journal .folio-page .q .st{float:none;display:inline-block;color:#51603b;background:#e6ebc7;border:1px solid #b8bd88;margin-bottom:5px;padding:2px 6px;font-size:.63rem}
+html.petal-ui .book-journal .folio-page .q .ob{padding-left:12px;position:relative;color:#655643;margin:4px 0;font-size:.74rem}
+html.petal-ui .book-journal .folio-page .q .ob::before{content:'◇';position:absolute;left:0;color:#78834d}
+html.petal-ui .book-journal .folio-page .q .ob.done::before{content:'✓'}
+html.petal-ui .book-journal .folio-page .q .ob.done{color:#4f7448}
+html.petal-ui .book-journal .folio-art{
+  float:right;width:clamp(66px,20%,124px);aspect-ratio:1.05;object-fit:cover;margin:0 0 6px 8px;background:#dce3af;
+  border:3px solid #fff2d7;border-radius:8px;box-shadow:0 1px 0 #bc9d71;transform:rotate(2deg);
+}
+html.petal-ui .book-journal .folio-page .q button.main{background:#65764c;color:#fff4d7;box-shadow:0 2px 0 #485636;padding:5px 10px;min-height:39px}
+html.petal-ui .book-journal .folio-credit{font:italic 11px/1.1 var(--book-title);color:#795f44;border-top:1px dashed #d2b180;padding-top:5px;margin-top:9px}
+html.petal-ui :is(.book-atlas,.book-journal) button:not(:disabled):focus-visible{outline:2px solid #645a44;outline-offset:2px}
+@media(max-height:510px) and (orientation:landscape){
+ html.petal-ui .book-atlas{grid-template-columns:minmax(0,1.56fr) minmax(180px,1fr)}
+ html.petal-ui .atlas-picture{height:clamp(198px,67dvh,310px);aspect-ratio:auto}
+ html.petal-ui .atlas-shop-photo{height:clamp(54px,19vh,100px)}
+}
+@media(max-width:650px) and (orientation:landscape){
+ html.petal-ui .book-atlas{grid-template-columns:minmax(0,1.7fr) minmax(160px,1fr)}
+ html.petal-ui .atlas-detail{padding:6px 8px;gap:3px}
+ html.petal-ui .atlas-marker{height:44px}
+ html.petal-ui .atlas-marker svg{width:27px;height:22px}
+ html.petal-ui .atlas-copy{font-size:.71rem}
+}
+@media(max-width:580px) and (orientation:portrait){
+ html.petal-ui .book-atlas{grid-template-columns:1fr}
+ html.petal-ui .atlas-marker{height:45px}
+ html.petal-ui .book-journal .storybook-spread{grid-template-columns:1fr;background:var(--book-light)}
+ html.petal-ui .book-journal .folio-index{border-right:0;border-bottom:1px dashed var(--book-line)}
+ html.petal-ui .book-journal .folio-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+html.petal-ui .book-journal .book-head{position:static;inset:auto;max-width:none;width:auto;padding:0;margin:0}
+html.petal-ui .book-journal .book-kicker{margin:0 0 3px}
+@media(max-height:510px) and (orientation:landscape){
+ html.petal-ui .atlas-picture{height:clamp(191px,62dvh,295px)}
+ html.petal-ui .atlas-shop-photo{height:clamp(56px,22vh,108px)}
+}
+html.petal-ui #map-dialog.book-plaza #map-hint{display:none}
+
+/* Pass 3: illustrated field-guide plates and a clothbound quest book. */
+html.petal-ui :is(#map-dialog.book-plaza,.sv-j.book-journal .card){
+ --book-paper:#fbecd2;--book-light:#fff6e7;--book-ink:#4d4032;--book-muted:#64523d;
+ border-color:#596447;border-right-color:#49553d;border-bottom-color:#414e36;
+ background:#f9ecd1;border-radius:22px 24px 24px 21px;
+ box-shadow:inset 0 0 0 2px #ead0a0,inset 0 -5px 0 #e2c594,0 4px 0 #303c30,0 18px 50px #2f302e66;
+}
+html.petal-ui #map-dialog .atlas-eyebrow{display:none}
+html.petal-ui #map-dialog.book-plaza .atlas-eyebrow{
+ display:block;margin:0 0 4px 3px;letter-spacing:.16em;font:800 .56rem/1.2 system-ui,sans-serif;color:#627451;
+}
+html.petal-ui #map-dialog.book-plaza #map-title{
+ color:#415c49;font-size:clamp(19px,6.8dvh,29px);line-height:1;
+}
+html.petal-ui .book-viewbar{margin:4px 0 8px}
+html.petal-ui .book-viewbar button[aria-pressed=true]{background:#dfe6c5;color:#3d543d;border-color:#abb788;box-shadow:0 2px 0 #b1bc8b}
+html.petal-ui .book-atlas{grid-template-columns:minmax(0,1.62fr) minmax(171px,1fr)}
+html.petal-ui .atlas-picture{background:#c8daa0;border:1px solid #a0a76d;overflow:hidden;box-shadow:inset 0 0 0 2px #e3e9be,0 2px 0 #d0af82}
+html.petal-ui .atlas-bg{width:100%;height:100%}
+html.petal-ui .atlas-marker svg{width:38px;height:31px;filter:drop-shadow(0 2px 0 #58483242)}
+html.petal-ui .atlas-marker span{background:#fff6da;border-color:#d8b783;color:#51432f;line-height:1.05;box-shadow:0 1px 0 #bfa472}
+html.petal-ui .atlas-marker[aria-pressed=true] span{background:#4d684e;color:#fff9df;border-color:#435c42;box-shadow:0 1px 0 #324735}
+html.petal-ui .atlas-marker.is-pinned::after{background:#db9da8;border-color:#fff6e0;right:5px;top:5px}
+html.petal-ui .atlas-you{position:absolute;left:8px;bottom:7px;z-index:2;background:#fcf3da;color:#475843;border:1px solid #b2b582;border-radius:999px;font:800 .60rem/1.05 system-ui,sans-serif;padding:5px 7px;pointer-events:none}
+html.petal-ui .atlas-you[hidden]{display:none}
+html.petal-ui .atlas-detail{background:#fff4df;border-color:#dfc495;padding:8px 10px;gap:4px;box-shadow:0 2px 0 #d2b287}
+html.petal-ui .atlas-postcard{
+ position:relative;margin:0 0 3px;width:100%;min-width:0;border-radius:9px;
+ background:radial-gradient(ellipse at 45% 40%,#fff7e3,#e6dfba 74%,#d5d5aa);border:2px solid #fff7e2;box-shadow:0 1px 0 #d0b18a;
+}
+html.petal-ui .atlas-shop-photo{height:clamp(81px,24.5dvh,138px);margin:0;padding:4px 6px 3px;border:0;background:transparent;box-shadow:none}
+html.petal-ui .atlas-postmark{position:absolute;right:8px;top:6px;color:#ac7780;border-radius:50%;border:1px dashed #c9969b;width:22px;height:22px;display:grid;place-content:center;font-size:14px;background:#f4dfcd}
+html.petal-ui .atlas-name{font-size:clamp(18px,5dvh,27px);letter-spacing:-.02em;color:#40563c}
+html.petal-ui .atlas-label{font-size:.55rem;color:#705738}
+html.petal-ui .atlas-hours{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:#5b5b43;margin:0;padding:0}
+html.petal-ui .atlas-shop-hours{font-size:.61rem}
+html.petal-ui .atlas-open{background:#f1e2c3;color:#634f31;border-radius:99px;padding:3px 5px;font-size:.6rem}
+html.petal-ui .atlas-open.is-open{background:#dbe9cb;color:#394e37}
+html.petal-ui .atlas-pin{width:100%;min-height:40px;padding:3px 9px;background:#dbe9cb;align-self:stretch}
+html.petal-ui .atlas-note{font-size:.62rem}
+html.petal-ui .book-journal .book-head{background:#dde5c5;border-radius:11px 15px 8px 8px;padding:6px 9px;border:1px solid #c9d0a3}
+html.petal-ui .book-journal .book-journal-title{font-size:clamp(19px,6.3dvh,28px);color:#425442}
+html.petal-ui .book-journal .book-kicker{color:#6e6a4a;line-height:1.2}
+html.petal-ui .book-journal .tabs button{background:#f1ddba;border-color:#cab084;box-shadow:0 2px 0 #c3a471}
+html.petal-ui .book-journal .tabs button.sel{background:#f0d7d7;color:#674b4d;border-color:#cfa8a7;box-shadow:0 2px 0 #c09896}
+html.petal-ui .book-journal .storybook-spread{min-height:196px;grid-template-columns:minmax(123px,29%) minmax(0,1fr);background:linear-gradient(to right,#f8e9c8 26%,#e4cda4 29%,#f9edcf 31%,#fff3d9 100%)}
+html.petal-ui .book-journal .folio-index{padding:12px 10px}
+html.petal-ui .book-journal .folio-page{padding:12px 13px 8px 16px;min-height:180px}
+html.petal-ui .book-journal .folio-link{justify-content:start;gap:6px;background:#fff1d6}
+html.petal-ui .book-journal .folio-link span:last-child{margin-left:auto}
+html.petal-ui .book-journal .folio-number{width:19px;min-width:19px;height:19px;border-radius:50%;display:grid;align-content:center;text-align:center;color:#695a42;background:#f3e0b9;font:800 .55rem/1 system-ui,sans-serif}
+html.petal-ui .book-journal .folio-link[aria-pressed=true]{background:#e0e8c9;border-color:#9fae79;color:#40543a}
+html.petal-ui .book-journal .folio-postcard{
+ float:right;width:clamp(116px,32%,192px);margin:2px 0 4px 14px;padding:4px;
+ background:#fff4d9;border:1px solid #d0b38a;border-radius:8px;box-shadow:0 2px 0 #d4b78a;transform:rotate(1.7deg)
+}
+html.petal-ui .book-journal .folio-postcard .folio-art{
+ width:100%;height:clamp(64px,19.5dvh,105px);aspect-ratio:auto;display:block;border:0;border-radius:4px;float:none;margin:0;transform:none;box-shadow:none;object-fit:cover;background:#eaddb8
+}
+html.petal-ui .book-journal .folio-postcard figcaption{padding:4px 2px 1px;color:#6e553b;font:italic .64rem/1 var(--book-title);text-align:center}
+html.petal-ui .book-journal .folio-progress{
+ display:grid;grid-template-columns:auto minmax(45px,80px);align-items:center;gap:7px;width:max-content;max-width:100%;padding:4px 7px;margin-top:8px;
+ border:1px solid #daccad;border-radius:10px;background:#fbefd6;color:#584d35;font:700 .62rem/1.1 system-ui,sans-serif;
+}
+html.petal-ui .book-journal .folio-progress progress{width:100%;height:7px;accent-color:#5c7c53}
+html.petal-ui .book-journal .folio-credit{clear:both;font-size:.67rem;margin-top:10px}
+@media(max-height:510px) and (orientation:landscape){
+ html.petal-ui .atlas-picture{height:clamp(185px,58dvh,284px)}
+ html.petal-ui .book-journal .folio-index,.petal-ui .book-journal .folio-page{padding-top:9px}
+}
+@media(max-width:650px) and (orientation:landscape){
+ html.petal-ui .atlas-marker svg{width:30px;height:25px}
+ html.petal-ui .atlas-detail{padding:5px 7px;gap:3px}
+ html.petal-ui .atlas-shop-photo{height:clamp(61px,22dvh,85px)}
+ html.petal-ui .atlas-copy{font-size:.66rem}
+ html.petal-ui .book-journal .folio-postcard{width:clamp(94px,30%,138px);margin-left:7px}
+ html.petal-ui .book-journal .folio-postcard .folio-art{height:62px}
+}
+@media(max-width:580px) and (orientation:portrait){
+ html.petal-ui .book-atlas,.petal-ui .book-journal .storybook-spread{grid-template-columns:1fr}
+ html.petal-ui .book-journal .storybook-spread{background:var(--book-light)}
+}
+html.petal-ui .book-journal .folio-rewards{
+ display:block;width:max-content;max-width:100%;padding:3px 7px;margin:6px 0 0;border-radius:9px;
+ background:#f2dfac;color:#594a2c;border:1px solid #dfc88c;
+ font:750 .62rem/1.1 system-ui,sans-serif;
+}
+html.petal-ui .book-atlas button{-webkit-tap-highlight-color:transparent;user-select:none}
+html.petal-ui .book-atlas .atlas-shop-photo{height:clamp(62px,21dvh,136px)}
+html.petal-ui .atlas-pin{min-height:38px}
+html.petal-ui .book-journal .folio-side{float:right;width:clamp(112px,34%,191px);margin:0 0 6px 12px}
+html.petal-ui .book-journal .folio-side .folio-postcard{float:none;width:auto;margin:1px 2px 5px 1px}
+html.petal-ui .book-journal .folio-side .folio-rewards{margin:5px 0 0}
+html.petal-ui .book-journal .folio-side .folio-progress{margin:5px 0 0;width:100%;grid-template-columns:auto minmax(10px,1fr);gap:5px;line-height:1}
+html.petal-ui .book-journal .folio-side .folio-art{height:clamp(60px,18.4dvh,105px)}
+@media(max-width:650px) and (orientation:landscape){
+ html.petal-ui .book-journal .folio-side{width:clamp(92px,32%,130px);margin-left:8px}
+ html.petal-ui .book-journal .folio-side .folio-progress{grid-template-columns:1fr}
+ html.petal-ui .book-journal .folio-side .folio-rewards{white-space:normal}
+}

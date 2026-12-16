@@ -54,12 +54,12 @@ export function assignCottage(slot){
 }
 export {buildYard} from './yard.js';
 export {STARTER_RECIPE,DEBRIS} from './quest-data.js';
-import {showBanner} from './ui.js';
+import {showBanner} from './ui.js?v=storybook-3';
 export {createEvening,isEvening} from './evening.js';
 export {createBloom,bloomStage} from './bloom.js';
 export {createCoop} from './coop.js';
 export {startMailQuests,mailState,requestMail,claimMail,dropMail} from './mail-quests.js';
-export {runPrologue,createJournal,showBanner,showArrivalUi} from './ui.js';
+export {runPrologue,createJournal,showBanner,showArrivalUi} from './ui.js?v=storybook-3';
 export {arrivalCamera,arrivalLength} from './cutscene.js';
 export {levelInfo,mermaidOpen,mermaidLevel,addXp,friendInfo,giveGift,preference,isNeighbor,NEIGHBORS,boardState,completeRequest,remarkFor};
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};

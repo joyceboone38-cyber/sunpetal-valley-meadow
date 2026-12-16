@@ -25,11 +25,11 @@ import { connectLife, loadLife } from './reef-activities.js?v=petal-ui-1';
 import { outfits } from './reef-avatar.js?v=sunflower-cooking-1';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
-import { createWorldMap } from './reef-map.js';
+import { createWorldMap } from './reef-map.js?v=storybook-3';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busArrival, busSolids } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter, finaleAt, finaleReady, markFinaleSeen, GUESTS, guestSpot, FINALE_TREE, FINALE_TOTAL, FINALE_LETTER, FINALE_NOTE, FINALE_REWARD, isEvening } from './story/index.js';
+import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter, finaleAt, finaleReady, markFinaleSeen, GUESTS, guestSpot, FINALE_TREE, FINALE_TOTAL, FINALE_LETTER, FINALE_NOTE, FINALE_REWARD, isEvening } from './story/index.js?v=storybook-3';
 import { createFinaleFx } from './reef-finale-fx.js';
 import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
 import { worldPlan } from './reef-world-plan.js';

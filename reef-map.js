@@ -9,6 +9,7 @@ import {OLD_LAYOUT} from './layout-switch.js';
 import {RIVERS,PATHS,PONDS,BRIDGES,FESTIVAL_TREE_AT} from './world-terrain.js';
 import {loadWorldGround} from './world-ground.js';
 import {HUB} from './hub-layout.js';
+import {createPlazaAtlas} from './book-atlas.mjs?v=storybook-3';
 
 // The cleared map covers the whole 800 m biome map; the old island map was 340 m.
 const S=720,HALF=OLD_LAYOUT?170:400,K=S/(HALF*2);
@@ -137,6 +138,17 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
   dialog.innerHTML='<button type="button" id="map-close" aria-label="Close map">Close</button><h2 id="map-title">Sunpetal Island</h2><div id="map-wrap"></div><p id="map-hint">Tap a place to walk there. M or Esc closes the map.</p>';
   document.body.append(dialog);
   const wrap=dialog.querySelector('#map-wrap');
+  const atlas=OLD_LAYOUT?null:createPlazaAtlas(document,()=>{const p=getPlayer();return p?.space==='outdoor'?{x:p.x-seabedFrame.x,z:p.z-seabedFrame.z}:null;});
+  const viewbar=document.createElement('nav');viewbar.className='book-viewbar';viewbar.hidden=true;
+  viewbar.setAttribute('aria-label','Map view');
+  const switchers=new Map();
+  for(const [k,label] of [['plaza','Plaza shops'],['valley','Valley map']]){
+    const b=document.createElement('button');b.type='button';b.textContent=label;
+    b.onclick=()=>setView(k);switchers.set(k,b);viewbar.append(b);
+  }
+  if(atlas){const label=document.createElement('p');label.className='atlas-eyebrow';label.textContent='SUNPETAL FIELD GUIDE  /  TOWN PLATE 01';dialog.insertBefore(label,dialog.querySelector('#map-title'));dialog.insertBefore(viewbar,wrap);dialog.insertBefore(atlas.root,wrap);atlas.root.hidden=true;}
+  let selectedView='plaza';
+
   const base=OLD_LAYOUT?drawBase():drawBiomeBase();
   const layer=document.createElement('canvas');layer.width=layer.height=S;
   wrap.append(base,layer);
@@ -181,12 +193,26 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
     }
     raf=requestAnimationFrame(frame);
   };
+  function setView(which){
+    selectedView=which;
+    const isAtlas=Boolean(atlas&&mode==='walk'&&which==='plaza');
+    viewbar.hidden=!(atlas&&mode==='walk');
+    dialog.classList.toggle('book-plaza',isAtlas);
+    wrap.hidden=isAtlas;
+    if(atlas)atlas.root.hidden=!isAtlas;
+    for(const [id,b] of switchers)b.setAttribute('aria-pressed',String(id===which));
+    dialog.querySelector('#map-title').textContent=mode==='bus'?'Where to? Pick a bus stop':isAtlas?'Sunpetal Plaza':OLD_LAYOUT?'Sunpetal Island':'Sunpetal Valley';
+    dialog.querySelector('#map-hint').textContent=isAtlas?'Tap a shop to see its hours and pin it on the map.':mode==='bus'?'Tap a blue stop to ride there. Esc closes the map.':OLD_LAYOUT?'Tap a place to walk there. Blue dots are bus stops.':'Blue dots are bus stops. Find one to travel across the valley.';
+    cancelAnimationFrame(raf);
+    if(isAtlas)atlas.refresh();
+    else if(dialog.open)raf=requestAnimationFrame(frame);
+  }
   const open=(opts={})=>{
     if(dialog.open)return;
     mode=opts.bus?'bus':'walk';fromStop=opts.from||null;
-    dialog.querySelector('#map-title').textContent=mode==='bus'?'Where to? Pick a bus stop':OLD_LAYOUT?'Sunpetal Island':'Sunpetal Valley';
-    dialog.querySelector('#map-hint').textContent=mode==='bus'?'Tap a blue stop to ride there. Esc closes the map.':OLD_LAYOUT?'Tap a place to walk there. Blue dots are bus stops. M or Esc closes the map.':'Blue dots are bus stops: find one and take the bus. M or Esc closes the map.';
-    dialog.showModal();raf=requestAnimationFrame(frame);
+    setView(mode==='bus'?'valley':selectedView);
+    dialog.showModal();
+    if(!dialog.classList.contains('book-plaza'))raf=requestAnimationFrame(frame);
   };
   const close=()=>{if(dialog.open)dialog.close();};
   dialog.addEventListener('close',()=>cancelAnimationFrame(raf));
