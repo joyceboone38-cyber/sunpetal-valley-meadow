@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { loadReefModel } from './reef-model-loader.js';
-import { makeCookingClip, makeReefGaits, makeFishingClips, makeHuntClips } from './character-gait.js';
+import { makeCookingClip, makeReefGaits, makeFishingClips, makeHuntClips } from './character-gait.js?v=sunflower-cooking-1';
 import { prepareCharacterExpression } from './character-expression.js';
 import { prepareCharacterFinish } from './character-finish.js';
 import { buildMoonlaceCharm } from './reef-keepsake.js';
@@ -37,8 +37,12 @@ function swimClip(model){
 }
 
 async function prepareOutfit(id) {
-  if(id===TEST_OUTFIT)return prepareRiggedAvatar(T,loadReefModel);
-  if(CHARACTERS[id])return prepareRiggedCharacter(T,loadReefModel,id);
+  if(id===TEST_OUTFIT||CHARACTERS[id]){
+    const avatar=id===TEST_OUTFIT?await prepareRiggedAvatar(T,loadReefModel):await prepareRiggedCharacter(T,loadReefModel,id);
+    const stir=makeCookingClip(avatar.pivot,{name:'Outdoor Cooking',aliases:true});
+    if(stir)avatar.clips.set(stir.name,stir);
+    return avatar;
+  }
   const {scene:model,animations}=await loadReefModel('./characters/'+id+'.glb');
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model,true);
@@ -382,12 +386,12 @@ export function createAvatar(scene) {
     const speed=Math.hypot(player.vx,player.vz);
     const moving=speed>.25||traveling;
     if(emote&&(moving||inWater||cooking||player.jump?.phase))emote=undefined;
-    const clip=gesture?.name||fish||(current.review&&player.jump?.phase)||emote?.name||(cooking&&current.clips.has('Cooking')?'Cooking'
+    const clip=gesture?.name||fish||(current.review&&player.jump?.phase)||emote?.name||(cooking==='outdoor'&&current.clips.has('Outdoor Cooking')?'Outdoor Cooking':cooking&&current.clips.has('Cooking')?'Cooking'
       :inWater&&moving?'Channel Swim':inWater&&current.clips.has('Water Idle')?'Water Idle':speed>7.9?'Run':moving?'Walk':'Idle');
     if(clip!==activeName){
       const next=current.mixer.clipAction(current.clips.get(clip));
       if(active) active.fadeOut(.24);
-      const rate=clip==='Walk'&&!current.authoredRig?1.28:clip==='Run'&&!current.hasOwnRun?1.7:clip==='Cooking'&&reducedMotion?0:1;
+      const rate=clip==='Walk'&&!current.authoredRig?1.28:clip==='Run'&&!current.hasOwnRun?1.7:(clip==='Cooking'||clip==='Outdoor Cooking')&&reducedMotion?0:1;
       next.reset().setEffectiveWeight(1).setEffectiveTimeScale(rate);
       if(gesture||clip.startsWith('Jump')||(fish&&ONCE_FISH.has(clip))||(emote&&emote.once&&clip===emote.name)){
         next.setLoop(T.LoopOnce,1);

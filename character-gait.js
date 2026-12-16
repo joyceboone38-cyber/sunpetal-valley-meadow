@@ -36,10 +36,10 @@ function aimAt(bone, child, goal) {
   setWorldRotation(bone,delta.multiply(bone.getWorldQuaternion(new T.Quaternion())));
 }
 
-export function makeCookingClip(model) {
+export function makeCookingClip(model,{name='Cooking',aliases=false}={}) {
   const armJoints=['UpperArm','Forearm','Hand'];
   const joints=['Chest','Head',...SIDES.flatMap(side=>armJoints.map(part=>part+side))];
-  const bones=new Map(joints.map(name=>[name,model.getObjectByName(name)]));
+  const bones=new Map(joints.map(name=>[name,aliases?(BONE_ALIASES[name]||[name]).map(n=>model.getObjectByName(n)).find(Boolean):model.getObjectByName(name)]));
   if([...bones.values()].some(bone=>!bone?.isBone))return;
   const rest=new Map([...bones].map(([name,bone])=>[name,bone.quaternion.clone()]));
   const axes=new Map(['Chest','Head'].map(name=>[
@@ -85,8 +85,8 @@ export function makeCookingClip(model) {
   }
   reset();
   model.updateMatrixWorld(true);
-  return new T.AnimationClip('Cooking',duration,[...tracks].map(([name,values])=>
-    new T.QuaternionKeyframeTrack(name+'.quaternion',times,values)));
+  return new T.AnimationClip(name,duration,[...tracks].map(([joint,values])=>
+    new T.QuaternionKeyframeTrack(bones.get(joint).name+'.quaternion',times,values)));
 }
 
 function legAtPose(leg, phase, settings) {

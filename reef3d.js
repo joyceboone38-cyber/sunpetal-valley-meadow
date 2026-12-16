@@ -1,7 +1,8 @@
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js?v=storybook-sky-1';
+import { createReef } from './reef-scene.js?v=sunflower-cooking-1';
+import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 const HUB_WORLD_SOLIDS=[...hubSolids(seabedFrame),...marketSolids(seabedFrame),...busSolids(seabedFrame)];
@@ -17,8 +18,8 @@ import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './fe
 import { areaName } from './world-terrain.js';
 import { nearestWild, harvestWild, wildLabel, wildKind, natureBlock } from './world-nature.js';
 import { orchardNearby, orchardBlock, shakeTree, plantTree, FRUIT_TREES } from './orchard.js';
-import { connectLife, loadLife } from './reef-activities.js?v=wardrobe-phone-2';
-import { outfits } from './reef-avatar.js';
+import { connectLife, loadLife } from './reef-activities.js?v=sunflower-cooking-1';
+import { outfits } from './reef-avatar.js?v=sunflower-cooking-1';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
 import { createWorldMap } from './reef-map.js';
@@ -459,11 +460,33 @@ document.getElementById('game-ui')?.append(lookBtn);lookBtn.textContent='Lightin
 const menuOpen=()=>Boolean(cine)||document.body.classList.contains('title-open')||bag.isOpen||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
 
 // The stove scene is running at a real stove: she cooks (clip, steam, camera), turned to face it.
-const stoveLive=()=>Boolean(cookFx.live&&cookFx.station==='home');
+const outdoorCookSite=outdoorHearth(reefLayout);
+const outdoorStoveLive=()=>Boolean(cookFx.live&&cookFx.station==='outdoor-hearth'&&player.space==='outdoor');
+const stoveLive=()=>Boolean(cookFx.live&&(cookFx.station==='home'||outdoorStoveLive()));
+function openOutdoorHearth(){
+  if(player.space!=='outdoor'||menuOpen()||current||cooking||player.jump||!view?.hasOutdoorHearth?.())return;
+  const s=outdoorCookSite;
+  const open=()=>{
+    if(player.space!=='outdoor'||menuOpen()||current||cooking||player.jump)return;
+    stopForAction();
+    player.heading=Math.atan2(s.x-player.x,s.z-player.z);
+    life.cooking.open({station:'outdoor-hearth'});
+  };
+  // Approach from the front. If she starts behind it, walk around its right edge.
+  if(player.z<s.z+.95){
+    const side=s.x+s.hx+.62;
+    const forward=()=>walkTo({x:side,z:s.stand.z,space:'outdoor',precise:true},()=>walkTo(s.stand,open));
+    if(player.x>side-.1)forward();
+    else if(player.z<s.z-s.hz-.38)walkTo({x:side,z:player.z,space:'outdoor',precise:true},forward);
+    else if(player.x>=s.x)walkTo({x:side,z:player.z,space:'outdoor',precise:true},forward);
+    else walkTo({x:Math.min(player.x,s.x-s.hx-.55),z:s.stand.z,space:'outdoor',precise:true},()=>walkTo(s.stand,open));
+  }else walkTo(s.stand,open);
+}
 let stoveFaced=false,stoveSlide=null;
 function faceStove(){
   let at=null;
-  if(player.space==='cottage'){at=kitchen;if(distance(player,cookingPoint)>.25)stoveSlide={x:player.x,z:player.z,t:performance.now()};}
+  if(outdoorStoveLive()){at=outdoorCookSite;}
+  else if(player.space==='cottage'){at=kitchen;if(distance(player,cookingPoint)>.25)stoveSlide={x:player.x,z:player.z,t:performance.now()};}
   else{let bd=1e9;for(const o of homeKitchen.stoves){const d=Math.hypot(player.x-o.x,player.z-o.z);if(d<bd){bd=d;at=o;}}if(bd>3.5)at=null;}
   if(at)player.heading=Math.atan2(at.x-player.x,at.z-player.z);
   player.vx=player.vz=0;
@@ -634,6 +657,7 @@ function huntAt(prey){
 function nearbyAreaAction(now=Date.now()){
   if(current)return;
   if(view?.isFarming())return {label:'Cancel farm action',run:()=>view.cancelFarm()};
+  if(view?.hasOutdoorHearth?.()&&atOutdoorHearth(player,outdoorCookSite))return {label:'Cook at the sunflower hearth',run:openOutdoorHearth};
   if((player.space==='farm'||player.space==='outdoor')&&distance(player,cottageDoor)<2.35)return {label:'Enter cottage',run:openCottage};
   // Sunpetal Market (December to Lunar New Year): shop at whichever stall counter she is standing at.
   {const stall=!OLD_LAYOUT&&player.space==='outdoor'?stallAt(player,seabedFrame):null;if(stall)return {label:'Shop at the '+stall.name,run:()=>life.openStall(stall.id)};}
@@ -994,6 +1018,7 @@ function move(now, dt) {
     const dx=player.x-solid.x,dz=player.z-solid.z,d=Math.hypot(dx,dz);
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
   }
+  if(view.hasOutdoorHearth?.()){const hit=hearthBlocked(player,outdoorCookSite);if(hit){player.x=hit.x;player.z=hit.z;if(hit.axis==='x')player.vx=0;else player.vz=0;}}
   // Cleared map: the Everlasting Bloom's trunk plus the walls, posts, beds and rails of Joyce's Hub V18 (her draft collision proxies).
   if(player.space==='outdoor'&&!OLD_LAYOUT){
     for(const b of HUB_WORLD_SOLIDS){
@@ -1082,6 +1107,8 @@ function frame(now) {
   const dt = Math.min(.05,(now-(last||now))/1000);
   last = now;
   if(stoveLive()){if(!stoveFaced){stoveFaced=true;faceStove();}}else{stoveFaced=false;stoveSlide=null;}
+  if(outdoorStoveLive())document.body.dataset.cookingOutdoors='true';
+  else delete document.body.dataset.cookingOutdoors;
   if(stoveSlide){const k=Math.min(1,(now-stoveSlide.t)/450),e=k*k*(3-2*k);player.x=stoveSlide.x+(cookingPoint.x-stoveSlide.x)*e;player.z=stoveSlide.z+(cookingPoint.z-stoveSlide.z)*e;player.heading=Math.atan2(kitchen.x-player.x,kitchen.z+.16-player.z);if(k>=1)stoveSlide=null;}
   if(cooking)updateCooking(now);
   else if(!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming())move(now,dt);
@@ -1153,7 +1180,7 @@ function frame(now) {
   try {
     const lumaWork=OLD_LAYOUT&&player.space!=='cottage'&&player.x<-78.5?life.lumaWork(wallTime):undefined;   // old map farm only
     view.render({ player, quest:player.space==='outdoor'?quest:null, step, dt, time: now/1000, display,
-      current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds() });
+      current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), outdoorCooking:outdoorStoveLive(), outdoorCookMethod:cookFx.method, outdoorServe:cookFx.station==='outdoor-hearth'&&Boolean(cookFx.serve), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds() });
   } catch(error) {
     console.error(error);
     stopReef();
@@ -1181,6 +1208,7 @@ function selectWorldPoint(event){
     if(view.hitsWardrobe?.(event.clientX,event.clientY)){life.visitWardrobe();return;}
     if(view.hitsKitchen?.(event.clientX,event.clientY)){goToCottagePoint(cookingPoint,()=>life.cooking.open({station:'home'}));return;}
   }
+  if(player.space==='outdoor'&&view.hitsOutdoorHearth?.(event.clientX,event.clientY)){openOutdoorHearth();return;}
   if(player.space==='outdoor'&&view.hitsMoonlacePearl?.(event.clientX,event.clientY)){
     life.findPearl();
     return;

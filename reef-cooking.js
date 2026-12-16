@@ -71,6 +71,15 @@ const CSS=`
 .cook-buy:disabled{opacity:.45;cursor:not-allowed}
 .cook-star{border:0;background:none;font-size:20px;color:#ffb21e;cursor:pointer;padding:0 4px;margin-left:4px}
 .cook.live{background:transparent;backdrop-filter:none;pointer-events:none;align-items:flex-end}
+/* Outdoor cooking leaves the scene open; only a thumb-sized timing control remains. */
+.cook.live.outdoor-cooking{justify-content:flex-end}
+.cook.live.outdoor-cooking .cook-card{width:min(225px,38vw);margin:0 max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) 0;background:#fff8f3eb}
+.cook.live.outdoor-cooking .cook-live{padding:8px 10px}
+.cook.live.outdoor-cooking .cook-live .top{gap:5px}
+.cook.live.outdoor-cooking .cook-live .top .ic,.cook.live.outdoor-cooking .cook-live .top .nm{display:none}
+.cook.live.outdoor-cooking .cook-live .top .cook-say{font-size:11px;text-align:left;margin:0 auto 0 0}
+.cook.live.outdoor-cooking .cook-stir{min-height:44px;font-size:14px;padding:4px 12px}
+.cook.live.outdoor-cooking .cook-skip{min-height:28px}
 .cook.live .cook-card{pointer-events:auto;width:min(92vw,520px);height:auto;margin-bottom:14px;border-radius:22px;background:rgba(255,248,243,.96)}
 .cook-live{display:flex;flex-direction:column;gap:8px;padding:10px 14px 12px}
 .cook-live .cook-bar{height:7px}.cook-live .cook-stir{font-size:16px;padding:7px 24px}
@@ -141,10 +150,11 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   function render(){
     card.replaceChildren();
     root.classList.toggle('live',Boolean(stage?.live));
+    root.classList.toggle('outdoor-cooking',Boolean(stage?.live&&stage.phase==='cooking'&&station==='outdoor-hearth'));
     if(stage?.live){card.append(liveView());return;}
     const lv=level(),next=LEVEL_XP[lv+1]??LEVEL_XP[MAX_LEVEL],base=LEVEL_XP[lv];
     const head=el('div','cook-head');
-    head.append(el('div','cook-title',station==='pavilion'?'Sunpetal Market Kitchen':station==='home'?'Your kitchen':'Cookbook and pantry'));
+    head.append(el('div','cook-title',station==='pavilion'?'Sunpetal Market Kitchen':station==='home'?'Your kitchen':station==='outdoor-hearth'?'Sunflower Hearth':'Cookbook and pantry'));
     const lvChip=el('div','cook-chip','Cook level '+lv);const bar=el('span','cook-xp');const fill=el('i');fill.style.width=(lv>=MAX_LEVEL?100:Math.round((state.cookXp-base)/Math.max(1,next-base)*100))+'%';bar.append(fill);lvChip.append(bar);head.append(lvChip);
     head.append(el('div','cook-chip',state.shells.toLocaleString()+' shells'));
     const x=btn('✕',()=>close(),'cook-x');if(stage&&stage.phase!=='done')x.disabled=true;head.append(x);
@@ -157,7 +167,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   }
   function close(){
     if(stage&&stage.phase!=='done')return;
-    stopStage();stage=null;cookFx.live=false;root.classList.remove('live');root.hidden=true;setBusy('');document.removeEventListener('keydown',onKey);
+    stopStage();stage=null;cookFx.live=false;root.classList.remove('live','outdoor-cooking');root.hidden=true;setBusy('');document.removeEventListener('keydown',onKey);
     const fn=afterClose;afterClose=null;fn?.();
   }
   function open(opts={}){
@@ -249,7 +259,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
       const cost=buyList.reduce((a,[id,n])=>a+ING[id].buy*n,0);
       if(buyList.length){const b=btn('Buy missing at the market ('+cost+' shells)',()=>{if(!spendShells(cost))return;for(const [id,n] of buyList)add(id,n);report('Bought the missing ingredients');render();},'cook-buy');b.disabled=state.shells<cost;d.append(b);}
     }
-    const atStove=station==='pavilion'||station==='home';
+    const atStove=station==='pavilion'||station==='home'||station==='outdoor-hearth';
     const go=btn(atStove?'Cook!':'Cook at my kitchen',()=>{if(atStove)beginCook(r);else{const id=r.id;close();goToKitchen?.(()=>open({station:'home',recipe:id}));}},'cook-go');
     go.disabled=!canCook(r)||(!atStove&&!goToKitchen);d.append(go);
     d.append(el('div','cook-hint',level()<r.lvl?'Reach cook level '+r.lvl+' to learn this recipe.':!resolve(r)?'Missing ingredients. Forage, fish, hunt, or buy them in the Market tab.':atStove?'Ready when you are.':'You cook at a stove, so I will walk you to your cottage kitchen.'));
@@ -348,8 +358,8 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     const used=resolve(recipe);if(!used||level()<recipe.lvl)return;
     for(const [id,n] of used)take(id,n);store();
     stage={recipe,used,phase:'cooking',t:0,hits:[],round:0,window:null,score:0,particles:[],flare:0,said:'',lastSay:'',skipped:false,
-      rounds:[.3,.52,.74].map(at=>({at,zone:.25+Math.random()*.5,done:false})),seed:Math.random()*100,live:station==='home'};
-    cookFx.live=stage.live;cookFx.serve=null;preloadDish(recipe.id);
+      rounds:[.3,.52,.74].map(at=>({at,zone:.25+Math.random()*.5,done:false})),seed:Math.random()*100,live:station==='home'||station==='outdoor-hearth'};
+    cookFx.live=stage.live;cookFx.method=recipe.method;cookFx.serve=null;preloadDish(recipe.id);
     render();
   }
   function stageView(){
@@ -411,7 +421,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     storyEmit('cook-meal',{recipe:r.id,stars:starsEarned});stage.phase='done';stage.t=Math.max(stage.t,r.secs);stage.doneAt=performance.now();const xb=card.querySelector('.cook-x');if(xb)xb.disabled=false;
     for(let k=0;k<40;k++)stage.particles.push({k:'spark',x:380+(Math.random()-.5)*60,y:250,vx:(Math.random()-.5)*320,vy:-160-Math.random()*220,life:1.2+Math.random()*.8,t:0});
     store();getView()?.celebrate?.('harvest');
-    cookFx.serve={id:r.id,icon:r.icon,stars:starsEarned,at:performance.now()};cookFx.live=false;
+    cookFx.serve={id:r.id,icon:r.icon,stars:starsEarned,at:performance.now()};cookFx.live=false;root.classList.remove('outdoor-cooking');
     stage.hud.replaceChildren();
     const res=el('div','cook-result');
     res.append(el('div','cook-stars',stars(starsEarned)),el('div','nm',r.name+' made! +'+xp+' cooking xp'+(stage.levelUp?' · LEVEL UP: '+stage.levelUp:'')));

@@ -1,6 +1,7 @@
 import {createDishPop} from './reef-dish-pop.js';
 import { createField } from './reef-field.js';
 import { loadReefModel } from './reef-model-loader.js';
+import { outdoorHearth, buildOutdoorHearth } from './outdoor-hearth.mjs';
 import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-lot.js';
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
@@ -13,7 +14,7 @@ import { addReefLife } from './reef-life.js';
 import { makeReefMaterials, makeUnderwaterProbe } from './reef-surfaces.js';
 import { glam } from './reef-glam.js'; // [sunpetal-glam]
 import { buildHomeStations, buildGlassfin, growCoastalCover, loadEnvironmentArt } from './reef-landmarks.js';
-import { createAvatar } from './reef-avatar.js';
+import { createAvatar } from './reef-avatar.js?v=sunflower-cooking-1';
 import { buildMoonlacePearl } from './reef-keepsake.js';
 import { createStaticReefAssets, hasReefModel } from './reef-model-loader.js';
 import { createRegionalArt } from './reef-region-art.js';
@@ -1437,6 +1438,8 @@ export function createReef(canvas, places) {
   halo(scene,places.cottageDoor.x,.18,places.cottageDoor.z,.55,haloMaterials.amber);
   halo(scene,places.boutiqueDoor.x,.18,places.boutiqueDoor.z,.55,haloMaterials.amber);
   const staticArt=typeof document==='undefined'?null:createStaticReefAssets();
+  const hearthSite=outdoorHearth(places);
+  const hearth=!review&&staticArt?buildOutdoorHearth(T,scene,hearthSite,places.floorAt,staticArt.load):null;
   // The old Homebase had its own coral and kelp scatter; the plaza brings its own.
   artFallbacks.coral.home.length=0;
   artFallbacks.kelp.home.length=0;
@@ -1476,7 +1479,8 @@ export function createReef(canvas, places) {
   let lumaFollow=0;let lumaGuideBlend=0,lumaGuideX=0,lumaGuideZ=0;
   let fitting=false,fittingBlend=0,cookingBlend=0,fittingHeading=.15,fittingFrame=null,fittingZoom=1,viewShifted=false;   // frame: where on screen she should stand (0..1), so an open phone never covers her
   const aim=new T.Vector3(),offset=new T.Vector3();
-  const cookingAim=new T.Vector3(),cookingCamera=new T.Vector3();
+  const cookingAim=new T.Vector3(),cookingCamera=new T.Vector3(),outdoorOrbit=new T.Vector3();
+  let outdoorCookBlend=0;
   const wrapAngle=angle=>T.MathUtils.euclideanModulo(angle+Math.PI,tau)-Math.PI;
   const outdoorZoom=.66; // the avatar is the fixed size reference, so the outdoor camera sits closer
   let yaw=0,pitch=0,zoom=outdoorZoom,targetYaw=0,targetPitch=0,targetZoom=outdoorZoom;
@@ -1500,7 +1504,7 @@ export function createReef(canvas, places) {
   }
   let cineCam=null;
   let huntOn=false,huntBlend=0;const huntFocus=new T.Vector3(),huntCamTo=new T.Vector3(),huntAimTo=new T.Vector3(),projV=new T.Vector3();
-  function render({ player, quest, step, dt, time, display, current, cooking, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[] }) {
+  function render({ player, quest, step, dt, time, display, current, cooking, outdoorCooking=false,outdoorCookMethod,outdoorServe=false, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[] }) {
     effectsReduced=Boolean(reduceMotion);
     caretaker?.update(dt||.016,player.x,player.z);moveHubKeepers(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);if(OLD_LAYOUT)forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -1733,7 +1737,7 @@ export function createReef(canvas, places) {
     fittingBlend+=((fitting?1:0)-fittingBlend)*(1-Math.exp(-dt*(reduceMotion?18:5.6)));
     if(avatar){
       const pose=fitting?{...player,heading:fittingHeading}:player;
-      const loaded=avatar.update(pose,time,dt,inWater,current,reduceMotion,style.charmEquipped,cooking,floorNow);
+      const loaded=avatar.update(pose,time,dt,inWater,current,reduceMotion,style.charmEquipped,outdoorCooking?'outdoor':cooking,floorNow);
       character.visible=!loaded&&avatar.usePlaceholder();
     }
     lastPose.x=player.x;lastPose.z=player.z;
@@ -1744,9 +1748,10 @@ export function createReef(canvas, places) {
         juice.bubbles({x:player.x-Math.sin(player.heading)*.5,y:.55,z:player.z-Math.cos(player.heading)*.5});
       }
     }
-    if(cooking&&inCottage&&!reduceMotion){
+    hearth?.update(!inCottage,outdoorCooking,outdoorCookMethod,t,dt,reduceMotion);
+    if(cooking&&(inCottage||outdoorCooking)&&!reduceMotion){
       const stove=places.kitchen;
-      const pot={x:stove.x+.10,y:1.0,z:stove.z+.10};
+      const pot=outdoorCooking&&hearth?hearth.effect(outdoorCookMethod):{x:stove.x+.10,y:1.0,z:stove.z+.10};
       if(!wasCooking){
         ['#ffd9f2','#b9ffe0','#fff0a6','#f4c6ff','#ffc2dd'].forEach((color,index)=>{
           juice.toss({x:player.x+(index-2)*.12,y:1.05,z:player.z},pot,color);
@@ -1756,7 +1761,7 @@ export function createReef(canvas, places) {
       if(steamClock>.09){steamClock=0;juice.steam(pot);}
     }else steamClock=0;
     wasCooking=Boolean(cooking);
-    dishPop.update(inCottage?{x:places.kitchen.x+.10,y:1.0,z:places.kitchen.z+.10}:null);
+    dishPop.update(outdoorServe&&!inCottage?{x:hearthSite.x,y:places.floorAt(hearthSite.x,hearthSite.z)+1.28,z:hearthSite.z+.40}:inCottage?{x:places.kitchen.x+.10,y:1.0,z:places.kitchen.z+.10}:null);
     bedPulse=Math.max(0,bedPulse-dt*2.4);
     farmBedGlow.scale.setScalar((1+bedPulse*.22)*places.farmIsland.scale/16);
     props?.update(t);
@@ -1821,6 +1826,20 @@ export function createReef(canvas, places) {
       camera.position.lerp(cookingCamera,cookingBlend);
       aim.lerp(cookingAim,cookingBlend);
     }
+    if(inCottage||camEditing||cineCam)outdoorCookBlend=0;
+    else outdoorCookBlend=T.MathUtils.lerp(outdoorCookBlend,outdoorCooking?1:0,reduceMotion?1:1-Math.exp(-dt*4.2));
+    if(outdoorCookBlend>.002){
+      // Orbit from the normal chase view to a front three-quarter angle.
+      // Polar motion goes around the hearth instead of crossing through it.
+      const f=outdoorCookBlend, floor=places.floorAt(hearthSite.x,hearthSite.z);
+      cookingAim.set(hearthSite.x-.20,floor+.97,hearthSite.z+.66);
+      outdoorOrbit.copy(camera.position).sub(cookingAim);
+      const az0=Math.atan2(outdoorOrbit.x,outdoorOrbit.z),az1=Math.atan2(-2.95,-2.22);
+      const a=az0+Math.atan2(Math.sin(az1-az0),Math.cos(az1-az0))*f;
+      const radius=T.MathUtils.lerp(Math.hypot(outdoorOrbit.x,outdoorOrbit.z),3.45,f);
+      camera.position.set(cookingAim.x+Math.sin(a)*radius,T.MathUtils.lerp(camera.position.y,floor+1.72,f),cookingAim.z+Math.cos(a)*radius);
+      aim.lerp(cookingAim,f);
+    }
     if(camEditing){
       const range=Math.max(1,Math.min(1.9,1/Math.max(.45,camera.aspect)));
       const zoom=lotHalf/3;
@@ -1840,7 +1859,7 @@ export function createReef(canvas, places) {
     }
     if(cineCam){const c=cineCam(dt,{pos:camera.position.toArray(),look:aim.toArray()});if(c){camera.position.set(c.pos[0],c.pos[1],c.pos[2]);aim.set(c.look[0],c.look[1],c.look[2]);}else cineCam=null;}   // cutscene camera
     // Hills: the camera never sits in the ground, and the ground never comes between her and the camera. Sample the terrain along the line from her to the camera and lift just enough to clear it.
-    if(!cineCam&&space==='outdoor'&&!camEditing){
+    if(!cineCam&&space==='outdoor'&&!camEditing&&outdoorCookBlend<.25){
       let need=0;
       for(let k=3;k<=5;k++){   // only the far part of the line: the ground right beside her is never the problem
         const f=k/5,sx=aim.x+(camera.position.x-aim.x)*f,sz=aim.z+(camera.position.z-aim.z)*f;
@@ -1851,14 +1870,14 @@ export function createReef(canvas, places) {
       camHillLift+=(need-camHillLift)*(1-Math.exp(-dt*(need>camHillLift?14:3)));
       camera.position.y+=Math.max(0,camHillLift);
     }else camHillLift=0;
-    if(pilotLookUp>.001&&sky.visible&&!camEditing&&!cineCam&&!fitting&&!huntOn){
+    if(pilotLookUp>.001&&sky.visible&&!camEditing&&!cineCam&&!fitting&&!huntOn&&!outdoorCooking){
       camera.position.y+=pilotLookUp*1.6;
       aim.y+=pilotLookUp*3.4;
     }
     camera.lookAt(aim);
     camera.updateMatrixWorld();
     const showPilot=sky.visible&&!editing&&!cineCam;
-    const canPreview=showPilot&&!fitting&&!huntOn&&!document.body.classList.contains('title-open')&&document.getElementById('game-ui')?.hidden===false;
+    const canPreview=showPilot&&!fitting&&!huntOn&&!outdoorCooking&&!document.body.classList.contains('title-open')&&document.getElementById('game-ui')?.hidden===false;
     pilotControls.visible(canPreview);
     pilotNight=skyTransition(pilotNight,pilotControls.selection(),dt,reduceMotion);
     // Preserve the native indoor and cutscene state; visual mutations are scoped to this draw.
@@ -2004,6 +2023,8 @@ export function createReef(canvas, places) {
     huntShot:(p,d)=>avatar?.huntShot(p,d)??false,
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
+    hasOutdoorHearth:()=>hearth?.loaded??false,
+    hitsOutdoorHearth:(x,y)=>hearth?.hit(screenRay(x,y).ray)??false,
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:(value,{heading=.15,frame=null,zoom=1}={})=>{fitting=value;fittingHeading=heading;fittingFrame=frame;fittingZoom=zoom;},
     rotateCamera,zoomCamera,resetCamera,cameraHeading:()=>yaw,setLook,setDusk,duskLevel:()=>duskK,
     prepareArea:area=>regionalArt?.ensure(area),
@@ -2079,6 +2100,7 @@ export function createReef(canvas, places) {
     dispose(){
       homeBuild.dispose();wallsButton.remove();
       for(const object of [buildGrid,buildCursor]){object.geometry.dispose();object.material.dispose();}
+      hearth?.dispose();
       juice.dispose();
       regionalArt?.dispose();
       environment?.dispose();
