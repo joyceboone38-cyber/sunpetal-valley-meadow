@@ -1,3 +1,4 @@
+import {sound} from './sunpetal-audio.mjs?v=1';
 import {has as hasBuff} from './reef-buffs.js';
 import { levelInfo } from './story/levels.js';
 import "./reef-save.js";
@@ -7,7 +8,7 @@ import { reefLayout } from './reef-layout.js';
 import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
 import { MARKET_STALLS, marketOpen } from './market.js';
 import { sanitizeCooking } from './reef-cook-data.js';
-import { createCooking } from './reef-cooking.js?v=petal-ui-1';
+import { createCooking } from './reef-cooking.js?v=sunpetal-sound-1';
 import { emit as storyEmit } from './story/events.js';
 import { luckyHarvestBonus, rollCropQuality, QUALITY_MULT } from './story/hobbies.js';
 import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost, OLD_CROP_IDS } from './reef-crops.js';
@@ -364,6 +365,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
             const ok=await view?.equip(outfit.id);
             if(!ok){note.textContent='That character could not load. Try again.';return;}
             globalThis.sunpetalModel=outfit.id;state.outfit=outfit.id;store();
+            sound.play('wardrobe_change',.68);
             try{localStorage.setItem(MODEL_KEY,outfit.id);}catch{}
             if(outfit.id===MODULAR&&dressSession)dressSession.isModular=true;
             note.textContent='Now playing as '+(outfit.id===MODULAR?'Sunpetal':outfit.name)+'.';
@@ -953,6 +955,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     state[item.kind][item.id]-=amount;
     state.shells=Math.min(shellCap,state.shells+gain);
     store();
+    sound.play('shell_pickup',.65);
     note.textContent='Sold '+amount+' '+item.label.toLowerCase()+' for '+gain+' shells.';
     report(note.textContent);
     getView()?.celebrate?.('harvest');
@@ -1288,7 +1291,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     },
     get speedBoost(){return hasBuff('stride')?1.13:1;},
     get shells(){return state.shells;},
-    addShells(amount){if(amount>0){state.shells=Math.min(shellCap,state.shells+amount);store();}},
+    addShells(amount){if(amount>0){const before=state.shells;state.shells=Math.min(shellCap,state.shells+amount);store();if(state.shells>before)sound.play('shell_pickup',.52);}},
     // Story rewards: 'moonlace-seed' style ids add seeds, anything else is a pantry ingredient. Unknown ids are ignored, never invented.
     grantItem(id,count=1){const seed=/^(.+)-seed$/.exec(id);if(seed&&cropById[seed[1]]){state.seeds[seed[1]]=(state.seeds[seed[1]]||0)+count;store();return true;}if(id in state.pantry){state.pantry[id]+=count;store();return true;}return false;},
     spendShells(amount){if(!(amount>=0)||state.shells<amount)return false;state.shells-=amount;store();return true;},

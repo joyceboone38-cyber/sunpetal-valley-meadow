@@ -1,3 +1,4 @@
+import {sound} from './sunpetal-audio.mjs?v=1';
 import { emit as storyEmit } from './story/events.js';
 import { dishPriceFactor } from './story/hobbies.js';
 import { festivalDishFactor } from './story/seasonal.js';
@@ -402,6 +403,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   }
   function stir(){
     if(!stage||stage.phase!=='cooking'||!stage.window)return;
+    sound.play('cook_stir',.71);
     const w=stage.window,d=Math.abs(w.pos-w.zone.zone);
     let q=d<.07?1:d<.14?.5:0;
     w.zone.done=true;w.zone.q=q;stage.hits.push(q);stage.flare=q?1:.2;stage.window=null;
@@ -420,6 +422,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     const before=level();const xp=recipeXp(r,starsEarned);state.cookXp+=xp;state.cooked++;
     const after=level();stage.stars=starsEarned;stage.xp=xp;stage.levelUp=after>before?after:0;
     stage.unlocked=after>before?RECIPES.filter(x=>x.lvl>before&&x.lvl<=after).map(x=>x.name):[];
+    sound.play('meal_ready',.76);
     storyEmit('cook-meal',{recipe:r.id,stars:starsEarned});stage.phase='done';stage.t=Math.max(stage.t,r.secs);stage.doneAt=performance.now();const xb=card.querySelector('.cook-x');if(xb)xb.disabled=false;
     for(let k=0;k<40;k++)stage.particles.push({k:'spark',x:380+(Math.random()-.5)*60,y:250,vx:(Math.random()-.5)*320,vy:-160-Math.random()*220,life:1.2+Math.random()*.8,t:0});
     store();getView()?.celebrate?.('harvest');

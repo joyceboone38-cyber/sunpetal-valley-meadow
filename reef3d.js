@@ -1,3 +1,5 @@
+import {sound} from './sunpetal-audio.mjs?v=1';
+import {stoneAt} from './sound-cues.mjs?v=1';
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
@@ -21,7 +23,7 @@ import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './fe
 import { areaName } from './world-terrain.js';
 import { nearestWild, harvestWild, wildLabel, wildKind, natureBlock } from './world-nature.js';
 import { orchardNearby, orchardBlock, shakeTree, plantTree, FRUIT_TREES } from './orchard.js';
-import { connectLife, loadLife } from './reef-activities.js?v=petal-ui-1';
+import { connectLife, loadLife } from './reef-activities.js?v=sunpetal-sound-1';
 import { outfits } from './reef-avatar.js?v=sunflower-cooking-1';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js';
@@ -29,7 +31,7 @@ import { createWorldMap } from './reef-map.js?v=storybook-3';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busArrival, busSolids } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter, finaleAt, finaleReady, markFinaleSeen, GUESTS, guestSpot, FINALE_TREE, FINALE_TOTAL, FINALE_LETTER, FINALE_NOTE, FINALE_REWARD, isEvening } from './story/index.js?v=storybook-3';
+import { initStory, emit as storyEmit, on as storyOn, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter, finaleAt, finaleReady, markFinaleSeen, GUESTS, guestSpot, FINALE_TREE, FINALE_TOTAL, FINALE_LETTER, FINALE_NOTE, FINALE_REWARD, isEvening } from './story/index.js?v=storybook-3';
 import { createFinaleFx } from './reef-finale-fx.js';
 import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
 import { worldPlan } from './reef-world-plan.js';
@@ -175,6 +177,9 @@ const life=connectLife({
 });
 // Story hooks: tell the quest system where the player is, only when it changes.
 initStory({addShells:n=>life.addShells(n),grantItem:(id,n)=>life.grantItem(id,n),notice:text=>life.report(text)});
+storyOn('water-crop',()=>sound.play('watering_can',.67));
+storyOn('harvest-crop',()=>sound.play('harvest',.65));
+storyOn('quest-completed',()=>sound.play('quest_complete',.75));
 // Walking into a forest park names it once per visit and counts as discovering it.
 {let inPark=null;setInterval(()=>{if(player.space!=='outdoor')return;const lx=player.x-seabedFrame.x,lz=player.z-seabedFrame.z;const f=FORESTS.find(f=>Math.hypot(lx-f.center[0],lz-f.center[1])<f.radius*.8);
   if((f?.id||null)===inPark)return;inPark=f?.id||null;if(f){life.report('You found '+f.name+': '+f.blurb.toLowerCase());storyEmit('enter-location',{place:'forest-'+f.id});}},700);}
@@ -548,6 +553,7 @@ function unlockHomeRoom(home,room){
     }}]});
 }
 function leaveCottage(){
+  sound.play('cottage_door',.60);
   if(homeReturn&&!inBoutique()){const back=homeReturn;homeReturn=undefined;changeSpace('outdoor',{x:back.x,z:back.z},back.heading);return;}
   if(inBoutique())changeSpace('outdoor',{x:boutiqueExit.x,z:boutiqueExit.z},boutiqueExitHeading);
   else changeSpace('outdoor',{x:cottageExit.x,z:cottageExit.z},0);
@@ -575,6 +581,7 @@ function openFarm(){
 
 let afterCottage=null;   // the door can open on its own as she walks up to it, so a waiting next step (mirror, stove) is kept here
 function openCottage(onArrival){
+  sound.play('cottage_door',.64);
   const next=typeof onArrival==='function'?onArrival:afterCottage;afterCottage=null;
   homeReturn=undefined;
   changeSpace('cottage',cottageRoom.arrival,Math.PI);
@@ -920,7 +927,7 @@ function landAvailable(){
 function requestJump(){
   if(!view?.canJump()||current||cooking||menuOpen()||buildMode.active||view.isFarming()||player.jump||!landAvailable())return;
   target=pendingAction=pendingVisit=undefined;
-  player.jump={phase:'JumpStart',elapsed:0,height:0,velocity:3.10};
+  player.jump={phase:'JumpStart',elapsed:0,height:0,velocity:3.10};sound.play('jump',.47);
 }
 
 function updateJump(dt){
@@ -935,7 +942,7 @@ function updateJump(dt){
     const previous=jump.velocity;
     jump.velocity-=10.5*dt;
     jump.height=Math.max(0,jump.height+(previous+jump.velocity)*.5*dt);
-    if(jump.height===0&&jump.velocity<0){jump.phase='JumpLand';jump.elapsed=0;}
+    if(jump.height===0&&jump.velocity<0){jump.phase='JumpLand';jump.elapsed=0;sound.play('land',.49);}
   }else if(jump.phase==='JumpLand'&&jump.elapsed>=.36)delete player.jump;
 }
 
@@ -1105,6 +1112,7 @@ function move(now, dt) {
   }
 }
 
+let nextSoundScene=0;
 function frame(now) {
   if(!view)return;
   const dt = Math.min(.05,(now-(last||now))/1000);
@@ -1113,13 +1121,25 @@ function frame(now) {
   if(outdoorStoveLive())document.body.dataset.cookingOutdoors='true';
   else delete document.body.dataset.cookingOutdoors;
   if(stoveSlide){const k=Math.min(1,(now-stoveSlide.t)/450),e=k*k*(3-2*k);player.x=stoveSlide.x+(cookingPoint.x-stoveSlide.x)*e;player.z=stoveSlide.z+(cookingPoint.z-stoveSlide.z)*e;player.heading=Math.atan2(kitchen.x-player.x,kitchen.z+.16-player.z);if(k>=1)stoveSlide=null;}
+  const walkAudio=!cooking&&!current&&!stoveSlide&&!player.jump&&!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming()&&landAvailable();
+  const prevX=player.x,prevZ=player.z,prevSpace=player.space;
   if(cooking)updateCooking(now);
   else if(!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming())move(now,dt);
+  sound.step(walkAudio&&prevSpace===player.space?Math.hypot(player.x-prevX,player.z-prevZ):0,
+    player.space==='cottage'||stoneAt(player.x-seabedFrame.x,player.z-seabedFrame.z));
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
   trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();ensureKeepsakes();keepsakes?.update(dt,player);ensureTeachers();for(const n of teacherNpcs)n?.update(dt,player.x,player.z);ensureFinale();updateAfterglow(dt);finaleFx?.update(performance.now()/1000,fxLevels);maybeOfferFinale();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
   if(decor.active&&player.space!=='cottage')decor.exit();
+  if(now>=nextSoundScene){
+    nextSoundScene=now+160;
+    const outside=player.space==='outdoor'&&player.x<4;
+    const night=document.getElementById('sky-pilot-night')?.getAttribute('aria-pressed')==='true';
+    sound.ambience({night,outside,blocked:!!cine||document.body.classList.contains('title-open')||!!document.querySelector('.sv-pro'),
+      fountain:Math.hypot(player.x-seabedFrame.x+35,player.z-seabedFrame.z-19),
+      hearth:outdoorCookSite?Math.hypot(player.x-outdoorCookSite.x,player.z-outdoorCookSite.z):Infinity});
+  }
   const wallTime=Date.now();
   life.tick(wallTime);
   const quest = activeQuest();
@@ -1241,6 +1261,7 @@ const pointers=new Map();
 let cameraGesture=false;
 window.addEventListener('keydown', event => {
   if (!view || cooking || menuOpen() || (buildMode.active&&!buildMode.walking) || event.ctrlKey || event.metaKey || event.altKey) return;
+  if(event.target.closest?.('#sound-settings'))return;
   const key = event.key.toLowerCase();
   if(key==='escape'&&view.isFarming()){view.cancelFarm();return;}
   if(key===' '){event.preventDefault();if(!event.repeat)requestJump();return;}
@@ -1343,6 +1364,7 @@ const fade=document.createElement('div');
 fade.style.cssText='position:fixed;inset:0;background:#0b1226;opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:40';
 document.body.append(fade);
 function rideBus(stop){
+  sound.play('bus_bell',.62);
   fade.style.opacity='1';
   setTimeout(()=>{
     const a=busArrival(stop);
@@ -1370,10 +1392,11 @@ villageGo.addEventListener('click',()=>{
 });
 farmAccess.addEventListener('click',()=>{if(current||menuOpen()||player.space==='farm')return;player.forestVisit=false;changeSpace('farm',farmIsland.arrival,-Math.PI/2);});
 for (const button of spotButtons) button.addEventListener('click', () => chooseSpot(Number(button.dataset.fountainSpot)));
-document.querySelector('#burst').addEventListener('click', () => { if(!cooking)boostUntil = performance.now()+1200; });
+document.querySelector('#burst').addEventListener('click', () => { if(!cooking){boostUntil=performance.now()+1200;sound.play('burst',.56);} });
 document.querySelector('#help').addEventListener('click', () => { if(!cooking){keys.clear();guide.showModal();} });
 
 export function stopReef() {
+  sound.stop();
   if(frameRequest!==undefined)cancelAnimationFrame(frameRequest);
   frameRequest=undefined;
   const previous=view;

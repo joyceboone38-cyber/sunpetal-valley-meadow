@@ -1,3 +1,4 @@
+import {sound} from './sunpetal-audio.mjs?v=1';
 // The game HUD as one system, built for a phone held sideways first and scaled up for desktop.
 //
 // Zones (all inside #game-ui, so the existing hide rules for cooking and build mode still apply):
@@ -48,6 +49,13 @@ html.hud2 #sv-track{position:static!important;margin:0;max-width:min(260px,40vw)
 #hud-menu .progress-label{color:var(--hud-ink)!important}
 #hud-menu .progress-track{background:#f3d3e3!important}
 #hud-menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#sound-settings{margin-top:12px;border:1px solid #c3d3bc;border-radius:14px;background:#f2f7e8;color:#354832}
+#sound-settings summary{min-height:44px;box-sizing:border-box;padding:11px 12px;font:800 .9rem/1.3 system-ui;cursor:pointer;touch-action:manipulation}
+#sound-settings .sound-row{display:grid;grid-template-columns:93px minmax(48px,1fr) 39px;min-height:44px;align-items:center;gap:6px;padding:0 10px;font:700 .77rem/1.15 system-ui}
+#sound-settings input{width:100%;min-width:0;min-height:38px;margin:0;accent-color:#47734c}
+#sound-settings output{text-align:right;font-variant-numeric:tabular-nums}
+#sound-settings :is(summary,input):focus-visible{outline:2px solid #79547f;outline-offset:2px}
+
 html.hud2 #hud-menu-grid button{width:100%!important;min-height:46px;margin:0!important;padding:.5rem .6rem!important;font:700 .8rem/1.2 system-ui,sans-serif!important;border-radius:14px!important;border:2px solid #fff!important;background:linear-gradient(180deg,#ffb2d8,#ff7ab8)!important;color:#fff!important;text-shadow:0 1px 0 #c13b82!important;box-shadow:0 3px 0 #d94b92!important;white-space:normal;text-align:center;display:flex!important;align-items:center;justify-content:center}
 html.hud2 #hud-menu-grid button:disabled{background:#f1dde7!important;color:#a8788e!important;text-shadow:none!important;box-shadow:0 3px 0 #dbbccb!important}
 html.hud2 #hud-menu-grid button[hidden]{display:none!important}
@@ -122,6 +130,7 @@ body[data-cooking] :is(#hud-top-left,#hud-top-right,#hud-menu,#hud-scrim){visibi
   const header=ui.querySelector('header'),quest=ui.querySelector('.quest');
   if(header)menu.append(header);
   menu.append(grid);
+  sound.installSettings(menu);
   if(quest)menu.append(quest);
 
   const ICONS=['journal-open','bag-open','map-open','life-open'],GRID=['travel','farm-access','village-go','build-open','emote-open','look-toggle','save-open','help'];
