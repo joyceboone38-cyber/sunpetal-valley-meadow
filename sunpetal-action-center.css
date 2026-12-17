@@ -1,0 +1,37 @@
+/* One stable tap target for the contextual world action; travel, movement and jump stay put. */
+html.petal-ui #game-ui .actions #area-action:not([hidden]){
+  position:fixed;
+  top:min(59dvh,calc(100dvh - max(86px,calc(env(safe-area-inset-bottom,0px) + 72px))));
+  left:50%;
+  transform:translate(-50%,-50%);
+  z-index:4;
+  width:max-content;
+  max-width:min(68vw,360px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px));
+  min-height:44px;
+  padding:8px 19px;
+  box-sizing:border-box;
+  border:2px solid #fff9f0;
+  border-radius:999px;
+  background:linear-gradient(180deg,#fffaf0,#fce8dc);
+  color:#573e39;
+  box-shadow:0 3px 0 #c9a08d,0 6px 16px #42211b58;
+  font-size:clamp(.86rem,2.5vw,1rem)!important;
+  line-height:1.18;
+  font-weight:800;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  touch-action:manipulation;
+}
+html.petal-ui #game-ui .actions #area-action:focus-visible{
+  outline:3px solid #6a364d;
+  outline-offset:3px;
+}
+body:is(.title-open,.decorating,[data-cooking],[data-cooking-outdoors]) #game-ui .actions #area-action,
+body:has(dialog[open]) #game-ui .actions #area-action,
+body:has(.world-build[open]) #game-ui .actions #area-action{display:none!important}
+/* The timed status toast used to sit on the same horizontal band. */
+html.petal-ui body:not(.decorating):not([data-cooking]):has(#area-action:not([hidden])) #game-ui #life-feedback{
+  top:max(62px,calc(env(safe-area-inset-top,0px) + 58px));
+  bottom:auto;
+}
