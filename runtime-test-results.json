@@ -1,0 +1,79 @@
+{
+  "runtime": "Node 24, original game Three.js and GLTFLoader; decoded PNG image metadata using a non-GPU shim",
+  "passed": [
+    {
+      "id": "meadow",
+      "triangles": 57945,
+      "meshes": 55,
+      "seats": 4,
+      "route": 1,
+      "pad": 0.25,
+      "exactUncompressedSHA256": true,
+      "ovenOpenClose": true,
+      "burnerAnimated": true,
+      "peerBurnerVisible": true
+    },
+    {
+      "id": "forest",
+      "triangles": 82880,
+      "meshes": 62,
+      "seats": 4,
+      "route": 1,
+      "pad": 0.18,
+      "exactUncompressedSHA256": true,
+      "ovenOpenClose": true,
+      "burnerAnimated": true,
+      "peerBurnerVisible": true
+    },
+    {
+      "id": "coast",
+      "triangles": 45460,
+      "meshes": 51,
+      "seats": 4,
+      "route": 2,
+      "pad": 0.291,
+      "exactUncompressedSHA256": true,
+      "ovenOpenClose": true,
+      "burnerAnimated": true,
+      "peerBurnerVisible": true
+    },
+    {
+      "id": "marsh",
+      "triangles": 42651,
+      "meshes": 52,
+      "seats": 4,
+      "route": 2,
+      "pad": 0.116,
+      "exactUncompressedSHA256": true,
+      "ovenOpenClose": true,
+      "burnerAnimated": true,
+      "peerBurnerVisible": true
+    },
+    {
+      "id": "lakeside",
+      "triangles": 59128,
+      "meshes": 51,
+      "seats": 4,
+      "route": 1,
+      "pad": 0.235,
+      "exactUncompressedSHA256": true,
+      "ovenOpenClose": true,
+      "burnerAnimated": true,
+      "peerBurnerVisible": true
+    },
+    {
+      "id": "snow",
+      "triangles": 57670,
+      "meshes": 50,
+      "seats": 4,
+      "route": 1,
+      "pad": 16,
+      "exactUncompressedSHA256": true,
+      "ovenOpenClose": true,
+      "burnerAnimated": true,
+      "peerBurnerVisible": true
+    }
+  ],
+  "dispose": true,
+  "limitations": "No full game rendering, GPU, avatar or live WebRTC test"
+}

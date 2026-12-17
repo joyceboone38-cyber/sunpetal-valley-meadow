@@ -1,6 +1,7 @@
 import { boardwalkAt, deckHeight, bridgeDeckAt, seabedFrame } from './reef-seabed-layout.js';
 import { bridgeTopAt, pierAt } from './reef-world-water.js';
 import { OLD_LAYOUT } from './layout-switch.js';
+import {cookoutDeckOffset} from './biome-cookout-data.mjs';
 // Floor heights of the Underwater Plaza, measured from its model: the highest upward-facing
 // surface in every 1 cm square of model space (192 x 192 cells over -0.96..0.96), in thousandths
 // of a model unit. -32768 marks open water. Cells are stored row by row (z, then x).
@@ -64,7 +65,7 @@ export function floorAt(x,z){
   const bridge=OLD_LAYOUT?bridgeTopAt(lx,lz):null; // cleared map: Joyce's hub bridges come from the hub terrain
   if(bridge!==null)return bridge;
   // Walkers follow the real ground: dunes, banks and hills, so feet never sink into the grass.
-  return terrainHeight?terrainHeight(lx,lz):deckHeight;
+  return terrainHeight?terrainHeight(lx,lz)+(OLD_LAYOUT?0:cookoutDeckOffset(lx,lz)):deckHeight;
 }
 
 function plazaFloor(x,z){
@@ -83,3 +84,4 @@ function plazaFloor(x,z){
   }
   return oy+(nearest??hubFloor)*scale;
 }
+

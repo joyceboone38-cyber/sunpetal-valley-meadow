@@ -1,0 +1,22 @@
+{
+  "biome-cookout-data.mjs": "05db08d23539847096bc5d9ccb442e063988676fda727477d0ccf70f52ed5c3d",
+  "biome-cookout-runtime.mjs": "92fd528837fbfa9bb13019387d5bf1826508a629bd88956824993478850d964a",
+  "reef3d.js": "82b0bf9461789a8f9d309a8a43b392cca18ea3fa91bef39d1259da30d4a89944",
+  "reef-scene.js": "4ac35f2ad61e0edc467b8884a688b43ec60654c40f1d17c7d59784ad41054e20",
+  "reef-plaza-floor.js": "687775f3a9b9100709f57e196dd761246a6a4356972f0703fcd3658b748c9934",
+  "world-terrain.js": "a72ea2a9543c731a78b162ac1affbf069c8cc11dd1852afba1b0f7a2a9c426c1",
+  "reef-avatar.js": "13051616b4b6ff804642dc13ec60417e612f5fcdf36e28b01820cccc18b4f222",
+  "reef-cooking.js": "d2e3452c42e99e59f0414d4d1da16fc67df1e776d0b8e57ccab835e152f05edf",
+  "reef-activities.js": "abb6bc87439c68b5c47b7a7dff6a07066342016b38e3594a7828a2f400993d9b",
+  "reef-map.js": "aa0d88a4cd907e055684cec4f9b01491b81da7e3e40c17f8090e116262fe3e65",
+  "index.html": "6540e70ec443217ee57b4dec8f4503888e6be4f6442afda055f374e44e0579f6",
+  "story/coop.js": "bfc29094637fafbbfc35ed0e04a02d15b714f687875607fa4236c18e84b28617",
+  "BIOME-COOKOUTS-README.md": "9b1d3aa6848d6b299959c8dca4da4784491fd14ff2f46bff950d5c125098d161",
+  "runtime-test-results.json": "41f6ac7c502f987b1aff716bd72c11672ea01d7f4a9d762dc1ea996b90cc70e2",
+  "environment/cooking/biomes/Sunpetal_Lakeside_Cookout_Performance.glb.gz": "d67b01b14cb6285e37f5c5a73862c992d0bdfbdbf5839dfdf50ccc7e824a3eef",
+  "environment/cooking/biomes/Sunpetal_Meadow_Cookout_Performance.glb.gz": "1bfb702cfbaf2fef4f82eb8e47839aea68b2e51e2b5a6a1aa49c3f5c3eb47fd1",
+  "environment/cooking/biomes/Sunpetal_Forest_Cookout_Performance.glb.gz": "c3b00064ab2f6c0bf5f731d8147596cd49dcc1a2f739c7b62f768ff457c4bc60",
+  "environment/cooking/biomes/Sunpetal_Snow_Cookout_Performance.glb.gz": "5ca61183af0a4419905df3eae6449c97a9929a703b9b99cf74f486ad2e55dd3d",
+  "environment/cooking/biomes/Sunpetal_Marsh_Cookout_Performance.glb.gz": "fe012e1b240b4db8811bee5219eb14b50b548572ff9dce20c160f3857d4dc6eb",
+  "environment/cooking/biomes/Sunpetal_Coast_Cookout_Performance.glb.gz": "81d9185466c92e9df5b6c9473ff23933a32429bfe54b827331c61bfa7d5e6ebe"
+}

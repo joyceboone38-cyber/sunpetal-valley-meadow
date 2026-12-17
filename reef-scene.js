@@ -3,6 +3,7 @@ import {createDishPop} from './reef-dish-pop.js';
 import { createField } from './reef-field.js';
 import { loadReefModel } from './reef-model-loader.js';
 import { outdoorHearth, buildOutdoorHearth } from './outdoor-hearth.mjs';
+import {createBiomeCookouts} from './biome-cookout-runtime.mjs';
 import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-lot.js';
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
@@ -15,7 +16,7 @@ import { addReefLife } from './reef-life.js';
 import { makeReefMaterials, makeUnderwaterProbe } from './reef-surfaces.js';
 import { glam } from './reef-glam.js'; // [sunpetal-glam]
 import { buildHomeStations, buildGlassfin, growCoastalCover, loadEnvironmentArt } from './reef-landmarks.js';
-import { createAvatar } from './reef-avatar.js?v=scooter-1';
+import { createAvatar } from './reef-avatar.js?v=biome-cookouts-1';
 import { buildMoonlacePearl } from './reef-keepsake.js';
 import { createStaticReefAssets, hasReefModel } from './reef-model-loader.js';
 import { createRegionalArt } from './reef-region-art.js';
@@ -1445,6 +1446,7 @@ export function createReef(canvas, places) {
   const staticArt=typeof document==='undefined'?null:createStaticReefAssets();
   const hearthSite=outdoorHearth(places);
   const hearth=!review&&staticArt?buildOutdoorHearth(T,scene,hearthSite,places.floorAt,staticArt.load):null;
+  const biomeCookouts=createBiomeCookouts(T,scene,seabedFrame,{enabled:!OLD_LAYOUT&&!review&&Boolean(staticArt)});
   // The old Homebase had its own coral and kelp scatter; the plaza brings its own.
   artFallbacks.coral.home.length=0;
   artFallbacks.kelp.home.length=0;
@@ -1509,7 +1511,7 @@ export function createReef(canvas, places) {
   }
   let cineCam=null;
   let huntOn=false,huntBlend=0;const huntFocus=new T.Vector3(),huntCamTo=new T.Vector3(),huntAimTo=new T.Vector3(),projV=new T.Vector3();
-  function render({ player, quest, step, dt, time, display, current, cooking, outdoorCooking=false,outdoorCookMethod,outdoorServe=false, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[],tableDishes=[] }) {
+  function render({ player, quest, step, dt, time, display, current, cooking, outdoorCooking=false,outdoorCookMethod,outdoorCookoutId=null,peerCookoutId=null,peerCookoutMethod=null,outdoorServe=false, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[],tableDishes=[] }) {
     effectsReduced=Boolean(reduceMotion);
     caretaker?.update(dt||.016,player.x,player.z);moveHubKeepers(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);if(OLD_LAYOUT)forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -1756,10 +1758,15 @@ export function createReef(canvas, places) {
         juice.bubbles({x:player.x-Math.sin(player.heading)*.5,y:.55,z:player.z-Math.cos(player.heading)*.5});
       }
     }
-    hearth?.update(!inCottage,outdoorCooking,outdoorCookMethod,t,dt,reduceMotion);
+    const biomeSite=biomeCookouts.get(outdoorCookoutId);
+    const cookSite=biomeSite||hearthSite;
+    const hand=biomeSite?.hand;
+    const cookPoint=hand?{x:biomeSite.x+hand[0],y:biomeSite.padY+hand[1],z:biomeSite.z+hand[2]}:null;
+    biomeCookouts.update(player,dt,{activeId:outdoorCookoutId,lit:outdoorCooking,method:outdoorCookMethod,peerId:peerCookoutId,peerMethod:peerCookoutMethod,night:duskK,reduce:reduceMotion});
+    hearth?.update(!inCottage,outdoorCooking&&!biomeSite,outdoorCookMethod,t,dt,reduceMotion);
     if(cooking&&(inCottage||outdoorCooking)&&!reduceMotion){
       const stove=places.kitchen;
-      const pot=outdoorCooking&&hearth?hearth.effect(outdoorCookMethod):{x:stove.x+.10,y:1.0,z:stove.z+.10};
+      const pot=outdoorCooking&&(cookPoint||hearth)?(cookPoint||hearth.effect(outdoorCookMethod)):{x:stove.x+.10,y:1.0,z:stove.z+.10};
       if(!wasCooking){
         ['#ffd9f2','#b9ffe0','#fff0a6','#f4c6ff','#ffc2dd'].forEach((color,index)=>{
           juice.toss({x:player.x+(index-2)*.12,y:1.05,z:player.z},pot,color);
@@ -1769,7 +1776,7 @@ export function createReef(canvas, places) {
       if(steamClock>.09){steamClock=0;juice.steam(pot);}
     }else steamClock=0;
     wasCooking=Boolean(cooking);
-    dishPop.update(outdoorServe&&!inCottage?{x:hearthSite.x,y:places.floorAt(hearthSite.x,hearthSite.z)+1.28,z:hearthSite.z+.40}:inCottage?{x:places.kitchen.x+.10,y:1.0,z:places.kitchen.z+.10}:null);
+    dishPop.update(outdoorServe&&!inCottage?(cookPoint?{...cookPoint,y:cookPoint.y+.24}:{x:hearthSite.x,y:places.floorAt(hearthSite.x,hearthSite.z)+1.28,z:hearthSite.z+.40}):inCottage?{x:places.kitchen.x+.10,y:1.0,z:places.kitchen.z+.10}:null);
     bedPulse=Math.max(0,bedPulse-dt*2.4);
     farmBedGlow.scale.setScalar((1+bedPulse*.22)*places.farmIsland.scale/16);
     props?.update(t);
@@ -1839,12 +1846,13 @@ export function createReef(canvas, places) {
     if(outdoorCookBlend>.002){
       // Orbit from the normal chase view to a front three-quarter angle.
       // Polar motion goes around the hearth instead of crossing through it.
-      const f=outdoorCookBlend, floor=places.floorAt(hearthSite.x,hearthSite.z);
-      cookingAim.set(hearthSite.x-.20,floor+.97,hearthSite.z+.66);
+      const f=outdoorCookBlend, floor=biomeSite?biomeSite.padY+biomeSite.cook.position[1]:places.floorAt(hearthSite.x,hearthSite.z);
+      if(biomeSite)cookingAim.set(biomeSite.x+biomeSite.cook.position[0],floor+1.05,biomeSite.z+biomeSite.cook.position[2]-.38);
+      else cookingAim.set(hearthSite.x-.20,floor+.97,hearthSite.z+.66);
       outdoorOrbit.copy(camera.position).sub(cookingAim);
-      const az0=Math.atan2(outdoorOrbit.x,outdoorOrbit.z),az1=Math.atan2(-2.95,-2.22);
+      const az0=Math.atan2(outdoorOrbit.x,outdoorOrbit.z),az1=biomeSite?Math.atan2(-2.5,3.25):Math.atan2(-2.95,-2.22);
       const a=az0+Math.atan2(Math.sin(az1-az0),Math.cos(az1-az0))*f;
-      const radius=T.MathUtils.lerp(Math.hypot(outdoorOrbit.x,outdoorOrbit.z),3.45,f);
+      const radius=T.MathUtils.lerp(Math.hypot(outdoorOrbit.x,outdoorOrbit.z),biomeSite?4.6:3.45,f);
       camera.position.set(cookingAim.x+Math.sin(a)*radius,T.MathUtils.lerp(camera.position.y,floor+1.72,f),cookingAim.z+Math.cos(a)*radius);
       aim.lerp(cookingAim,f);
     }
@@ -2034,6 +2042,12 @@ export function createReef(canvas, places) {
     isFarming:()=>avatar?.isFarming(),
     canJump:()=>avatar?.canJump(),
     hasOutdoorHearth:()=>hearth?.loaded??false,
+    biomeCookout:id=>biomeCookouts.get(id),
+    nearbyBiomeCookout:(p,seat)=>biomeCookouts.nearby(p,seat),
+    canPicnicSit:p=>avatar?.canPicnicSit(p)??false,
+    hitsBiomeCookout:(x,y,p)=>biomeCookouts.hit(screenRay(x,y).ray,p),
+    biomeCookoutBlocked:(x,z,margin)=>biomeCookouts.blocked(x,z,margin),
+    closestBiomeCookout:p=>biomeCookouts.closestDistance(p),
     hitsOutdoorHearth:(x,y)=>hearth?.hit(screenRay(x,y).ray)??false,
     swingDoor,updateDoors,render,pick,pickFarmBed,hitsWardrobe,hitsKitchen,hitsMoonlacePearl,inspect,setQuality,setFitting:(value,{heading=.15,frame=null,zoom=1}={})=>{fitting=value;fittingHeading=heading;fittingFrame=frame;fittingZoom=zoom;},
     prepareScooter:scooter.prepare,scooterStatus:scooter.status,
@@ -2113,6 +2127,7 @@ export function createReef(canvas, places) {
       homeBuild.dispose();wallsButton.remove();
       for(const object of [buildGrid,buildCursor]){object.geometry.dispose();object.material.dispose();}
       hearth?.dispose();
+      biomeCookouts.dispose();
       juice.dispose();
       regionalArt?.dispose();
       environment?.dispose();
@@ -2141,3 +2156,4 @@ export function createReef(canvas, places) {
     ready:Promise.all([environment?.ready,avatarReady])
   };
 }
+

@@ -9,6 +9,7 @@ import {OLD_LAYOUT} from './layout-switch.js';
 import {RIVERS,PATHS,PONDS,BRIDGES,FESTIVAL_TREE_AT} from './world-terrain.js';
 import {loadWorldGround} from './world-ground.js';
 import {HUB} from './hub-layout.js';
+import {COOKOUTS} from './biome-cookout-data.mjs';
 import {createPlazaAtlas} from './book-atlas.mjs?v=storybook-3';
 
 // The cleared map covers the whole 800 m biome map; the old island map was 340 m.
@@ -170,6 +171,11 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
   let raf=0,t0=0;
   const frame=t=>{
     g.clearRect(0,0,S,S);if(mode==='walk')labels();else hit.length=0;
+    if(!OLD_LAYOUT&&mode==='walk'){
+      const short={meadow:'Meadow',forest:'Forest',coast:'Coast',marsh:'Marsh',lakeside:'Lake',snow:'Snow'};
+      for(const s of COOKOUTS){const [a,b]=px(...s.local);g.fillStyle='#b86a28';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(a,b,6,0,Math.PI*2);g.fill();g.stroke();
+        g.font='700 10px system-ui';g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#fff';g.lineWidth=3;const dy=s.id==='lakeside'?-11:12;g.strokeText(short[s.id],a,b+dy);g.fillStyle='#78441f';g.fillText(short[s.id],a,b+dy);}
+    }
     busHit.length=0;
     for(const st of BUS_STOPS){
       const [a,b]=px(st.x,st.z),here=fromStop&&fromStop.id===st.id,sel=mode==='bus'&&!here;
@@ -202,7 +208,7 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
     if(atlas)atlas.root.hidden=!isAtlas;
     for(const [id,b] of switchers)b.setAttribute('aria-pressed',String(id===which));
     dialog.querySelector('#map-title').textContent=mode==='bus'?'Where to? Pick a bus stop':isAtlas?'Sunpetal Plaza':OLD_LAYOUT?'Sunpetal Island':'Sunpetal Valley';
-    dialog.querySelector('#map-hint').textContent=isAtlas?'Tap a shop to see its hours and pin it on the map.':mode==='bus'?'Tap a blue stop to ride there. Esc closes the map.':OLD_LAYOUT?'Tap a place to walk there. Blue dots are bus stops.':'Blue dots are bus stops. Find one to travel across the valley.';
+    dialog.querySelector('#map-hint').textContent=isAtlas?'Tap a shop to see its hours and pin it on the map.':mode==='bus'?'Tap a blue stop to ride there. Esc closes the map.':OLD_LAYOUT?'Tap a place to walk there. Blue dots are bus stops.':'Blue dots: bus stops. Orange dots: biome cooking and picnic areas.';
     cancelAnimationFrame(raf);
     if(isAtlas)atlas.refresh();
     else if(dialog.open)raf=requestAnimationFrame(frame);
@@ -230,3 +236,4 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
   });
   return {open,close,toggle:()=>dialog.open?close():open(),isOpen:()=>dialog.open};
 }
+

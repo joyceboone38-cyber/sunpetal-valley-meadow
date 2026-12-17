@@ -57,7 +57,10 @@ export function createCoop(game={}){
       setFlag('coopPartner',st.partner.name);
       mergeBloom(m.bloom);setPartnerOfferings(m.tree);notify(st.partner.name+' joined your village!');changed();
     }else if(m.t==='pos'&&st.partner){
-      Object.assign(st.partner,{x:m.x,z:m.z,h:m.h,space:m.space,seen:Date.now(),moved:true});
+      const station=typeof m.cookoutStation==='string'&&/^(meadow|forest|coast|marsh|lakeside|snow)$/.test(m.cookoutStation)?m.cookoutStation:null;
+      const seat=typeof m.cookoutSeat==='string'&&/^(meadow|forest|coast|marsh|lakeside|snow):Anchor_[A-Za-z0-9_]{1,90}$/.test(m.cookoutSeat)?m.cookoutSeat:null;
+      const method=station&&typeof m.cookoutMethod==='string'&&/^(pan|pot|kettle|board|oven|grill)$/.test(m.cookoutMethod)?m.cookoutMethod:null;
+      Object.assign(st.partner,{x:m.x,z:m.z,h:m.h,space:m.space,seen:Date.now(),moved:true,cookoutStation:station,cookoutSeat:seat,cookoutMethod:method});
     }else if(m.t==='bloom'){mergeBloom(m.stage);}
     else if(m.t==='tree'){setPartnerOfferings(m.mine);}
     else if(m.t==='gift'&&Number.isFinite(m.amount)&&m.amount>0&&m.amount<=100){
@@ -107,7 +110,7 @@ export function createCoop(game={}){
   }
 
   // The friend as a character in the village (the stand-in rig until a design is approved).
-  function attachWorld(T,parent,{createCaretaker,model,y=.12}){world={T,parent,createCaretaker,model,y};}
+  function attachWorld(T,parent,{createCaretaker,model,y=.12,floorAt}){world={T,parent,createCaretaker,model,y,floorAt};}
   function removeAvatar(){if(avatar?.root)avatar.root.parent?.remove(avatar.root);avatar=null;}
   let building=false;
   function updateAvatar(dt,player){
@@ -118,7 +121,7 @@ export function createCoop(game={}){
       world.createCaretaker(world.T,world.parent,{x:p.x,z:p.z,y:world.y,model:world.model,name:p.name,range:0}).then(a=>{avatar=a;}).catch(()=>{}).finally(()=>{building=false;});return;}
     if(!avatar)return;
     const r=avatar.root;r.visible=true;
-    const k=Math.min(1,dt*8);r.position.x+=(p.x-r.position.x)*k;r.position.z+=(p.z-r.position.z)*k;r.position.y=world.y;
+    const k=Math.min(1,dt*8);r.position.x+=(p.x-r.position.x)*k;r.position.z+=(p.z-r.position.z)*k;r.position.y=(typeof world.floorAt==='function'?world.floorAt(r.position.x,r.position.z):0)+world.y;
     let d=p.h-r.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));r.rotation.y+=d*Math.min(1,dt*6);
     avatar.tick(dt);avatar.fadeTag(dt,Math.hypot(p.x-player.x,p.z-player.z));
   }
@@ -126,7 +129,7 @@ export function createCoop(game={}){
   function update(dt,player){
     if(st.status!=='connected')return;
     sendTimer+=dt;
-    if(sendTimer>.2){sendTimer=0;send({t:'pos',x:+player.x.toFixed(2),z:+player.z.toFixed(2),h:+(player.heading||0).toFixed(2),space:player.space});
+    if(sendTimer>.2){sendTimer=0;send({t:'pos',x:+player.x.toFixed(2),z:+player.z.toFixed(2),h:+(player.heading||0).toFixed(2),space:player.space,cookoutSeat:player.cookoutSeat?.id??null,cookoutStation:player.cookoutStation??null,cookoutMethod:player.cookoutMethod??null});
       const b=bloomStage();if(b!==sentBloom){sentBloom=b;send({t:'bloom',stage:b});}}
     const p=st.partner;
     if(p?.moved&&p.space===player.space&&Math.hypot(p.x-player.x,p.z-player.z)<MEET_DISTANCE&&!flag('metPartner')){
@@ -139,3 +142,4 @@ export function createCoop(game={}){
     // test seam: feed a message as if it arrived from the friend
     _receive:receive,_setConnected(name){st.status='connected';st.partner={name,slot:1,level:1,x:0,z:0,h:0,space:'',seen:Date.now(),moved:false};},_pending:()=>pending,_attach:(f)=>{dc={readyState:'open',send:f,close(){}};}};
 }
+
