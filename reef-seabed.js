@@ -1,3 +1,4 @@
+import {buildAmbientWildlife} from './sunpetal-ambient-wildlife.mjs?v=wildlife-1';
 import {relief} from './reef-relief.js';
 import {carveTo,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import {buildEventsArea,snowAt} from './reef-events-area.js';
@@ -129,6 +130,7 @@ export function buildSeabed(scene) {
     state.orchard=buildOrchard(group,{groundHeight:walkHeight});
     const fruitTrees=state.orchard.trees;
     state.nature=buildWildValley(group,seabedFrame,id=>ING[id]?.name.toLowerCase()??id,(x,z,r)=>fruitTrees.some(t=>Math.abs(t.x-x)<r+2&&Math.abs(t.z-z)<r+2));
+    if(!state.disposed)state.ambientWildlife=buildAmbientWildlife(T,group,settlementAssets.load,meshHeight);
     state.hub?.ready.then(()=>{
       if(!S){dressWithMeadow(mesh,state.hub.root,seabedFrame);return;}
       dressHubMeadow(state.hub.root,S,seabedFrame);
@@ -1002,7 +1004,8 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
 
   const tmpM=new T.Matrix4(),tmpQ=new T.Quaternion(),tmpE=new T.Euler(),tmpP=new T.Vector3(),tmpS=new T.Vector3();
   return {
-    setNightGlow(q){state.hub?.glow.setNight(q);},
+    setNightGlow(q){state.ambientNight=q>.56;state.hub?.glow.setNight(q);},
+    disposeAmbientWildlife(){state.disposed=true;state.ambientWildlife?.dispose();},
     ensureLoaded:load,
     ensureGround:loadGround,
     // The player's own lot id and a test for 'something is built here'; grass stays off built ground only.
@@ -1017,6 +1020,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
       state.animals?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.pondLife?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.sea?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
+      state.ambientWildlife?.update(time,px-seabedFrame.x,pz-seabedFrame.z,nightNow()||Boolean(state.ambientNight));
       state.beachCluster?.userData.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.farmZone?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.park?.update(time);

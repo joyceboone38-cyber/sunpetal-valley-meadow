@@ -24,7 +24,7 @@ import { buildMoonlacePearl } from './reef-keepsake.js';
 import { createStaticReefAssets, hasReefModel } from './reef-model-loader.js';
 import { createRegionalArt } from './reef-region-art.js';
 import { buildFarmIsland,buildCottageRoom } from './reef-homestead.js';
-import { buildSeabed as buildPlaza } from './reef-seabed.js?v=compact-coast-1';
+import { buildSeabed as buildPlaza } from './reef-seabed.js?v=wildlife-1';
 import { buildTownKit } from './reef-town-kit.js';
 import { createCaretaker } from './story/caretaker.js?v=townie-polish-2';
 import { createForestLife } from './reef-forests.js';
@@ -2137,6 +2137,7 @@ export function createReef(canvas, places) {
       for(const object of [buildGrid,buildCursor]){object.geometry.dispose();object.material.dispose();}
       hearth?.dispose();
       biomeCookouts.dispose();
+      plaza.disposeAmbientWildlife?.();
       twinklehoof.dispose();
       juice.dispose();
       regionalArt?.dispose();
