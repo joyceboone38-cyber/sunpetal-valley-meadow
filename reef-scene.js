@@ -23,9 +23,9 @@ import { buildMoonlacePearl } from './reef-keepsake.js';
 import { createStaticReefAssets, hasReefModel } from './reef-model-loader.js';
 import { createRegionalArt } from './reef-region-art.js';
 import { buildFarmIsland,buildCottageRoom } from './reef-homestead.js';
-import { buildSeabed as buildPlaza } from './reef-seabed.js?v=plaza-night-all-1';
+import { buildSeabed as buildPlaza } from './reef-seabed.js?v=bakery-planters-1';
 import { buildTownKit } from './reef-town-kit.js';
-import { createCaretaker } from './story/caretaker.js';
+import { createCaretaker } from './story/caretaker.js?v=townie-polish-2';
 import { createForestLife } from './reef-forests.js';
 import { createPatrolNpc } from './story/patrol-npc.js';
 import { STORY_CONFIG } from './story/story-config.js';
@@ -39,7 +39,9 @@ import {makeTableFoodView} from './reef-table-food.js?v=cottage-table-food-1'; /
 import { createJuice } from './reef-juice.js';
 import { createProps } from './reef-props.js';
 import { OLD_LAYOUT } from './layout-switch.js';
-import { HUB_SHOPS, shopkeeperSpot } from './hub-shops.js';
+import { HUB_SHOPS } from './hub-shops.js';
+import { attachTownieSchedule, safeSpot, TOWNIE_ROLES, towniePhase } from './sunpetal-townies.mjs?v=townie-polish-2';
+import { hubSolids as townieHubSolids } from './hub-world.js';
 import { loadHomeInterior } from './home-interior.js';
 
 const tau = Math.PI*2;
@@ -1303,28 +1305,27 @@ export function createReef(canvas, places) {
       }).catch(e=>console.warn('plaza building unavailable',file,e));
     }
   }
-  // Cleared map: the town kit does not load. The shopkeepers keep their old spots (shop ring R 38 kit units, 10 in from the shop fronts).
-  // Cleared map: shopkeepers work in front of their shop in Joyce's hub during opening hours and hang out in front of their own house when off.
-  // They only change places while she is more than 22 m from both spots, so nobody pops in or out in front of her.
-  const hubKeeperAt=(id,now)=>{const [x,z]=shopkeeperSpot(id,now);const wx=seabedFrame.x+x,wz=seabedFrame.z+z;return {x:wx,z:wz,y:places.floorAt(wx,wz)};};
-  const hubKeepers=[];
+  // Reuse the six legacy identities for stories and saved friendships, not six additional actors.
   if(!OLD_LAYOUT){
-    for(const id of Object.keys(HUB_SHOPS)){
-      const p=hubKeeperAt(id);
-      createCaretaker(T,scene,{x:p.x,z:p.z,y:p.y,model:SHOP_MODELS[id]||STORY_CONFIG.caretaker.model,name:SHOP_NAMES[id],range:2.4}).then(v=>{v.id=id;shopkeepers.push(v);hubKeepers.push(v);}).catch(()=>{});
+    const frame=seabedFrame,world=p=>[p[0]+frame.x,p[1]+frame.z];
+    const boxes=townieHubSolids(frame),ground=(x,z)=>places.floorAt(x,z);
+    const clear=(x,z)=>{
+      if(!places.onPlazaFloor(x,z)||Math.hypot(x-frame.x,z-frame.z)<3.13||twinklehoofTreeBlock(x-frame.x,z-frame.z))return false;
+      for(const b of boxes){const dx=x-b.x,dz=z-b.z,lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,m=.35;
+       if(lx>b.x0-m&&lx<b.x1+m&&lz>b.z0-m&&lz<b.z1+m)return false;}
+      return true;
+    };
+    for(const [id,shop] of Object.entries(HUB_SHOPS)){
+      const role=TOWNIE_ROLES[id];if(!role)continue;
+      const day=world(role.day??shop.work),porch=world(shop.homeSpot),door=world(shop.homeDoor);
+      const phase=towniePhase(shop,new Date()),seed=phase==='day'?day:porch,spot=safeSpot(seed,clear)??porch;
+      const [x,z]=spot;
+      createCaretaker(T,scene,{x,z,y:ground(x,z),model:'./characters/townies/'+role.file,name:role.name,range:2.4,scale:1.12,townie:true}).then(v=>{
+        v.id=id;attachTownieSchedule(v,{shop,day,porch,door,faceDay:role.faceDay&&world(role.faceDay),via:(role.via??[]).map(world),ground,clear});shopkeepers.push(v);
+      }).catch(error=>console.warn('townie unavailable',id,error));
     }
     retireOldTown();
   }
-  let keeperCheck=0;
-  const moveHubKeepers=(dt,px,pz)=>{
-    if((keeperCheck+=dt)<2)return;keeperCheck=0;
-    for(const v of hubKeepers){
-      const p=hubKeeperAt(v.id),r=v.root.position;
-      if(Math.hypot(p.x-r.x,p.z-r.z)<.5)continue;
-      if(Math.hypot(px-r.x,pz-r.z)<22||Math.hypot(px-p.x,pz-p.z)<22)continue;
-      r.set(p.x,p.y,p.z);
-    }
-  };
   if(OLD_LAYOUT)buildTownKit(townKitGroup,{base:'./town/'}).then(kit=>{townWalkSurfaces=kit.walkSurfaces||[];townKitGroup.updateMatrixWorld(true);setTownSolids(kit,{x:seabedFrame.x,z:seabedFrame.z},townKitScale);placeShopkeepers(kit);swapPlazaBuildings(kit);retireOldTown();let n=0;const again=setInterval(()=>{retireOldTown();if(++n>60)clearInterval(again);},1500);}).catch(error=>console.error('town kit',error));
   const homeBuild=makeBuildLot(scene);
   const syncGrass=()=>plaza.setGrassLot?.(buildLot.id,(x,z)=>homeBuild.covered(x,z));
@@ -1365,7 +1366,7 @@ export function createReef(canvas, places) {
   // Sea creatures (needs assets/sea-life/*.glb; the game runs fine without them).
   // The old plaza (coral beds, Moonlace path, plots, courtyard bits) overlaps the new seabed town, so it is parked far below once.
   let oldPlazaRetired=false;
-  const keepNames=new Set(['Everlasting Bloom','Village Caretaker','Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects','Player-built home','Sunpetal Town Kit','Starry Notice Board','Elena Park Ranger','Forest life','Baker','Cafe Keeper','Florist','Shopkeeper','Boutique Keeper','Crafter']);
+  const keepNames=new Set(['Everlasting Bloom','Village Caretaker','Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects','Player-built home','Sunpetal Town Kit','Starry Notice Board','Elena Park Ranger','Forest life','Baker','Cafe Keeper','Florist','Shopkeeper','Boutique Keeper','Crafter',...Object.values(TOWNIE_ROLES).map(r=>r.name)]);
   let retireFrame=0;
   const retireOldPlaza=()=>{
     const townBox=new T.Box3(new T.Vector3(-74,-20,-46),new T.Vector3(34,60,64));
@@ -1516,7 +1517,7 @@ export function createReef(canvas, places) {
   let huntOn=false,huntBlend=0;const huntFocus=new T.Vector3(),huntCamTo=new T.Vector3(),huntAimTo=new T.Vector3(),projV=new T.Vector3();
   function render({ player, quest, step, dt, time, display, current, cooking, outdoorCooking=false,outdoorCookMethod,outdoorCookoutId=null,peerCookoutId=null,peerCookoutMethod=null,outdoorServe=false, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[],tableDishes=[] }) {
     effectsReduced=Boolean(reduceMotion);
-    caretaker?.update(dt||.016,player.x,player.z);moveHubKeepers(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);if(OLD_LAYOUT)forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
+    caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);if(OLD_LAYOUT)forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(width!==viewWidth||height!==viewHeight){
       viewWidth=width;viewHeight=height;

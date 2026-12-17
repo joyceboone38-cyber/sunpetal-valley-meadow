@@ -1,10 +1,11 @@
-import { showActionPrompt } from './sunpetal-action-prompt.mjs?v=biome-cookouts-2';
+import {plazaShopAt,plazaShopAction} from './sunpetal-storefronts.mjs?v=bakery-planters-1';
+import { showActionPrompt } from './sunpetal-action-prompt.mjs?v=townie-talk-1';
 import {sound} from './sunpetal-audio.mjs?v=1';
 import {stoneAt} from './sound-cues.mjs?v=1';
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js?v=twinklehoof-1';
+import { createReef } from './reef-scene.js?v=bakery-planters-1';
 import {routeTo,standFor,worldAnchor} from './biome-cookout-data.mjs';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
 import { reefLayout } from './reef-layout.js';
@@ -39,7 +40,7 @@ import { initStory, emit as storyEmit, on as storyOn, startDialogue, assignedLot
 import { createFinaleFx } from './reef-finale-fx.js';
 import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
 import { worldPlan } from './reef-world-plan.js';
-import { createCaretaker } from './story/caretaker.js';
+import { createCaretaker } from './story/caretaker.js?v=bakery-planters-1';
 import { TEACHERS, nextMemory, teacherById } from './story/teachers.js';
 import { FORESTS } from './reef-forests.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
@@ -57,6 +58,7 @@ let canvas = document.querySelector('#world');
 const action = document.querySelector('#interact');
 const travelButton = document.querySelector('#travel');
 const areaAction = document.querySelector('#area-action');
+let activeTownieTalk=null;
 const scooterButton=document.querySelector('#scooter-control');
 const farmAccess = document.querySelector('#farm-access');
 let villageGo = document.querySelector('#village-go');
@@ -707,6 +709,27 @@ function huntAt(prey){
     else if(r.leveled)setTimeout(()=>life.report('Hunting level '+r.level+'! Your aim is steadier.'),1800);
   }});
 }
+function browseStorefront(shop){
+ return plazaShopAction(shop,{
+  now:()=>new Date(),
+  openLife:tab=>{stopForAction();life.show(tab);},
+  openMarket:()=>{stopForAction();life.cooking.open({tab:'Market'});},
+  openCounter:shop=>{
+   stopForAction();
+   const offered=shop.stock.map(id=>ING[id]).filter(i=>i&&i.buy>0);
+   showHomeDialog({
+    heading:shop.label+' counter',
+    text:offered.length?'Fresh pantry goods for your next recipe.':'Browse pantry basics from the market.',
+    buttons:[...offered.map(i=>({label:i.name+' · '+i.buy+' shells',disabled:life.shells<i.buy,run:()=>{
+      if(!shopOpen(shop.id)){life.report(shop.label+' just closed.');return;}
+      if(!life.spendShells(i.buy)){life.report('Not enough shells.');return;}
+      life.cooking.add(i.id,1);life.report('Bought '+i.name.toLowerCase());browseStorefront(shop).run();
+    }})),{label:'Close',primary:offered.length===0}],
+   });
+  },
+  dialog:opts=>{stopForAction();showHomeDialog(opts);},
+ });
+}
 function nearbyAreaAction(now=Date.now()){
   if(player.riding)return;
   if(current)return;
@@ -742,8 +765,10 @@ function nearbyAreaAction(now=Date.now()){
   if(yard){const d=yard.nearestDebris(player.x,player.z);if(d)return {label:'Clear the '+({branch:'fallen branch',rock:'loose rock',weed:'weeds'}[d.type]),run:()=>clearDebris(d)};if(yard.nearStation(player.x,player.z))return {label:'Use crafting station',run:openStation};}
   {const hd=homeDoors.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<1.35);if(hd)return {label:hd.closed?'Open the door':'Close the door',run:()=>{view?.toggleHomeDoor(hd.key);}};}
   {const tn=teacherNpcs.find(n=>n&&n.near(player.x,player.z));if(tn){const t=teacherById(tn.id);return {label:'Talk to '+t.name,run:()=>talkTeacher(t)};}}
+  // Storefront menus live at the building door; legacy dialogue lives at the keeper’s work spot.
+  if(!OLD_LAYOUT){const shop=plazaShopAt(player.x,player.z,seabedFrame);if(shop)return browseStorefront(shop);}
   const shopper=view?.shopkeepers?.find(s=>s.near(player.x,player.z));
-  if(shopper)return {label:'Talk to the '+shopper.name,run:()=>withRemark(shopper.id,'The '+shopper.name,()=>talkShopkeeper(shopper))};
+  if(shopper)return {label:(shopper.isTownie?'Talk to ':'Talk to the ')+shopper.name,townieTalk:shopper.isTownie?shopper:null,run:()=>withRemark(shopper.id,'The '+shopper.name,()=>talkShopkeeper(shopper))};
   // The Festival Tree: in the old event area, or in the Winter Festival plaza on the cleared map (December to Lunar New Year).
   if(OLD_LAYOUT||festivalOn()){const ft=OLD_LAYOUT?worldPlan.events.tree:FESTIVAL_TREE;if(Math.hypot(player.x-(ft.x+seabedFrame.x),player.z-(ft.z+seabedFrame.z))<4.8)return {label:'Decorate the Festival Tree',run:openTree};}
   {const nb=view?.noticeBoard;if(nb&&Math.hypot(player.x-nb.x,player.z-nb.z)<2.4)return {label:'Read the notice board',run:openBoard};}
@@ -1316,7 +1341,14 @@ function frame(now) {
   const here=nearbyAreaAction(wallTime);
   areaAction.hidden=!here;
   areaAction.disabled=Boolean(here?.disabled);
-  showActionPrompt(areaAction,here?.label??'');
+  const townieTalk=here?.townieTalk??null;
+  showActionPrompt(areaAction,here?.label??'',Boolean(townieTalk));
+  const shownTownie=townieTalk&&!document.body.matches('.title-open,.decorating,[data-cooking],[data-cooking-outdoors]')&&!document.querySelector('dialog[open],.world-build[open],.cook:not([hidden])')?townieTalk:null;
+  if(shownTownie!==activeTownieTalk){
+    activeTownieTalk?.setTalkPromptVisible(false);
+    shownTownie?.setTalkPromptVisible(true);
+    activeTownieTalk=shownTownie;
+  }
   const region = player.space==='farm'?'Pearl Reef Sanctuary':inBoutique()?'Rosewood Boutique':player.space==='cottage'?'Sunpetal Cottage'
     :!OLD_LAYOUT?areaName(player.x-seabedFrame.x,player.z-seabedFrame.z)
     :player.x < -69 ? 'Homes Village' :player.x < 4 ? 'Sunpetal Plaza' : player.x > 8 ? (player.z < -3.3 ? 'Glassfin Grotto' : 'Moonlace Reef') : 'Luma’s Current';

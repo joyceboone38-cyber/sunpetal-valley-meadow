@@ -60,6 +60,27 @@ export function loadHub(group,frame,load,floorAt){
   const decorParts=[];
   const ready=Promise.all(['ground','buildings','decor'].map(part=>load('./environment/hub/hub_'+part+'.glb').then(gltf=>{
     const scene=gltf.scene;scene.name='Hub '+part;
+    if(part==='decor'){
+      // Reuse the baked bakery trough and its atlas; replace only its mismatched neighbor.
+      const trough=scene.children.find(o=>o.name.startsWith('v15_056'));
+      const stone=scene.children.find(o=>o.name.startsWith('v16_029'));
+      if(trough&&stone){
+        const pair=trough.clone(true),src=trough.children[0];
+        if(src){
+          const bed=new T.Box3().setFromObject(trough);
+          const low=bed.min.y-trough.position.y;
+          [[trough,-13.92,12.48],[pair,-9.04,13.18]].forEach(([pot,x,z])=>{
+            pot.scale.set(.97,.72,.83);
+            pot.rotation.y=-.1745;
+            pot.position.set(x,hubTerrain(x,z)+.035-low*.72,z);
+          });
+          pair.name='Bakery matching flower trough';
+          pair.children[0].name='Bakery matching flower trough mesh';
+          stone.removeFromParent();
+          scene.add(pair);
+        }
+      }
+    }
     scene.traverse(o=>{
       if(!o.isMesh)return;
       o.receiveShadow=true;o.castShadow=part!=='ground';

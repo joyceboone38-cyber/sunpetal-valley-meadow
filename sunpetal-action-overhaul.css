@@ -54,3 +54,10 @@ html.petal-ui body[data-space="outdoor"] #game-ui .actions #area-action:not([hid
 }
 /* The cookbook picker opens before the cooking animation sets body data. */
 body:has(.cook:not([hidden])) #game-ui .actions #area-action{display:none!important}
+
+/* Townie conversations keep the middle of the frame free for both characters. */
+html.petal-ui body[data-space="outdoor"] #game-ui .actions #area-action[data-townie-talk]:not([hidden]){
+  top:auto;
+  bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 8px));
+  transform:translateX(-50%);
+}

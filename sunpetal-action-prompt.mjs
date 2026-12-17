@@ -53,11 +53,13 @@ export function presentation(label){
   return {icon:'default',verb:label,detail:''};
 }
 const state=new WeakMap();
-export function showActionPrompt(button,label){
-  if(state.get(button)===label)return;
-  state.set(button,label);
+export function showActionPrompt(button,label,townieTalk=false){
+  const previous=state.get(button);
+  if(previous?.label===label&&previous.townieTalk===townieTalk)return;
+  state.set(button,{label,townieTalk});
+  if(townieTalk)button.dataset.townieTalk="";else delete button.dataset.townieTalk;
   if(!label){button.removeAttribute('aria-label');button.replaceChildren();return;}
-  const p=presentation(label);
+  const p=townieTalk?{icon:'talk',verb:label,detail:''}:presentation(label);
   button.setAttribute('aria-label',label);
   button.dataset.promptKind=p.icon;
   const badge=document.createElement('span');
