@@ -111,7 +111,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   state.larder??={};state.dishes??={};state.cookXp??=0;state.cooked??=0;state.dex??=[];state.favs??=[];state.variants??=[];
   bindMeal(()=>state.meal);
   const mealChip=createBuffChip(()=>state.meal);mealChip?.setAttribute('data-petal-buff','');
-  let tab='Cook',cat='All',selected=RECIPES[0].id,station=null,marketMode='Buy',onlyReady=false,stage=null,narrow=false,showDetail=false,afterClose=null;
+  let tab='Cook',cat='All',selected=RECIPES[0].id,station=null,stationLabel=null,marketMode='Buy',onlyReady=false,stage=null,narrow=false,showDetail=false,afterClose=null;
   const isCrop=id=>Boolean(ING[id]?.crop);
   const stock=id=>isCrop(id)?(state.pantry[id]||0):(state.larder[id]||0);
   const level=()=>levelFor(state.cookXp);
@@ -157,7 +157,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     if(stage?.live){card.append(liveView());return;}
     const lv=level(),next=LEVEL_XP[lv+1]??LEVEL_XP[MAX_LEVEL],base=LEVEL_XP[lv];
     const head=el('div','cook-head');
-    head.append(el('div','cook-title',station==='pavilion'?'Sunpetal Market Kitchen':station==='home'?'Your kitchen':station==='outdoor-hearth'?'Sunflower Hearth':'Cookbook and pantry'));
+    head.append(el('div','cook-title',station==='pavilion'?'Sunpetal Market Kitchen':station==='home'?'Your kitchen':station==='outdoor-hearth'?(stationLabel||'Sunflower Hearth'):'Cookbook and pantry'));
     const lvChip=el('div','cook-chip','Cook level '+lv);const bar=el('span','cook-xp');const fill=el('i');fill.style.width=(lv>=MAX_LEVEL?100:Math.round((state.cookXp-base)/Math.max(1,next-base)*100))+'%';bar.append(fill);lvChip.append(bar);head.append(lvChip);
     head.append(el('div','cook-chip',state.shells.toLocaleString()+' shells'));
     const x=btn('✕',()=>close(),'cook-x');if(stage&&stage.phase!=='done')x.disabled=true;head.append(x);
@@ -174,7 +174,7 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
     const fn=afterClose;afterClose=null;fn?.();
   }
   function open(opts={}){
-    station=opts.station??null;cookFx.station=station;tab=opts.tab??'Cook';showDetail=false;stage=null;afterClose=opts.onClose??null;
+    station=opts.station??null;stationLabel=opts.stationLabel??null;cookFx.station=station;tab=opts.tab??'Cook';showDetail=false;stage=null;afterClose=opts.onClose??null;
     if(opts.recipe&&RECIPE_BY_ID[opts.recipe])selected=opts.recipe;
     root.hidden=false;setBusy('cooking');document.addEventListener('keydown',onKey);render();
   }
@@ -611,3 +611,4 @@ export function createCooking({state,store,report,getView,spendShells,addShells,
   }
   return {store,open,close,add,take,stock,level,canCook,resolve,get isOpen(){return !root.hidden;},recipes:RECIPES,ingredients:ING,state,render:()=>{if(!root.hidden)render();}};
 }
+

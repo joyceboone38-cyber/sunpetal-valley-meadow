@@ -8,7 +8,7 @@ import { reefLayout } from './reef-layout.js';
 import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
 import { MARKET_STALLS, marketOpen } from './market.js';
 import { sanitizeCooking } from './reef-cook-data.js?v=cottage-table-food-1';
-import { createCooking } from './reef-cooking.js?v=sunpetal-sound-1';
+import { createCooking } from './reef-cooking.js?v=biome-cookouts-1';
 import { emit as storyEmit } from './story/events.js';
 import { luckyHarvestBonus, rollCropQuality, QUALITY_MULT } from './story/hobbies.js';
 import { crops, cropById, legMs, tileStage, tileProgress, describeTime, setGrowthBoost, OLD_CROP_IDS } from './reef-crops.js';
@@ -1301,3 +1301,4 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     stashCount:id=>state.stash[id]??0
   };
 }
+

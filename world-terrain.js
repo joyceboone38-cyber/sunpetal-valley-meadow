@@ -5,6 +5,7 @@
 // a stream comes off the ridge. Dirt paths link the village to each biome, with wooden bridges where they cross water.
 // Ground shape and colours only for now; each biome's own models come later. Seabed-local metres, x east, z south.
 import { HUB } from './hub-layout.js';
+import {cookoutTerrainPad,cookoutReserved} from './biome-cookout-data.mjs';
 
 export const WORLD_HALF=400;
 export const PLATEAU={x:-257,z:22,hx:42,hz:55,y:16,fall:40};   // the Winter Festival plateau
@@ -182,7 +183,7 @@ export function worldGround(x,z){
   if(rv){const {d,lv,r}=rv,bed=lv-r.depth*(1-Math.min(1,d/r.hw)**2);
     if(d<r.hw)h=Math.min(h,bed);
     else h=Math.min(h,lerp(lv+.25,h,smooth(r.hw,r.hw+5,d)));}
-  return h;
+  return cookoutTerrainPad(x,z,h);
 }
 // Deep water she cannot walk into (rivers off the hub, marsh ponds); the sea is caught by the game's own depth check.
 export function worldWaterBlocks(x,z,g){
@@ -249,6 +250,7 @@ export function biomeAt(x,z){
 // Is this a free spot for a plant of this radius? Keeps off the village, paths, rivers, ponds, bridges,
 // bus stops, the festival, the beach and steep ground.
 export function growsHere(x,z,r=1){
+  if(cookoutReserved(x,z,r))return false;
   if(!inWorld(x,z))return false;
   if(x>HUB.x0-6-r&&x<HUB.x0+HUB.nx+5+r&&z>HUB.z0-6-r&&z<HUB.z0+HUB.nz+5+r)return false;
   const p=pathHeight(x,z);if(p&&p.d<PATH_HALF+1.2+r)return false;
@@ -303,3 +305,4 @@ export function surfaceWeights(x,z,h,slope=0,inVillage=false){
   const s=w.reduce((a,b)=>a+b,0)||1;
   return {paint:Math.max(0,Math.min(1,paint)),w:w.map(v=>v/s)};
 }
+

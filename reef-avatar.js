@@ -397,13 +397,21 @@ export function createAvatar(scene) {
     rigTurn.premultiply(rigBase.clone().invert()).multiply(rigBase);
     bone.quaternion.premultiply(rigTurn);bone.updateMatrixWorld(true);
   }
+  function picnicClipFor(player){
+    if(!current)return null;
+    const legwear=String(player.bottomId??player.bottom??actor.userData.outfit??'');
+    const name=/trouser|pants|shorts|jeans|leggings/i.test(legwear)?'Chair_Sit_Idle_F':'Sit_Cross_Legged';
+    return current.clips.has(name)?name:null;
+  }
   function update(player,time,dt,inWater,traveling,reducedMotion,charmEquipped,cooking,ground=0) {
     if(!current) return false;
     const speed=Math.hypot(player.vx,player.vz);
     const moving=speed>.25||traveling;
     if(emote&&(moving||inWater||cooking||player.jump?.phase))emote=undefined;
-    const ride=player.scooterPose, chair=ride&&(current.clips.has('Chair_Sit_Idle_F')?'Chair_Sit_Idle_F':current.clips.has('Sit_Cross_Legged')?'Sit_Cross_Legged':'Idle');
-    const clip=chair||gesture?.name||fish||(current.review&&player.jump?.phase)||emote?.name||(cooking==='outdoor'&&current.clips.has('Outdoor Cooking')?'Outdoor Cooking':cooking&&current.clips.has('Cooking')?'Cooking'
+    const ride=player.scooterPose,picnicSeat=player.cookoutSeat&&!ride?player.cookoutSeat:null;
+    const picnicClip=picnicSeat&&picnicClipFor(player);
+    const chair=ride&&(current.clips.has('Chair_Sit_Idle_F')?'Chair_Sit_Idle_F':current.clips.has('Sit_Cross_Legged')?'Sit_Cross_Legged':'Idle');
+    const clip=chair||picnicClip||gesture?.name||fish||(current.review&&player.jump?.phase)||emote?.name||(cooking==='outdoor'&&current.clips.has('Outdoor Cooking')?'Outdoor Cooking':cooking&&current.clips.has('Cooking')?'Cooking'
       :inWater&&moving?'Channel Swim':inWater&&current.clips.has('Water Idle')?'Water Idle':speed>7.9?'Run':moving?'Walk':'Idle');
     if(clip!==activeName){
       const next=current.mixer.clipAction(current.clips.get(clip));
@@ -430,7 +438,7 @@ export function createAvatar(scene) {
     placeProps(rate);
     // The authored sits are chair sits; on open ground she drops to the floor.
     {
-      const drop=!ride&&emote?.name==='Sit_Cross_Legged'?-.52*current.pivot.scale.y:0;
+      const drop=!ride&&!picnicSeat&&emote?.name==='Sit_Cross_Legged'?-.52*current.pivot.scale.y:0;
       current.pivot.position.y+=(drop-current.pivot.position.y)*Math.min(1,dt*9);
     }
     if(gesture){
@@ -563,7 +571,7 @@ export function createAvatar(scene) {
     body.scale.set(grounded?1:extra.sx,grounded?1:extra.sy,grounded?1:extra.sz);
     // The authored character's foot pose can sit below its rest-pose origin.
     // Correct penetration against the actual walking surface without editing the rig.
-    if(!ride&&grounded&&current.soleSamples.length&&!emote&&!gesture&&!cooking&&!player.jump?.phase){
+    if(!ride&&!picnicSeat&&grounded&&current.soleSamples.length&&!emote&&!gesture&&!cooking&&!player.jump?.phase){
       actor.updateMatrixWorld(true);
       let lowest=Infinity;
       for(const {mesh,indices} of current.soleSamples){
@@ -573,6 +581,12 @@ export function createAvatar(scene) {
         }
       }
       if(Number.isFinite(lowest))actor.position.y+=Math.max(0,Math.min(.55,ground+.035-lowest));
+      actor.updateMatrixWorld(true);
+    }
+    if(picnicSeat&&picnicClip){
+      const bones=scooterBones(current.pivot);actor.updateMatrixWorld(true);
+      if(bones.hip){bones.hip.getWorldPosition(rigPos);rigTarget.set(picnicSeat.x,picnicSeat.y+.145,picnicSeat.z);actor.position.add(rigTarget.sub(rigPos));}
+      else actor.position.y=picnicSeat.y-.43;
       actor.updateMatrixWorld(true);
     }
     if(ride){
@@ -631,8 +645,9 @@ export function createAvatar(scene) {
     } else if(charm) charm.visible=false;
     return true;
   }
-  return {equip,update,playFarm,cancelFarm,playEmote,stopEmote,fishPose,fishTip,huntPose,huntShot,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
+  return {equip,update,canPicnicSit:p=>Boolean(picnicClipFor(p)),playFarm,cancelFarm,playEmote,stopEmote,fishPose,fishTip,huntPose,huntShot,isEmoting:()=>!!emote,isFarming:()=>!!gesture,canJump:()=>!!current?.review,react:kind=>motion.react(kind),usePlaceholder:()=>!current&&!loading,appearance:()=>({
     outfit:actor.userData.outfit,animation:actor.userData.animation,rodVisible:rod.visible,bowVisible:bow.visible,height:current?.height,clipCount:current?.clipCount,forward:current?.forward,farmTime:gesture?active?.time:null,
     eyeLine:current?1.12:undefined,hover:actor.position.y,charm:charm?.visible??false
   })};
 }
+

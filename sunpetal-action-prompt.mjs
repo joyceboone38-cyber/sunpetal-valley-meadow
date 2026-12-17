@@ -5,6 +5,7 @@ const icons={
   talk:'<path d="M20 11a7 7 0 01-7 7H8l-4 3v-5a7 7 0 014-12h5a7 7 0 017 7ZM8 11h.01m4 0h.01m4 0h.01"/>',
   fishing:'<path d="M3 20 12 5a4 4 0 017 2v6m0 0v4a3 3 0 11-6 0m3-4h5"/>',
   travel:'<path d="M4 18V7a4 4 0 014-4h8a4 4 0 014 4v11H4Zm0-7h16M7 21v-3m10 3v-3M8 15h.01m8 0h.01"/>',
+  sit:'<path d="M6 3v11h12v7M6 14v7M18 14v-3h-6M3 21h19"/>',
   sleep:'<path d="M19.5 15.5A8 8 0 018.5 4.5a8 8 0 1011 11Z"/>',
   read:'<path d="M4 5h13a3 3 0 013 3v13H7a3 3 0 01-3-3V5Zm0 12h16M8 9h7m-7 4h5"/>',
   collect:'<path d="M12 20V9m-7 3c0-4 3-6 7-6 0 4-2 7-7 7m14-1c0-4-3-6-7-6 0 4 2 7 7 7m-9 7h4"/>',
@@ -16,6 +17,9 @@ const rules=[
   [/^Shop at (?:the )?(.+)$/i,'shop','Shop'],
   [/^Cook at the sunflower hearth$/i,'cook','Cook','Hearth'],
   [/^Cook at (?:the )?(.+)$/i,'cook','Cook'],
+  [/^Cook · (.+)$/i,'cook','Cook'],
+  [/^Sit at picnic table$/i,'sit','Sit','Picnic table'],
+  [/^Stand up$/i,'sit','Stand up'],
   [/^Talk to (?:the )?(.+)$/i,'talk','Talk'],
   [/^Chat with (.+)$/i,'talk','Chat'],
   [/^Pick up (?:the )?(.+)$/i,'collect','Pick up'],
@@ -65,3 +69,4 @@ export function showActionPrompt(button,label){
   if(p.detail){const detail=document.createElement('span');detail.className='action-prompt-detail';detail.textContent=p.detail;copy.append(detail);}
   button.replaceChildren(badge,copy);
 }
+

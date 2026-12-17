@@ -1,10 +1,11 @@
-import { showActionPrompt } from './sunpetal-action-prompt.mjs?v=1';
+import { showActionPrompt } from './sunpetal-action-prompt.mjs?v=biome-cookouts-2';
 import {sound} from './sunpetal-audio.mjs?v=1';
 import {stoneAt} from './sound-cues.mjs?v=1';
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js?v=cottage-table-food-1';
+import { createReef } from './reef-scene.js?v=biome-cookouts-1';
+import {routeTo,standFor,worldAnchor} from './biome-cookout-data.mjs';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
@@ -26,11 +27,11 @@ import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './fe
 import { areaName } from './world-terrain.js';
 import { nearestWild, harvestWild, wildLabel, wildKind, natureBlock } from './world-nature.js';
 import { orchardNearby, orchardBlock, shakeTree, plantTree, FRUIT_TREES } from './orchard.js';
-import { connectLife, loadLife } from './reef-activities.js?v=cottage-table-food-1';
-import { outfits } from './reef-avatar.js?v=scooter-1';
+import { connectLife, loadLife } from './reef-activities.js?v=biome-cookouts-1';
+import { outfits } from './reef-avatar.js?v=biome-cookouts-1';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js?v=cottage-decor-1';
-import { createWorldMap } from './reef-map.js?v=storybook-3';
+import { createWorldMap } from './reef-map.js?v=biome-cookouts-1';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busArrival, busSolids } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
@@ -424,7 +425,7 @@ function maybeOfferFinale(){
   stopForAction();
   showHomeDialog({heading:'The valley is stirring',text:'The Everlasting Bloom is glowing, and every secret has been told. Something wonderful is about to happen in Sunpetal Valley. Watch it now?',buttons:[{label:'Watch',primary:true,run:()=>playFinale()},{label:'Not yet'}]});
 }
-function ensureBloom(){if(!coopReady&&view?.scene){coopReady=true;coop.attachWorld(THREE_FOR_COOP,view.scene,{createCaretaker,model:'./characters/Farm_NPC_V7.glb'});}
+function ensureBloom(){if(!coopReady&&view?.scene){coopReady=true;coop.attachWorld(THREE_FOR_COOP,view.scene,{createCaretaker,model:'./characters/Farm_NPC_V7.glb',floorAt:reefLayout.floorAt});}
   if(bloom||!view?.scene)return;bloom=createBloom(view.scene,{x:seabedFrame.x,z:seabedFrame.z},{notice:text=>life.report(text),banner:showBanner});}
 function ensureYard(){if(yard||!view?.scene)return;const lot=assignedLot();if(!lot)return;const frame={x:seabedFrame.x,z:seabedFrame.z};yard=buildYard(view.scene,lot,frame,storyState().items);evening=createEvening(view.scene,lot,frame,{notice:text=>life.report(text)});}
 function clearDebris(d){
@@ -474,10 +475,45 @@ const menuOpen=()=>Boolean(cine)||document.body.classList.contains('title-open')
 
 // The stove scene is running at a real stove: she cooks (clip, steam, camera), turned to face it.
 const outdoorCookSite=outdoorHearth(reefLayout);
+let selectedCookout=null;
+const cookoutPeer=()=>{const p=coop.state.partner;return coop.state.status==='connected'&&p?.space==='outdoor'&&Date.now()-p.seen<6000?p:null;};
+function standUpCookout(){
+  const seat=player.cookoutSeat;if(!seat)return;
+  delete player.cookoutSeat;player.x=seat.approach.x;player.z=seat.approach.z;player.vx=player.vz=0;
+}
+function walkCookoutPath(s,to,arrive){
+  if(player.cookoutSeat)standUpCookout();
+  const path=routeTo(s,player,to);if(!path){life.report('Walk closer to the open side of '+s.label+'.');return;}
+  const next=()=>{if(!path.length){arrive();return;}walkTo(path.shift(),next);};next();
+}
+function openBiomeCookout(s){
+  if(!s||player.space!=='outdoor'||player.riding||menuOpen()||current||cooking||player.jump||!view?.biomeCookout(s.id))return;
+  if(cookoutPeer()?.cookoutStation===s.id){life.report('Your friend is cooking here. Try another stove or wait a moment.');return;}
+  walkCookoutPath(s,standFor(s),()=>{
+    if(player.space!=='outdoor'||menuOpen()||current||cooking||player.jump||!view?.biomeCookout(s.id))return;
+    if(cookoutPeer()?.cookoutStation===s.id){life.report('Your friend is using this stove.');return;}
+    selectedCookout=s.id;player.cookoutStation=s.id;stopForAction();player.heading=standFor(s).heading;
+    life.cooking.open({station:'outdoor-hearth',stationLabel:s.label,onClose:()=>{selectedCookout=null;delete player.cookoutStation;delete player.cookoutMethod;}});
+  });
+}
+function sitAtBiomeCookout(s,seat){
+  if(player.space!=='outdoor'||player.riding||menuOpen()||cooking||current||player.jump||!view?.biomeCookout(s.id))return;
+  if(cookoutPeer()?.cookoutSeat===s.id+':'+seat.name){life.report('That seat is already taken.');return;}
+  if(!view.canPicnicSit?.(player)){life.report('This outfit does not have its matching seated animation yet.');return;}
+  const approach={x:s.x+seat.approach[0],z:s.z+seat.approach[2],space:'outdoor',precise:true};
+  walkCookoutPath(s,approach,()=>{
+    if(player.space!=='outdoor'||menuOpen()||current||cooking||!view.canPicnicSit?.(player))return;
+    if(cookoutPeer()?.cookoutSeat===s.id+':'+seat.name){life.report('Your friend sat there first. Try the other seat.');return;}
+    const at=worldAnchor(s,seat);stopForAction();
+    player.x=at.x;player.z=at.z;player.heading=at.heading;
+    player.cookoutSeat={id:s.id+':'+seat.name,x:at.x,y:at.y,z:at.z,approach};
+  });
+}
 const outdoorStoveLive=()=>Boolean(cookFx.live&&cookFx.station==='outdoor-hearth'&&player.space==='outdoor');
 const stoveLive=()=>Boolean(cookFx.live&&(cookFx.station==='home'||outdoorStoveLive()));
 function openOutdoorHearth(){
   if(player.space!=='outdoor'||menuOpen()||current||cooking||player.jump||!view?.hasOutdoorHearth?.())return;
+  selectedCookout=null;delete player.cookoutStation;delete player.cookoutMethod;
   const s=outdoorCookSite;
   const open=()=>{
     if(player.space!=='outdoor'||menuOpen()||current||cooking||player.jump)return;
@@ -498,7 +534,7 @@ function openOutdoorHearth(){
 let stoveFaced=false,stoveSlide=null;
 function faceStove(){
   let at=null;
-  if(outdoorStoveLive()){at=outdoorCookSite;}
+  if(outdoorStoveLive()){const s=view?.biomeCookout(selectedCookout);at=s?{x:s.x+s.hand[0],z:s.z+s.hand[2]}:outdoorCookSite;}
   else if(player.space==='cottage'){at=kitchen;if(distance(player,cookingPoint)>.25)stoveSlide={x:player.x,z:player.z,t:performance.now()};}
   else{let bd=1e9;for(const o of homeKitchen.stoves){const d=Math.hypot(player.x-o.x,player.z-o.z);if(d<bd){bd=d;at=o;}}if(bd>3.5)at=null;}
   if(at)player.heading=Math.atan2(at.x-player.x,at.z-player.z);
@@ -532,6 +568,7 @@ function updateCooking(now){
 
 let doorBusy=false,doorArmed=false;
 function changeSpace(space,arrival,heading,room){
+  delete player.cookoutSeat;delete player.cookoutStation;delete player.cookoutMethod;selectedCookout=null;
   if(player.riding)parkScooter(false);
   view?.cancelFarm();
   delete player.jump;
@@ -674,6 +711,9 @@ function nearbyAreaAction(now=Date.now()){
   if(player.riding)return;
   if(current)return;
   if(view?.isFarming())return {label:'Cancel farm action',run:()=>view.cancelFarm()};
+  if(player.cookoutSeat)return {label:'Stand up',run:standUpCookout};
+  const biome=view?.nearbyBiomeCookout?.(player,cookoutPeer()?.cookoutSeat);
+  if(biome)return biome.kind==='cook'?{label:'Cook · '+biome.s.label,run:()=>openBiomeCookout(biome.s)}:{label:'Sit at picnic table',run:()=>sitAtBiomeCookout(biome.s,biome.seat)};
   if(view?.hasOutdoorHearth?.()&&atOutdoorHearth(player,outdoorCookSite))return {label:'Cook at the sunflower hearth',run:openOutdoorHearth};
   if((player.space==='farm'||player.space==='outdoor')&&distance(player,cottageDoor)<2.35)return {label:'Enter cottage',run:openCottage};
   // Sunpetal Market (December to Lunar New Year): shop at whichever stall counter she is standing at.
@@ -942,7 +982,7 @@ function rideSolid(x,z,margin=.31){
  if(Math.hypot(x-seabedFrame.x,z-seabedFrame.z)<3.10)return true;
  return !!(natureBlock(x-seabedFrame.x,z-seabedFrame.z,margin)||orchardBlock(x-seabedFrame.x,z-seabedFrame.z,margin)||
   blossomBlock(view?.scene,x,z)||landscapeBlock(view?.scene,x,z)||view?.buildLotBlocked(x,z,0)||
-  (view?.hasOutdoorHearth?.()&&hearthBlocked({x,z},outdoorCookSite)));
+  (view?.hasOutdoorHearth?.()&&hearthBlocked({x,z,space:'outdoor'},outdoorCookSite))||view?.biomeCookoutBlocked?.(x,z,margin));
 }
 function clearRideSpot(x,z,heading,margin=.27,checkGround=true){
  if(!reefLayout.onPlazaFloor(x,z)||rideSolid(x,z,margin))return false;
@@ -964,6 +1004,7 @@ function parkScooter(stepAside=true){
  }
 }
 async function toggleScooter(){
+ if(player.cookoutSeat)standUpCookout();
  if(!view||menuOpen()||current||cooking||buildMode.active||OLD_LAYOUT||player.space!=='outdoor'||player.jump||view.isFarming())return;
  if(player.riding){parkScooter();return;}
  if(scooterPending)return;
@@ -982,6 +1023,7 @@ async function toggleScooter(){
 }
 scooterButton?.addEventListener('click',toggleScooter);
 function requestJump(){
+  if(player.cookoutSeat){standUpCookout();return;}
   if(player.riding)return;
   if(!view?.canJump()||current||cooking||menuOpen()||buildMode.active||view.isFarming()||player.jump||!landAvailable())return;
   target=pendingAction=pendingVisit=undefined;
@@ -1028,6 +1070,7 @@ function move(now, dt) {
   let z = Number(keys.has('s') || keys.has('arrowdown')) - Number(keys.has('w') || keys.has('arrowup'));
   let pace = 1;
   const pad = stick.vector();
+  if(player.cookoutSeat){if(x||z||pad.active||target)standUpCookout();else{player.vx=player.vz=0;return;}}
   if((x||z||pad.active)&&!cooking)afterCottage=null;   // taking control yourself cancels a trip to the mirror or the stove
   if (pad.active && !cooking) {
     target = pendingAction = pendingVisit = undefined;
@@ -1087,6 +1130,11 @@ function move(now, dt) {
     if(d<solid.r){const k=solid.r/(d||.001);player.x=solid.x+dx*k;player.z=solid.z+dz*k;const nx=dx/(d||.001),nz=dz/(d||.001),into=player.vx*nx+player.vz*nz;if(into<0){player.vx-=into*nx;player.vz-=into*nz;}}
   }
   if(view.hasOutdoorHearth?.()){const hit=hearthBlocked(player,outdoorCookSite);if(hit){player.x=hit.x;player.z=hit.z;if(hit.axis==='x')player.vx=0;else player.vz=0;}}
+  if(player.space==='outdoor'&&view.biomeCookoutBlocked?.(player.x,player.z)){
+    if(!view.biomeCookoutBlocked(player.x,startZ)){player.z=startZ;player.vz=0;}
+    else if(!view.biomeCookoutBlocked(startX,player.z)){player.x=startX;player.vx=0;}
+    else {player.x=startX;player.z=startZ;player.vx=player.vz=0;}
+  }
   // Cleared map: the Everlasting Bloom's trunk plus the walls, posts, beds and rails of Joyce's Hub V18 (her draft collision proxies).
   if(player.space==='outdoor'&&!OLD_LAYOUT){
     for(const b of (neighborsReady(view?.scene)?SOLIDS_WITH_NEIGHBORS:HUB_WORLD_SOLIDS)){
@@ -1187,6 +1235,8 @@ let nextSoundScene=0;
 function frame(now) {
   if(!view)return;
   const dt = Math.min(.05,(now-(last||now))/1000);
+  if(player.cookoutSeat&&(!view.canPicnicSit?.(player)||(cookoutPeer()?.cookoutSeat===player.cookoutSeat.id&&storyFlag('coopSlot')===1)))standUpCookout();
+  player.cookoutMethod=outdoorStoveLive()&&selectedCookout?cookFx.method:null;
   last = now;
   if(stoveLive()){if(!stoveFaced){stoveFaced=true;faceStove();}}else{stoveFaced=false;stoveSlide=null;}
   if(outdoorStoveLive())document.body.dataset.cookingOutdoors='true';
@@ -1209,7 +1259,7 @@ function frame(now) {
     const night=document.getElementById('sky-pilot-night')?.getAttribute('aria-pressed')==='true';
     sound.ambience({night,outside,blocked:!!cine||document.body.classList.contains('title-open')||!!document.querySelector('.sv-pro'),
       fountain:Math.hypot(player.x-seabedFrame.x+35,player.z-seabedFrame.z-19),
-      hearth:outdoorCookSite?Math.hypot(player.x-outdoorCookSite.x,player.z-outdoorCookSite.z):Infinity});
+      hearth:Math.min(outdoorCookSite?Math.hypot(player.x-outdoorCookSite.x,player.z-outdoorCookSite.z):Infinity,view.closestBiomeCookout?.(player)??Infinity)});
   }
   const wallTime=Date.now();
   life.tick(wallTime);
@@ -1282,7 +1332,7 @@ function frame(now) {
   try {
     const lumaWork=OLD_LAYOUT&&player.space!=='cottage'&&player.x<-78.5?life.lumaWork(wallTime):undefined;   // old map farm only
     view.render({ player, quest:player.space==='outdoor'?quest:null, step, dt, time: now/1000, display,
-      current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), outdoorCooking:outdoorStoveLive(), outdoorCookMethod:cookFx.method, outdoorServe:cookFx.station==='outdoor-hearth'&&Boolean(cookFx.serve), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds(),tableDishes:lifeState.tableDishes });
+      current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), outdoorCooking:outdoorStoveLive(), outdoorCookMethod:cookFx.method,outdoorCookoutId:selectedCookout,peerCookoutId:cookoutPeer()?.cookoutMethod?cookoutPeer()?.cookoutStation:null,peerCookoutMethod:cookoutPeer()?.cookoutMethod, outdoorServe:cookFx.station==='outdoor-hearth'&&Boolean(cookFx.serve), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds(),tableDishes:lifeState.tableDishes });
   } catch(error) {
     console.error(error);
     stopReef();
@@ -1300,6 +1350,7 @@ function frame(now) {
 function selectWorldPoint(event){
   if(decor.active){decor.tap(event);return;}
   if (current || cooking || menuOpen() || view.isFarming() || player.jump) return;
+  if(player.cookoutSeat)standUpCookout();
   if(player.riding){
     const point=view.pick(event.clientX,event.clientY);
     if(point&&reefLayout.onPlazaFloor(point.x,point.z)&&!rideSolid(point.x,point.z)){
@@ -1318,6 +1369,8 @@ function selectWorldPoint(event){
     if(view.hitsWardrobe?.(event.clientX,event.clientY)){life.visitWardrobe();return;}
     if(view.hitsKitchen?.(event.clientX,event.clientY)){goToCottagePoint(cookingPoint,()=>life.cooking.open({station:'home'}));return;}
   }
+  const biomeHit=view.hitsBiomeCookout?.(event.clientX,event.clientY,player);
+  if(biomeHit){openBiomeCookout(biomeHit.s);return;}
   if(player.space==='outdoor'&&view.hitsOutdoorHearth?.(event.clientX,event.clientY)){openOutdoorHearth();return;}
   if(player.space==='outdoor'&&view.hitsMoonlacePearl?.(event.clientX,event.clientY)){
     life.findPearl();
@@ -1552,4 +1605,5 @@ export function startReef({safeMode=false}={}) {
   firstFrame=true;
   frameRequest=requestAnimationFrame(frame);
 }
+
 
