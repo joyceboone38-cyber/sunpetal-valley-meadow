@@ -1,4 +1,4 @@
-import {buildAmbientWildlife} from './sunpetal-ambient-wildlife.mjs?v=swim-wildlife-2';
+import {buildAmbientWildlife} from './sunpetal-ambient-wildlife.mjs?v=water-routes-3';
 import {relief} from './reef-relief.js';
 import {carveTo,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import {buildEventsArea,snowAt} from './reef-events-area.js';
@@ -29,7 +29,7 @@ import { animateProps } from './prop-motion.js';
 import { createBerryBush } from './reef-berry-bush.js';
 import { buildForestSettlement } from './reef-forest-settlement.js';
 import { OLD_LAYOUT } from './layout-switch.js';
-import { loadHub, hubWalkHeight, hubGroundUnder } from './hub-world.js?v=bakery-planters-1';
+import { loadHub, hubWalkHeight, hubGroundUnder, hubTerrain, inHub } from './hub-world.js?v=bakery-planters-1';
 import { addNeighborHomes } from './neighbor-homes.mjs';
 import { addBlossomTrees } from './blossom-trees.mjs?v=orchard-gardens-1';
 import { addPlazaLandscaping } from './plaza-landscaping.mjs?v=orchard-gardens-1';
@@ -130,7 +130,7 @@ export function buildSeabed(scene) {
     state.orchard=buildOrchard(group,{groundHeight:walkHeight});
     const fruitTrees=state.orchard.trees;
     state.nature=buildWildValley(group,seabedFrame,id=>ING[id]?.name.toLowerCase()??id,(x,z,r)=>fruitTrees.some(t=>Math.abs(t.x-x)<r+2&&Math.abs(t.z-z)<r+2));
-    if(!state.disposed)state.ambientWildlife=buildAmbientWildlife(T,group,settlementAssets.load,meshHeight);
+    if(!state.disposed)state.ambientWildlife=buildAmbientWildlife(T,group,settlementAssets.load,meshHeight,(x,z)=>inHub(x,z)?hubTerrain(x,z):worldGroundAt(x,z));
     state.hub?.ready.then(()=>{
       if(!S){dressWithMeadow(mesh,state.hub.root,seabedFrame);return;}
       dressHubMeadow(state.hub.root,S,seabedFrame);

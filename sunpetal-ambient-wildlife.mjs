@@ -1,43 +1,8 @@
+import {makeWaterTraffic} from './sunpetal-fish-routes.mjs?v=water-routes-3';
 // Scenery only. No bobber/shadow, encounter, save, inventory or network dependency.
 import {buildCoastalSwimmers} from './sunpetal-coastal-swimmers.mjs?v=swim-wildlife-2';
 import {fishWaterAt} from './world-fishing.js?v=compact-coast-1';
 const PI2=2*Math.PI;
-export const SCHOOLS=[
-  ['sea','clownfish',17,294.7,2.05,1.30,5,.66],
-  ['sea','sardine',31,295,3.0,1.5,4,.62],
-  ['sea','sardine',46,293.8,2.5,1.25,5,.50],
-  ['sea','blue_tang',60,293.8,2.7,1.45,4,.62],
-  ['sea','blue_tang',44,305,5.5,3.0,5,.64],
-  ['sea','blue_tang',-93,310,4.5,3,4,.70],
-  ['sea','sardine',-60,318,4,3,5,.66],
-  ['sea','clownfish',-35,301,5,2.5,4,.66],
-  ['sea','sardine',-10,316,6,4,5,.66],
-  ['sea','blue_tang',27,323,5,4,4,.70],
-  ['sea','clownfish',74,312,4.5,3,4,.70],
-  ['sea','sardine',107,322,5,4,5,.66],
-  ['sea','blue_tang',133,304,5,2.5,4,.69],
-  ['river','rainbow_trout',-146,24,2.3,1.1,4,.68],
-  ['river','rainbow_trout',-195,-35,1.5,.9,3,.63],
-  ['river','yellow_perch',152,81,2.0,1.1,4,.57],
-  ['river','yellow_perch',190,194,2.4,1.25,4,.58],
-  ['river','rainbow_trout',199,250,2.5,1.2,4,.63],
-  // The village river is a continuous corridor: distinct pools along its west, center, and east reaches.
-  ['river','yellow_perch',-69,29,2.15,.73,4,.55],
-  ['river','rainbow_trout',-49,29.375,2.15,.73,4,.63],
-  ['river','yellow_perch',-27,26.75,2.15,.73,4,.57],
-  ['river','yellow_perch',-13,26,3,1,4,.55],
-  ['river','rainbow_trout',4,29,2.15,.73,4,.61],
-  ['river','yellow_perch',24,29.375,2.15,.73,4,.55],
-  ['river','rainbow_trout',42,28.375,2.15,.73,4,.62],
-  ['river','rainbow_trout',57,26,3,.57,4,.66],
-  ['river','yellow_perch',72,27.25,2.15,.73,4,.56],
-  ['river','rainbow_trout',121,41,2.5,.9,3,.62],
-  ['pond','koi',-40,160,5.25,2.7,4,.66],
-  ['pond','fancy_goldfish',30,190,4.55,2.4,4,.57],
-  ['pond','koi',90,150,4.20,2.70,4,.63],
-  ['pond','fancy_goldfish',-80,215,4.90,2.40,4,.58],
-  ['pond','koi',60,225,4.20,2.10,3,.64],
-];
 const FLIGHTS=[
   ['Rosepetal',-7.6,7.6,2.6,1.7,3,1.1,false],['Blue_Morpho',20,19,2.8,1.8,3,1.2,false],
   ['Rosepetal',-34,25,2.9,1.6,3,1.05,false],['Dragonfly',-12,25.5,3.8,1.9,3,1.08,false],
@@ -54,29 +19,15 @@ const FLIGHTS=[
   ['Luna_Moth',-183,142,4.4,3.1,3,1.20,true],['Firefly',58,280,4.1,2.1,3,1.04,true],
   ['Luna_Moth',-147,94,4.0,3.3,3,1.25,true],['Firefly',14,276,4.4,2.1,3,.97,true],
 ];
-const FISH_RADIUS=40, BUG_RADIUS=25,MAX_SCHOOLS=3,MAX_FLIGHTS=3,MAX_FISH=15,MAX_BUGS=10;
+const BUG_RADIUS=25,MAX_FLIGHTS=3,MAX_FISH=18,MAX_BUGS=10;
 const keyFor=(i,j)=>((i*11+j*39)%97)/97;
 const butterfly=n=>n==='Rosepetal'||n==='Blue_Morpho';
 const close=(list,x,z,max,limit)=>list.map((v,i)=>({v,i,d:Math.hypot(x-v[2],z-v[3])})).filter(a=>a.d<max).sort((a,b)=>a.d-b.d).slice(0,limit);
-// Bounds the exact visible fish, not only the center of each school.
-export function schoolPoint(s,i,j,t,ground){
- const [kind,,cx,cz,rx,rz,count,length]=s, seed=keyFor(i,j),u=t*(kind==='sea'?.20:.24)+i*1.71+(j-(count-1)*.5)*.20;
- const a=rx*(1+Math.sin(j*9.3+i)*.12), b=rz*(1+Math.cos(j*7.5+i)*.18);
- const x=cx+Math.cos(u)*a,z=cz+Math.sin(u)*b,dx=-Math.sin(u)*a,dz=Math.cos(u)*b;
- const w=fishWaterAt(x,z);
- if(w?.kind!==kind)return null;
- const floor=ground(x,z),depth=w.y-floor;
- if(!Number.isFinite(depth)||depth<.40)return null;
- // Foreground fish stay close enough to see through the existing water without painting over waves.
- const y=w.y-Math.min(.36,depth*.46)-.018*Math.sin(t*1.8+seed*PI2);
- return {x,y,z,yaw:Math.atan2(dz,-dx),length:length*(.88+.20*seed),kind,depth};
-}
-
-export function buildAmbientWildlife(T,group,load,ground){
+export function buildAmbientWildlife(T,group,load,ground,fishGround=ground){
  const root=new T.Group();root.name='Ambient wildlife';group.add(root);
  const schoolsRoot=new T.Group(),bugsRoot=new T.Group();schoolsRoot.name='Passing fish schools';bugsRoot.name='Butterflies and bank insects';root.add(schoolsRoot,bugsRoot);
  let disposed=false,fishState=[],bugState=[];
- const swimmers=buildCoastalSwimmers(T,root,load,ground);
+ const swimmers=buildCoastalSwimmers(T,root,load,ground), traffic=makeWaterTraffic(fishGround);
  const pendingFish=new Map(),pendingBug=new Map(),fish=new Map(),bugs=new Map();
  const time={value:0},obj=new T.Object3D();
  function getFish(name){
@@ -140,8 +91,8 @@ export function buildAmbientWildlife(T,group,load,ground){
  }
  const fireGeo=new T.SphereGeometry(.044,6,4),fireMat=new T.MeshBasicMaterial({color:'#ffe6ac',toneMapped:false});
  // Terrain and nearby-school culling are refreshed at a fixed cadence, not every frame.
- let dtBase,timeSamples=-1,selectedFish=[],selectedBugs=[],keyX=Infinity,keyZ=Infinity,keyNight=null;
- root.userData.snapshot=()=>({fish:fishState,bugs:bugState,swimmers:swimmers.snapshot(),fishInstances:[...fish.values()].reduce((sum,m)=>sum+m.count,0)});
+ let dtBase,timeSamples=-1,selectedBugs=[],keyX=Infinity,keyZ=Infinity,keyNight=null;
+ root.userData.snapshot=()=>({fish:fishState,routes:traffic.describe(),bugs:bugState,swimmers:swimmers.snapshot(),fishInstances:[...fish.values()].reduce((sum,m)=>sum+m.count,0)});
  return {root,update(t,px,pz,night){
   if(disposed)return;
   swimmers.update(t,px,pz);
@@ -149,22 +100,18 @@ export function buildAmbientWildlife(T,group,load,ground){
   const changed=Math.hypot(px-keyX,pz-keyZ)>2.5||keyNight!==night||t<timeSamples;
   if(changed||t-timeSamples>.45){
    keyX=px;keyZ=pz;keyNight=night;timeSamples=t;
-   selectedFish=close(SCHOOLS,px,pz,FISH_RADIUS,MAX_SCHOOLS);
    selectedBugs=close(FLIGHTS.map(v=>[v[0],v[1],v[1],v[2],...v.slice(3)]),px,pz,BUG_RADIUS,FLIGHTS.length)
      .filter(({i})=>FLIGHTS[i][7]===night).slice(0,MAX_FLIGHTS); // same authored indices in either light
-   for(const {v} of selectedFish)getFish(v[1]);for(const {i} of selectedBugs)getBug(i,FLIGHTS[i]);
+   for(const {i} of selectedBugs)getBug(i,FLIGHTS[i]);
   }
   fishState=[];bugState=[];
   for(const m of fish.values())m.count=0;
-  for(const {v,i} of selectedFish){
-   const m=fish.get(v[1]);if(!m)continue;
-   for(let j=0;j<v[6]&&fishState.length<MAX_FISH;j++){
-    const p=schoolPoint(v,i,j,t,ground);if(!p)continue;
-    obj.position.set(p.x,p.y,p.z);obj.rotation.set(0,p.yaw,Math.sin(t*.93+j)*.055);obj.scale.setScalar(p.length);obj.updateMatrix();
-    m.geometry.getAttribute('wildClarity').setX(m.count,Math.max(p.kind==='sea'?.34:.23,.69-p.depth*.15));
-    m.setMatrixAt(m.count++,obj.matrix);
-    fishState.push({species:v[1],...p});
-   }
+  for(const p of traffic.near(t,px,pz,MAX_FISH)){
+   getFish(p.species);
+   const m=fish.get(p.species);if(!m)continue;
+   obj.position.set(p.x,p.y,p.z);obj.rotation.set(0,p.yaw,Math.sin(t*.93+p.seed)*.052);obj.scale.setScalar(p.length);obj.updateMatrix();
+   m.geometry.getAttribute('wildClarity').setX(m.count,Math.max(p.kind==='sea'?.34:.27,.70-p.depth*.14));
+   m.setMatrixAt(m.count++,obj.matrix);fishState.push(p);
   }
   for(const m of fish.values()){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.getAttribute('wildClarity').needsUpdate=true;}}
   for(const pool of bugs.values())for(const o of pool)o.holder.visible=false;
