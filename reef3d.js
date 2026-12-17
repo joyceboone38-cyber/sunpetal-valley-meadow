@@ -1,3 +1,4 @@
+import { showActionPrompt } from './sunpetal-action-prompt.mjs?v=1';
 import {sound} from './sunpetal-audio.mjs?v=1';
 import {stoneAt} from './sound-cues.mjs?v=1';
 import { backupNow } from "./reef-save.js";
@@ -1265,7 +1266,7 @@ function frame(now) {
   const here=nearbyAreaAction(wallTime);
   areaAction.hidden=!here;
   areaAction.disabled=Boolean(here?.disabled);
-  if(here&&areaAction.textContent!==here.label)areaAction.textContent=here.label;
+  showActionPrompt(areaAction,here?.label??'');
   const region = player.space==='farm'?'Pearl Reef Sanctuary':inBoutique()?'Rosewood Boutique':player.space==='cottage'?'Sunpetal Cottage'
     :!OLD_LAYOUT?areaName(player.x-seabedFrame.x,player.z-seabedFrame.z)
     :player.x < -69 ? 'Homes Village' :player.x < 4 ? 'Sunpetal Plaza' : player.x > 8 ? (player.z < -3.3 ? 'Glassfin Grotto' : 'Moonlace Reef') : 'Luma’s Current';
