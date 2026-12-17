@@ -75,5 +75,17 @@
     }
   ],
   "dispose": true,
-  "limitations": "No full game rendering, GPU, avatar or live WebRTC test"
+  "limitations": "No full game rendering, GPU, avatar or live WebRTC test",
+  "releaseReconciliation": {
+    "base": "c680a2ed3b2118f19c02b1676d8fa5a90a444b3b",
+    "actionPromptTests": [
+      "Cook biome",
+      "Sit",
+      "Stand up",
+      "Original hearth",
+      "Bus"
+    ],
+    "simulatedCoopMessageRoundTrip": "All six sites: seat and stove claim/release, cooking method, malformed IDs and disconnect; no real WebRTC transport",
+    "syntax": "passed"
+  }
 }

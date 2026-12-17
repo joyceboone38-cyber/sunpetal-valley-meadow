@@ -27,3 +27,6 @@ See `runtime-test-results.json`: all six files loaded through the repository's T
 7. Check iPhone performance and streaming/unloading, including alternating between marsh/lakeside. Browser must support DecompressionStream.
 
 The full hosted game was not deployed or tested here. Review and merge only once the live branch's ongoing changes are reconciled and this checklist is passed.
+
+## Release reconciliation
+Reconciled with live commit c680a2ed3b2118f19c02b1676d8fa5a90a444b3b (new compact interaction button); kept its CSS and prompt renderer. Added Cook, Sit, and Stand up prompt presentation. Re-ran all six asset/runtime tests and JS syntax checks; tested the actual co-op message handlers with two in-process clients for all six sites, including claim/release and malformed IDs. This is not a real WebRTC transport or a visual avatar test. User approved moving forward; deployment retains a rollback reference to the prior live commit. 
