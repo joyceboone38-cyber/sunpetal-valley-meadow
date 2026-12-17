@@ -9,7 +9,6 @@ const salt=[['clownfish',.59],['sardine',.51],['blue_tang',.64]];
 const fresh=[['yellow_perch',.55],['rainbow_trout',.62],['bluegill',.51]];
 const still=[['koi',.64],['fancy_goldfish',.51],['common_carp',.61]];
 const lengths=[.61,.78,.97,1.14,1.34];
-const gaps=[.78,.89,1.14,.82,1.37]; // visibly separated individuals, then a break
 const ran=(n)=>{const q=Math.sin((n+.99)*127.13)*43758.5453;return q-Math.floor(q);};
 const mod=(n,m)=>((n%m)+m)%m;
 
@@ -33,8 +32,11 @@ function at(path,d){
  const p=path.p[a],q=path.p[b],f=(d-path.s[a])/(path.s[b]-path.s[a]||1);
  return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
 }
-function spaces(total,minGap){
- const count=Math.max(1,Math.floor(total/minGap)),w=Array.from({length:count},(_,i)=>gaps[i%gaps.length]);
+function spaces(total,minGap,seed){
+ const count=Math.max(1,Math.floor(total/minGap)),w=Array.from({length:count},(_,i)=>{
+  const q=ran(seed*3001+i*13.1);
+  return q<.22?.49+.7*q:q>.80?1.70+2.1*(q-.8):.78+1.05*(q-.22);
+ });
  const sum=w.reduce((a,v)=>a+v,0);let pos=0;
  return w.map(g=>{const q=pos;pos+=g*total/sum;return q;});
 }
@@ -58,9 +60,11 @@ export function makeWaterTraffic(ground){
   const path=getTrack(points);if(path.total<8)return;
   const seed=routes.length;
   const species=kind==='sea'?salt:kind==='river'?fresh:still;
-  const fleet=spaces(path.total,minGap).map((d,i)=>{
-   const variant=species[(i+seed)%species.length];
-   return {d,seed:ran(i+seed*63),species:variant[0],size:variant[1]*lengths[(i*3+seed)%lengths.length]};
+  const fleet=spaces(path.total,minGap,seed).map((d,i)=>{
+   const k=seed*228.63+i*3.63,variant=species[Math.floor(ran(k+6)*species.length)];
+   return {d,seed:ran(k),species:variant[0],size:variant[1]*lengths[Math.floor(ran(k+3)*lengths.length)],
+    phase:ran(k+1)*PI2,drift:ran(k+4)*PI2,tempo:.19+ran(k+5)*.25,span:.8+ran(k+2)*1.25,amp:.63+ran(k+8)*.87};
+  
   });
   routes.push({kind,label,path,speed,fleet,seed});
  }
@@ -92,8 +96,8 @@ export function makeWaterTraffic(ground){
   }
   flush();
  }
- corridor('river','Village river and its two branches',riverWalk,1.16,4.45,1.48);
- corridor('river','Ridge stream',RIVERS.find(r=>r.id==='ridge').pts,1.04,4.20,1.36);
+ corridor('river','Village river and its two branches',riverWalk,1.12,4.85,1.32);
+ corridor('river','Ridge stream',RIVERS.find(r=>r.id==='ridge').pts,.99,4.55,1.21);
  corridor('sea','Shallow coast',[[ -112,299],[-83,299],[-58,298],[-34,300],[-9,299],[15,300],[38,300],[61,298],[86,299],[111,300],[146,300]],2.08,5.5,1.86);
  corridor('sea','Outer swim loop',[[-105,319],[-81,321],[-44,323],[-6,325],[31,321],[63,323],[100,325],[145,321]],3.0,7.2,2.17);
  for(let i=0;i<PONDS.length;i++){
@@ -112,6 +116,23 @@ export function makeWaterTraffic(ground){
   }
   if(fitted)add('pond','Willowfen pond '+(i+1),fitted,3.6,1.07+i*.085);
  }
+ // The circuit maintains habitat coverage, not a lane: each fish independently
+ // investigates the near side, dips, slows, then glides on. Keep all side
+ // excursions connected to valid water rather than skipping across a bank.
+ function wander(r,f,d,t){
+  const pt=at(r.path,d),a=at(r.path,d-.58),b=at(r.path,d+.58);
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1,gain=r.kind==='sea'?1.62:r.kind==='pond'?1.21:1;
+  const mask=.76+.24*Math.sin(d*.105+f.drift),side=gain*mask*f.amp*(.72*Math.sin(d*.087+t*.093+f.phase)+.32*Math.sin(t*.39+d*.047+f.drift));
+  const ux=-dz/len,uz=dx/len,water=atWater(r.kind,pt[0],pt[1]);
+  if(!water)return null;
+  let q=1,w1=atWater(r.kind,pt[0]+ux*side,pt[1]+uz*side);
+  if(!w1){
+   let low=0,high=1;
+   for(let i=0;i<4;i++){const mid=(low+high)*.5;if(atWater(r.kind,pt[0]+ux*side*mid,pt[1]+uz*side*mid))low=mid;else high=mid;}
+   q=low*.85;w1=atWater(r.kind,pt[0]+ux*side*q,pt[1]+uz*side*q)??water;
+  }
+  return {x:pt[0]+ux*side*q,z:pt[1]+uz*side*q,water:w1,dx,dz};
+ }
  function nearest(t,px,pz,max=18){
   const found=[];
   for(const r of routes){
@@ -119,13 +140,16 @@ export function makeWaterTraffic(ground){
    if(px<p.minX-46||px>p.maxX+46||pz<p.minZ-46||pz>p.maxZ+46)continue;
    const d=t*r.speed+r.seed*11.37;
    for(let i=0;i<r.fleet.length;i++){
-    const f=r.fleet[i],dist=f.d+d,pt=at(p,dist),dx=pt[0]-px,dz=pt[1]-pz,L=dx*dx+dz*dz;
-    if(L>46*46)continue;
-    const water=atWater(r.kind,pt[0],pt[1]);if(!water)continue;
-    const [ax,az]=at(p,dist-.74),[bx,bz]=at(p,dist+.74);
-    const {depth,surface}=water,size=f.size;
-    const sub=Math.min(depth-.120, Math.max(.14+size*.19,.19+f.seed*.16+Math.sin(t*.63+i*1.1)*.048));
-    found.push({x:pt[0],y:surface-sub,z:pt[1],yaw:Math.atan2(bz-az,ax-bx),length:size,depth,kind:r.kind,species:f.species,seed:f.seed,route:r.label,L});
+    const f=r.fleet[i],w=f.tempo*t+f.phase,w2=t*.118+f.drift;
+    const dist=f.d+d+f.span*Math.sin(w)+1.18*Math.sin(w2),pt=at(p,dist);
+    if((pt[0]-px)**2+(pt[1]-pz)**2>48*48)continue;
+    const q=wander(r,f,dist,t);if(!q)continue;
+    const dx=q.x-px,dz=q.z-pz,L=dx*dx+dz*dz;if(L>46*46)continue;
+    const pace=r.speed+f.span*f.tempo*Math.cos(w)+.139*Math.cos(w2),far=wander(r,f,dist+pace*.39,t+.39);
+    const vx=far?far.x-q.x:q.dx,vz=far?far.z-q.z:q.dz;
+    const {depth,surface}=q.water,size=f.size;
+    const sub=Math.min(depth-.120, Math.max(.13+size*.11,.16+f.seed*.23+Math.sin(t*.78+f.phase)*.07+Math.cos(dist*.51+f.drift)*.032));
+    found.push({x:q.x,y:surface-sub,z:q.z,yaw:Math.atan2(vz,-vx),length:size,depth,kind:r.kind,species:f.species,seed:f.seed,route:r.label,L});
    }
   }
   found.sort((a,b)=>a.L-b.L);

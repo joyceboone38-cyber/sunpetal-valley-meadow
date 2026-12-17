@@ -1,4 +1,4 @@
-import {makeWaterTraffic} from './sunpetal-fish-routes.mjs?v=water-routes-3';
+import {makeWaterTraffic} from './sunpetal-fish-routes.mjs?v=wild-fish-4';
 // Scenery only. No bobber/shadow, encounter, save, inventory or network dependency.
 import {buildCoastalSwimmers} from './sunpetal-coastal-swimmers.mjs?v=swim-wildlife-2';
 import {fishWaterAt} from './world-fishing.js?v=compact-coast-1';

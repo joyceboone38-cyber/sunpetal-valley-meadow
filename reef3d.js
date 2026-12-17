@@ -7,7 +7,7 @@ import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
 import { COMPACT,compactX,compactZ } from './sunpetal-compact-map.mjs';
 import { SEA_LOOP,SEA_ENTRY,nearSeaEntry,coastalSwimBand,offshoreCrossing,makeSeaMist } from './sunpetal-sea-loop.mjs';
-import { createReef } from './reef-scene.js?v=water-routes-3';
+import { createReef } from './reef-scene.js?v=wild-fish-4';
 import {routeTo,standFor,worldAnchor} from './biome-cookout-data.mjs';
 import {beachFixtureBlock} from './sunpetal-beach-cluster.mjs';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';

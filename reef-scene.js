@@ -24,7 +24,7 @@ import { buildMoonlacePearl } from './reef-keepsake.js';
 import { createStaticReefAssets, hasReefModel } from './reef-model-loader.js';
 import { createRegionalArt } from './reef-region-art.js';
 import { buildFarmIsland,buildCottageRoom } from './reef-homestead.js';
-import { buildSeabed as buildPlaza } from './reef-seabed.js?v=water-routes-3';
+import { buildSeabed as buildPlaza } from './reef-seabed.js?v=wild-fish-4';
 import { buildTownKit } from './reef-town-kit.js';
 import { createCaretaker } from './story/caretaker.js?v=townie-polish-2';
 import { createForestLife } from './reef-forests.js';
