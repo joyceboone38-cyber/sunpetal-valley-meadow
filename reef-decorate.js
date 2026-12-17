@@ -19,6 +19,8 @@ const css=`
 #decor-bar button.chip{background:#ffffff22}
 #decor-bar button.chip[aria-pressed="true"]{background:#ffd77a;color:#4a2400}
 @media(max-height:520px){#decor-bar{left:auto;right:12px;transform:none;width:300px;bottom:12px;padding:8px 10px;gap:6px}#decor-bar button{padding:6px 10px;min-height:34px;font-size:13px}#decor-bar .hint{font-size:12px}}
+#cottage-decorate-entry[hidden]{display:none!important}
+#cottage-decorate-entry{font-weight:750;min-height:40px}
 body.decorating .actions,body.decorating #stick,body.decorating #area-action,body.decorating #interact,body.decorating #travel{display:none!important}
 `;
 
@@ -47,20 +49,32 @@ export function createDecorator({life,getView,player,room,doc=document,onChange=
   const stash=button('Put away',()=>{if(life.selected){life.storeItem(life.selected);placing='';draw();}});
   const done=button('Done',()=>state.exit(),'done');
   row.append(rotate,stash,done);
+  const entry=button('Decorate',()=>state.enter());
+  entry.id='cottage-decorate-entry';
+  entry.hidden=true;
+  (doc.querySelector('#area-action')?.parentElement??doc.querySelector('#game-ui')??doc.body).append(entry);
   bar.append(hint,chips,row);
   (doc.querySelector('#game-ui')??doc.body).append(bar);
 
   let placing='';
   const state={
     active:false,
+    sync() {
+      const here=player.space==='cottage'&&player.room!=='boutique';
+      if(state.active&&!here)state.exit();
+      entry.hidden=!here||state.active;
+      entry.disabled=here&&(player.level|0)>0;
+      entry.title=entry.disabled?'Head downstairs to decorate.':'';
+    },
     enter(id='') {
-      if(player.space!=='cottage')return false;
+      if(player.space!=='cottage'||player.room==='boutique'||(player.level|0)>0)return false;
       state.active=true;
       placing=id&&life.stashCount(id)>0?id:'';
       doc.body.classList.add('decorating');
       bar.hidden=false;
       life.selectItem('');
       draw();
+      state.sync();
       onChange(true);
       return true;
     },
@@ -71,6 +85,7 @@ export function createDecorator({life,getView,player,room,doc=document,onChange=
       doc.body.classList.remove('decorating');
       bar.hidden=true;
       life.selectItem('');
+      state.sync();
       onChange(false);
     },
     // A tap on the 3D view while decorating.
@@ -78,7 +93,7 @@ export function createDecorator({life,getView,player,room,doc=document,onChange=
       const view=getView();
       if(!view||!state.active)return;
       const uid=view.pickFurniture?.(event.clientX,event.clientY)??'';
-      if(uid){
+      if(uid&&!placing){
         placing='';
         life.selectItem(uid);
         draw();
@@ -86,11 +101,19 @@ export function createDecorator({life,getView,player,room,doc=document,onChange=
       }
       const point=view.pick(event.clientX,event.clientY);
       if(!point)return;
-      const x=point.x-room.x,z=point.z-room.z;
+      const snap=v=>Math.round(v*4)/4;
+      const x=snap(point.x-room.x),z=snap(point.z-room.z);
+      const home=view.homeInterior?.();
+      if(home){
+        const stair=home.stairs;
+        const isStair=stair&&x>=stair.x0&&x<=stair.x1&&z>=stair.z0&&z<=stair.z1;
+        if(isStair||!home.allowed(x,z,0).ok){hint.textContent='Pick a clear part of the downstairs floor.';return;}
+      }
       if(x<roomFloor.left-.4||x>roomFloor.right+.4||z<roomFloor.back-.4||z>roomFloor.front+.4)return;
       if(placing){
         const uid=life.placeItem(placing,x,z);
         if(uid&&life.stashCount(placing)<1)placing='';
+        if(!uid){hint.textContent='This piece couldn’t be placed. Your stash hasn’t changed.';return;}
       }else if(life.selected){
         life.moveItem(life.selected,x,z);
       }
@@ -116,7 +139,7 @@ export function createDecorator({life,getView,player,room,doc=document,onChange=
     stash.disabled=!selected;
     hint.textContent=placing?'Tap the floor to place your '+furnitureById[placing].name.toLowerCase()+'.'
       :selected?'Tap the floor to move it, or rotate it.'
-      :'Tap a piece to select it.';
+      :ids.length?'Choose a stash item or tap a piece to move it.':'Tap a movable piece to select it. Built-ins stay put.';
   }
   return state;
 }

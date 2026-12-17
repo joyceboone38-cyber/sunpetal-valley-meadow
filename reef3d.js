@@ -3,7 +3,7 @@ import {stoneAt} from './sound-cues.mjs?v=1';
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js?v=plaza-night-all-1';
+import { createReef } from './reef-scene.js?v=cottage-table-food-1';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
 import { reefLayout } from './reef-layout.js';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
@@ -25,10 +25,10 @@ import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './fe
 import { areaName } from './world-terrain.js';
 import { nearestWild, harvestWild, wildLabel, wildKind, natureBlock } from './world-nature.js';
 import { orchardNearby, orchardBlock, shakeTree, plantTree, FRUIT_TREES } from './orchard.js';
-import { connectLife, loadLife } from './reef-activities.js?v=sunpetal-sound-1';
+import { connectLife, loadLife } from './reef-activities.js?v=cottage-table-food-1';
 import { outfits } from './reef-avatar.js?v=scooter-1';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
-import { createDecorator } from './reef-decorate.js';
+import { createDecorator } from './reef-decorate.js?v=cottage-decor-1';
 import { createWorldMap } from './reef-map.js?v=storybook-3';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busArrival, busSolids } from './reef-bus.js';
@@ -44,7 +44,7 @@ import * as THREE_FOR_COOP from './vendor/three.module.min.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
 import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
 import { startFishing, startHunt } from './reef-minigames.js';
-import { createBag } from './reef-bag.js';
+import { createBag } from './reef-bag.js?v=cottage-table-food-1';
 import { busy, cookFx } from './reef-busy.js';
 import { has as hasBuff } from './reef-buffs.js';
 import { ING, HUNT, HUNT_GOODS } from './reef-cook-data.js';
@@ -462,7 +462,7 @@ const decor=createDecorator({life,getView:()=>view,player,room:cottageRoom,
   onChange:()=>{keys.clear();stick.reset();target=pendingAction=pendingVisit=undefined;}});
 let worldMap=null;
 let cine=null;   // the arrival cutscene while it plays
-const bag=createBag(life.cooking);
+const bag=createBag(life.cooking,{getView:()=>view,inHome:()=>player.space==='cottage'&&!inBoutique()&&(player.level|0)===0});
 // Lighting: Storybook (the golden valley) or Studio (Blender's default viewport lighting). Saved on this device.
 const lookBtn=document.createElement('button');lookBtn.type='button';lookBtn.id='look-toggle';
 let look='studio';try{look=localStorage.getItem('sunpetal-look')==='storybook'?'storybook':'studio';}catch{}
@@ -692,7 +692,7 @@ function nearbyAreaAction(now=Date.now()){
     const locked=home.lockedNear(lx,lz,lv);
     if(locked)return {label:'Unlock '+locked.name+' · '+locked.cost+' shells',run:()=>unlockHomeRoom(home,locked)};
   }
-  if(player.space==='cottage')return {label:'Decorate',run:()=>decor.enter('')};
+  if(player.space==='cottage')return;
   if(player.space!=='outdoor')return;
   const kp=player.space==='outdoor'?keepsakes?.near(player.x,player.z):null;
   if(kp)return {label:'Pick up the '+kp.name.toLowerCase(),run:()=>{stopForAction();const k=keepsakes.pick(kp);if(!k)return;view?.celebrate?.('harvest');showHomeDialog({heading:k.name,text:k.hint+'\n(+10 shells)',buttons:[{label:'Keep it safe',primary:true}]});}};
@@ -1201,7 +1201,7 @@ function frame(now) {
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
   trackPlace();ensureYard();ensureBloom();if(!cine&&!storyFlag('arrivalSeen')&&storyFlag('prologueDone')&&player.space==='outdoor'&&player.x<-60&&!menuOpen()&&!document.querySelector('dialog[open],.sv-pro'))playArrival();ensureKeepsakes();keepsakes?.update(dt,player);ensureTeachers();for(const n of teacherNpcs)n?.update(dt,player.x,player.z);ensureFinale();updateAfterglow(dt);finaleFx?.update(performance.now()/1000,fxLevels);maybeOfferFinale();evening?.update(dt,player);bloom?.update(dt);coop.update(dt,player);
-  if(decor.active&&player.space!=='cottage')decor.exit();
+  decor.sync();
   if(now>=nextSoundScene){
     nextSoundScene=now+160;
     const outside=player.space==='outdoor'&&player.x<4;
@@ -1281,7 +1281,7 @@ function frame(now) {
   try {
     const lumaWork=OLD_LAYOUT&&player.space!=='cottage'&&player.x<-78.5?life.lumaWork(wallTime):undefined;   // old map farm only
     view.render({ player, quest:player.space==='outdoor'?quest:null, step, dt, time: now/1000, display,
-      current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), outdoorCooking:outdoorStoveLive(), outdoorCookMethod:cookFx.method, outdoorServe:cookFx.station==='outdoor-hearth'&&Boolean(cookFx.serve), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds() });
+      current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), outdoorCooking:outdoorStoveLive(), outdoorCookMethod:cookFx.method, outdoorServe:cookFx.station==='outdoor-hearth'&&Boolean(cookFx.serve), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds(),tableDishes:lifeState.tableDishes });
   } catch(error) {
     console.error(error);
     stopReef();

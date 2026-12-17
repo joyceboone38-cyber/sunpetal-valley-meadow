@@ -300,6 +300,7 @@ function build(item) {
 
 export function createFurniture(parent) {
   const pieces=new Map();
+  const plainTables=new Set(['lowTable','coffeeTable','diningTable','roundTable','sideTable','woodTable','roundTableB']);
   const pops=new Map();
   const ring=new T.Mesh(new T.TorusGeometry(.62,.035,8,40),new T.MeshBasicMaterial({color:'#fff3a8'}));
   ring.rotation.x=-Math.PI/2;
@@ -338,6 +339,38 @@ export function createFurniture(parent) {
       ring.visible=Boolean(chosen);
       if(chosen)ring.position.set(chosen.group.position.x,.03,chosen.group.position.z);
       started=true;
+    },
+    // Tabletop points in cottage-local meters; use only bare, flat verified furniture types.
+    tableSurfaces(){
+      const out=[],count={};
+      for(const [uid,piece] of pieces){
+        if(!plainTables.has(piece.id)||!piece.group.children.length||pops.has(uid))continue;
+        const g=piece.group;
+        if(!piece.tableBounds){
+          g.updateWorldMatrix(true,true);
+          const inv=g.matrixWorld.clone().invert(),b=new T.Box3(),v=new T.Vector3();
+          g.traverse(o=>{
+            if(!o.isMesh)return;
+            if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+            const z=o.geometry.boundingBox;
+            for(const x of [z.min.x,z.max.x])for(const y of [z.min.y,z.max.y])for(const d of [z.min.z,z.max.z])
+              b.expandByPoint(v.set(x,y,d).applyMatrix4(o.matrixWorld).applyMatrix4(inv));
+          });
+          const d=b.getSize(new T.Vector3());
+          if(b.isEmpty()||d.y<.2||d.x<.27||d.z<.27)continue;
+          const c=b.getCenter(new T.Vector3());
+          piece.tableBounds={center:c,y:b.max.y,width:d.x,depth:d.z};
+        }
+        const b=piece.tableBounds,wide=b.width>=1.26&&b.width>=b.depth*1.4&&piece.id!=='roundTableB';
+        const amount=wide?2:1, idx=(count[piece.id]??0)+1;
+        count[piece.id]=idx;
+        for(let slot=0;slot<amount;slot++){
+          const v=new T.Vector3(b.center.x+(wide?(slot===0?-.25:.25)*b.width:0),b.y,b.center.z)
+            .applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y).add(g.position);
+          out.push({uid,slot,label:furnitureById[piece.id].name+' '+idx+(wide?(slot===0?' · left':' · right'):''),x:v.x,y:v.y,z:v.z,rot:g.rotation.y,size:Math.min(.37,b.depth*.66,b.width*.66/amount)});
+        }
+      }
+      return out;
     },
     // Boxes (world space) for pieces tall enough to walk around, so the player can't stroll through walls and sofas.
     solids() {

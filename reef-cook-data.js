@@ -164,7 +164,9 @@ export const FORAGE={
 
 // ---- saving ----
 const whole=v=>Number.isSafeInteger(v)&&v>=0;
+import {cleanTableDishes} from './reef-table-food.js?v=cottage-table-food-1';
 export function sanitizeCooking(saved,start){
+  start.tableDishes=cleanTableDishes(saved?.tableDishes,RECIPE_BY_ID);
   start.larder={};start.dishes={};start.cookXp=0;start.dex=[];start.cooked=0;start.favs=[];start.variants=[];
   if(!saved||typeof saved!=='object')return;
   if(saved.larder&&typeof saved.larder==='object')for(const [id,n] of Object.entries(saved.larder))if(ING[id]&&!ING[id].crop&&whole(n)&&n>0)start.larder[id]=Math.min(9999,n);

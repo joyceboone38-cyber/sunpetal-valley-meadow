@@ -519,7 +519,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
   const illustratedView=document.querySelector('#illustrated-view');
   const illustratedFrame=document.querySelector('#illustrated-frame');
   const back=document.querySelector('#illustrated-back');
-  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=plaza-night-all-1');
+  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=cottage-decor-and-table-1');
   const loadIllustrated=frame=>{
     if(window.sunpetalPreview)frame.srcdoc=window.sunpetalPreview.illustrated();
     else frame.src='./illustrated.html';

@@ -31,7 +31,8 @@ import { setTownSolids } from './reef-town-solids.js';
 import { plazaLeft } from './reef-plaza-floor.js';
 import { createUnderwaterEnvironment } from './underwater-environment.js?v=storybook-sky-1';
 import { loadSeaLife } from './sea-life.js';
-import { createFurniture } from './reef-furniture.js'; // [sunpetal-shop]
+import { createFurniture } from './reef-furniture.js?v=cottage-table-food-1';
+import {makeTableFoodView} from './reef-table-food.js?v=cottage-table-food-1'; // [sunpetal-shop]
 import { createJuice } from './reef-juice.js';
 import { createProps } from './reef-props.js';
 import { OLD_LAYOUT } from './layout-switch.js';
@@ -1437,6 +1438,8 @@ export function createReef(canvas, places) {
   }
   const boutiqueArea=buildBoutiqueRoom(scene,places,materials);
   const furniture=createFurniture(cottageArea);
+  const tableFood=makeTableFoodView(cottageArea,furniture);
+  let tableFoodActive=false;
   halo(scene,places.cottageDoor.x,.18,places.cottageDoor.z,.55,haloMaterials.amber);
   halo(scene,places.boutiqueDoor.x,.18,places.boutiqueDoor.z,.55,haloMaterials.amber);
   const staticArt=typeof document==='undefined'?null:createStaticReefAssets();
@@ -1506,7 +1509,7 @@ export function createReef(canvas, places) {
   }
   let cineCam=null;
   let huntOn=false,huntBlend=0;const huntFocus=new T.Vector3(),huntCamTo=new T.Vector3(),huntAimTo=new T.Vector3(),projV=new T.Vector3();
-  function render({ player, quest, step, dt, time, display, current, cooking, outdoorCooking=false,outdoorCookMethod,outdoorServe=false, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[] }) {
+  function render({ player, quest, step, dt, time, display, current, cooking, outdoorCooking=false,outdoorCookMethod,outdoorServe=false, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[],tableDishes=[] }) {
     effectsReduced=Boolean(reduceMotion);
     caretaker?.update(dt||.016,player.x,player.z);moveHubKeepers(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);if(OLD_LAYOUT)forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -1522,6 +1525,8 @@ export function createReef(canvas, places) {
     waterTime.value=t;
     const space=player.space??'outdoor';
     const inCottage=space==='cottage';
+    tableFoodActive=inCottage&&player.room!=='boutique'&&(player.level|0)===0;
+    tableFood.update(tableDishes,tableFoodActive);
     if(inCottage!==(lastSpace==='cottage')||lastSpace===undefined&&space==='farm'){
       plaza.group.visible=!inCottage; // inside a building the town is hidden so the room sits on open water
       crossing.visible=false;
@@ -2112,6 +2117,7 @@ export function createReef(canvas, places) {
       regionalArt?.dispose();
       environment?.dispose();
       staticArt?.dispose();
+      tableFood.dispose();
       renderer.dispose?.();
     },
     celebrate(kind,detail={}){
@@ -2129,6 +2135,7 @@ export function createReef(canvas, places) {
     },
     equip:id=>avatar?.equip(id),
     setFurniture:(items,selected)=>furniture.setLayout(items,selected),
+    tableFoodSlots:()=>tableFoodActive?furniture.tableSurfaces():[],
     furnitureSolids:()=>cottageArea.visible?furniture.solids():[],
     pickFurniture:(x,y)=>cottageArea.visible?furniture.pick(screenRay(x,y).ray):'',
     ready:Promise.all([environment?.ready,avatarReady])
