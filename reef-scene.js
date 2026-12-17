@@ -4,6 +4,8 @@ import { createField } from './reef-field.js';
 import { loadReefModel } from './reef-model-loader.js';
 import { outdoorHearth, buildOutdoorHearth } from './outdoor-hearth.mjs';
 import {createBiomeCookouts} from './biome-cookout-runtime.mjs';
+import {createTwinklehoof} from './sunpetal-twinklehoof.mjs?v=1';
+import {natureBlock as twinklehoofTreeBlock} from './world-nature.js';
 import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-lot.js';
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
@@ -1447,6 +1449,7 @@ export function createReef(canvas, places) {
   const hearthSite=outdoorHearth(places);
   const hearth=!review&&staticArt?buildOutdoorHearth(T,scene,hearthSite,places.floorAt,staticArt.load):null;
   const biomeCookouts=createBiomeCookouts(T,scene,seabedFrame,{enabled:!OLD_LAYOUT&&!review&&Boolean(staticArt)});
+  const twinklehoof=createTwinklehoof(T,scene,seabedFrame,{enabled:!OLD_LAYOUT&&!review&&Boolean(staticArt),floorAt:places.floorAt,treeBlocked:twinklehoofTreeBlock});
   // The old Homebase had its own coral and kelp scatter; the plaza brings its own.
   artFallbacks.coral.home.length=0;
   artFallbacks.kelp.home.length=0;
@@ -1762,6 +1765,7 @@ export function createReef(canvas, places) {
     const cookSite=biomeSite||hearthSite;
     const hand=biomeSite?.hand;
     const cookPoint=hand?{x:biomeSite.x+hand[0],y:biomeSite.padY+hand[1],z:biomeSite.z+hand[2]}:null;
+    twinklehoof.update(player,dt,{reduce:reduceMotion});
     biomeCookouts.update(player,dt,{activeId:outdoorCookoutId,lit:outdoorCooking,method:outdoorCookMethod,peerId:peerCookoutId,peerMethod:peerCookoutMethod,night:duskK,reduce:reduceMotion});
     hearth?.update(!inCottage,outdoorCooking&&!biomeSite,outdoorCookMethod,t,dt,reduceMotion);
     if(cooking&&(inCottage||outdoorCooking)&&!reduceMotion){
@@ -2128,6 +2132,7 @@ export function createReef(canvas, places) {
       for(const object of [buildGrid,buildCursor]){object.geometry.dispose();object.material.dispose();}
       hearth?.dispose();
       biomeCookouts.dispose();
+      twinklehoof.dispose();
       juice.dispose();
       regionalArt?.dispose();
       environment?.dispose();

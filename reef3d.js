@@ -4,7 +4,7 @@ import {stoneAt} from './sound-cues.mjs?v=1';
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js?v=biome-cookouts-1';
+import { createReef } from './reef-scene.js?v=twinklehoof-1';
 import {routeTo,standFor,worldAnchor} from './biome-cookout-data.mjs';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
 import { reefLayout } from './reef-layout.js';
