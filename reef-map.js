@@ -9,7 +9,7 @@ import {OLD_LAYOUT} from './layout-switch.js';
 import {RIVERS,PATHS,PONDS,BRIDGES,FESTIVAL_TREE_AT} from './world-terrain.js';
 import {loadWorldGround} from './world-ground.js';
 import {HUB} from './hub-layout.js';
-import {COOKOUTS} from './biome-cookout-data.mjs';
+import {COOKOUTS,COOKOUT_TRANSIT} from './biome-cookout-data.mjs';
 import {createPlazaAtlas} from './book-atlas.mjs?v=storybook-3';
 
 // The cleared map covers the whole 800 m biome map; the old island map was 340 m.
@@ -133,12 +133,37 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
   style.textContent=`#map-open{}#map-dialog{width:min(780px,calc(100vw - 20px));max-width:none;padding:14px;max-height:calc(100dvh - 20px);overflow:auto}
 #map-dialog h2{margin:0 0 8px;font:italic bold 1.35rem Georgia,serif}#map-wrap{position:relative;width:min(100%,calc(100dvh - 130px));margin:0 auto;aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px #fff8}
 #map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#map-hint{margin:8px 0 0;font-size:.85rem;opacity:.85}
-#map-close{position:absolute;top:10px;right:12px}`;
+#map-close{position:absolute;top:10px;right:12px}
+#bus-destinations{margin:8px 0 12px}#bus-destinations[hidden]{display:none!important}
+#bus-destinations h3{font:700 .9rem Georgia,serif;margin:9px 0 5px;color:#526451}
+#bus-destinations .dest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#bus-destinations button{min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid #aec5aa;color:#2c5934;background:#f2faeb;font:600 .9rem system-ui;white-space:normal;line-height:1.15}
+#bus-destinations button:disabled{opacity:.55}#bus-destinations button:focus-visible{outline:3px solid #2f7fc4}
+#map-dialog.bus-map #map-wrap{width:min(100%,400px)}`;
   document.head.append(style);
   const dialog=document.createElement('dialog');dialog.id='map-dialog';dialog.className='glass';
   dialog.innerHTML='<button type="button" id="map-close" aria-label="Close map">Close</button><h2 id="map-title">Sunpetal Island</h2><div id="map-wrap"></div><p id="map-hint">Tap a place to walk there. M or Esc closes the map.</p>';
   document.body.append(dialog);
   const wrap=dialog.querySelector('#map-wrap');
+  const destinations=document.createElement('section');destinations.id='bus-destinations';destinations.hidden=true;
+  destinations.setAttribute('aria-label','Bus destinations');dialog.insertBefore(destinations,wrap);
+  function renderDestinations(){
+    destinations.hidden=mode!=='bus';if(mode!=='bus')return;
+    destinations.replaceChildren();
+    const labels=new Map(OLD_LAYOUT?[]:COOKOUT_TRANSIT.map(a=>[a.stop,COOKOUTS.find(s=>s.id===a.site)?.label]));
+    const groups=OLD_LAYOUT?[['Destinations',BUS_STOPS]]:[['Cookouts and picnic areas',COOKOUT_TRANSIT.map(a=>BUS_STOPS.find(st=>st.id===a.stop)).filter(Boolean)],['Other stops',BUS_STOPS.filter(st=>!labels.has(st.id))]];
+    for(const [title,stops] of groups){
+      const h=document.createElement('h3');h.textContent=title;destinations.append(h);
+      const grid=document.createElement('div');grid.className='dest-grid';
+      for(const st of stops){
+        const b=document.createElement('button');b.type='button';
+        const label=labels.get(st.id)||st.name;const here=fromStop?.id===st.id;
+        b.textContent=label+(here?' (Here)':'');b.disabled=here;b.setAttribute('aria-label',here?label+' — you are here':'Take the bus to '+label);
+        b.onclick=()=>{close();onBus(st);};grid.append(b);
+      }
+      destinations.append(grid);
+    }
+  }
   const atlas=OLD_LAYOUT?null:createPlazaAtlas(document,()=>{const p=getPlayer();return p?.space==='outdoor'?{x:p.x-seabedFrame.x,z:p.z-seabedFrame.z}:null;});
   const viewbar=document.createElement('nav');viewbar.className='book-viewbar';viewbar.hidden=true;
   viewbar.setAttribute('aria-label','Map view');
@@ -174,7 +199,7 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
     if(!OLD_LAYOUT&&mode==='walk'){
       const short={meadow:'Meadow',forest:'Forest',coast:'Coast',marsh:'Marsh',lakeside:'Lake',snow:'Snow'};
       for(const s of COOKOUTS){const [a,b]=px(...s.local);g.fillStyle='#b86a28';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(a,b,6,0,Math.PI*2);g.fill();g.stroke();
-        g.font='700 10px system-ui';g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#fff';g.lineWidth=3;const dy=s.id==='lakeside'?-11:12;g.strokeText(short[s.id],a,b+dy);g.fillStyle='#78441f';g.fillText(short[s.id],a,b+dy);}
+        g.font='700 10px system-ui';g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#fff';g.lineWidth=3;const dy=['lakeside','meadow','snow'].includes(s.id)?-11:12;g.strokeText(short[s.id],a,b+dy);g.fillStyle='#78441f';g.fillText(short[s.id],a,b+dy);}
     }
     busHit.length=0;
     for(const st of BUS_STOPS){
@@ -183,12 +208,7 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
       g.fillStyle=here?'#9aa7b4':'#2f7fc4';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(a,b,r,0,7);g.fill();g.stroke();
       g.fillStyle='#fff';g.fillRect(a-6,b-5,12,8);g.fillStyle=here?'#9aa7b4':'#2f7fc4';g.fillRect(a-4,b-3,3,3);g.fillRect(a+1,b-3,3,3);
       g.fillStyle='#fff';g.beginPath();g.arc(a-3.5,b+4.5,1.6,0,7);g.arc(a+3.5,b+4.5,1.6,0,7);g.fill();
-      if(mode==='bus'){
-        g.font='700 15px Georgia,serif';g.textAlign='center';g.textBaseline='middle';const label=here?st.name+' (you are here)':st.name,w=g.measureText(label).width+14;
-        g.fillStyle=here?'#e5eaef':'#fff';g.strokeStyle='#2f7fc4';g.lineWidth=2;g.beginPath();g.roundRect(a-w/2,b+r+3,w,22,11);g.fill();g.stroke();
-        g.fillStyle='#1f5f9a';g.fillText(label,a,b+r+15);
-        if(!here)busHit.push({st,x0:a-Math.max(w/2,r),x1:a+Math.max(w/2,r),y0:b-r,y1:b+r+25});
-      }
+      if(mode==='bus'&&!here)busHit.push({st,x:a,y:b,r:r+3});
     }
     const pl=getPlayer();
     if(pl&&pl.space==='outdoor'){
@@ -204,11 +224,12 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
     const isAtlas=Boolean(atlas&&mode==='walk'&&which==='plaza');
     viewbar.hidden=!(atlas&&mode==='walk');
     dialog.classList.toggle('book-plaza',isAtlas);
+    dialog.classList.toggle('bus-map',mode==='bus');renderDestinations();
     wrap.hidden=isAtlas;
     if(atlas)atlas.root.hidden=!isAtlas;
     for(const [id,b] of switchers)b.setAttribute('aria-pressed',String(id===which));
     dialog.querySelector('#map-title').textContent=mode==='bus'?'Where to? Pick a bus stop':isAtlas?'Sunpetal Plaza':OLD_LAYOUT?'Sunpetal Island':'Sunpetal Valley';
-    dialog.querySelector('#map-hint').textContent=isAtlas?'Tap a shop to see its hours and pin it on the map.':mode==='bus'?'Tap a blue stop to ride there. Esc closes the map.':OLD_LAYOUT?'Tap a place to walk there. Blue dots are bus stops.':'Blue dots: bus stops. Orange dots: biome cooking and picnic areas.';
+    dialog.querySelector('#map-hint').textContent=isAtlas?'Tap a shop to see its hours and pin it on the map.':mode==='bus'?'Choose a destination above or tap a blue stop. Picnic areas are a short walk from the bus.':OLD_LAYOUT?'Tap a place to walk there. Blue dots are bus stops.':'Blue dots: bus stops. Orange dots: biome cooking and picnic areas.';
     cancelAnimationFrame(raf);
     if(isAtlas)atlas.refresh();
     else if(dialog.open)raf=requestAnimationFrame(frame);
@@ -225,7 +246,7 @@ export function createWorldMap({getPlayer,walkTo,canWalk=()=>true,onBus=()=>{}})
   dialog.querySelector('#map-close').addEventListener('click',close);
   layer.addEventListener('click',event=>{
     const r=layer.getBoundingClientRect(),x=(event.clientX-r.left)/r.width*S,y=(event.clientY-r.top)/r.height*S;
-    const bh=busHit.find(h=>x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1);
+    const bh=busHit.filter(h=>Math.hypot(x-h.x,y-h.y)<=h.r).sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y))[0];
     if(bh&&mode==='bus'){close();onBus(bh.st);return;}
     const h=mode==='walk'?hit.find(h=>x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1):null;
     if(!h)return;

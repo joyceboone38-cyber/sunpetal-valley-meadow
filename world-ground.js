@@ -7,7 +7,7 @@ import { usePathMaterial, worldUVs } from './reef-path-materials.js';
 import { HUB } from './hub-layout.js';
 import { heightTexture, makeWaterMaterial, stillFlow } from './world-surfaces.js';
 
-export async function loadWorldGround(url='./environment/world/world-ground.bin'){
+export async function loadWorldGround(url='./environment/world/world-ground.bin?v=picnic-bus-access-2'){
   const buf=await (await fetch(url)).arrayBuffer(),dv=new DataView(buf);
   const N=dv.getUint32(4,true),STEP=dv.getFloat32(8,true),O=dv.getFloat32(12,true);
   const H=new Float32Array(N*N);for(let k=0;k<N*N;k++)H[k]=dv.getInt16(16+k*2,true)/100;

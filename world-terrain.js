@@ -5,7 +5,7 @@
 // a stream comes off the ridge. Dirt paths link the village to each biome, with wooden bridges where they cross water.
 // Ground shape and colours only for now; each biome's own models come later. Seabed-local metres, x east, z south.
 import { HUB } from './hub-layout.js';
-import {cookoutTerrainPad,cookoutReserved} from './biome-cookout-data.mjs';
+import {cookoutTerrainPad,cookoutReserved,COOKOUT_BUS_STOPS,COOKOUT_TRANSIT} from './biome-cookout-data.mjs';
 
 export const WORLD_HALF=400;
 export const PLATEAU={x:-257,z:22,hx:42,hz:55,y:16,fall:40};   // the Winter Festival plateau
@@ -54,7 +54,8 @@ export const PATHS=[
   {id:'forest',pts:[[-135,2],[-138,28],[-145,60],[-160,100],[-190,150]]},
   {id:'desert',pts:[[-34,-38],[-48,-55],[-62,-82],[-68,-112],[-72,-150],[-82,-180],[-90,-205]]},
   {id:'marsh',pts:[[0,58],[0,76],[0,95],[-6,118],[-12,145],[-20,172]]},
-  {id:'east',pts:[[48,7],[76,8],[110,12],[145,15],[185,20]]}
+  {id:'east',pts:[[48,7],[76,8],[110,12],[145,15],[185,20]]},
+  ...COOKOUT_TRANSIT.map(a=>({id:'picnic-'+a.site,pts:a.pts}))
 ];
 export const PATH_HALF=1.35;
 
@@ -67,7 +68,8 @@ export const BUS_ROUTE=[
   {id:'desert',name:'Sunstone Desert',x:-90,z:-212,yaw:0},
   {id:'forest',name:'Forest Path',x:-197,z:143,yaw:0},
   {id:'marsh',name:'Willowfen Marsh',x:-27,z:167,yaw:0},
-  {id:'east',name:'East Hills',x:185,z:13,yaw:0}
+  {id:'east',name:'East Hills',x:185,z:13,yaw:0},
+  ...COOKOUT_BUS_STOPS
 ];
 const STOP_PAD=3.6,STOP_BLEND=8;
 function stopPad(x,z,h){

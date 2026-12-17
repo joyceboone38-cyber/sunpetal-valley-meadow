@@ -32,7 +32,7 @@ import { connectLife, loadLife } from './reef-activities.js?v=biome-cookouts-1';
 import { outfits } from './reef-avatar.js?v=biome-cookouts-1';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js?v=cottage-decor-1';
-import { createWorldMap } from './reef-map.js?v=biome-cookouts-1';
+import { createWorldMap } from './reef-map.js?v=picnic-bus-access-2';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busArrival, busSolids } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
