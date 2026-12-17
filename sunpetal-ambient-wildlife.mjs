@@ -1,4 +1,5 @@
 // Scenery only. No bobber/shadow, encounter, save, inventory or network dependency.
+import {buildCoastalSwimmers} from './sunpetal-coastal-swimmers.mjs?v=swim-wildlife-2';
 import {fishWaterAt} from './world-fishing.js?v=compact-coast-1';
 const PI2=2*Math.PI;
 export const SCHOOLS=[
@@ -7,8 +8,29 @@ export const SCHOOLS=[
   ['sea','sardine',46,293.8,2.5,1.25,5,.50],
   ['sea','blue_tang',60,293.8,2.7,1.45,4,.62],
   ['sea','blue_tang',44,305,5.5,3.0,5,.64],
+  ['sea','blue_tang',-93,310,4.5,3,4,.70],
+  ['sea','sardine',-60,318,4,3,5,.66],
+  ['sea','clownfish',-35,301,5,2.5,4,.66],
+  ['sea','sardine',-10,316,6,4,5,.66],
+  ['sea','blue_tang',27,323,5,4,4,.70],
+  ['sea','clownfish',74,312,4.5,3,4,.70],
+  ['sea','sardine',107,322,5,4,5,.66],
+  ['sea','blue_tang',133,304,5,2.5,4,.69],
+  ['river','rainbow_trout',-146,24,2.3,1.1,4,.68],
+  ['river','rainbow_trout',-195,-35,1.5,.9,3,.63],
+  ['river','yellow_perch',152,81,2.0,1.1,4,.57],
+  ['river','yellow_perch',190,194,2.4,1.25,4,.58],
+  ['river','rainbow_trout',199,250,2.5,1.2,4,.63],
+  // The village river is a continuous corridor: distinct pools along its west, center, and east reaches.
+  ['river','yellow_perch',-69,29,2.15,.73,4,.55],
+  ['river','rainbow_trout',-49,29.375,2.15,.73,4,.63],
+  ['river','yellow_perch',-27,26.75,2.15,.73,4,.57],
   ['river','yellow_perch',-13,26,3,1,4,.55],
+  ['river','rainbow_trout',4,29,2.15,.73,4,.61],
+  ['river','yellow_perch',24,29.375,2.15,.73,4,.55],
+  ['river','rainbow_trout',42,28.375,2.15,.73,4,.62],
   ['river','rainbow_trout',57,26,3,.57,4,.66],
+  ['river','yellow_perch',72,27.25,2.15,.73,4,.56],
   ['river','rainbow_trout',121,41,2.5,.9,3,.62],
   ['pond','koi',-40,160,5.25,2.7,4,.66],
   ['pond','fancy_goldfish',30,190,4.55,2.4,4,.57],
@@ -24,6 +46,12 @@ const FLIGHTS=[
   ['Dragonfly',-40,156,4.8,2.6,4,.97,false],['Dragonfly',30,184,4.3,2.4,4,1.0,false],
   ['Firefly',-18,19,4.1,2.8,4,1.1,true],['Firefly',23,22,4.0,2.7,4,1.22,true],
   ['Firefly',-39,156,5,3,5,1.04,true],['Firefly',33,186,5,3,5,1.12,true],
+  ['Blue_Morpho',-181,140,4.1,3.3,3,1.22,false],['Rosepetal',-23,101,3.4,2.4,3,1.14,false],
+  ['Dragonfly',-146,24,4.1,2.7,3,.91,false],['Dragonfly',152,81,4.0,2.2,3,.98,false],
+  ['Blue_Morpho',105,32,3.6,2.5,3,1.10,false],['Dragonfly',61,220,3.3,2.8,3,1.1,false],
+  ['Dragonfly',52.3,282.5,3.3,2.1,3,1.0,false],['Rosepetal',67,276,3.4,2.4,2,1.10,false],
+  ['Firefly',-21,104,4.2,2.6,4,1.06,true],['Firefly',60,221,4.2,2.4,4,1.12,true],
+  ['Luna_Moth',-183,142,4.4,3.1,3,1.20,true],['Firefly',58,280,4.1,2.1,3,1.04,true],
   ['Luna_Moth',-147,94,4.0,3.3,3,1.25,true],['Firefly',14,276,4.4,2.1,3,.97,true],
 ];
 const FISH_RADIUS=40, BUG_RADIUS=25,MAX_SCHOOLS=3,MAX_FLIGHTS=3,MAX_FISH=15,MAX_BUGS=10;
@@ -48,6 +76,7 @@ export function buildAmbientWildlife(T,group,load,ground){
  const root=new T.Group();root.name='Ambient wildlife';group.add(root);
  const schoolsRoot=new T.Group(),bugsRoot=new T.Group();schoolsRoot.name='Passing fish schools';bugsRoot.name='Butterflies and bank insects';root.add(schoolsRoot,bugsRoot);
  let disposed=false,fishState=[],bugState=[];
+ const swimmers=buildCoastalSwimmers(T,root,load,ground);
  const pendingFish=new Map(),pendingBug=new Map(),fish=new Map(),bugs=new Map();
  const time={value:0},obj=new T.Object3D();
  function getFish(name){
@@ -112,9 +141,10 @@ export function buildAmbientWildlife(T,group,load,ground){
  const fireGeo=new T.SphereGeometry(.044,6,4),fireMat=new T.MeshBasicMaterial({color:'#ffe6ac',toneMapped:false});
  // Terrain and nearby-school culling are refreshed at a fixed cadence, not every frame.
  let dtBase,timeSamples=-1,selectedFish=[],selectedBugs=[],keyX=Infinity,keyZ=Infinity,keyNight=null;
- root.userData.snapshot=()=>({fish:fishState,bugs:bugState,fishInstances:[...fish.values()].reduce((sum,m)=>sum+m.count,0)});
+ root.userData.snapshot=()=>({fish:fishState,bugs:bugState,swimmers:swimmers.snapshot(),fishInstances:[...fish.values()].reduce((sum,m)=>sum+m.count,0)});
  return {root,update(t,px,pz,night){
   if(disposed)return;
+  swimmers.update(t,px,pz);
   const dt=Math.min(.10,Math.max(0,t-(dtBase??t)));dtBase=t;time.value=t;
   const changed=Math.hypot(px-keyX,pz-keyZ)>2.5||keyNight!==night||t<timeSamples;
   if(changed||t-timeSamples>.45){
@@ -131,7 +161,7 @@ export function buildAmbientWildlife(T,group,load,ground){
    for(let j=0;j<v[6]&&fishState.length<MAX_FISH;j++){
     const p=schoolPoint(v,i,j,t,ground);if(!p)continue;
     obj.position.set(p.x,p.y,p.z);obj.rotation.set(0,p.yaw,Math.sin(t*.93+j)*.055);obj.scale.setScalar(p.length);obj.updateMatrix();
-    m.geometry.getAttribute('wildClarity').setX(m.count,Math.max(.21,.69-p.depth*.15));
+    m.geometry.getAttribute('wildClarity').setX(m.count,Math.max(p.kind==='sea'?.34:.23,.69-p.depth*.15));
     m.setMatrixAt(m.count++,obj.matrix);
     fishState.push({species:v[1],...p});
    }
@@ -154,7 +184,7 @@ export function buildAmbientWildlife(T,group,load,ground){
    }
   }
  },dispose(){
-  disposed=true;
+  disposed=true;swimmers.dispose();
   for(const m of fish.values()){m.geometry.dispose();m.material.dispose();m.dispose();}
   for(const pool of bugs.values())for(const o of pool){o.animator.stopAllAction();o.animator.uncacheRoot(o.animator.getRoot());}
   fireGeo.dispose();fireMat.dispose();root.removeFromParent();

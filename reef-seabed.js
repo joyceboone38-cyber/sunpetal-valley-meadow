@@ -1,4 +1,4 @@
-import {buildAmbientWildlife} from './sunpetal-ambient-wildlife.mjs?v=wildlife-1';
+import {buildAmbientWildlife} from './sunpetal-ambient-wildlife.mjs?v=swim-wildlife-2';
 import {relief} from './reef-relief.js';
 import {carveTo,waterEdge,nearWater,buildWorldWater} from './reef-world-water.js';
 import {buildEventsArea,snowAt} from './reef-events-area.js';
