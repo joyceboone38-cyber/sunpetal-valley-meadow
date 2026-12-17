@@ -6,11 +6,11 @@ import {on,emit} from './events.js';
 export const MAIL_DAILY_MAX=5;
 // Rewards climb through the day: the fifth parcel pays the most.
 export const MAIL_REWARDS=[200,260,330,410,520];
-const SHOPS={bakery:'Baker',cafe:'Cafe Keeper',flower_shop:'Florist',general_store:'Shopkeeper',boutique:'Boutique Keeper',craft_workshop:'Crafter'};
+const SHOPS={bakery:'Baker',cafe:'Cafe Keeper',flower_shop:'Florist',general_store:'Shopkeeper',boutique:'Fisherman',craft_workshop:'Crafter'};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 // Each template builds an errand: what to do, which event counts, how many.
 const TEMPLATES=[
-  {kind:'deliver',make:()=>{const id=pick(Object.keys(SHOPS));return {text:'Deliver a parcel to the '+SHOPS[id]+' in the plaza.',event:'talk-npc',match:{npc:id,kind:'shopkeeper'},need:1,verb:'Deliver'};}},
+  {kind:'deliver',make:()=>{const id=pick(Object.keys(SHOPS));return {text:'Deliver a parcel to the '+SHOPS[id]+(id==='boutique'?' at the beach.':' in the plaza.'),event:'talk-npc',match:{npc:id,kind:'shopkeeper'},need:1,verb:'Deliver'};}},
   {kind:'deliver',make:()=>{const id=pick(Object.keys(SHOPS));return {text:'Take this letter to the '+SHOPS[id]+'. They are expecting it.',event:'talk-npc',match:{npc:id,kind:'shopkeeper'},need:1,verb:'Deliver'};}},
   {kind:'harvest',make:()=>({text:'Customers are asking for fresh produce. Harvest 4 crops.',event:'harvest-crop',match:{},need:4,verb:'Harvest'})},
   {kind:'plant',make:()=>({text:'A seed delivery came in for you. Plant 3 seeds.',event:'plant-crop',match:{},need:3,verb:'Plant'})},

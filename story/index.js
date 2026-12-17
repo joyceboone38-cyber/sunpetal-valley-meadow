@@ -3,15 +3,15 @@ import {loadStory,story,flag,setFlag,grantOnce} from './state.js';
 import {registerQuests,startQuestEngine,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest} from './quests.js';
 import {registerDialogue,startDialogue,entryFor} from './dialogue.js';
 import {CHAPTER_ONE,STARTER_KIT,STORY_ITEMS,itemLocked} from './quest-data.js';
-import {CARETAKER} from './dialogue-data.js';
+import {CARETAKER} from './dialogue-data.js?v=compact-coast-1';
 import {emit,on,EVENTS} from './events.js';
 import {STORY_CONFIG} from './story-config.js';
 import {startLeveling,addXp,levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {startHobbies} from './hobbies.js';
-import {remarkFor} from './remarks.js';
+import {remarkFor} from './remarks.js?v=compact-coast-1';
 import {winterFestival,WINTER} from './seasonal.js';
-import {startBoard,boardState,completeRequest} from './board.js';
-import {startFriends,friendInfo,giveGift,preference,isNeighbor,NEIGHBORS} from './friends.js';
+import {startBoard,boardState,completeRequest} from './board.js?v=compact-coast-1';
+import {startFriends,friendInfo,giveGift,preference,isNeighbor,NEIGHBORS} from './friends.js?v=compact-coast-1';
 import {homeLots} from '../reef-seabed-layout.js';
 
 let game={addShells:()=>{},grantItem:()=>false,notice:()=>{}};
@@ -54,12 +54,12 @@ export function assignCottage(slot){
 }
 export {buildYard} from './yard.js';
 export {STARTER_RECIPE,DEBRIS} from './quest-data.js';
-import {showBanner} from './ui.js?v=storybook-3';
+import {showBanner} from './ui.js?v=compact-coast-1';
 export {createEvening,isEvening} from './evening.js';
 export {createBloom,bloomStage} from './bloom.js';
 export {createCoop} from './coop.js';
-export {startMailQuests,mailState,requestMail,claimMail,dropMail} from './mail-quests.js';
-export {runPrologue,createJournal,showBanner,showArrivalUi} from './ui.js?v=storybook-3';
+export {startMailQuests,mailState,requestMail,claimMail,dropMail} from './mail-quests.js?v=compact-coast-1';
+export {runPrologue,createJournal,showBanner,showArrivalUi} from './ui.js?v=compact-coast-1';
 export {arrivalCamera,arrivalLength} from './cutscene.js';
 export {levelInfo,mermaidOpen,mermaidLevel,addXp,friendInfo,giveGift,preference,isNeighbor,NEIGHBORS,boardState,completeRequest,remarkFor};
 export {story,flag,setFlag,emit,on,EVENTS,trackedSummary,questsBy,questStatus,acceptQuest,turnInQuest,trackQuest,startDialogue,entryFor,STARTER_KIT,STORY_ITEMS,itemLocked};

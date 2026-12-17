@@ -11,7 +11,7 @@ import {FORESTS,trailNear} from './reef-forests.js';
 import {forageExtra} from './story/hobbies.js';
 import {makeCatch,makeShadow,animateSpecies} from './reef-fish-species.js';
 import {OLD_LAYOUT} from './layout-switch.js';
-import {biomeFishingTarget,fishWaterAt} from './world-fishing.js';
+import {biomeFishingTarget,fishWaterAt} from './world-fishing.js?v=compact-coast-1';
 import {FISH_MODEL} from './reef-cook-data.js';
 import {loadReefModel} from './reef-model-loader.js';
 

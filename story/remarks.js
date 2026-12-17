@@ -2,7 +2,7 @@
 // commented (a hobby level, a new friendship tier, a bigger Collection), they say so once. Never repeats, never nags.
 import {story,saveStory,flag} from './state.js';
 import {hobbyLevel,HOBBIES} from './hobbies.js';
-import {NEIGHBORS,tierOf} from './friends.js';
+import {NEIGHBORS,tierOf} from './friends.js?v=compact-coast-1';
 
 // What each neighbor cares about most, with a line for a beginner, a growing hand and a master.
 const SPECIALTY={
@@ -15,7 +15,7 @@ const SPECIALTY={
   cafe:{hobby:'cooking',lines:['I heard you have started cooking. What was your first dish?','Customers keep asking if you will cook for the cafe. I said you are far too busy.','Your cooking is better than half the menu here. Please do not tell my chef.']},
   flower_shop:{hobby:'gardening',lines:['Your flowers are blooming nicely. I can always spot a new gardener by how happy they look.','Your garden is something special. I get jealous of the colors.','If you ever want to sell flowers, my shop would be proud to stock yours.']},
   general_store:{hobby:'foraging',lines:['You have been bringing in all sorts of things from the woods. I like that.','You have got a great eye for what grows where. It saves everyone time.','Nobody knows the forests like you. I should put you on the map.']},
-  boutique:{hobby:'cooking',lines:['I smelled something delicious from your house yesterday. Are you cooking?','Everything you cook looks as good as it tastes. Presentation matters!','A chef and a friend. I would style your table any day.']},
+  boutique:{hobby:'fishing',lines:['Take your time with the line off the pier. The tide will tell you when to reel in.','You have steady hands on the water. Come cook your catch while it is fresh.','The fish must be lining up when they see you coming. I will save you a seat at the coastal grill.']},
   craft_workshop:{hobby:'foraging',lines:['I see you have been out foraging. Good mushrooms make good dyes.','You bring back the best materials. My workshop is better for it.','Honestly, I could not run this place without the things you find.']}
 };
 // What anyone says about a hobby that is not their own.

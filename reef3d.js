@@ -5,10 +5,13 @@ import {stoneAt} from './sound-cues.mjs?v=1';
 import { backupNow } from "./reef-save.js";
 import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
-import { createReef } from './reef-scene.js?v=bakery-planters-1';
+import { COMPACT,compactX,compactZ } from './sunpetal-compact-map.mjs';
+import { SEA_LOOP,SEA_ENTRY,nearSeaEntry,coastalSwimBand,offshoreCrossing,makeSeaMist } from './sunpetal-sea-loop.mjs';
+import { createReef } from './reef-scene.js?v=compact-coast-1';
 import {routeTo,standFor,worldAnchor} from './biome-cookout-data.mjs';
+import {beachFixtureBlock} from './sunpetal-beach-cluster.mjs';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
-import { reefLayout } from './reef-layout.js';
+import { reefLayout } from './reef-layout.js?v=compact-coast-1';
 import { seabedSolidsWorld, inForestRiver, villageBuildings, seabedFrame, playerLotIds } from './reef-seabed-layout.js';
 const HUB_WORLD_SOLIDS=[...hubSolids(seabedFrame),...marketSolids(seabedFrame),...busSolids(seabedFrame)];
 const NEIGHBOR_WORLD_SOLIDS=neighborSolids(seabedFrame);
@@ -28,15 +31,15 @@ import { festivalOn, festivalCircles, FESTIVAL_TREE, onFestivalPond } from './fe
 import { areaName } from './world-terrain.js';
 import { nearestWild, harvestWild, wildLabel, wildKind, natureBlock } from './world-nature.js';
 import { orchardNearby, orchardBlock, shakeTree, plantTree, FRUIT_TREES } from './orchard.js';
-import { connectLife, loadLife } from './reef-activities.js?v=biome-cookouts-1';
+import { connectLife, loadLife } from './reef-activities.js?v=compact-coast-1';
 import { outfits } from './reef-avatar.js?v=biome-cookouts-1';
 import { createStick } from './reef-touch.js'; // [sunpetal-stick]
 import { createDecorator } from './reef-decorate.js?v=cottage-decor-1';
-import { createWorldMap } from './reef-map.js?v=picnic-bus-access-2';
+import { createWorldMap } from './reef-map.js?v=compact-coast-1';
 import { iceAt } from './reef-world-water.js';
 import { nearestBusStop, busArrival, busSolids } from './reef-bus.js';
 import { nearestFarmer, talkToFarmer } from './reef-farm-zone.js';
-import { initStory, emit as storyEmit, on as storyOn, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter, finaleAt, finaleReady, markFinaleSeen, GUESTS, guestSpot, FINALE_TREE, FINALE_TOTAL, FINALE_LETTER, FINALE_NOTE, FINALE_REWARD, isEvening } from './story/index.js?v=storybook-3';
+import { initStory, emit as storyEmit, on as storyOn, startDialogue, assignedLot, buildYard, createEvening, STARTER_RECIPE, story as storyState, runPrologue, createJournal, flag as storyFlag, setFlag as setStoryFlag, mermaidOpen, mermaidLevel, levelInfo, createBloom, showBanner, createCoop, showArrivalUi, arrivalCamera, startMailQuests, mailState, requestMail, claimMail, dropMail, friendInfo, giveGift, preference, isNeighbor, NEIGHBORS, boardState, completeRequest, remarkFor, createKeepsakes, revealFor, takeLetter, finaleAt, finaleReady, markFinaleSeen, GUESTS, guestSpot, FINALE_TREE, FINALE_TOTAL, FINALE_LETTER, FINALE_NOTE, FINALE_REWARD, isEvening } from './story/index.js?v=compact-coast-1';
 import { createFinaleFx } from './reef-finale-fx.js';
 import { startFestival, offerToTree, treeInfo, TREE } from './story/festival.js';
 import { worldPlan } from './reef-world-plan.js';
@@ -45,8 +48,8 @@ import { TEACHERS, nextMemory, teacherById } from './story/teachers.js';
 import { FORESTS } from './reef-forests.js';
 import * as THREE_FOR_COOP from './vendor/three.module.min.js';
 import { nearestAnimal, petAnimal, nearestHuntable, huntAnimal, scareAnimal } from './reef-animals.js';
-import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js';
-import { startFishing, startHunt } from './reef-minigames.js';
+import { nearestForage, harvestForage, forageLabel, fishingTarget } from './reef-gather.js?v=compact-coast-1';
+import { startFishing, startHunt } from './reef-minigames.js?v=compact-coast-1';
 import { createBag } from './reef-bag.js?v=cottage-table-food-1';
 import { busy, cookFx } from './reef-busy.js';
 import { has as hasBuff } from './reef-buffs.js';
@@ -570,6 +573,7 @@ function updateCooking(now){
 
 let doorBusy=false,doorArmed=false;
 function changeSpace(space,arrival,heading,room){
+  if(SEA_LOOP)leaveSeaLoop();
   delete player.cookoutSeat;delete player.cookoutStation;delete player.cookoutMethod;selectedCookout=null;
   if(player.riding)parkScooter(false);
   view?.cancelFarm();
@@ -730,7 +734,40 @@ function browseStorefront(shop){
   dialog:opts=>{stopForAction();showHomeDialog(opts);},
  });
 }
+let seaFade=null, seaWait=0, seaWet=false, setSeaMist=null;
+const localSea=(x=player.x,z=player.z)=>({x:x-seabedFrame.x,z:z-seabedFrame.z});
+const seaAllowed=(x,z)=>player.seaTour&&player.space==='outdoor'&&!player.riding&&coastalSwimBand(x-seabedFrame.x,z-seabedFrame.z);
+function leaveSeaLoop(){
+ if(!player.seaTour&&!seaFade)return;
+ seaFade=null;seaWet=false;seaWait=0;delete player.seaTour;setSeaMist?.(0);
+}
+function enterSeaLoop(){
+ if(!SEA_LOOP||OLD_LAYOUT||player.riding||player.jump||!landAvailable())return;
+ if(!nearSeaEntry(player.x-seabedFrame.x,player.z-seabedFrame.z))return;
+ stopForAction();seaWet=false;player.seaTour=true;
+ life.report('Swim out to follow the sea around Sunpetal. Back to shore brings you here.');
+}
+function returnToSeaEntry(){
+ leaveSeaLoop();stopForAction();
+ player.x=seabedFrame.x+SEA_ENTRY.x;player.z=seabedFrame.z+SEA_ENTRY.z;player.heading=SEA_ENTRY.heading;
+ view?.focusSeaLoop?.(player.x,player.z);
+ life.report('Back at Sunpetal Beach.');
+}
+function tickSeaLoop(now){
+ if(!seaFade)return;
+ const f=seaFade,p=Math.min(1,(now-f.at)/f.ms),up=Math.min(1,p/.39),down=Math.max(0,(p-.58)/.42);
+ const smooth=a=>a*a*(3-2*a);setSeaMist?.(smooth(up)*(1-smooth(down)));
+ if(p>=.44&&!f.jumped){
+  f.jumped=true;player.x=seabedFrame.x+f.to.x;player.z=seabedFrame.z+f.to.z;
+  player.heading=Math.atan2(f.to.vx,f.to.vz);
+  view?.focusSeaLoop?.(player.x,player.z);
+ }
+ if(p>=1){seaFade=null;setSeaMist?.(0);seaWait=now+700;player.vx=f.to.vx;player.vz=f.to.vz;}
+}
 function nearbyAreaAction(now=Date.now()){
+  if(seaFade)return;
+  if(player.seaTour&&player.space==='outdoor')return {label:'Back to shore',run:returnToSeaEntry};
+  if(SEA_LOOP&&!OLD_LAYOUT&&player.space==='outdoor'&&!player.riding&&!current&&!player.jump&&nearSeaEntry(player.x-seabedFrame.x,player.z-seabedFrame.z))return {label:'Swim out',run:enterSeaLoop};
   if(player.riding)return;
   if(current)return;
   if(view?.isFarming())return {label:'Cancel farm action',run:()=>view.cancelFarm()};
@@ -1030,7 +1067,7 @@ function parkScooter(stepAside=true){
 }
 async function toggleScooter(){
  if(player.cookoutSeat)standUpCookout();
- if(!view||menuOpen()||current||cooking||buildMode.active||OLD_LAYOUT||player.space!=='outdoor'||player.jump||view.isFarming())return;
+ if(!view||menuOpen()||current||cooking||buildMode.active||OLD_LAYOUT||player.space!=='outdoor'||player.jump||player.seaTour||view.isFarming())return;
  if(player.riding){parkScooter();return;}
  if(scooterPending)return;
  const v=view;
@@ -1072,6 +1109,7 @@ function updateJump(dt){
 }
 
 function move(now, dt) {
+  if(seaFade){player.vx=player.vz=0;return;}
   if(cine){player.vx=player.vz=0;target=pendingAction=pendingVisit=undefined;return;}   // controls are locked during the cutscene
   if (current) {
     const progress = clamp((now-current.started)/current.duration,0,1);
@@ -1130,11 +1168,16 @@ function move(now, dt) {
   }
   const magnitude = Math.hypot(x,z) || 1;
   // A calm stroll: slower than before. Shift or the Burst button still sprints.
-  const speed = (player.riding?13.4:keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*(player.riding?1:life.speedBoost);
+  const speed = (player.riding?13.4:player.seaTour&&!landAvailable()?6.0:keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*(player.riding?1:life.speedBoost);
   const onIce=player.space==='outdoor'&&(OLD_LAYOUT?iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z):festivalOn()&&onFestivalPond(player.x-seabedFrame.x,player.z-seabedFrame.z));
   const response = 1-Math.exp(-dt*(player.riding ? (x||z ? 5.6 : 8.5) : onIce ? (x||z ? 1.6 : .45) : distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
-  player.vx += (x/magnitude*speed-player.vx)*response;
-  player.vz += (z/magnitude*speed-player.vz)*response;
+  const compactKeys=COMPACT&&!OLD_LAYOUT&&player.space==='outdoor';
+  const sx=compactKeys?compactX.rate(player.x-seabedFrame.x):1,sz=compactKeys?compactZ.rate(player.z-seabedFrame.z):1;
+  // Keep the same walking pace in visible metres after squeezing the gaps.
+  // Target actions still follow their original direction in logical coordinates.
+  const d=target?Math.hypot(x*sx,z*sz)||1:magnitude;
+  player.vx += ((target?x:x/sx)/d*speed-player.vx)*response;
+  player.vz += ((target?z:z/sz)/d*speed-player.vz)*response;
   const bounds=roomBounds();
   const startX=player.x,startZ=player.z;
   player.x = clamp(player.x+player.vx*dt,bounds.left,bounds.right);
@@ -1202,8 +1245,11 @@ function move(now, dt) {
       }
     }
   }
+  if(player.space==='outdoor'&&!OLD_LAYOUT&&beachFixtureBlock(player.x-seabedFrame.x,player.z-seabedFrame.z,startX-seabedFrame.x,startZ-seabedFrame.z)){
+    player.x=startX;player.z=startZ;player.vx=player.vz=0;
+  }
   // No swimming in the valley: she wades the shallows and the deeper water is a boundary. She only stops if she started on land, so she can never be trapped, and Luma's current is untouched.
-  if(player.space==='outdoor'&&!current&&!player.jump&&reefLayout.onPlazaFloor(startX,startZ)&&!reefLayout.onPlazaFloor(player.x,player.z)){
+  if(player.space==='outdoor'&&!current&&!player.jump&&!seaAllowed(player.x,player.z)&&reefLayout.onPlazaFloor(startX,startZ)&&!reefLayout.onPlazaFloor(player.x,player.z)){
     const endX=player.x,endZ=player.z;
     if(reefLayout.onPlazaFloor(endX,startZ)){player.x=endX;player.z=startZ;player.vz=0;}      // slide along the shore
     else if(reefLayout.onPlazaFloor(startX,endZ)){player.x=startX;player.z=endZ;player.vx=0;}
@@ -1249,8 +1295,22 @@ function move(now, dt) {
       for(const a of [yaw,yaw+.40,yaw-.40])if(clearRideSpot(startX,startZ,a,.27,false)){player.heading=a;break;}
     }
   }
+  if(player.seaTour){
+    if(!seaAllowed(player.x,player.z)&&!landAvailable()){player.x=startX;player.z=startZ;player.vx=player.vz=0;}
+    else if(!landAvailable()){
+      seaWet=true;
+      if(now>=seaWait){
+        const to=offshoreCrossing(localSea(startX,startZ),localSea(),player.vx,player.vz);
+        if(to&&!reefLayout.onPlazaFloor(seabedFrame.x+to.x,seabedFrame.z+to.z)){
+          setSeaMist??=makeSeaMist();
+          seaFade={at:now,ms:matchMedia('(prefers-reduced-motion: reduce)').matches?420:930,to,jumped:false};
+          player.vx=player.vz=0;target=pendingAction=pendingVisit=undefined;
+        }
+      }
+    }else if(seaWet||!coastalSwimBand(player.x-seabedFrame.x,player.z-seabedFrame.z))leaveSeaLoop();
+  }
   if (Math.hypot(player.vx,player.vz) > .25) {
-    const heading = Math.atan2(player.vx,player.vz);
+    const heading = Math.atan2(player.vx*sx,player.vz*sz);
     const difference = Math.atan2(Math.sin(heading-player.heading),Math.cos(heading-player.heading));
     player.heading += difference*(1-Math.exp(-dt*12));
   }
@@ -1259,6 +1319,7 @@ function move(now, dt) {
 let nextSoundScene=0;
 function frame(now) {
   if(!view)return;
+  if(seaFade)tickSeaLoop(now);
   const dt = Math.min(.05,(now-(last||now))/1000);
   if(player.cookoutSeat&&(!view.canPicnicSit?.(player)||(cookoutPeer()?.cookoutSeat===player.cookoutSeat.id&&storyFlag('coopSlot')===1)))standUpCookout();
   player.cookoutMethod=outdoorStoveLive()&&selectedCookout?cookFx.method:null;
@@ -1309,7 +1370,7 @@ function frame(now) {
   buildButton.disabled=Boolean(current||cooking);
   document.querySelector('#life-open').disabled=Boolean(current);
   if(scooterButton){
-    scooterButton.hidden=OLD_LAYOUT||player.space!=='outdoor'||menuOpen()||buildMode.active||Boolean(current||cooking);
+    scooterButton.hidden=OLD_LAYOUT||player.space!=='outdoor'||menuOpen()||buildMode.active||Boolean(current||cooking||player.seaTour);
     scooterButton.disabled=scooterPending||!!player.jump||view.isFarming();
     const label=player.riding?'Park':scooterPending?'Calling…':'Scooter';
     if(scooterButton.lastElementChild.textContent!==label)scooterButton.lastElementChild.textContent=label;

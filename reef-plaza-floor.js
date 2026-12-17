@@ -2,6 +2,7 @@ import { boardwalkAt, deckHeight, bridgeDeckAt, seabedFrame } from './reef-seabe
 import { bridgeTopAt, pierAt } from './reef-world-water.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import {cookoutDeckOffset} from './biome-cookout-data.mjs';
+import {beachPierFloor} from './sunpetal-beach-cluster.mjs';
 // Floor heights of the Underwater Plaza, measured from its model: the highest upward-facing
 // surface in every 1 cm square of model space (192 x 192 cells over -0.96..0.96), in thousandths
 // of a model unit. -32768 marks open water. Cells are stored row by row (z, then x).
@@ -47,6 +48,7 @@ const hubFloor=.047;
 // Walking vs swimming follows the real terrain: dry banks, snow and shallows are walked, only ground that is truly under the water is swum.
 let terrainHeight=null;
 export function onPlazaFloor(x,z){
+  if(!OLD_LAYOUT&&beachPierFloor(x-seabedFrame.x,z-seabedFrame.z)!==null)return true;
   if(OLD_LAYOUT&&boardwalkAt(x,z))return true; // the old boardwalks and piers are part of the old layout
   if(OLD_LAYOUT&&pierAt(x-seabedFrame.x,z-seabedFrame.z))return true;   // the fishing piers are floors too: she walks out on them instead of swimming through the planks
   if(!terrainHeight)return false;
@@ -64,6 +66,7 @@ export function floorAt(x,z){
   const lx=x-seabedFrame.x,lz=z-seabedFrame.z;
   const bridge=OLD_LAYOUT?bridgeTopAt(lx,lz):null; // cleared map: Joyce's hub bridges come from the hub terrain
   if(bridge!==null)return bridge;
+  if(!OLD_LAYOUT){const deck=beachPierFloor(lx,lz);if(deck!==null)return deck;}
   // Walkers follow the real ground: dunes, banks and hills, so feet never sink into the grass.
   return terrainHeight?terrainHeight(lx,lz)+(OLD_LAYOUT?0:cookoutDeckOffset(lx,lz)):deckHeight;
 }

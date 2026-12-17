@@ -72,6 +72,8 @@ function makeNoiseTexture(){
   noiseTex=new T.DataTexture(data,N,N,T.RGBAFormat);noiseTex.wrapS=noiseTex.wrapT=T.RepeatWrapping;
   noiseTex.magFilter=T.LinearFilter;noiseTex.minFilter=T.LinearFilter;noiseTex.needsUpdate=true;return noiseTex;
 }
+import { layoutSampleGLSL } from './sunpetal-compact-map.mjs';
+
 // frame: where seabed-local (0,0) is in the world, so world-space positions map onto the baked weight maps.
 export function makeGroundMaterial(S,frame,{vertexColors=true}={}){
   const mat=new T.MeshStandardMaterial({vertexColors,roughness:.96,metalness:0});
@@ -86,6 +88,7 @@ export function makeGroundMaterial(S,frame,{vertexColors=true}={}){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform highp sampler2DArray uTiles;uniform sampler2D uWA,uWB,uWC,uNoise;uniform vec2 uFrame;uniform vec3 uMap,uTone;varying vec2 vSurf;varying vec2 vSlow;
 ${NOISE}
+${layoutSampleGLSL}
 // iPhone-safe blend: no loops over arrays, no branches around texture reads. Every pixel draws exactly its two strongest
 // tiles (four plain texture reads), mixed by their weights, so a pixel can never come out without a tile.
 void svTop(float w,float l,inout float w1,inout float l1,inout float w2,inout float l2){
@@ -97,7 +100,7 @@ vec3 svTone(vec3 t,float l){
 vec3 svLayer(float l,vec2 uvA,vec2 uvB,float mixAB){
   return svTone(mix(texture(uTiles,vec3(uvA,l)).rgb,texture(uTiles,vec3(uvB,l)).rgb,mixAB),l);}
 vec3 svGround(out float paint){
-  vec2 p=vSurf-uFrame;
+  vec2 p=svLayoutSample(vSurf-uFrame);
   vec2 wuv=((p-uMap.x)/uMap.y*(uMap.z-1.)+.5)/uMap.z;
   vec3 wa=texture(uWA,wuv).rgb,wb=texture(uWB,wuv).rgb,wc=texture(uWC,wuv).rgb;paint=clamp(wc.g,0.,1.);
   vec4 W1=vec4(wa,wb.r),W2=vec4(wb.g,wb.b,wc.r,0.);
@@ -166,11 +169,12 @@ export function makeWaterMaterial(kind,S,heights,frame){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform float uTime;uniform sampler2D uCol,uNrm,uGlint,uH;uniform vec4 uHBox,uK,uK2;uniform vec2 uHN,uFrame;uniform vec3 uK3;uniform vec3 uSky;varying vec2 vFlow;varying vec3 vWP;
 ${NOISE}
+${layoutSampleGLSL}
 float svGroundH(vec2 p){vec2 uv=((p-uHBox.xy)/uHBox.zw*(uHN-1.)+.5)/uHN;return texture2D(uH,uv).r;}
 vec3 svRipple(sampler2D t,vec2 uv){return texture2D(t,uv).xyz*2.-1.;}
 `)
       .replace('#include <map_fragment>',`
-vec2 p=vWP.xz-uFrame;
+vec2 p=svLayoutSample(vWP.xz-uFrame);
 float depth=vWP.y-svGroundH(p)+(svNoise(p*1.7+uTime*.3)-.5)*.05;
 vec3 wcol=texture2D(uCol,p/uK.x+uTime*uK.z*.05).rgb;
 // ripples: rivers run two half-offset phases along their flow (no stretching), still water drifts two layers apart

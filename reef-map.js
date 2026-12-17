@@ -1,5 +1,6 @@
 // The in-game island map: land, hills, lakes, rivers, the loop road, lots, zones and a pulsing marker for you.
 // Tap a named place to walk there. Open with the Map button or the M key.
+import { COMPACT,compactX,compactZ,coastWalkSamples } from './sunpetal-compact-map.mjs';
 import {worldPlan,lotPosition,ringRoute} from './reef-world-plan.js';
 import {riverPaths,seaStart} from './reef-world-water.js';
 import {relief} from './reef-relief.js';
@@ -7,14 +8,16 @@ import {seabedPads,seabedFrame,homeLots} from './reef-seabed-layout.js';
 import {BUS_STOPS} from './reef-bus.js';
 import {OLD_LAYOUT} from './layout-switch.js';
 import {RIVERS,PATHS,PONDS,BRIDGES,FESTIVAL_TREE_AT} from './world-terrain.js';
-import {loadWorldGround} from './world-ground.js';
+import {loadWorldGround} from './world-ground.js?v=compact-coast-1';
 import {HUB} from './hub-layout.js';
 import {COOKOUTS,COOKOUT_TRANSIT} from './biome-cookout-data.mjs';
 import {createPlazaAtlas} from './book-atlas.mjs?v=storybook-3';
 
 // The cleared map covers the whole 800 m biome map; the old island map was 340 m.
-const S=720,HALF=OLD_LAYOUT?170:400,K=S/(HALF*2);
-const px=(x,z)=>[(x+HALF)*K,(z+HALF)*K];
+const S=720,HALF=OLD_LAYOUT?170:400,TIGHT=COMPACT&&!OLD_LAYOUT;
+const K=TIGHT?S/Math.max(compactX.map(400)-compactX.map(-400),compactZ.map(400)-compactZ.map(-400)):S/(HALF*2);
+const mx=TIGHT?(compactX.map(400)+compactX.map(-400))/2:0,mz=TIGHT?(compactZ.map(400)+compactZ.map(-400))/2:0;
+const px=(x,z)=>[S/2+((TIGHT?compactX.map(x):x)-mx)*K,S/2+((TIGHT?compactZ.map(z):z)-mz)*K];
 const PLACES=[
   {id:'hub',label:'Town Center',x:0,z:-14,go:{x:0,z:6}},
   {id:'entrance',label:'Town Entrance',x:0,z:40,go:{x:0,z:46}},
@@ -45,14 +48,24 @@ function drawBiomeBase(){
     for(let k=0;k<w.N*w.N;k++){
       const i=k%w.N,j=(k/w.N)|0,h=w.H[k],sh=(w.H[Math.min(w.N*w.N-1,k+w.N+1)]-w.H[Math.max(0,k-w.N-1)])*-6;
       img.data[k*4]=w.col[k*3]+sh;img.data[k*4+1]=w.col[k*3+1]+sh;img.data[k*4+2]=w.col[k*3+2]+sh;img.data[k*4+3]=255;}
-    const tmp=document.createElement('canvas');tmp.width=tmp.height=w.N;tmp.getContext('2d').putImageData(img,0,0);
+    const tmpColors=img.data;const tmp=document.createElement('canvas');tmp.width=tmp.height=w.N;tmp.getContext('2d').putImageData(img,0,0);
     g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
-    const [a0,b0]=px(w.O,w.O),[a1,b1]=px(w.O+(w.N-1)*w.STEP,w.O+(w.N-1)*w.STEP);g.drawImage(tmp,a0,b0,a1-a0,b1-b0);
+    const [a0,b0]=px(w.O,w.O),[a1,b1]=px(w.O+(w.N-1)*w.STEP,w.O+(w.N-1)*w.STEP);if(!TIGHT)g.drawImage(tmp,a0,b0,a1-a0,b1-b0);else{
+      const img=g.createImageData(S,S);
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const u=Math.round((compactX.unmap((x-S/2)/K+mx)-w.O)/w.STEP);
+        const v=Math.round((compactZ.unmap((y-S/2)/K+mz)-w.O)/w.STEP);
+        if(u<0||v<0||u>=w.N||v>=w.N)continue;
+        img.data.set(tmpColors.subarray((v*w.N+u)*4,(v*w.N+u)*4+4),(y*S+x)*4);
+      }
+      g.putImageData(img,0,0);
+    }
     g.lineCap='round';g.lineJoin='round';
     const line=(pts,col,wd)=>{g.strokeStyle=col;g.lineWidth=wd;g.beginPath();pts.forEach(([x,z],i)=>{const [a,b]=px(x,z);i?g.lineTo(a,b):g.moveTo(a,b);});g.stroke();};
     for(const r of RIVERS){line(r.pts,'#5fb6d4',Math.max(3,r.hw*2*K));}
     for(const [x,z,rx,rz] of PONDS){const [a,b]=px(x,z);g.fillStyle='#5fb6d4';g.beginPath();g.ellipse(a,b,rx*K,rz*K,0,0,7);g.fill();}
     for(const p of PATHS){line(p.pts,'#fff6e2',5);line(p.pts,'#c9a77a',3);}
+    if(TIGHT){const shore=coastWalkSamples(2);line(shore,'#fff6e2',5);line(shore,'#b88e62',2.8);}
     for(const b of BRIDGES){const [a,c]=px(b.x,b.z);g.save();g.translate(a,c);g.rotate(-b.yaw);g.fillStyle='#8a6240';g.fillRect(-3,-b.half*K,6,b.half*2*K);g.restore();}
     // the village
     const [ha,hb]=px(HUB.x0,HUB.z0),[hc,hd]=px(HUB.x0+HUB.nx-1,HUB.z0+HUB.nz-1);

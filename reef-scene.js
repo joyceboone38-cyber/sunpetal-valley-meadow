@@ -9,6 +9,7 @@ import {natureBlock as twinklehoofTreeBlock} from './world-nature.js';
 import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-lot.js';
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
+import { makeCompactRender } from './sunpetal-compact-map.mjs';
 import { createReefRenderer } from './reef-renderer.js';
 import { createSkyControls, skyTransition, PILOT_SKY_FRAGMENT } from './sunpetal-sky-pilot.mjs';
 import { buildOpalCottage } from './opal-cottage.js';
@@ -23,7 +24,7 @@ import { buildMoonlacePearl } from './reef-keepsake.js';
 import { createStaticReefAssets, hasReefModel } from './reef-model-loader.js';
 import { createRegionalArt } from './reef-region-art.js';
 import { buildFarmIsland,buildCottageRoom } from './reef-homestead.js';
-import { buildSeabed as buildPlaza } from './reef-seabed.js?v=bakery-planters-1';
+import { buildSeabed as buildPlaza } from './reef-seabed.js?v=compact-coast-1';
 import { buildTownKit } from './reef-town-kit.js';
 import { createCaretaker } from './story/caretaker.js?v=townie-polish-2';
 import { createForestLife } from './reef-forests.js';
@@ -31,7 +32,7 @@ import { createPatrolNpc } from './story/patrol-npc.js';
 import { STORY_CONFIG } from './story/story-config.js';
 import { seabedFrame } from './reef-seabed-layout.js';
 import { setTownSolids } from './reef-town-solids.js';
-import { plazaLeft } from './reef-plaza-floor.js';
+import { plazaLeft } from './reef-plaza-floor.js?v=compact-coast-1';
 import { createUnderwaterEnvironment } from './underwater-environment.js?v=storybook-sky-1';
 import { loadSeaLife } from './sea-life.js';
 import { createFurniture } from './reef-furniture.js?v=cottage-table-food-1';
@@ -40,7 +41,7 @@ import { createJuice } from './reef-juice.js';
 import { createProps } from './reef-props.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { HUB_SHOPS } from './hub-shops.js';
-import { attachTownieSchedule, safeSpot, TOWNIE_ROLES, towniePhase } from './sunpetal-townies.mjs?v=townie-polish-2';
+import { attachTownieSchedule, safeSpot, TOWNIE_ROLES, towniePhase } from './sunpetal-townies.mjs?v=compact-coast-1';
 import { hubSolids as townieHubSolids } from './hub-world.js';
 import { loadHomeInterior } from './home-interior.js';
 
@@ -172,6 +173,7 @@ export function createReef(canvas, places) {
   }
   sky.add(cloudGroup);
   scene.add(sky);
+  const compactRender=makeCompactRender(seabedFrame,scene,sky);
   // Swap the simple puffs for the pastel cloud model once it has loaded.
   loadReefModel('./environment/props/pastel-clouds.glb').then(({scene:src})=>{
     const box=new T.Box3().setFromObject(src),size=box.getSize(new T.Vector3()),mats=new Map();
@@ -1913,7 +1915,7 @@ export function createReef(canvas, places) {
         pilotWasVisible=false;
       }
       skyMat.uniforms.nightBlend.value=0;
-      renderer.draw(scene,camera);
+      compactRender.render(camera,aim,space==='outdoor'&&!OLD_LAYOUT,(s,c)=>renderer.draw(s,c));
       return;
     }
     pilotWasVisible=true;
@@ -1938,7 +1940,7 @@ export function createReef(canvas, places) {
     scene.background.copy(scene.fog.color);
     const priorBackdrop=underwater.setBackdropVisible(false);
     try{
-      renderer.draw(scene,camera);
+      compactRender.render(camera,aim,space==='outdoor'&&!OLD_LAYOUT,(s,c)=>renderer.draw(s,c));
     }finally{
       underwater.setBackdropVisible(priorBackdrop);
       sun.color.copy(pilotBase.sun);sun.intensity=sunI;
@@ -1952,13 +1954,14 @@ export function createReef(canvas, places) {
   const buildPlane=new T.Plane(new T.Vector3(0,1,0),buildPlaneBase);
   const buildHit=new T.Vector3();
 
-  function screenRay(x,y){
+  function screenRay(x,y,visual=false){
     const rect=canvas.getBoundingClientRect();
-    pickRay.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2),camera);
+    pickRay.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2),compactRender.camera()??camera);
+    if(!visual)compactRender.rayToLogical(pickRay.ray);
     return pickRay;
   }
   function pick(x,y){
-    return screenRay(x,y).ray.intersectPlane(plane,new T.Vector3());
+    return compactRender.unpack(screenRay(x,y,true).ray.intersectPlane(plane,new T.Vector3()));
   }
   const bedHit=new T.Vector3();
   function pickFarmBed(x,y){
@@ -2027,11 +2030,12 @@ export function createReef(canvas, places) {
   }
   return {
     setCinematic(fn){cineCam=fn||null;},
+    focusSeaLoop(x,z){focus.x=x;focus.z=z;lastPose.x=x;lastPose.z=z;},
     // aim the camera at an animal (world metres), or release it
     huntView(on,x=0,y=0,z=0){huntOn=!!on;if(on)huntFocus.set(x,y,z);},
     // where a world point lands on the screen, in page pixels; null when it is behind the camera
     project(x,y,z){
-      projV.set(x,y,z).project(camera);if(projV.z>1||projV.z<-1)return null;
+      if(!compactRender.project(projV,x,y,z))projV.set(x,y,z).project(camera);if(projV.z>1||projV.z<-1)return null;
       const r=canvas.getBoundingClientRect();return {x:r.left+(projV.x*.5+.5)*r.width,y:r.top+(-projV.y*.5+.5)*r.height};
     },
     get caretaker(){return caretaker;},get elena(){return elena;},get noticeBoard(){return noticeBoardPos;},get shopkeepers(){return shopkeepers;},get scene(){return scene;},

@@ -1,7 +1,7 @@
 // Fishing and hunting mini-games: small, forgiving, one-thumb. Both are bottom-of-screen cards over the live world.
 import {ING,FISH,bitesAt,hoursText} from './reef-cook-data.js';
 import {setBusy} from './reef-busy.js';
-import {bobberApi} from './reef-gather.js';
+import {bobberApi} from './reef-gather.js?v=compact-coast-1';
 import {fishBarBonus} from './story/hobbies.js';
 import {has as hasBuff} from './reef-buffs.js';
 

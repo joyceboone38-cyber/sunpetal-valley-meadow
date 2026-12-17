@@ -3,7 +3,7 @@
 // Different from Elena's errands, which are about doing things; the board is about bringing things.
 import {story,saveStory} from './state.js';
 import {emit} from './events.js';
-import {NEIGHBORS,addFriendship} from './friends.js';
+import {NEIGHBORS,addFriendship} from './friends.js?v=compact-coast-1';
 import {ING} from '../reef-cook-data.js';
 import {crops} from '../reef-crops.js';
 import {winterFestival,WINTER} from './seasonal.js';

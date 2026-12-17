@@ -2,9 +2,9 @@ import {sound} from './sunpetal-audio.mjs?v=1';
 import {has as hasBuff} from './reef-buffs.js';
 import { levelInfo } from './story/levels.js';
 import "./reef-save.js";
-import { onPlaza } from './reef-plaza-floor.js';
+import { onPlaza } from './reef-plaza-floor.js?v=compact-coast-1';
 import { outfits } from './reef-avatar.js';
-import { reefLayout } from './reef-layout.js';
+import { reefLayout } from './reef-layout.js?v=compact-coast-1';
 import { furnitureCatalog, furnitureById, furnitureRadius, roomFloor, furnitureCategories, furnitureCategory } from './reef-furniture.js'; // [sunpetal-shop]
 import { MARKET_STALLS, marketOpen } from './market.js';
 import { sanitizeCooking } from './reef-cook-data.js?v=cottage-table-food-1';

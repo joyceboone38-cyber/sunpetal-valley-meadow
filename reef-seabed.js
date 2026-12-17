@@ -7,7 +7,7 @@ import {buildFarmZone} from './reef-farm-zone.js';
 import {buildAnimals} from './reef-animals.js';
 import {buildPondLife} from './reef-pond-life.js';
 import {buildSeaCreatures} from './reef-sea-creatures.js';
-import {buildGather} from './reef-gather.js';
+import {buildGather} from './reef-gather.js?v=compact-coast-1';
 import {buildStoveFx} from './reef-stove-fx.js';
 import {buildPaths,onPathOrPlaza,nearHouse} from './reef-paths.js';
 import {buildHouse,HOUSE_STYLES,NPC_HOME_STYLES} from './reef-house-kit.js';
@@ -18,7 +18,7 @@ import {villageRise,ledgeRise} from './reef-village-terrain.js';
 import {worldPlan,townRoadPoints} from './reef-world-plan.js';
 import {buildVillageStream} from './reef-village-stream.js';
 import {grassTile} from './reef-grass-tile.js';
-import {setTerrainHeight} from './reef-plaza-floor.js';
+import {setTerrainHeight} from './reef-plaza-floor.js?v=compact-coast-1';
 import * as T from './vendor/three.module.min.js';
 import { paintProp } from './reef-paint.js';
 import { editableVillageHome, townBuildings, villageBuildings, playerLotIds, seabedFrame, seabedPads, homeLots, seabedSamples, deckHeight, seabedSolidsWorld } from './reef-seabed-layout.js';
@@ -33,15 +33,16 @@ import { addNeighborHomes } from './neighbor-homes.mjs';
 import { addBlossomTrees } from './blossom-trees.mjs?v=orchard-gardens-1';
 import { addPlazaLandscaping } from './plaza-landscaping.mjs?v=orchard-gardens-1';
 import { loadFestival } from './festival.js?v=bakery-planters-1';
-import { floorAt as worldFloorAt, setWaterBlock } from './reef-plaza-floor.js';
+import { floorAt as worldFloorAt, setWaterBlock } from './reef-plaza-floor.js?v=compact-coast-1';
 import { buildWorldNature as buildWildValley } from './world-nature.js';
 import { buildOrchard } from './orchard.js';
 // fireflies and moths come out in the real evening, like the game's lanterns
 const nightNow=()=>{const h=new Date().getHours();return h>=19||h<6;};
 import { ING } from './reef-cook-data.js';
-import { loadSurfaces, makeGroundMaterial, dressHubMeadow, tickWater, heightTexture, makeWaterMaterial } from './world-surfaces.js';
-import { loadWorldGround, dressWithMeadow, buildWorldMesh, buildWorldWater as buildBiomeWater, buildBridges, buildDirtPaths } from './world-ground.js';
+import { loadSurfaces, makeGroundMaterial, dressHubMeadow, tickWater, heightTexture, makeWaterMaterial } from './world-surfaces.js?v=compact-coast-1';
+import { loadWorldGround, dressWithMeadow, buildWorldMesh, buildWorldWater as buildBiomeWater, buildBridges, buildDirtPaths } from './world-ground.js?v=compact-coast-1';
 import { createSettlementStream } from './reef-settlement-stream.js';
+import {addBeachCluster} from './sunpetal-beach-cluster.mjs';
 
 // The Sunpetal seabed town. No floating islands: the town sits on the sea floor, joined by warm
 // wooden boardwalks and round wooden decks (one per building), with a shell fountain at the
@@ -122,6 +123,7 @@ export function buildSeabed(scene) {
     group.add(mesh,buildBridges(),buildDirtPaths(walkHeight));
     if(S)group.add(buildBiomeWater(w,S,seabedFrame));
     loadBusStopModels(group,settlementAssets.load,walkHeight,root=>state.hub?.glow.subtree(root,'bus'));
+    addBeachCluster(group,seabedFrame,settlementAssets.load,walkHeight).then(root=>{state.beachCluster=root;}).catch(e=>console.warn('beach cluster unavailable',e));
     // Woodcutting V2 trees, Wild Foraging V2 plants and Garden Insects V2 across the valley
     // Orchard V4 fruit trees first, so the wild trees and plants keep clear of them
     state.orchard=buildOrchard(group,{groundHeight:walkHeight});
@@ -1015,6 +1017,7 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
       state.animals?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.pondLife?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.sea?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
+      state.beachCluster?.userData.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.farmZone?.update(time,px-seabedFrame.x,pz-seabedFrame.z);
       state.park?.update(time);
       state.kitchen?.update(time);

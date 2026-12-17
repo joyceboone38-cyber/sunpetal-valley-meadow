@@ -24,7 +24,7 @@ export const CARETAKER=[
       ['cafe','Cafe Keeper','The fishermen used to line up here at dawn. Sit anywhere you like. The kettle is always on.'],
       ['flower_shop','Florist','Welcome to Sunpetal! Your garden will bloom again, you will see.'],
       ['general_store','Shopkeeper','Seeds, tools and a little of everything. Shells have been the coin here since the first boats.'],
-      ['boutique','Boutique Keeper','Every outfit here has a story. Try on whatever catches your eye.'],
+      ['boutique','Fisherman','For a cookout catch, try the long pier just down the sand. Want a quieter cast? Follow the dune path to the little pier by the tide pools.'],
       ['craft_workshop','Crafter','Bring me a good idea and I will help you make it real.']
      ].map(([id,speaker,text])=>({id:'shop-'+id,npc:id,speaker,text,repeatable:true})),
   // everyday chatter, repeatable

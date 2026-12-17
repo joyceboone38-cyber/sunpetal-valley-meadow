@@ -17,7 +17,7 @@ export const NEIGHBORS={
   cafe:{name:'Cafe Keeper',loves:['honey'],kinds:['herb','berry']},
   flower_shop:{name:'Florist',loves:['lavender','chamomile'],kinds:['herb','sweet']},
   general_store:{name:'Shopkeeper',loves:['salt'],kinds:['pantry','spice']},
-  boutique:{name:'Boutique Keeper',loves:['cocoa'],kinds:['sweet','berry']},
+  boutique:{name:'Fisherman',loves:['cocoa'],kinds:['sweet','berry']},
   craft_workshop:{name:'Crafter',loves:['truffle'],kinds:['mushroom','nut']}
 };
 const today=()=>new Date().toISOString().slice(0,10);

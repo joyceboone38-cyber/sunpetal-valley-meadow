@@ -4,7 +4,7 @@ import {NARRATION,LETTER} from './prologue-text.js';
 import {levelInfo,mermaidOpen,mermaidLevel} from './levels.js';
 import {story,flag,setFlag,subscribe} from './state.js';
 import {HOBBIES,hobbyInfo,collectionData} from './hobbies.js';
-import {NEIGHBORS,friendInfo,TIERS} from './friends.js';
+import {NEIGHBORS,friendInfo,TIERS} from './friends.js?v=compact-coast-1';
 import {keepsakeSummary,mysteryStatus} from './keepsakes.js';
 import {ING} from '../reef-cook-data.js';
 import {allQuests,questStatus,trackQuest,trackedSummary} from './quests.js';

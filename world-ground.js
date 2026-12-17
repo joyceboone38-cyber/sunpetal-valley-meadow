@@ -2,10 +2,11 @@
 // and answers "how high is the ground here" for walking. Also the rivers' and sea's water, wooden bridges and dirt paths.
 import * as T from './vendor/three.module.min.js';
 import { riverLevel, RIVERS, PATHS, PATH_HALF, BRIDGES, PONDS, bridgeTop, deckHeight, worldWaterBlocks, onFestivalPond, FESTIVAL_POND } from './world-terrain.js';
+import { COMPACT,coastWalkSamples } from './sunpetal-compact-map.mjs';
 import { marketOpen } from './market.js';
 import { usePathMaterial, worldUVs } from './reef-path-materials.js';
 import { HUB } from './hub-layout.js';
-import { heightTexture, makeWaterMaterial, stillFlow } from './world-surfaces.js';
+import { heightTexture, makeWaterMaterial, stillFlow } from './world-surfaces.js?v=compact-coast-1';
 
 export async function loadWorldGround(url='./environment/world/world-ground.bin?v=picnic-bus-access-2'){
   const buf=await (await fetch(url)).arrayBuffer(),dv=new DataView(buf);
@@ -115,6 +116,25 @@ export function buildDirtPaths(height,frameToWorld){
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
     worldUVs(geo,2.2);
     const m=new T.Mesh(geo,mat);m.name='Dirt path '+p.id;m.receiveShadow=true;g.add(m);
+  }
+  if(COMPACT){
+    const pts=coastWalkSamples(),pos=[],colors=[],idx=[],SECTION=7;
+    pts.forEach(([x,z],i)=>{
+      const [a,b]=pts[Math.max(0,i-1)],[c,d]=pts[Math.min(pts.length-1,i+1)],dx=c-a,dz=d-b,L=Math.hypot(dx,dz)||1;
+      const w=1.27+.19*Math.sin(i*.11)+.10*Math.cos(i*.37),fade=Math.min(1,i/8,(pts.length-1-i)/6);
+      for(let j=0;j<SECTION;j++){
+        const u=(j-3)/3,r=w*u,X=x-dz/L*r,Z=z+dx/L*r;
+        pos.push(X,height(X,Z)+.06,Z);
+        colors.push(1,1,1,fade*(Math.abs(u)>.95?0:Math.abs(u)>.6?.42:.87));
+        if(i&&j){const q=i*SECTION+j;idx.push(q-SECTION-1,q-1,q-SECTION,q-SECTION,q-1,q);}
+      }
+    });
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,4));
+    geometry.setIndex(idx);geometry.computeVertexNormals();worldUVs(geometry,2.2);
+    const trail=new T.MeshStandardMaterial({color:'#dabc91',roughness:.95,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
+    usePathMaterial(trail,'sand');
+    const mesh=new T.Mesh(geometry,trail);mesh.name='Coastal route • village to beach';mesh.receiveShadow=true;g.add(mesh);
   }
   return g;
 }

@@ -1,4 +1,4 @@
-import { floorAt, onPlazaFloor, onPlaza } from './reef-plaza-floor.js';
+import { floorAt, onPlazaFloor, onPlaza } from './reef-plaza-floor.js?v=compact-coast-1';
 import { homeLots, seabedFrame } from './reef-seabed-layout.js';
 import { OLD_LAYOUT } from './layout-switch.js';
 import { HUB_SHOPS } from './hub-shops.js';

@@ -5,7 +5,7 @@ export const TOWNIE_ROLES=Object.freeze({
   cafe:{name:'Market Vendor',file:'Sunpetal_Market_Vendor_V1.glb',day:[20,17],via:[[29,24],[29,35],[14.5,35]]},
   flower_shop:{name:'Grandma',file:'Sunpetal_Grandma_V1.glb',day:[22,23]},
   craft_workshop:{name:'Librarian',file:'Sunpetal_Librarian_V1.glb',day:[-3.4,5.8],via:[[-15.5,-3.5],[-24,-5],[-29,-8.5]]},
-  boutique:{name:'Fisherman',file:'Sunpetal_Fisherman_V1.glb',day:[-1.7,131.4],via:[[-1.5,116.5],[-1.5,102],[-1,87.5],[-1,73],[-1,58.5],[-1,44],[-1,29.5],[-1.5,16],[-6,5.5],[-15.5,-9],[-16,-11.5],[-20,-15]]}
+  boutique:{name:'Fisherman',file:'Sunpetal_Fisherman_V1.glb',day:[21.6,267.2],faceDay:[24.4,261],via:[[16.5,260],[12.0,248],[6,232],[1,217],[-1,201],[-1,185],[-1,169],[-1,153],[-1,137],[-1.5,116.5],[-1.5,102],[-1,87.5],[-1,73],[-1,58.5],[-1,44],[-1,29.5],[-1.5,16],[-6,5.5],[-15.5,-9],[-16,-11.5],[-20,-15]]}
 });
 export const towniePhase=(shop,now)=>{const m=(now.getHours()*60+now.getMinutes())/60;return m>=23||m<6?'inside':m<shop.open||m>=shop.close?'porch':'day';};
 const TOL=.08, dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), snap=v=>Math.round(v*2)/2;
