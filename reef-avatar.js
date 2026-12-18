@@ -158,6 +158,39 @@ async function prepareOutfit(id) {
   };
 }
 
+
+// Original in-place alternating skating push; keep the calm idle pose for the unmodified bones.
+function skatingClip(T,avatar,bones){
+  const idle=avatar.clips.get('Idle');
+  if(!idle||!bones.legs.every(l=>l[0]&&l[1]&&l[2]))return null;
+  const dur=1.5,times=[0,.1875,.375,.5625,.75,.9375,1.125,1.3125,1.5],tracks=new Map();
+  for(const t of idle.tracks){
+    const size=t.getValueSize(),v=Array.from(t.values.slice(0,size)),base=t.clone();
+    base.times=new Float32Array([0,dur]);base.values=new Float32Array([...v,...v]);tracks.set(t.name,base);
+  }
+  avatar.pivot.updateMatrixWorld(true);
+  const q=new T.Quaternion(),axisX=new T.Vector3(1,0,0),axisZ=new T.Vector3(0,0,1);
+  const add=(bone,fn)=>{
+    if(!bone)return;
+    const name=bone.name+'.quaternion',old=tracks.get(name);
+    const root=old?new T.Quaternion().fromArray(old.values,0):bone.quaternion.clone();
+    const inv=bone.getWorldQuaternion(new T.Quaternion()).invert();
+    const x=axisX.clone().applyQuaternion(inv),z=axisZ.clone().applyQuaternion(inv);
+    const values=times.flatMap(t=>{const [pitch,roll]=fn(t/dur*2*Math.PI);return root.clone().multiply(q.setFromAxisAngle(x,pitch)).multiply(new T.Quaternion().setFromAxisAngle(z,roll)).normalize().toArray();});
+    tracks.set(name,new T.QuaternionKeyframeTrack(name,times,values));
+  };
+  bones.legs.forEach(([thigh,knee,foot],i)=>{
+    const side=i===0?1:-1,push=p=>Math.max(0,Math.sin(p+i*Math.PI));
+    add(thigh,p=>[-.14+.30*push(p),side*(.10+.15*push(p))]);
+    add(knee,p=>[.22+.21*push(p),0]);add(foot,p=>[-.10-.08*push(p),0]);
+  });
+  bones.arms.forEach(([upper,elbow],i)=>{
+    const side=i===0?1:-1;
+    add(upper,p=>[-.04+.13*Math.sin(p+i*Math.PI),side*(.24+.07*Math.sin(p+i*Math.PI))]);add(elbow,p=>[-.13,0]);
+  });
+  return new T.AnimationClip('Skate Glide',dur,[...tracks.values()]);
+}
+
 export function createAvatar(scene) {
   const actor=new T.Group();
   const body=new T.Group();
@@ -371,6 +404,10 @@ export function createAvatar(scene) {
       activeName=undefined;
       clock=0;
       body.add(outfit.pivot);
+      if(!outfit.clips.has('Skate Glide')){
+        const clip=skatingClip(T,outfit,scooterBones(outfit.pivot));
+        if(clip)outfit.clips.set(clip.name,clip);
+      }
       actor.userData.outfit=id;
       return true;
     }catch(error){
@@ -412,7 +449,7 @@ export function createAvatar(scene) {
     const picnicClip=picnicSeat&&picnicClipFor(player);
     const chair=ride&&(current.clips.has('Chair_Sit_Idle_F')?'Chair_Sit_Idle_F':current.clips.has('Sit_Cross_Legged')?'Sit_Cross_Legged':'Idle');
     const clip=chair||picnicClip||gesture?.name||fish||(current.review&&player.jump?.phase)||emote?.name||(cooking==='outdoor'&&current.clips.has('Outdoor Cooking')?'Outdoor Cooking':cooking&&current.clips.has('Cooking')?'Cooking'
-      :inWater&&moving?'Channel Swim':inWater&&current.clips.has('Water Idle')?'Water Idle':speed>7.9?'Run':moving?'Walk':'Idle');
+      :player.skating&&!inWater&&moving&&current.clips.has('Skate Glide')?'Skate Glide':inWater&&moving?'Channel Swim':inWater&&current.clips.has('Water Idle')?'Water Idle':speed>7.9?'Run':moving?'Walk':'Idle');
     if(clip!==activeName){
       const next=current.mixer.clipAction(current.clips.get(clip));
       if(active){if(ride)active.stop();else active.fadeOut(.24);}
@@ -566,8 +603,9 @@ export function createAvatar(scene) {
     const grounded=!inWater;
     actor.position.set(player.x,grounded?ground+(player.jump?.height??0):(inWater?(player.swimY??.35):.14)+tilt*.30+hover+extra.lift,player.z);
     actor.rotation.y=player.heading;
-    body.rotation.x=grounded?0:tilt+extra.pitch;
-    body.rotation.z=grounded?0:extra.roll;
+    const skating=player.skating&&grounded&&!cooking&&!player.jump;
+    body.rotation.x=grounded?(skating&&!reducedMotion&&moving?.08:0):tilt+extra.pitch;
+    body.rotation.z=grounded?(skating&&!reducedMotion&&moving?Math.sin(time*4.19)*.07:0):extra.roll;
     body.scale.set(grounded?1:extra.sx,grounded?1:extra.sy,grounded?1:extra.sz);
     // The authored character's foot pose can sit below its rest-pose origin.
     // Correct penetration against the actual walking surface without editing the rig.
