@@ -1,3 +1,4 @@
+import { FESTIVAL_POND } from './world-terrain.js';
 import {createScooter} from './sunpetal-scooter.mjs?v=scooter-1';
 import {createDishPop} from './reef-dish-pop.js';
 import { createField } from './reef-field.js';
@@ -1615,6 +1616,7 @@ export function createReef(canvas, places) {
     focus.z+=(player.z-free*(1.8+homeFraming*1.65-player.vz*.18+channelFraming*1.65)-focus.z)*focusSmooth;
     // Swimmer and camera ride the plaza's floors, bridges and stairs.
     let floorNow=space==='outdoor'?places.floorAt(player.x,player.z):0;
+    if(player.skating)floorNow=Math.max(floorNow,FESTIVAL_POND.ice);
     let onTownSurface=false;
     if(space==='outdoor'&&townKitGroup.visible&&townWalkSurfaces.length){
       walkOrigin.set(player.x,Math.max(2,floorNow+1),player.z);
@@ -1746,7 +1748,7 @@ export function createReef(canvas, places) {
     } // the town and its sea life load once she leaves her Homebase
     const overPlaza=player.x>=plazaLeft-1&&player.x<24;
     // The town is a walkable meadow: she only swims over the lagoon, the pond, the open sea beyond it, or on Luma's current.
-    const inWater=space==='outdoor'&&!onTownSurface&&!places.onPlazaFloor(player.x,player.z)||Boolean(current);
+    const inWater=space==='outdoor'&&!player.skating&&!onTownSurface&&!places.onPlazaFloor(player.x,player.z)||Boolean(current);
     player.swimY=space==="outdoor"&&!current?-.78:undefined;
     if(current||cooking||Math.hypot(player.vx,player.vz)>.34) fitting=false;
     fittingBlend+=((fitting?1:0)-fittingBlend)*(1-Math.exp(-dt*(reduceMotion?18:5.6)));
