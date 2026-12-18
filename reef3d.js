@@ -1,3 +1,4 @@
+import { skateMotion } from './sunpetal-skating.mjs';
 import {plazaShopAt,plazaShopAction} from './sunpetal-storefronts.mjs?v=bakery-planters-1';
 import { showActionPrompt } from './sunpetal-action-prompt.mjs?v=townie-talk-1';
 import {sound} from './sunpetal-audio.mjs?v=1';
@@ -1086,7 +1087,7 @@ async function toggleScooter(){
 scooterButton?.addEventListener('click',toggleScooter);
 function requestJump(){
   if(player.cookoutSeat){standUpCookout();return;}
-  if(player.riding)return;
+  if(player.riding||onSkatingPond())return;
   if(!view?.canJump()||current||cooking||menuOpen()||buildMode.active||view.isFarming()||player.jump||!landAvailable())return;
   target=pendingAction=pendingVisit=undefined;
   player.jump={phase:'JumpStart',elapsed:0,height:0,velocity:3.10};sound.play('jump',.47);
@@ -1108,6 +1109,9 @@ function updateJump(dt){
   }else if(jump.phase==='JumpLand'&&jump.elapsed>=.36)delete player.jump;
 }
 
+function onSkatingPond(){
+ return !OLD_LAYOUT&&player.space==='outdoor'&&festivalOn()&&onFestivalPond(player.x-seabedFrame.x,player.z-seabedFrame.z)&&!player.riding&&!player.jump&&!player.seaTour&&!current&&!cooking&&!cine&&!view?.isFarming();
+}
 function move(now, dt) {
   if(seaFade){player.vx=player.vz=0;return;}
   if(cine){player.vx=player.vz=0;target=pendingAction=pendingVisit=undefined;return;}   // controls are locked during the cutscene
@@ -1168,9 +1172,13 @@ function move(now, dt) {
   }
   const magnitude = Math.hypot(x,z) || 1;
   // A calm stroll: slower than before. Shift or the Burst button still sprints.
-  const speed = (player.riding?13.4:player.seaTour&&!landAvailable()?6.0:keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*(player.riding?1:life.speedBoost);
+  let speed = (player.riding?13.4:player.seaTour&&!landAvailable()?6.0:keys.has('shift') || now < boostUntil ? 9 : 4.2)*pace*(pad.active?Math.min(1,Math.hypot(pad.x,pad.z)):1)*(player.riding?1:life.speedBoost);
   const onIce=player.space==='outdoor'&&(OLD_LAYOUT?iceAt(player.x-seabedFrame.x,player.z-seabedFrame.z):festivalOn()&&onFestivalPond(player.x-seabedFrame.x,player.z-seabedFrame.z));
-  const response = 1-Math.exp(-dt*(player.riding ? (x||z ? 5.6 : 8.5) : onIce ? (x||z ? 1.6 : .45) : distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
+  let response = 1-Math.exp(-dt*(player.riding ? (x||z ? 5.6 : 8.5) : onIce ? (x||z ? 1.6 : .45) : distance(player,farm)<2.8 ? 15 : x || z ? 9 : 6));
+  if(onSkatingPond()&&!target){
+    const skating=skateMotion({input:x||z,brake:keys.has('shift')||now<boostUntil,pace,analog:pad.active?Math.hypot(pad.x,pad.z):1,dt});
+    speed=skating.speed;response=skating.response;
+  }else if(onIce&&target){response=1-Math.exp(-dt*9);}
   const compactKeys=COMPACT&&!OLD_LAYOUT&&player.space==='outdoor';
   const sx=compactKeys?compactX.rate(player.x-seabedFrame.x):1,sz=compactKeys?compactZ.rate(player.z-seabedFrame.z):1;
   // Keep the same walking pace in visible metres after squeezing the gaps.
@@ -1328,12 +1336,19 @@ function frame(now) {
   if(outdoorStoveLive())document.body.dataset.cookingOutdoors='true';
   else delete document.body.dataset.cookingOutdoors;
   if(stoveSlide){const k=Math.min(1,(now-stoveSlide.t)/450),e=k*k*(3-2*k);player.x=stoveSlide.x+(cookingPoint.x-stoveSlide.x)*e;player.z=stoveSlide.z+(cookingPoint.z-stoveSlide.z)*e;player.heading=Math.atan2(kitchen.x-player.x,kitchen.z+.16-player.z);if(k>=1)stoveSlide=null;}
-  const walkAudio=!player.riding&&!cooking&&!current&&!stoveSlide&&!player.jump&&!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming()&&landAvailable();
+  const walkAudio=!onSkatingPond()&&!player.riding&&!cooking&&!current&&!stoveSlide&&!player.jump&&!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming()&&landAvailable();
   const prevX=player.x,prevZ=player.z,prevSpace=player.space;
   if(cooking)updateCooking(now);
   else if(!menuOpen()&&(!buildMode.active||buildMode.walking)&&!view.isFarming())move(now,dt);
   sound.step(walkAudio&&prevSpace===player.space?Math.hypot(player.x-prevX,player.z-prevZ):0,
     player.space==='cottage'||stoneAt(player.x-seabedFrame.x,player.z-seabedFrame.z));
+  player.skating=onSkatingPond()&&!target&&!menuOpen()&&!buildMode.active;
+  document.body.toggleAttribute('data-skating',player.skating);
+  const skateButton=document.querySelector('#burst');
+  const skateLabel=player.skating?'Brake':'Burst';
+  if(skateButton&&skateButton.textContent.trim()!==skateLabel){
+    skateButton.textContent=skateLabel;skateButton.setAttribute('aria-label',skateLabel);
+  }
   if(!menuOpen()&&!buildMode.active)updateJump(dt);
   else view.cancelFarm();
   if(player.space!=='cottage')player.space=!player.forestVisit&&onFarmIsland(player)?'farm':'outdoor';
@@ -1377,7 +1392,7 @@ function frame(now) {
     if(scooterButton.getAttribute('aria-label')!==label)scooterButton.setAttribute('aria-label',label);
     document.body.toggleAttribute('data-riding-scooter',!!player.riding);
   }
-  jumpButton.disabled=player.riding||!view.canJump()||!!(current||cooking||player.jump||view.isFarming())||!landAvailable();
+  jumpButton.disabled=player.skating||player.riding||!view.canJump()||!!(current||cooking||player.jump||view.isFarming())||!landAvailable();
   emoteButton.disabled=player.riding||!view||!!(current||cooking||player.jump||view.isFarming());
   if(emoteButton.disabled)emotePanel.hidden=true;
   const travelLabel = inBoutique()?'Leave Boutique':player.space==='cottage'?'Leave cottage':player.space==='farm'?'Return to the Plaza'
@@ -1413,7 +1428,8 @@ function frame(now) {
   const region = player.space==='farm'?'Pearl Reef Sanctuary':inBoutique()?'Rosewood Boutique':player.space==='cottage'?'Sunpetal Cottage'
     :!OLD_LAYOUT?areaName(player.x-seabedFrame.x,player.z-seabedFrame.z)
     :player.x < -69 ? 'Homes Village' :player.x < 4 ? 'Sunpetal Plaza' : player.x > 8 ? (player.z < -3.3 ? 'Glassfin Grotto' : 'Moonlace Reef') : 'Luma’s Current';
-  if (location.textContent !== region) location.textContent = region;
+  const displayRegion=player.skating?'Winter Festival · Ice skating':region;
+  if (location.textContent !== displayRegion) location.textContent = displayRegion;
   document.body.dataset.questStep = String(step);
   document.body.dataset.fountainSpot = String(display);
   document.body.dataset.traveling = String(Boolean(current));
@@ -1626,7 +1642,7 @@ villageGo.addEventListener('click',()=>{
 });
 farmAccess.addEventListener('click',()=>{if(current||menuOpen()||player.space==='farm')return;player.forestVisit=false;changeSpace('farm',farmIsland.arrival,-Math.PI/2);});
 for (const button of spotButtons) button.addEventListener('click', () => chooseSpot(Number(button.dataset.fountainSpot)));
-document.querySelector('#burst').addEventListener('click', () => { if(!cooking){boostUntil=performance.now()+1200;sound.play('burst',.56);} });
+document.querySelector('#burst').addEventListener('click', () => { if(!cooking){boostUntil=performance.now()+1200;if(!onSkatingPond())sound.play('burst',.56);} });
 document.querySelector('#help').addEventListener('click', () => { if(!cooking){keys.clear();guide.showModal();} });
 
 export function stopReef() {
