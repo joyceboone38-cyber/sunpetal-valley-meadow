@@ -1,4 +1,4 @@
-// Snapshot of Sunpetal live cookbook, pantry, crops and furniture IDs/prices. Prepared-dish prices use base cookbook values for preview only.
+// Active shop catalog. Outfit offers will return when approved new wardrobe models are imported.
 export const CATALOG={
   "bakery": [
     {
@@ -526,20 +526,6 @@ export const CATALOG={
       "price": 60,
       "icon": "🪞",
       "type": "stash"
-    },
-    {
-      "id": "plaza_joy_rosebrew",
-      "name": "Joy · Rosebrew outfit",
-      "icon": "👗",
-      "price": 0,
-      "type": "outfits"
-    },
-    {
-      "id": "plaza_joy_jademoth",
-      "name": "Joy · Jademoth outfit",
-      "icon": "👗",
-      "price": 0,
-      "type": "outfits"
     }
   ],
   "workshop": [

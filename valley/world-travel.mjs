@@ -44,15 +44,23 @@ export function busUrl(from,to,base=location.href){if(!busNeighbors(from).includ
 export function hasBusArrival(id,url=location.href){const p=new URL(url).searchParams;return p.get('bus')==='1'&&busNeighbors(p.get('from')).includes(id);}
 export const hasArrival=(id,url=location.href)=>{const p=new URL(url).searchParams;return p.get('travel')==='1'&&canTravel(p.get('from'),id)};
 const KEY='sunpetal-world-travel-test-state-v1';
-export function readTravelState(storage=globalThis.sessionStorage){
- try{const s=JSON.parse(storage.getItem(KEY)||'{}');return {night:!!s.night,bag:s.bag&&typeof s.bag==='object'?s.bag:{},look:s.look==='plaza_taylor_lilybell'?s.look:'plaza_joy_hibiscus'};}catch{return {night:false,bag:{},look:'plaza_joy_hibiscus'}}
+export const PLAYER_KEY='sunpetal-selected-player-v1';
+export const PLAYER_LOOKS=Object.freeze({plaza_joy_hibiscus:'Joy',plaza_taylor_lilybell:'Taylor'});
+export const validPlayer=id=>Object.hasOwn(PLAYER_LOOKS,id)?id:'plaza_joy_hibiscus';
+export function readTravelState(storage=globalThis.sessionStorage,preferences=globalThis.localStorage){
+ let look=null,s={};try{look=preferences?.getItem(PLAYER_KEY)}catch{}try{s=JSON.parse(storage?.getItem(KEY)||'{}')||{}}catch{}
+ return {night:!!s.night,bag:s.bag&&typeof s.bag==='object'?s.bag:{},look:validPlayer(look||s.look)};
 }
-export function saveTravelState(patch,storage=globalThis.sessionStorage){const next={...readTravelState(storage),...patch};try{storage.setItem(KEY,JSON.stringify(next))}catch{}return next}
+export function saveTravelState(patch,storage=globalThis.sessionStorage){const next={...readTravelState(storage),...patch};next.look=validPlayer(next.look);try{storage?.setItem(KEY,JSON.stringify(next))}catch{}return next}
+export function selectPlayer(look,preferences=globalThis.localStorage,session=globalThis.sessionStorage){
+ if(!Object.hasOwn(PLAYER_LOOKS,look))return false;try{preferences?.setItem(PLAYER_KEY,look)}catch{}
+ saveTravelState({look},session);return true;
+}
 export function mountTravel({id,stage,approachGate,walkGate,onOpen,onBlocked,onTravel,position,isWalking,approachBus,canInteract=()=>true}){
  let destination=null,active=false,busy=false,frame=0,mode='gate';
  const link=document.createElement('link');link.rel='stylesheet';link.href='./world-travel.css';document.head.append(link);
  const area=document.createElement('section');area.className='waygate-tools';
- area.innerHTML='<div class="waygate-caption"><b>Waygate travel</b><span>All gates available in this test</span></div><button class="waygate-approach">Go to travel gate</button><button class="waygate-open" disabled>Choose destination</button><p class="waygate-status" aria-live="polite">Walk up to the gate to travel.</p>';
+ area.innerHTML='<div class="waygate-caption"><b>Waygate travel</b><span>All gates available</span></div><button class="waygate-approach">Go to travel gate</button><button class="waygate-open" disabled>Choose destination</button><p class="waygate-status" aria-live="polite">Walk up to the gate to travel.</p>';
  document.querySelector('aside').prepend(area);
  const bus=document.createElement('section');bus.className='waygate-tools bus-tools';bus.innerHTML='<div class="waygate-caption"><b>Bus travel</b><span>Ride directly to another biome</span></div><div class="bus-stops"></div><button class="bus-open" disabled>Choose bus destination</button><p class="bus-status" aria-live="polite">Walk up to a bus stop.</p>';area.after(bus);
  for(const [i,s] of BUS_STOPS[id].entries()){const b=document.createElement('button');b.textContent=BUS_STOPS[id].length>1?'Go to '+s.label:'Go to bus stop';b.onclick=()=>{if(!busy&&canInteract()){close();approachBus(i);update()}};bus.querySelector('.bus-stops').append(b)}

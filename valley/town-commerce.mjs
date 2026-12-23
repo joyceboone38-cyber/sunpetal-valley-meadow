@@ -1,3 +1,4 @@
+import {tutorialAction} from './tutorial.mjs';
 import {CATALOG} from './town-shop-catalog.mjs';
 export const HOURS={bakery:[7,19],cafe:[8,22],flower:[9,20],general:[8,22],boutique:[9,21],workshop:[10,20]};
 const KEY='sunpetal-plaza-commerce-preview-v1';
@@ -52,7 +53,7 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
    const buying=el('button',item.type==='outfits'?'Free outfit':item.price+' shells','purchase');buying.type='button';buying.dataset.itemId=item.id;buying.dataset.itemType=item.type;buying.setAttribute('aria-label',(item.type==='outfits'?'Claim ':'Buy ')+item.name+(item.price?' for '+item.price+' shells':' for free'));buying.disabled=state.shells<item.price||(item.type==='outfits'&&itemCount(state,item)>0);
    buying.onclick=()=>{
     const result=purchase(state,active,item.id,item.type,canBrowse(active));
-    if(result.ok){const persisted=save();render();announce('Added '+item.name+' to '+(item.type==='outfits'?'your wardrobe':'your bag')+(persisted?'.':' (saved for this session only).'));}
+    if(result.ok){tutorialAction('buy');const persisted=save();render();announce('Added '+item.name+' to '+(item.type==='outfits'?'your wardrobe':'your bag')+(persisted?'.':' (saved for this session only).'));}
     else announce(result.reason);
    };row.append(ico,info,buying);content.append(row);
   }

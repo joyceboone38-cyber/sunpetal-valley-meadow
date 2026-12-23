@@ -1,18 +1,11 @@
-import {createSakuraFabric} from './sakura-fabric.mjs';
 import * as T from './vendor/three.module.min.js';
 import {makeCookingClip,makeFishingClips,makeHuntClips} from './character-gait.js';
 export const PLAZA_DEFAULT_LOOK='plaza_joy_hibiscus';
 const baseFor={joy:PLAZA_DEFAULT_LOOK,taylor:'plaza_taylor_lilybell'};
 const look=(person,name,file,sit='shorts')=>Object.freeze({name,file:'./characters/plaza-wardrobe/'+file+'.glb',person,sit});
 export const PLAZA_LOOKS=Object.freeze({
- plaza_joy_hibiscus:look('joy','Hibiscus','joy_hibiscus'),
- plaza_joy_rosebrew:look('joy','Rosebrew','joy_rosebrew_restored'),
- plaza_joy_jademoth:look('joy','Jademoth','joy_jademoth_tailored','dress'),
- plaza_taylor_lilybell:look('taylor','Lilybell','taylor_lilybell','dress'),
- plaza_taylor_ferncourt:look('taylor','Ferncourt Shorts','taylor_ferncourt_restored'),
- plaza_taylor_mossglass:look('taylor','Mossglass Trousers','taylor_mossglass_restored'),
- plaza_taylor_sakura:look('taylor','Sakura High-Low','taylor_sakura_motion','dress'),
- plaza_taylor_jademoth:look('taylor','Jademoth','taylor_jademoth_restored','dress'),
+ plaza_joy_hibiscus:look('joy','Joy','joy_hibiscus'),
+ plaza_taylor_lilybell:look('taylor','Taylor','taylor_lilybell','dress'),
 });
 const key='sunpetal-private-plaza-look-v1';
 export function readPlazaLook(storage=globalThis.localStorage){
@@ -161,7 +154,7 @@ export async function preparePlazaAvatar(load,id){
   }
   const step=Math.max(1,Math.ceil(ids.length/54));if(ids.length)soleSamples.push({mesh:o,indices:ids.filter((_,i)=>i%step===0)});
  });
- return {fabric:id==='plaza_taylor_sakura'?createSakuraFabric(pivot):null,soleSamples,pivot,clips,height:boundsScale,mixer:new T.AnimationMixer(pivot),expression:{update(){}},
+ return {fabric:null,soleSamples,pivot,clips,height:boundsScale,mixer:new T.AnimationMixer(pivot),expression:{update(){}},
   authoredRig:true,hasOwnRun:true,grounded:false,review:['JumpStart','JumpAir','JumpLand','Dig','Plant','Water','Harvest'].every(n=>clips.has(n)),
   clipCount:clips.size,wrist:bones.get('LeftHand'),rodHand:bones.get('RightHand'),forward:'+Z',outfitSit:def.sit};
 }
