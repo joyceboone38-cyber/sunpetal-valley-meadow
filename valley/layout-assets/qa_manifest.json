@@ -1,0 +1,543 @@
+[
+  {
+    "name": "01_Village_Gate",
+    "task_id": "01a29ec1-e106-7574-ae9c-2f1e0a2a4ab7",
+    "bytes": 6813252,
+    "triangles": 30364,
+    "target_triangles": 30000,
+    "size_m": [
+      6.326,
+      4.515,
+      2.024
+    ],
+    "uniform_scale": 6.329042839714962,
+    "textures": 1,
+    "materials": 1,
+    "gate_clear_samples": 90,
+    "gate_samples": 90,
+    "gate_passage_clear": true,
+    "gate_target_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_opening_center_offset_raw": 0.0,
+    "mobile_bytes": 3783020,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 42.5,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "02_Meadow_Gate",
+    "task_id": "01a29ec2-5982-72ca-8810-e2834572bb86",
+    "bytes": 7048232,
+    "triangles": 35057,
+    "target_triangles": 30000,
+    "size_m": [
+      6.707,
+      5.125,
+      1.69
+    ],
+    "uniform_scale": 5.574081740531386,
+    "textures": 1,
+    "materials": 1,
+    "gate_clear_samples": 90,
+    "gate_samples": 90,
+    "gate_passage_clear": true,
+    "gate_target_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_opening_center_offset_raw": 0.0,
+    "horizontal_scale": 6.410194001611093,
+    "tested_clear_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_adjustment_attempted": true,
+    "gate_single_player_clear": true,
+    "local_clearance_adjustment_m": [
+      0.1,
+      0.2
+    ],
+    "final_triangles": 35057,
+    "texture_preserved": true,
+    "reimport_verified": true,
+    "mobile_bytes": 4024812,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 41.87,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "03_Forest_Gate",
+    "task_id": "01a29ec2-7bf0-71ac-bcb4-6a3312758a73",
+    "bytes": 7023184,
+    "triangles": 34653,
+    "target_triangles": 30000,
+    "size_m": [
+      8.157,
+      5.06,
+      3.245
+    ],
+    "uniform_scale": 6.759862000979428,
+    "textures": 1,
+    "materials": 1,
+    "gate_clear_samples": 90,
+    "gate_samples": 90,
+    "gate_passage_clear": true,
+    "gate_target_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_opening_center_offset_raw": 0.0,
+    "gate_adjustment_attempted": true,
+    "best_narrow_opening_m": 1.6,
+    "best_narrow_hits": 1,
+    "tested_clear_passage_m": [
+      2.4,
+      2.4
+    ],
+    "local_clearance_adjustment_m": [
+      0.6,
+      0.8
+    ],
+    "final_triangles": 34653,
+    "texture_preserved": true,
+    "reimport_verified": true,
+    "mobile_bytes": 3115584,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 43.02,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "04_Willowfen_Gate",
+    "task_id": "01a29ec2-6a89-729f-ad11-9ac3d532c8ed",
+    "bytes": 6584148,
+    "triangles": 21883,
+    "target_triangles": 24000,
+    "size_m": [
+      5.52,
+      4.255,
+      1.114
+    ],
+    "uniform_scale": 5.522330784323236,
+    "textures": 1,
+    "materials": 1,
+    "gate_clear_samples": 90,
+    "gate_samples": 90,
+    "gate_passage_clear": true,
+    "gate_target_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_opening_center_offset_raw": 0.0,
+    "mobile_bytes": 3072476,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 43.24,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "05_East_Hills_Gate",
+    "task_id": "01a29ec2-4c7c-7313-8183-02cda1dd114f",
+    "bytes": 8106664,
+    "triangles": 29113,
+    "target_triangles": 30000,
+    "size_m": [
+      8.776,
+      4.3,
+      2.782
+    ],
+    "uniform_scale": 8.78006142340704,
+    "textures": 1,
+    "materials": 1,
+    "gate_clear_samples": 90,
+    "gate_samples": 90,
+    "gate_passage_clear": true,
+    "gate_target_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_opening_center_offset_raw": 0.0,
+    "mobile_bytes": 3926048,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 41.5,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "06_Sunstone_Gate",
+    "task_id": "01a29ec3-1414-7544-9e4a-0f1bb42fdf48",
+    "bytes": 6386104,
+    "triangles": 26538,
+    "target_triangles": 24000,
+    "size_m": [
+      8.715,
+      5.125,
+      2.859
+    ],
+    "uniform_scale": 6.2364851858218495,
+    "textures": 1,
+    "materials": 1,
+    "gate_clear_samples": 90,
+    "gate_samples": 90,
+    "gate_passage_clear": true,
+    "gate_target_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_opening_center_offset_raw": -0.0249878004193306,
+    "horizontal_scale": 8.419255000859497,
+    "tested_clear_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_adjustment_attempted": true,
+    "gate_single_player_clear": true,
+    "local_clearance_adjustment_m": [
+      0.2,
+      0.1
+    ],
+    "final_triangles": 26538,
+    "texture_preserved": true,
+    "reimport_verified": true,
+    "mobile_bytes": 2446684,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 44.11,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "07_Winter_Festival_Gate",
+    "task_id": "01a29ec3-04c3-7635-a03f-134546dd1e8d",
+    "bytes": 6784704,
+    "triangles": 36372,
+    "target_triangles": 30000,
+    "size_m": [
+      5.345,
+      4.75,
+      1.883
+    ],
+    "uniform_scale": 5.347990890700145,
+    "textures": 1,
+    "materials": 1,
+    "gate_clear_samples": 90,
+    "gate_samples": 90,
+    "gate_passage_clear": true,
+    "gate_target_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_opening_center_offset_raw": 0.0,
+    "mobile_bytes": 3269292,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 44.11,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "08_Beach_Gate",
+    "task_id": "01a29ec2-cee2-7763-91a3-7402af6f5a26",
+    "bytes": 7127200,
+    "triangles": 35390,
+    "target_triangles": 30000,
+    "size_m": [
+      8.102,
+      5.2,
+      4.11
+    ],
+    "uniform_scale": 6.804857822372756,
+    "textures": 1,
+    "materials": 1,
+    "gate_clear_samples": 90,
+    "gate_samples": 90,
+    "gate_passage_clear": true,
+    "gate_target_passage_m": [
+      2.4,
+      2.4
+    ],
+    "gate_opening_center_offset_raw": 0.0499756008386612,
+    "gate_adjustment_attempted": true,
+    "best_narrow_opening_m": 1.6,
+    "best_narrow_hits": 1,
+    "tested_clear_passage_m": [
+      2.4,
+      2.4
+    ],
+    "local_clearance_adjustment_m": [
+      0.3,
+      1.0
+    ],
+    "final_triangles": 35390,
+    "texture_preserved": true,
+    "reimport_verified": true,
+    "mobile_bytes": 3147292,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 43.07,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "09_Picnic_Basket",
+    "task_id": "01a29ec2-f7c5-7488-aba0-bc298edb0185",
+    "bytes": 5279376,
+    "triangles": 13196,
+    "target_triangles": 11000,
+    "size_m": [
+      0.414,
+      0.45,
+      0.353
+    ],
+    "uniform_scale": 0.45021969966179914,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 1883500,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 45.37,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "10_Forest_Log_Rack",
+    "task_id": "01a29ec2-de00-74ad-9a4a-a76cd1e6dbb3",
+    "bytes": 6045368,
+    "triangles": 22790,
+    "target_triangles": 16000,
+    "size_m": [
+      1.754,
+      1.85,
+      1.758
+    ],
+    "uniform_scale": 1.8509032097207299,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 2382420,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 45.07,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "11_Forest_Rain_Shelter",
+    "task_id": "01a29ec3-5fe8-776f-b3be-537ecacc643d",
+    "bytes": 6817904,
+    "triangles": 29117,
+    "target_triangles": 24000,
+    "size_m": [
+      3.047,
+      2.8,
+      2.743
+    ],
+    "uniform_scale": 3.048588009424,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 3023016,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 43.8,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "12_Willowfen_Fishing_Shelter",
+    "task_id": "01a29ec3-79d9-7721-8bdf-6435ad1cb72b",
+    "bytes": 6658472,
+    "triangles": 28828,
+    "target_triangles": 25000,
+    "size_m": [
+      2.594,
+      3.4,
+      3.604
+    ],
+    "uniform_scale": 3.6060077060450415,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 2846476,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 44.35,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "13_East_Hills_Mine_Entrance",
+    "task_id": "01a29ec3-8aa6-75aa-8894-dd41c0bd61a5",
+    "bytes": 6690384,
+    "triangles": 32955,
+    "target_triangles": 26000,
+    "size_m": [
+      4.684,
+      3.4,
+      3.27
+    ],
+    "uniform_scale": 4.685867717358454,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 2819756,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 44.32,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "14_East_Hills_Ore_Sorting_Table",
+    "task_id": "01a29ec3-a9b3-7541-9386-87791340ea90",
+    "bytes": 5983508,
+    "triangles": 21196,
+    "target_triangles": 16000,
+    "size_m": [
+      1.422,
+      1.15,
+      1.06
+    ],
+    "uniform_scale": 1.423080626318386,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 2286568,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 45.11,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "15_Desert_Sandstone_Cluster",
+    "task_id": "01a29ec3-b859-7472-8dc8-23c361f3b35b",
+    "bytes": 5819008,
+    "triangles": 19870,
+    "target_triangles": 17000,
+    "size_m": [
+      2.64,
+      1.65,
+      3.024
+    ],
+    "uniform_scale": 3.0252471869996493,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 2101892,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 44.7,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "16_Desert_Agave",
+    "task_id": "01a29ec4-2aa5-7003-8e4c-8afe60fecb91",
+    "bytes": 5163040,
+    "triangles": 14365,
+    "target_triangles": 13000,
+    "size_m": [
+      1.374,
+      0.7,
+      1.371
+    ],
+    "uniform_scale": 1.3744948747505197,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 1901640,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 45.12,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "17_Desert_Shade_Pavilion",
+    "task_id": "01a29ec3-eebf-70e7-ac70-09a15aa517ec",
+    "bytes": 6551784,
+    "triangles": 21083,
+    "target_triangles": 22000,
+    "size_m": [
+      3.072,
+      3.0,
+      2.943
+    ],
+    "uniform_scale": 3.0735375191349386,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 2593976,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 43.93,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "18_Winter_Ice_Sculpture",
+    "task_id": "01a29ec4-380d-726e-8adb-f3f498001f23",
+    "bytes": 4492376,
+    "triangles": 14123,
+    "target_triangles": 15000,
+    "size_m": [
+      1.121,
+      1.6,
+      0.898
+    ],
+    "uniform_scale": 1.6007811543530637,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 1571288,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 47.0,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "19_Beach_Mooring_Post",
+    "task_id": "01a29ec4-18bd-73c2-a0e4-d699914ffe1d",
+    "bytes": 5468256,
+    "triangles": 11311,
+    "target_triangles": 10000,
+    "size_m": [
+      0.554,
+      1.05,
+      0.661
+    ],
+    "uniform_scale": 1.050512632544198,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 1777024,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 45.37,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "private test candidate"
+  },
+  {
+    "name": "20_Fishing_Tackle_Box",
+    "task_id": "01a29ec4-0ad3-7453-bf82-2854cb835d0e",
+    "bytes": 5632836,
+    "triangles": 9108,
+    "target_triangles": 10000,
+    "size_m": [
+      0.431,
+      0.36,
+      0.267
+    ],
+    "uniform_scale": 0.43141052035493704,
+    "textures": 1,
+    "materials": 1,
+    "mobile_bytes": 1830504,
+    "texture_resolution": "2048 \u00d7 2048",
+    "texture_encoding": "JPEG quality 96, 4:4:4",
+    "texture_psnr_db": 44.9,
+    "non_image_buffer_views_unchanged": true,
+    "mesh_review_status": "hold for lighting artifact",
+    "note": "Unlit base color preview is clean; lit render shows pronounced black triangular artifacts, and normal recalculation did not resolve them. Keep out of mobile scene until checked with game lighting. No rerun purchased."
+  }
+]

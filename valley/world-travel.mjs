@@ -1,0 +1,77 @@
+// Private interconnected-world preview. Layout and game saves remain separate.
+export const REGIONS=Object.freeze({
+ village:{label:'Sunpetal Village',x:0,z:44,yaw:0,inside:-1},
+ meadow:{label:'Sunpetal Meadow',x:13,z:81,yaw:Math.PI,inside:-1},
+ forest:{label:'Forest Path',x:-176.5,z:127.5,yaw:Math.PI-.54,inside:-1},
+ marsh:{label:'Willowfen Marsh',x:-9,z:130,yaw:Math.PI-.2,inside:-1},
+ hills:{label:'East Hills',x:155,z:16,yaw:Math.PI/2-.12,inside:1},
+ desert:{label:'Sunstone Desert',x:-85,z:-195,yaw:.31,inside:-1},
+ mountain:{label:'Snowy Mountain',x:-261.75,z:26.65,yaw:0,inside:1},
+ festival:{label:'Winter Festival',x:-249,z:19,yaw:0,inside:1},
+ beach:{label:'Beach & Sea',x:37,z:264,yaw:0,inside:1},
+});
+export const neighbors=id=>id==='village'?Object.keys(REGIONS).filter(x=>x!=='village'):REGIONS[id]?['village']:[];
+export const canTravel=(from,to)=>neighbors(from).includes(to);
+export const gatePoint=(id,d=2.5)=>{const g=REGIONS[id];return {x:g.x+Math.sin(g.yaw)*g.inside*d,z:g.z+Math.cos(g.yaw)*g.inside*d}};
+export const gateLocal=(id,x,z)=>{const g=REGIONS[id],dx=x-g.x,dz=z-g.z;return {lateral:dx*Math.cos(g.yaw)-dz*Math.sin(g.yaw),along:(dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw))*g.inside}};
+export const approach=id=>gatePoint(id,2.7);
+export const inGateRange=(id,x,z)=>Math.hypot(x-REGIONS[id].x,z-REGIONS[id].z)<=3.6;
+export function crossing(id,x,z){
+ const l=gateLocal(id,x,z),side=l.along>=0?1:-1;
+ return [gatePoint(id,side*2.35),gatePoint(id,0),gatePoint(id,-side*2.35)];
+}
+export function urlFor(from,to,base=location.href){
+ if(!canTravel(from,to))throw Error('Unconnected gate');
+ const u=new URL(to==='village'?'town-square.html':'biome-layout.html',base);
+ if(to!=='village')u.searchParams.set('biome',to);
+ u.searchParams.set('travel','1');u.searchParams.set('from',from);return u.href;
+}
+export const BUS_STOPS=Object.freeze({
+ village:[{x:10,z:39.5,yaw:0,label:'Plaza bus stop'}],
+ meadow:[{x:13,z:105,yaw:Math.PI,label:'Meadow bus stop'}],
+ forest:[{x:-197,z:143,yaw:0,label:'Forest bus stop'}],
+ marsh:[{x:2,z:144,yaw:0,label:'Marsh bus stop'},{x:87,z:239,yaw:0,label:'Koi trail bus stop'}],
+ hills:[{x:185,z:13,yaw:0,label:'East Hills bus stop'}],
+ desert:[{x:-90,z:-212,yaw:0,label:'Sunstone bus stop'}],
+ mountain:[{x:-221,z:-7,yaw:Math.PI,label:'Snow Hearth bus stop'}],
+ festival:[{x:-224,z:52,yaw:0,label:'Winter Festival bus stop'}],
+ beach:[{x:37,z:258,yaw:-Math.PI/2,label:'Beach bus stop'}],
+});
+export const busNeighbors=id=>BUS_STOPS[id]?Object.keys(BUS_STOPS).filter(k=>k!==id):[];
+export const busPoint=(id,i=0)=>{const s=BUS_STOPS[id][i];return {x:s.x+Math.sin(s.yaw)*2.75,z:s.z+Math.cos(s.yaw)*2.75,yaw:s.yaw}};
+export const busNear=(id,x,z)=>BUS_STOPS[id]?.findIndex(s=>Math.hypot(x-s.x,z-s.z)<=3.75)??-1;
+export function busUrl(from,to,base=location.href){if(!busNeighbors(from).includes(to))throw Error('Unknown bus route');const u=new URL(to==='village'?'town-square.html':'biome-layout.html',base);if(to!=='village')u.searchParams.set('biome',to);u.searchParams.set('bus','1');u.searchParams.set('from',from);return u.href;}
+export function hasBusArrival(id,url=location.href){const p=new URL(url).searchParams;return p.get('bus')==='1'&&busNeighbors(p.get('from')).includes(id);}
+export const hasArrival=(id,url=location.href)=>{const p=new URL(url).searchParams;return p.get('travel')==='1'&&canTravel(p.get('from'),id)};
+const KEY='sunpetal-world-travel-test-state-v1';
+export function readTravelState(storage=globalThis.sessionStorage){
+ try{const s=JSON.parse(storage.getItem(KEY)||'{}');return {night:!!s.night,bag:s.bag&&typeof s.bag==='object'?s.bag:{},look:s.look==='plaza_taylor_lilybell'?s.look:'plaza_joy_hibiscus'};}catch{return {night:false,bag:{},look:'plaza_joy_hibiscus'}}
+}
+export function saveTravelState(patch,storage=globalThis.sessionStorage){const next={...readTravelState(storage),...patch};try{storage.setItem(KEY,JSON.stringify(next))}catch{}return next}
+export function mountTravel({id,stage,approachGate,walkGate,onOpen,onBlocked,onTravel,position,isWalking,approachBus,canInteract=()=>true}){
+ let destination=null,active=false,busy=false,frame=0,mode='gate';
+ const link=document.createElement('link');link.rel='stylesheet';link.href='./world-travel.css';document.head.append(link);
+ const area=document.createElement('section');area.className='waygate-tools';
+ area.innerHTML='<div class="waygate-caption"><b>Waygate travel</b><span>All gates available in this test</span></div><button class="waygate-approach">Go to travel gate</button><button class="waygate-open" disabled>Choose destination</button><p class="waygate-status" aria-live="polite">Walk up to the gate to travel.</p>';
+ document.querySelector('aside').prepend(area);
+ const bus=document.createElement('section');bus.className='waygate-tools bus-tools';bus.innerHTML='<div class="waygate-caption"><b>Bus travel</b><span>Ride directly to another biome</span></div><div class="bus-stops"></div><button class="bus-open" disabled>Choose bus destination</button><p class="bus-status" aria-live="polite">Walk up to a bus stop.</p>';area.after(bus);
+ for(const [i,s] of BUS_STOPS[id].entries()){const b=document.createElement('button');b.textContent=BUS_STOPS[id].length>1?'Go to '+s.label:'Go to bus stop';b.onclick=()=>{if(!busy&&canInteract()){close();approachBus(i);update()}};bus.querySelector('.bus-stops').append(b)}
+ const busChoose=bus.querySelector('.bus-open'),busStatus=bus.querySelector('.bus-status');
+ const nearBtn=document.createElement('button');nearBtn.className='waygate-near';nearBtn.hidden=true;nearBtn.textContent='Travel through gate';stage.append(nearBtn);
+ const dialog=document.createElement('div');dialog.className='waygate-dialog';dialog.hidden=true;
+ const card=document.createElement('section');card.className='waygate-card';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label','Gate destinations');card.innerHTML='<div class="waygate-caption"><b>Where shall we go?</b><button class="waygate-close">Close</button></div><p>Choose a destination and walk through the arch.</p><div class="waygate-destinations"></div>';dialog.append(card);stage.append(dialog);
+ const status=area.querySelector('.waygate-status'),choose=area.querySelector('.waygate-open'),go=area.querySelector('.waygate-approach');
+ function open(which='gate'){if(busy||!(which==='gate'?eligible():busEligible()))return;mode=which;card.setAttribute('aria-label',which==='gate'?'Gate destinations':'Bus destinations');card.querySelector('.waygate-caption b').textContent=which==='gate'?(id==='village'?'Where shall we go?':'Return to the plaza?'):'Choose your next stop';card.querySelector('p').textContent=which==='gate'?'Walk through the arch to travel.':'Ride directly without returning to the village.';renderOptions();dialog.hidden=false;active=true;document.body.dataset.gateMenu='open';}
+ function close(){dialog.hidden=true;active=false;document.body.dataset.gateMenu='closed';}
+ function eligible(){const p=position();return canInteract()&&isWalking()&&p&&inGateRange(id,p.x,p.z);}
+ function busEligible(){const p=position();return canInteract()&&isWalking()&&p&&busNear(id,p.x,p.z)>=0;}
+ let last='';function update(){const near=eligible(),atBus=busEligible(),signature=[near,atBus,busy,active,mode,canInteract()].join('/');if(signature===last)return;last=signature;choose.disabled=!near||busy;nearBtn.hidden=!near||busy||active;go.disabled=busy||!canInteract();busChoose.disabled=!atBus||busy;for(const b of bus.querySelectorAll('.bus-stops button'))b.disabled=busy||!canInteract();busStatus.textContent=atBus?'At the stop · choose a destination.':'Walk up to a bus stop.';document.body.dataset.busNearby=String(!!atBus);if(!busy){status.textContent=near?'At the gate · choose where to go.':'Walk up to the gate to travel.';if(active&&!(mode==='gate'?near:atBus))close();}document.body.dataset.gateNearby=String(near);}
+ go.onclick=()=>{if(!busy&&canInteract()){close();approachGate();update();}};
+ choose.onclick=nearBtn.onclick=()=>open('gate');busChoose.onclick=()=>open('bus');card.querySelector('.waygate-close').onclick=()=>{close();update()};
+ function renderOptions(){const targets=mode==='gate'?neighbors(id):busNeighbors(id),box=card.querySelector('.waygate-destinations');box.replaceChildren();
+ for(const target of targets){const b=document.createElement('button');b.textContent=REGIONS[target].label;b.dataset.destination=target;b.onclick=async()=>{const byBus=mode==='bus';if(busy||!(byBus?busEligible():eligible()))return;busy=true;destination=target;close();update();const info=byBus?busStatus:status;info.textContent=(byBus?'Boarding bus to ':'Walking through to ')+REGIONS[target].label+'…';document.body.dataset.travelState=byBus?'boarding':'opening';try{if(!byBus){onOpen?.();await new Promise(r=>setTimeout(r,550));document.body.dataset.travelState='crossing';const p=position();await walkGate(crossing(id,p.x,p.z));}document.body.dataset.travelState='crossed';await onTravel?.(target);const curtain=document.createElement('div');curtain.className='waygate-curtain';curtain.innerHTML='<span></span><strong></strong><small></small>';curtain.querySelector('span').textContent=byBus?'🚌':'✦';curtain.querySelector('small').textContent=byBus?'Enjoy the ride…':'Following the golden petals…';curtain.querySelector('strong').textContent=REGIONS[target].label;stage.append(curtain);await new Promise(r=>setTimeout(r,byBus?650:420));location.assign(byBus?busUrl(id,target):urlFor(id,target));}catch(e){busy=false;onBlocked?.();document.body.dataset.travelState='blocked';update();info.textContent=e.message||'Could not travel. Try again.';}};box.append(b)}
+ }
+ function loop(){update();frame=requestAnimationFrame(loop)}loop();addEventListener('pagehide',()=>cancelAnimationFrame(frame),{once:true});
+ if(hasArrival(id)||hasBusArrival(id)){const arrive=document.createElement('div');arrive.className='waygate-arrive';arrive.textContent='Welcome to '+REGIONS[id].label;stage.append(arrive);setTimeout(()=>arrive.remove(),1800)}
+ return {get busy(){return busy},get active(){return active},update};
+}

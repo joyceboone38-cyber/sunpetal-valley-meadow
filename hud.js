@@ -133,7 +133,7 @@ body[data-cooking] :is(#hud-top-left,#hud-top-right,#hud-menu,#hud-scrim){visibi
   sound.installSettings(menu);
   if(quest)menu.append(quest);
 
-  const ICONS=['journal-open','bag-open','map-open','life-open'],GRID=['travel','farm-access','village-go','build-open','emote-open','look-toggle','save-open','help'];
+  const ICONS=['journal-open','bag-open','map-open','life-open'],GRID=['travel','farm-access','village-go','build-open','world-build-open','emote-open','look-toggle','save-open','help'];
   const place=(id,parent)=>{const b=document.getElementById(id);if(b&&b.parentElement!==parent)parent.append(b);};
   function adopt(){
     ICONS.forEach(id=>place(id,icons));if(menuBtn.parentElement!==icons||icons.lastElementChild!==menuBtn)icons.append(menuBtn);

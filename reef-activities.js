@@ -193,7 +193,7 @@ export function loadLife() {
 }
 
 export function connectLife({state,getView,layout,player,walkTo,performFarm,onOpen,canOpen,canExploreMoonlace,travelTo,
-  openFarm,goToKitchen,cookingPoint,startCooking,goToWardrobe,wardrobePoint,startDecorating,openRequests}) {
+  openFarm,goToKitchen,cookingPoint,startCooking,goToWardrobe,wardrobePoint,startDecorating,openRequests,worldFurnitureCount=()=>0}) {
   const panel=document.querySelector('#life-panel');
   const content=panel.querySelector('#life-content');
   const buttons=panel.querySelector('#life-tabs');
@@ -1105,9 +1105,10 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     }
   }
 
+  const availableStash=id=>Math.max(0,(state.stash[id]??0)-worldFurnitureCount(id));
   function sellBack(id) {
     const item=furnitureById[id];
-    if(!item||!(state.stash[id]>0))return;
+    if(!item||!availableStash(id))return;
     state.stash[id]--;
     if(!state.stash[id])delete state.stash[id];
     const refund=Math.floor(item.price*.75);
@@ -1143,11 +1144,11 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     const decorate=makeButton('Decorate cottage',()=>{panel.close();startDecorating?.('');});
     decorate.className='life-route';
     content.append(decorate);
-    const stashed=furnitureCatalog.filter(item=>state.stash[item.id]>0);
+    const stashed=furnitureCatalog.filter(item=>availableStash(item.id)>0);
     heading('Stash');
     if(!stashed.length)infoLine('Nothing in your stash. Store a piece while decorating to see it here.');
     for(const item of stashed){
-      const row=give(item.name+' · '+state.stash[item.id],'Place it anywhere in the cottage');
+      const row=give(item.name+' · '+availableStash(item.id),'Place it anywhere in the cottage');
       const group=document.createElement('div');
       group.className='life-row-actions';
       group.append(makeButton('Place',()=>{panel.close();startDecorating?.(item.id);}),
@@ -1159,7 +1160,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
 
   // The furniture helpers below are used by the decorating mode in reef-decorate.js.
   function placeItem(id,x,z) {
-    if(!(state.stash[id]>0)||state.home.length>=maxHome)return '';
+    if(!availableStash(id)||state.home.length>=maxHome)return '';
     const spot=clampFloor(x,z);
     state.stash[id]--;
     if(!state.stash[id])delete state.stash[id];
@@ -1298,7 +1299,7 @@ export function connectLife({state,getView,layout,player,walkTo,performFarm,onOp
     get home(){return state.home;},
     get stash(){return state.stash;},
     get selected(){return selectedUid;},
-    stashCount:id=>state.stash[id]??0
+    stashCount:availableStash
   };
 }
 

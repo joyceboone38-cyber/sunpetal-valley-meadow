@@ -1,0 +1,24 @@
+{
+  "cookout": [
+    -194,
+    132
+  ],
+  "padY": 0.22,
+  "gate": [
+    3,
+    -176.5,
+    127.5,
+    2.601592653589793
+  ],
+  "minPathClearance": 3.881666015428584,
+  "padHeight": [
+    0.22,
+    0.22
+  ],
+  "wet": 0,
+  "approachBad": 0,
+  "maxSlope": 0.09519263530894406,
+  "findCount": 124,
+  "preserved": 97,
+  "scope": "private review"
+}

@@ -510,7 +510,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
   <iframe id="illustrated-frame" title="Play the illustrated reef"></iframe>
   <button type="button" id="illustrated-back">Back to 3D</button>
 </section>
-<script type="module" src="./title-screen.js"></script>
+<script type="module" src="./title-screen.js?v=valley-release-1"></script>
 <!-- bundled-preview -->
 <script>
 (() => {
@@ -522,7 +522,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
   const illustratedView=document.querySelector('#illustrated-view');
   const illustratedFrame=document.querySelector('#illustrated-frame');
   const back=document.querySelector('#illustrated-back');
-  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=living-skies-20261223');
+  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=world-build-release-1');
   const loadIllustrated=frame=>{
     if(window.sunpetalPreview)frame.srcdoc=window.sunpetalPreview.illustrated();
     else frame.src='./illustrated.html';
@@ -604,7 +604,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
   launch();
 })();
 </script>
-<script type="module" src="./hud.js?v=sunpetal-sound-1"></script>
+<script type="module" src="./hud.js?v=world-build-test-1"></script>
 </body>
 </html>
 

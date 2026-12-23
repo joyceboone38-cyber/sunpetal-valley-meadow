@@ -1,0 +1,165 @@
+import {catalogAssets,catalogCollections,catalogCategories,blockedReason} from './world-build-catalog.mjs';
+// Edit only registered existing individual props; no cloning or new items.
+// Independent per-region saves. Scene keys are tied to authored asset + original position.
+export const STORE='sunpetal-connected-decor-v1';
+export const editableName=(n)=>n==="tp-street_lantern"||!/gate|bus|cookout|shelter|pavilion|pier|mine|signpost|lantern|mooring|water_lily|tide_pool|_ripe|_empty|harvest|pickup|crystal|mushroom|berry|grass|cattail|stall|ice_sculpture/i.test(n)&&/bench|basket|bowl|bread|cookie|crate|barrel|chair|table|plant|pot_|flower|shrub|bush|tree|_far|rock|sandstone|agave|cactus|palm|blossom|log|stump|fern|oars|rowboat|rug|picnic|shelf|armchair|desk/i.test(n);
+export const labelFor=n=>n.replace(/^\d+_|^interior-|^Sunpetal_|^tp-|^gc-|^kk-|^kr-|^Prop_|^Forest_|^desert-|^beach-/gi,'').replace(/_SeatFit|_Far|_Tree|_Ready|_Group|_Common|_\d+$/gi,'').replace(/[_-]/g,' ').replace(/\b\w/g,m=>m.toUpperCase()).replace(/Parkbench/i,'Park bench');
+export function loadEdits(region,storage=globalThis.localStorage){try{const v=JSON.parse(storage?.getItem(STORE)||'{}')[region];if(!v||typeof v!=='object')return {};return Object.fromEntries(Object.entries(v).filter(([,t])=>t&&[t.x,t.z,t.yaw].every(Number.isFinite)));}catch{return {}}}
+export function saveEdits(region,edits,storage=globalThis.localStorage){try{const all=JSON.parse(storage.getItem(STORE)||'{}');all[region]=edits;storage.setItem(STORE,JSON.stringify(all));return true}catch{return false}}
+function diff(a,b){return Math.hypot(a.x-b.x,a.z-b.z)>.001||Math.abs(a.yaw-b.yaw)>.001}
+export function createRegistry(T,region,ground){
+ const entries=[],roots=[],rootMap=new WeakMap(),instMap=new WeakMap(),keys=new Map();
+ const registry={entries,roots,rootMap,instMap};
+ function idFor(name,x,z,scope){const k=[scope,name,x.toFixed(3),z.toFixed(3)].join('|'),num=keys.get(k)||0;keys.set(k,num+1);return k+'|'+num}
+ function width(name,size){const r=Math.max(size.x,size.z)*.5;return /tree|pine|_far|palm|blossom/i.test(name)?Math.min(1.4,Math.max(.30,r*.28)):Math.max(.10,Math.min(3.4,r*.78));}
+ function addObject(o,name,{scope='outdoors',floor=null,onMove=null,force=false,block=null,customId=null}={}){
+  if(!force&&!editableName(name))return null;o.updateWorldMatrix(true,true);
+  const p=o.getWorldPosition(new T.Vector3()),q=o.getWorldQuaternion(new T.Quaternion()),rot=new T.Euler().setFromQuaternion(q,'YXZ'),yaw=rot.y;
+  const box=new T.Box3().setFromObject(o),size=box.getSize(new T.Vector3()),base=floor??ground(p.x,p.z),offset=p.y-base;
+  const entry={id:customId??idFor(name,p.x,p.z,scope),name:labelFor(name),raw:name,scope,r:width(name,size),height:size.y,block,original:{x:p.x,z:p.z,yaw},current:{x:p.x,z:p.z,yaw},
+    thumb:()=>{const c=o.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);return c;},floorAt:(x,z)=>floor??ground(x,z),apply(t){const v=new T.Vector3(t.x,this.floorAt(t.x,t.z)+offset,t.z);o.parent.worldToLocal(v);o.position.copy(v);const parentQ=o.parent.getWorldQuaternion(new T.Quaternion());o.quaternion.copy(parentQ.invert().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),t.yaw)));o.updateMatrixWorld(true);this.current={...t};onMove?.(t,this,o);}};
+  entries.push(entry);roots.push(o);rootMap.set(o,entry);return entry;
+ }
+ // All submeshes of one instanced model share the same placement and id.
+ function addInstance(name,x,z,yaw,scale,{scope='outdoors',offset=0,size,parts,onMove=null,force=false}){
+  if(!force&&!editableName(name))return null;
+  const entry={id:idFor(name,x,z,scope),name:labelFor(name),raw:name,scope,r:width(name,size),height:size.y,original:{x,z,yaw},current:{x,z,yaw},
+   thumb:()=>{const g=new T.Group();for(const [mesh] of parts)g.add(new T.Mesh(mesh.geometry,mesh.material));g.scale.setScalar(scale);return g;},floorAt:(x,z)=>ground(x,z),apply(t){const m=new T.Matrix4(),q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),t.yaw),p=new T.Vector3(t.x,ground(t.x,t.z)+offset,t.z),s=new T.Vector3(scale,scale,scale);m.compose(p,q,s);for(const [mesh,i] of parts){mesh.setMatrixAt(i,m);mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere()}this.current={...t};onMove?.(t,this);}};
+  for(const [mesh,i] of parts){if(!instMap.has(mesh)){instMap.set(mesh,new Map());roots.push(mesh)}instMap.get(mesh).set(i,entry)}entries.push(entry);return entry;
+ }
+ function removeObject(e){const i=entries.indexOf(e);if(i>=0)entries.splice(i,1);for(let j=roots.length-1;j>=0;j--)if(rootMap.get(roots[j])===e){rootMap.delete(roots[j]);roots.splice(j,1)}}
+ function restoreObject(e,o){if(!entries.includes(e)){entries.push(e);roots.push(o);rootMap.set(o,e)}}
+ return Object.assign(registry,{addObject,addInstance,removeObject,restoreObject});
+}
+export function makeEditModel(registry,region,validate,storage=globalThis.localStorage){
+ const byId=new Map(registry.entries.map(e=>[e.id,e])),edits=loadEdits(region,storage),undo=[],redo=[];
+ function record(e){if(diff(e.current,e.original))edits[e.id]={...e.current};else delete edits[e.id];}
+ function apply(e,t){e.apply(t);record(e);}
+ // On load, reject stale positions which now intersect protected regions.
+ for(const e of registry.entries){const t=edits[e.id];if(t&&!validate(e,t,registry.entries))e.apply(t);else if(t)delete edits[e.id];}
+ function commit(e,t,from=e.current){const err=validate(e,t,registry.entries);if(err)return err;if(!diff(from,t))return null;apply(e,t);undo.push({id:e.id,from:{...from},to:{...t}});redo.length=0;saveEdits(region,edits,storage);return null}
+ function moveHistory(src,dst,back){if(!src.length)return null;const h=src.pop();if(h.kind){(back?h.undo:h.redo)();dst.push(h);return h.entry;}const e=byId.get(h.id);if(!e)return null;apply(e,back?h.from:h.to);dst.push(h);saveEdits(region,edits,storage);return e}
+ return {commit,register:e=>byId.set(e.id,e),recordAddition:(entries,undoFn,redoFn)=>{undo.push({kind:'add',entry:entries[0],undo:undoFn,redo:redoFn});redo.length=0;},recordRemoval:(entry,undoFn,redoFn)=>{undo.push({kind:'remove',entry,undo:undoFn,redo:redoFn});redo.length=0;},undo:()=>moveHistory(undo,redo,true),redo:()=>moveHistory(redo,undo,false),canUndo:()=>!!undo.length,canRedo:()=>!!redo.length,changed:()=>Object.keys(edits).length};
+}
+// Dreamy decorating mode: an unobstructed 3D world, actual asset previews,
+// direct manipulation, contextual footprint grid, and a separate camera hand.
+const CATS=[['all','All items'],['furniture','Furniture'],['plants','Flowers & plants'],['trees','Trees'],['rocks','Rocks'],['lights','Lighting'],['extras','Extras']];
+export function itemCategory(n){n=n.toLowerCase();if(/lantern|lamp|light/.test(n))return 'lights';if(/tree|pine|fir|palm|_far|blossom-v2/.test(n))return 'trees';if(/rock|sandstone|stone_cluster/.test(n))return 'rocks';if(/flower|shrub|bush|fern|agave|cactus|plant|pothos|monstera|blossom/.test(n))return 'plants';if(/bench|chair|table|shelf|armchair|desk|rug/.test(n))return 'furniture';return 'extras'}
+export function snapPosition(n,enabled=true){return enabled?Math.round(n*4)/4:n}
+const ICON={all:'✿',furniture:'▤',plants:'❀',trees:'♧',rocks:'◇',lights:'☼',extras:'□'};
+function thumbnailer(T,renderer){
+ const cache=new Map();let rt=null;
+ return entry=>{
+  if(cache.has(entry.name))return cache.get(entry.name);
+  if(!renderer||!entry.thumb)return null;let result=null;
+  try{rt??=new T.WebGLRenderTarget(100,100,{depthBuffer:true});rt.texture.colorSpace=T.SRGBColorSpace;
+   const scene=new T.Scene();scene.background=new T.Color('#f3eddf');const o=entry.thumb();scene.add(o);o.updateMatrixWorld(true);
+   const b=new T.Box3().setFromObject(o),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),r=Math.max(.02,size.x,size.y,size.z)*.68;
+   o.position.sub(center);scene.add(new T.HemisphereLight('#fff7e6','#80907d',2.0));const light=new T.DirectionalLight('#fff3d6',2.0);light.position.set(-6,8,7);scene.add(light);
+   const camera=new T.OrthographicCamera(-r,r,r,-r,.01,Math.max(50,r*15));camera.position.set(r*2.0,r*1.35,r*2.25);camera.lookAt(0,0,0);
+   const prev=renderer.getRenderTarget(),shadow=renderer.shadowMap.enabled;try{renderer.shadowMap.enabled=false;renderer.setRenderTarget(rt);renderer.render(scene,camera);const raw=new Uint8Array(100*100*4);renderer.readRenderTargetPixels(rt,0,0,100,100,raw);const c=document.createElement('canvas');c.width=c.height=100;const ctx=c.getContext('2d'),img=ctx.createImageData(100,100);for(let y=0;y<100;y++)img.data.set(raw.subarray((99-y)*400,(100-y)*400),y*400);ctx.putImageData(img,0,0);result=c.toDataURL('image/png');}finally{renderer.setRenderTarget(prev);renderer.shadowMap.enabled=shadow;}
+  }catch(e){console.warn('Thumbnail unavailable',entry.name,e);}
+  cache.set(entry.name,result);return result;
+ };
+}
+export function mountDecorator({T,region,registry,scene,camera,canvas,stage,renderer,validate,redraw,focusItem,onMode,canEdit=()=>true,scope=()=> 'outdoors',cameraOps,catalogRuntime=null}){
+ const model=makeEditModel(registry,region,validate),entries=registry.entries,ray=new T.Raycaster(),ndc=new T.Vector2(),thumb=thumbnailer(T,renderer);
+ const grid=new T.Group();grid.name='Only while item held · placement guide';grid.visible=false;scene.add(grid);
+ const gridMat=new T.LineBasicMaterial({color:'#477f65',transparent:true,opacity:.69,depthTest:true});const edgeMat=new T.LineBasicMaterial({color:'#32b68b',transparent:true,opacity:.95,depthTest:false});
+ const gridLines=new T.LineSegments(new T.BufferGeometry(),gridMat),edge=new T.LineSegments(new T.BufferGeometry(),edgeMat);gridLines.renderOrder=95;edge.renderOrder=98;grid.add(gridLines,edge);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='./world-decorate.css';document.head.append(css);
+ const btn=document.createElement('button');btn.id='buildMode';btn.textContent='Decorate';btn.setAttribute('aria-label','Build Mode');btn.setAttribute('aria-pressed','false');(stage.querySelector('.overlay,.controls')||stage).append(btn);
+ const ui=document.createElement('section');ui.className='decor-ui';ui.hidden=true;
+ ui.innerHTML=`
+ <div class="decor-top">
+   <div class="decor-brand"><span class="decor-seal">✿</span><div><strong>Decorate</strong><small class="decor-location"></small></div></div>
+   <div class="decor-top-actions"><button data-act="catalog" aria-pressed="true">Furniture & scenery</button><button class="decor-exit">Done ✓</button></div>
+ </div>
+ <div class="decor-catalog">
+   <div class="decor-catalog-head"><div><strong class="catalog-title">Build catalog</strong><small class="decor-count"></small></div><button data-act="catalog" aria-label="Close catalog">×</button></div>
+   <div class="decor-source" role="group" aria-label="Catalog source"><button data-source="catalog">Place new</button><button data-source="existing">Move existing</button></div><div class="decor-categories" role="group" aria-label="Decoration categories"></div>
+   <input type="search" class="decor-search" placeholder="Find something…" aria-label="Find existing item">
+   <div class="decor-cards" aria-label="Existing objects"></div>
+   <p class="decor-catalog-foot">Select a new decoration or collection. Existing buildings remain locked.</p>
+ </div>
+ <div class="decor-camera" aria-label="Camera controls">
+   <button data-act="hand" aria-pressed="false" title="Pan camera">✋ <span>Camera</span></button>
+   <div class="decor-camera-row"><button data-act="orbitLeft" aria-label="Rotate camera left">↶</button><button data-act="orbitRight" aria-label="Rotate camera right">↷</button></div>
+   <div class="decor-camera-row"><button data-act="zoomIn" aria-label="Zoom camera in">+</button><button data-act="zoomOut" aria-label="Zoom camera out">−</button></div>
+   <button data-act="top" title="Toggle overhead view">Top view</button>
+   <div class="decor-camera-row"><button data-act="camNorth" aria-label="Pan camera north">↑</button></div>
+   <div class="decor-camera-row"><button data-act="camWest" aria-label="Pan camera west">←</button><button data-act="camSouth" aria-label="Pan camera south">↓</button><button data-act="camEast" aria-label="Pan camera east">→</button></div>
+ </div>
+ <div class="decor-bottom">
+   <div class="decor-tooltip" role="status"><b class="decor-held">Pick an item to move</b><span class="decor-status">Drag empty ground to pan. Tap or drag an object to pick it up.</span></div>
+   <div class="decor-strip">
+    <div class="decor-item-nav"><button data-act="previous" aria-label="Previous matching item">‹</button><span class="decor-index">—</span><button data-act="next" aria-label="Next matching item">›</button></div>
+    <button data-act="rotate" aria-label="Rotate item">↻ <span>Rotate</span></button><button data-act="snap" aria-pressed="true" title="Toggle grid snapping">▦ <span>Snap</span></button>
+    <button data-act="undo" aria-label="Undo move">↶ <span>Undo</span></button><button data-act="redo" aria-label="Redo move">↷ <span>Redo</span></button>
+    <button data-act="remove" aria-label="Remove added item">− <span>Remove</span></button><button data-act="cancel" aria-label="Cancel placement">× <span>Cancel</span></button><button class="decor-place" data-act="place" aria-label="Place item">✓ <span>Place</span></button>
+   </div>
+ </div>
+ <div class="decor-hint">Drag a prop to move · scroll to zoom · right-drag to orbit · WASD to pan</div>`;
+ stage.append(ui);
+ const catalog=ui.querySelector('.decor-catalog'),cards=ui.querySelector('.decor-cards'),search=ui.querySelector('.decor-search'),status=ui.querySelector('.decor-status'),held=ui.querySelector('.decor-held'),count=ui.querySelector('.decor-count'),indexText=ui.querySelector('.decor-index');
+ let active=false,selected=null,original=null,target=null,error=null,snap=true,hand=false,sourceTab=catalogRuntime?'catalog':'existing',busy=false,choiceToken=0,category='all',showCatalog=true,matchGroup=[],groupIndex=0,overhead=false,observer=null,queued=[],thumbTask=false;
+ const $a=a=>ui.querySelector('[data-act="'+a+'"]');
+ const places={village:'Sunpetal Village',meadow:'Sunpetal Meadow',forest:'Forest Path',marsh:'Willowfen Marsh',hills:'East Hills',desert:'Sunstone Desert',mountain:'Snowy Mountain',festival:'Winter Festival',beach:'Beach & Sea'};
+ function groupEntries(){let f=search.value.trim().toLowerCase(),m=new Map();for(const e of entries){if(e.scope!==scope()||(category!=='all'&&itemCategory(e.raw)!==category)||!e.name.toLowerCase().includes(f))continue;const k=e.name;if(!m.has(k))m.set(k,[]);m.get(k).push(e);}return [...m].sort((a,b)=>a[0].localeCompare(b[0]));}
+ function refresh(){const area=entries.filter(e=>e.scope===scope()).length;count.textContent=sourceTab==='catalog'?(catalogAssets.length+' models · '+catalogCollections.length+' sets'):(area.toLocaleString()+' here · '+model.changed()+' moved');ui.querySelector('.catalog-title').textContent=sourceTab==='catalog'?'Build catalog':'Existing items';ui.querySelector('.decor-catalog-foot').textContent=sourceTab==='catalog'?'Choose a new item or set; models marked preview only need gameplay hooks.':'Pick a matching object already in this area. No duplicates are created.';for(const b of ui.querySelectorAll('[data-source]'))b.setAttribute('aria-pressed',b.dataset.source===sourceTab);ui.querySelector('.decor-location').textContent=scope()!=='outdoors'?scope().replace(/^./,c=>c.toUpperCase())+' interior':places[region]||region;held.textContent=selected?selected.name:'Pick an item to move';indexText.textContent=selected?(`${groupIndex+1}/${matchGroup.length||1}`):'—';for(const a of ['rotate','cancel'])$a(a).disabled=!selected;for(const a of ['previous','next'])$a(a).disabled=!selected||matchGroup.length<2;$a('place').disabled=!selected||!!error||busy;$a('remove').hidden=!selected?.customRecord;$a('remove').disabled=busy;$a('undo').disabled=!model.canUndo()||!!selected;$a('redo').disabled=!model.canRedo()||!!selected;$a('snap').setAttribute('aria-pressed',snap);$a('hand').setAttribute('aria-pressed',hand);$a('catalog').setAttribute('aria-pressed',showCatalog);catalog.hidden=!showCatalog;document.body.dataset.decorCount=String(entries.length);document.body.dataset.decorChanged=String(model.changed());document.body.dataset.decorSelected=selected?.id??'';document.body.dataset.decorValid=String(!!selected&&!error&&!busy);document.body.dataset.buildMode=String(active);document.body.dataset.catalogModels=String(catalogAssets.length);document.body.dataset.catalogSets=String(catalogCollections.length);document.body.dataset.catalogAdded=String(catalogRuntime?.size()??0);ui.classList.toggle('has-selection',!!selected);ui.classList.toggle('invalid-placement',!!error);canvas.style.cursor=!active?'':hand?'grab':selected?'grabbing':'default';for(const el of cards.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el.dataset.name===selected?.name));}
+ function scheduleThumb(){if(thumbTask||!queued.length||!active)return;thumbTask=true;requestAnimationFrame(async()=>{const q=queued.shift();if(q?.img?.isConnected){try{const entry=q.catalog?await catalogRuntime.thumbnail(q.entry):q.entry;if(q.img.isConnected){const src=thumb(entry);if(src)q.img.src=src;}}catch(e){console.warn('Catalog preview unavailable',e.message)}}thumbTask=false;if(queued.length)scheduleThumb();})}
+ function categories(){const box=ui.querySelector('.decor-categories');box.replaceChildren();for(const [cat,name] of sourceTab==='catalog'?catalogCategories:CATS){const b=document.createElement('button');b.textContent=name;b.dataset.cat=cat;b.setAttribute('aria-pressed',cat===category);b.onclick=()=>{category=cat;for(const x of box.querySelectorAll('[data-cat]'))x.setAttribute('aria-pressed',x.dataset.cat===cat);fill();refresh()};box.append(b)}}
+ async function newSelection(choice){if(busy||!active)return;const reason=blockedReason(choice,scope());if(reason){status.textContent=reason;return;}if(selected)release();busy=true;const token=++choiceToken;status.textContent='Loading '+choice.label+'…';refresh();try{const c=cameraOps?.center?.()||{x:0,z:0},initial={x:snapPosition(c.x,snap),z:snapPosition(c.z,snap),yaw:0};const e=await catalogRuntime.prepare(choice,scope(),initial);if(!active||token!==choiceToken){e.cancel();return;}selected=e;original={...e.current};target={...original};matchGroup=[e];groupIndex=0;focusItem(e);busy=false;preview(target);status.textContent=error||'Drag the new '+(choice.items?'collection':'item')+' into position.';refresh();}catch(e){busy=false;status.textContent=e.message||'Model unavailable';refresh();}}
+ function fill(){observer?.disconnect();queued=[];cards.replaceChildren();const f=search.value.trim().toLowerCase();const isCatalog=sourceTab==='catalog';
+  const grouped=isCatalog?[...catalogCollections.map(a=>({...a,category:'collections'})),...catalogAssets].filter(a=>(category==='all'||a.category===category)&&a.label.toLowerCase().includes(f)).map(a=>[a.label,[a]]):groupEntries();
+  if(!grouped.length){const p=document.createElement('p');p.className='decor-empty';p.textContent='No matching items.';cards.append(p);return;}
+  observer=new IntersectionObserver(list=>{for(const r of list)if(r.isIntersecting){const img=r.target.querySelector('img'),entry=grouped[Number(r.target.dataset.idx)]?.[1]?.[0];if(img&&entry&&!img.getAttribute('src')){queued.push({img,entry,catalog:isCatalog});observer.unobserve(r.target);}}scheduleThumb()},{root:cards,rootMargin:'120px'});
+  for(const [idx,[name,items]] of grouped.entries()){const choice=items[0],b=document.createElement('button');b.className='decor-card';b.dataset.name=name;b.dataset.idx=idx;const reason=isCatalog?blockedReason(choice,scope()):null;const subLabel=isCatalog?(reason?'Preview only':choice.items?choice.items.length+' pieces':'Place item'):items.length+' existing';b.setAttribute('aria-label',name+', '+subLabel);b.setAttribute('aria-pressed',String(selected?.name===name));if(reason){b.classList.add('catalog-locked');b.title=reason;}const image=document.createElement('div');image.className='decor-card-image';const img=document.createElement('img');img.alt='';const fallback=document.createElement('span');fallback.textContent=ICON[isCatalog?(choice.category==='landscaping'?'plants':choice.category):itemCategory(choice.raw)]||'✿';image.append(fallback,img);img.onload=()=>fallback.hidden=true;if(isCatalog&&choice.thumb){img.loading='lazy';img.src=choice.thumb;}const title=document.createElement('strong');title.textContent=name;const sub=document.createElement('small');sub.textContent=subLabel;b.append(image,title,sub);b.onclick=()=>{if(isCatalog){newSelection(choice);return;}const c=cameraOps?.center?.()||{x:0,z:0},arr=items.slice().sort((a,b)=>Math.hypot(a.current.x-c.x,a.current.z-c.z)-Math.hypot(b.current.x-c.x,b.current.z-c.z));select(arr[0],true,arr);};cards.append(b);if(!(isCatalog&&choice.thumb))observer.observe(b);}
+ }
+ for(const b of ui.querySelectorAll('[data-source]'))b.onclick=()=>{if(busy)return;sourceTab=b.dataset.source;category='all';search.value='';categories();fill();refresh()};
+ categories();
+
+ search.oninput=fill;
+ function updateGrid(){if(!selected||!target){grid.visible=false;return;}const half=Math.max(2.0,Math.ceil((selected.r+.45)*4)/4),step=half>3?.5:.25,lowX=target.x-half,highX=target.x+half,lowZ=target.z-half,highZ=target.z+half;const points=[],rim=[];function line(arr,x,z,X,Z){const n=Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/.5));for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,u=x+(X-x)*a,v=z+(Z-z)*a,U=x+(X-x)*b,V=z+(Z-z)*b;arr.push(u,selected.floorAt(u,v)+.035,v,U,selected.floorAt(U,V)+.035,V)}}
+ for(let t=0;t<=2*half+.001;t+=step){line(points,lowX+t,lowZ,lowX+t,highZ);line(points,lowX,lowZ+t,highX,lowZ+t)}
+ const r=Math.max(.18,selected.r),x=target.x,z=target.z;line(rim,x-r,z-r,x+r,z-r);line(rim,x+r,z-r,x+r,z+r);line(rim,x+r,z+r,x-r,z+r);line(rim,x-r,z+r,x-r,z-r);
+ for(const [mesh,arr] of [[gridLines,points],[edge,rim]]){mesh.geometry.dispose();mesh.geometry=new T.BufferGeometry();mesh.geometry.setAttribute('position',new T.Float32BufferAttribute(arr,3));mesh.geometry.computeBoundingSphere()}edgeMat.color.set(error?'#e45b59':'#46cd9c');gridMat.color.set(error?'#c95352':'#548d71');grid.visible=true;
+ }
+ function release(message){if(selected){if(selected.isNew)selected.cancel();else selected.apply(original);}selected=original=target=null;error=null;matchGroup=[];grid.visible=false;status.textContent=message??'Tap or drag a movable object. Drag empty ground to pan.';refresh();redraw()}
+ function preview(t){if(!selected)return;target={...t};error=selected.isNew?selected.validate(target):validate(selected,target,entries);if(!error||selected.isNew)selected.apply(target);else selected.apply(original);status.textContent=error||'Position looks good. Place to keep it.';updateGrid();refresh();redraw()}
+ function select(e,focus=false,group=null){if(!e||e.scope!==scope()){status.textContent='This prop is fixed or belongs to another room.';return;}if(selected)release();selected=e;original={...e.current};target={...original};matchGroup=group||entries.filter(o=>o.scope===e.scope&&o.name===e.name);groupIndex=Math.max(0,matchGroup.indexOf(e));if(focus)focusItem(e);preview(target);status.textContent=error||'Drag it to a new space, then Place.';refresh()}
+ async function place(){if(!selected||error||busy)return;const item=selected;let result;if(item.isNew){busy=true;refresh();status.textContent='Placing '+item.name+'…';try{result=await catalogRuntime.commit(item,target,model);}catch(e){result=e.message;}busy=false;}else result=model.commit(item,target,original);if(result){status.textContent=result;refresh();return;}selected=original=target=null;error=null;matchGroup=[];grid.visible=false;status.textContent=item.name+' placed and saved.';refresh();redraw()}
+
+ function toggle(on){if(on===active||busy)return;if(on&&!canEdit())return;if(!on&&selected)release('Selection cancelled.');active=on;ui.hidden=!on;document.body.dataset.buildMode=String(on);btn.setAttribute('aria-pressed',on);hand=false;category='all';search.value='';categories();showCatalog=on&&innerWidth>=680;onMode?.(on);if(on){fill();status.textContent='Drag an item to move it, or open the catalog.';}else{observer?.disconnect();queued=[];pointers.clear();down=null;pinch=null;if(moveFrame)cancelAnimationFrame(moveFrame);moveFrame=0;pending=null;}refresh();redraw()}
+ btn.onclick=()=>toggle(!active);ui.querySelector('.decor-exit').onclick=()=>toggle(false);
+ function visible(o){for(let n=o;n;n=n.parent)if(!n.visible)return false;return true}
+ function setRay(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(ndc,camera)}
+ function pick(e){setRay(e);const hits=ray.intersectObjects(registry.roots.filter(visible),true);for(const hit of hits){if(!visible(hit.object))continue;let entry=hit.instanceId===undefined?null:registry.instMap.get(hit.object)?.get(hit.instanceId);for(let o=hit.object;!entry&&o;o=o.parent)entry=registry.rootMap.get(o);if(entry&&entry.scope===scope())return entry;}return null}
+ function groundTarget(e){setRay(e);const r=ray.ray;if(Math.abs(r.direction.y)<.0001)return null;let y=selected.floorAt(target.x,target.z),p;for(let i=0;i<9;i++){const d=(y-r.origin.y)/r.direction.y;if(d<0)return null;p=r.at(d,new T.Vector3());y=selected.floorAt(p.x,p.z);}return p}
+ const pointers=new Map();let down=null,pinch=null,pending=null,moveFrame=0;
+ function moveTo(e,offset={x:0,z:0}){if(!selected)return;const p=groundTarget(e);if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return;preview({...target,x:snapPosition(p.x+offset.x,snap),z:snapPosition(p.z+offset.z,snap)})}
+ canvas.addEventListener('pointerdown',e=>{if(!active)return;e.stopImmediatePropagation();e.preventDefault();if(busy)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};down=null;return;}
+  if(e.button===2||e.shiftKey){down={kind:'orbit',x:e.clientX,y:e.clientY};return;}
+  if(hand||e.button===1){down={kind:'pan',x:e.clientX,y:e.clientY};return;}
+  if(!selected){const item=pick(e);if(!item){down={kind:'pan',x:e.clientX,y:e.clientY,empty:true};return;}select(item);const p=groundTarget(e);down={kind:'prop',x:e.clientX,y:e.clientY,offset:p?{x:item.current.x-p.x,z:item.current.z-p.z}:{x:0,z:0},fresh:true,moved:false};}
+  else{let offset={x:0,z:0};const hit=pick(e);if(hit===selected){const p=groundTarget(e);if(p)offset={x:target.x-p.x,z:target.z-p.z};}down={kind:'prop',x:e.clientX,y:e.clientY,offset,fresh:false,moved:false};}
+ },true);
+ canvas.addEventListener('pointermove',e=>{if(!active)return;e.stopImmediatePropagation();if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y),x=(a.x+b.x)/2,y=(a.y+b.y)/2;cameraOps?.pan?.(x-pinch.x,y-pinch.y);if(d>4&&pinch.d>4)cameraOps?.zoom?.(pinch.d/d);pinch={d,x,y};return;}
+  if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(down.kind==='pan'||down.kind==='orbit'){cameraOps?.[down.kind]?.(dx,dy);down.x=e.clientX;down.y=e.clientY;return;}
+  if(!down.moved&&Math.hypot(dx,dy)<3)return;down.moved=true;pending={clientX:e.clientX,clientY:e.clientY,offset:down.offset};if(!moveFrame)moveFrame=requestAnimationFrame(()=>{moveFrame=0;const p=pending;pending=null;if(active&&p)moveTo(p,p.offset)});
+ },true);
+ function endPointer(e){if(!active)return;e.stopImmediatePropagation();e.preventDefault();pointers.delete(e.pointerId);if(pinch){if(pointers.size<2)pinch=null;down=null;return;}if(!down)return;const d=down;down=null;if(moveFrame){cancelAnimationFrame(moveFrame);moveFrame=0;pending=null;}if(d.kind==='prop'&&e.type==='pointerup'&&(!d.fresh||d.moved))moveTo(e,d.offset)}
+ canvas.addEventListener('pointerup',endPointer,true);canvas.addEventListener('pointercancel',endPointer,true);
+ canvas.addEventListener('contextmenu',e=>{if(active)e.preventDefault()},true);
+ canvas.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();e.stopImmediatePropagation();cameraOps?.zoom?.(Math.exp(e.deltaY*.001))},{capture:true,passive:false});
+ function act(a){if(busy)return;if(a==='remove'&&selected?.customRecord){const item=selected;release();if(catalogRuntime.removeAdded(item,model)){status.textContent=item.name+' removed.';refresh();redraw();}return;}if(a==='catalog'){showCatalog=!showCatalog;refresh();if(showCatalog)fill();return;}if(a==='hand'){hand=!hand;status.textContent=hand?'Drag to move the camera; tap Camera again to resume editing.':'Drag items or drag empty ground to pan.';refresh();return;}if(a==='zoomIn'||a==='zoomOut'){cameraOps?.zoom?.(a==='zoomIn'?.8:1.25);return;}if(a==='orbitLeft'||a==='orbitRight'){cameraOps?.orbit?.(a==='orbitLeft'?-45:45,0);return;}if(a==='top'){overhead=!overhead;cameraOps?.top?.(overhead);return;}if(a.startsWith('cam')){cameraOps?.pan?.(a==='camEast'?-70:a==='camWest'?70:0,a==='camNorth'?70:a==='camSouth'?-70:0);return;}
+  if(a==='snap'){snap=!snap;refresh();return;}if(a==='place'){place();return;}if(a==='cancel'){release();return;}if(a==='undo'||a==='redo'){const item=model[a]();if(item){focusItem(item);status.textContent=(a==='undo'?'Undid ':'Redid ')+item.name;}refresh();redraw();return;}
+  if(selected&&a==='rotate')preview({...target,yaw:target.yaw+Math.PI/4});if(selected&&(a==='previous'||a==='next')){const arr=matchGroup,i=(groupIndex+(a==='next'?1:-1)+arr.length)%arr.length;select(arr[i],true,arr)}
+ }
+ ui.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act)});
+ addEventListener('keydown',e=>{if(!active||busy||document.activeElement?.matches('input,textarea'))return;const k=e.key.toLowerCase();if(['escape','enter','r','q','e','w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','z','y'].includes(k)){e.preventDefault();e.stopImmediatePropagation();}else return;
+ if(k==='escape'){selected?release():toggle(false)}else if(k==='enter')place();else if(k==='r')act('rotate');else if(k==='q'||k==='e')act(k==='q'?'orbitLeft':'orbitRight');else if(k==='z'||k==='y')act(k==='z'?'undo':'redo');else if(selected&&k.startsWith('arrow'))preview({...target,x:target.x+(k==='arrowright'?.25:k==='arrowleft'?-.25:0),z:target.z+(k==='arrowdown'?.25:k==='arrowup'?-.25:0)});else act(({w:'camNorth',a:'camWest',s:'camSouth',d:'camEast',arrowup:'camNorth',arrowleft:'camWest',arrowdown:'camSouth',arrowright:'camEast'})[k]);},true);
+ refresh();return {get active(){return active},refreshScope(){if(active){if(selected)release();fill();refresh()}},close:()=>toggle(false)};
+}

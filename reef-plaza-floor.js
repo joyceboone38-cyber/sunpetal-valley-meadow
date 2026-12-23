@@ -48,6 +48,7 @@ const hubFloor=.047;
 // Walking vs swimming follows the real terrain: dry banks, snow and shallows are walked, only ground that is truly under the water is swum.
 let terrainHeight=null;
 export function onPlazaFloor(x,z){
+  if(worldBuildDeck?.(x,z)!=null)return true;
   if(!OLD_LAYOUT&&beachPierFloor(x-seabedFrame.x,z-seabedFrame.z)!==null)return true;
   if(OLD_LAYOUT&&boardwalkAt(x,z))return true; // the old boardwalks and piers are part of the old layout
   if(OLD_LAYOUT&&pierAt(x-seabedFrame.x,z-seabedFrame.z))return true;   // the fishing piers are floors too: she walks out on them instead of swimming through the planks
@@ -57,11 +58,14 @@ export function onPlazaFloor(x,z){
   if(!OLD_LAYOUT)return Math.abs(lx)<392&&Math.abs(lz)<392&&terrainHeight(lx,lz)>-.62&&!(waterBlock&&waterBlock(lx,lz));
   return lx>-132&&lx<150&&lz>-130&&lz<175&&terrainHeight(lx,lz)>-.62;
 }
-let waterBlock=null;
+let waterBlock=null,worldBuildDeck=null;
+export function setWorldBuildDeck(fn){worldBuildDeck=fn;}
+export function terrainForBuild(x,z){return terrainHeight?.(x,z)??0;}
 export function setWaterBlock(fn){waterBlock=fn;}
 const smooth=(value,low,high)=>{const t=Math.min(1,Math.max(0,(value-low)/(high-low)));return t*t*(3-2*t);};
 export function setTerrainHeight(fn){terrainHeight=fn;}
 export function floorAt(x,z){
+  const buildDeck=worldBuildDeck?.(x,z);if(buildDeck!=null)return buildDeck;
   if(!onPlazaFloor(x,z))return 0;
   const lx=x-seabedFrame.x,lz=z-seabedFrame.z;
   const bridge=OLD_LAYOUT?bridgeTopAt(lx,lz):null; // cleared map: Joyce's hub bridges come from the hub terrain

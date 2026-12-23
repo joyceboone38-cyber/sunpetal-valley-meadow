@@ -9,7 +9,7 @@ import {natureBlock as twinklehoofTreeBlock} from './world-nature.js';
 import {buildLot,makeBuildLot,retargetBuildLot,loadBuildLot} from './reef-build-lot.js';
 import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
-import { makeCompactRender } from './sunpetal-compact-map.mjs';
+import { makeCompactRender,compactX,compactZ } from './sunpetal-compact-map.mjs';
 import { createReefRenderer } from './reef-renderer.js';
 import { createPaintedCloudField } from './layered-sky.mjs?v=2';
 import { createSkyControls, skyTransition, PILOT_SKY_FRAGMENT } from './sunpetal-sky-pilot.mjs?v=sky-layers-2';
@@ -218,7 +218,7 @@ export function createReef(canvas, places) {
   LOOKS.dusk={sky:new T.Color('#8f9be0'),ground:new T.Color('#6c5a82'),skyI:.85,sun:new T.Color('#ff9a66'),sunI:1.15,sunPos:[-36,8,-10],shadow:.55,fill:new T.Color('#8a9cff'),fillI:.4,env:.45,haze:new T.Color('#d58e9c')};
   const DUSK_SKY={top:new T.Color('#2f3b86'),mid:new T.Color('#f0a07c'),sun:new T.Color('#ff8f5e'),sunY:.05};
   const SKY_DEF={top:skyMat.uniforms.top.value.clone(),mid:skyMat.uniforms.mid.value.clone(),sun:skyMat.uniforms.sunColor.value.clone(),sunY:sunDir.y};
-  let lookName='storybook',duskK=0,shadowK=-1;
+  let lookName='storybook',duskK=0,shadowK=-1,gameNightGlow=0;
   function applyLook(){
     const A=LOOKS[lookName]||LOOKS.storybook,D=LOOKS.dusk,k=duskK,mixN=(a,b)=>a+(b-a)*k;
     skylight.color.copy(A.sky).lerp(D.sky,k);skylight.groundColor.copy(A.ground).lerp(D.ground,k);skylight.intensity=mixN(A.skyI,D.skyI);
@@ -1320,7 +1320,7 @@ export function createReef(canvas, places) {
     const frame=seabedFrame,world=p=>[p[0]+frame.x,p[1]+frame.z];
     const boxes=townieHubSolids(frame),ground=(x,z)=>places.floorAt(x,z);
     const clear=(x,z)=>{
-      if(!places.onPlazaFloor(x,z)||Math.hypot(x-frame.x,z-frame.z)<3.13||twinklehoofTreeBlock(x-frame.x,z-frame.z))return false;
+      if(!places.onPlazaFloor(x,z)||places.worldBuildBlocked?.(x,z,.38)||Math.hypot(x-frame.x,z-frame.z)<3.13||twinklehoofTreeBlock(x-frame.x,z-frame.z))return false;
       for(const b of boxes){const dx=x-b.x,dz=z-b.z,lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,m=.35;
        if(lx>b.x0-m&&lx<b.x1+m&&lz>b.z0-m&&lz<b.z1+m)return false;}
       return true;
@@ -1376,7 +1376,7 @@ export function createReef(canvas, places) {
   // Sea creatures (needs assets/sea-life/*.glb; the game runs fine without them).
   // The old plaza (coral beds, Moonlace path, plots, courtyard bits) overlaps the new seabed town, so it is parked far below once.
   let oldPlazaRetired=false;
-  const keepNames=new Set(['Everlasting Bloom','Village Caretaker','Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects','Player-built home','Sunpetal Town Kit','Starry Notice Board','Elena Park Ranger','Forest life','Baker','Cafe Keeper','Florist','Shopkeeper','Boutique Keeper','Crafter',...Object.values(TOWNIE_ROLES).map(r=>r.name)]);
+  const keepNames=new Set(['Sunpetal World Build Mode','Everlasting Bloom','Village Caretaker','Luma','Pearl Reef Sanctuary (farm)','Farm Island crossing','Sunpetal effects','Player-built home','Sunpetal Town Kit','Starry Notice Board','Elena Park Ranger','Forest life','Baker','Cafe Keeper','Florist','Shopkeeper','Boutique Keeper','Crafter',...Object.values(TOWNIE_ROLES).map(r=>r.name)]);
   let retireFrame=0;
   const retireOldPlaza=()=>{
     const townBox=new T.Box3(new T.Vector3(-74,-20,-46),new T.Vector3(34,60,64));
@@ -1525,7 +1525,7 @@ export function createReef(canvas, places) {
   }
   let cineCam=null;
   let huntOn=false,huntBlend=0;const huntFocus=new T.Vector3(),huntCamTo=new T.Vector3(),huntAimTo=new T.Vector3(),projV=new T.Vector3();
-  function render({ player, quest, step, dt, time, display, current, cooking, outdoorCooking=false,outdoorCookMethod,outdoorCookoutId=null,peerCookoutId=null,peerCookoutMethod=null,outdoorServe=false, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[],tableDishes=[] }) {
+  function render({ player, quest, step, dt, time, display, current, cooking, outdoorCooking=false,outdoorCookMethod,outdoorCookoutId=null,placedCookout=null,peerCookoutId=null,peerCookoutMethod=null,outdoorServe=false, reduceMotion, crops=[],style={},lumaWork,lumaGuide=false,farmBed=-1,farmTargets=[],tableDishes=[] }) {
     effectsReduced=Boolean(reduceMotion);
     caretaker?.update(dt||.016,player.x,player.z);elena?.update(dt||.016,player.x,player.z);if(OLD_LAYOUT)forestLife.update(dt||.016,player.x,player.z);glimmer.update(time,player);for(const s of shopkeepers)s.update(dt||.016,player.x,player.z);
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -1773,12 +1773,12 @@ export function createReef(canvas, places) {
       }
     }
     const biomeSite=biomeCookouts.get(outdoorCookoutId);
-    const cookSite=biomeSite||hearthSite;
+    const cookSite=placedCookout||biomeSite||hearthSite;
     const hand=biomeSite?.hand;
-    const cookPoint=hand?{x:biomeSite.x+hand[0],y:biomeSite.padY+hand[1],z:biomeSite.z+hand[2]}:null;
+    const cookPoint=placedCookout?.hand??(hand?{x:biomeSite.x+hand[0],y:biomeSite.padY+hand[1],z:biomeSite.z+hand[2]}:null);
     twinklehoof.update(player,dt,{reduce:reduceMotion});
     biomeCookouts.update(player,dt,{activeId:outdoorCookoutId,lit:outdoorCooking,method:outdoorCookMethod,peerId:peerCookoutId,peerMethod:peerCookoutMethod,night:duskK,reduce:reduceMotion});
-    hearth?.update(!inCottage,outdoorCooking&&!biomeSite,outdoorCookMethod,t,dt,reduceMotion);
+    hearth?.update(!inCottage,outdoorCooking&&!biomeSite&&!placedCookout,outdoorCookMethod,t,dt,reduceMotion);
     if(cooking&&(inCottage||outdoorCooking)&&!reduceMotion){
       const stove=places.kitchen;
       const pot=outdoorCooking&&(cookPoint||hearth)?(cookPoint||hearth.effect(outdoorCookMethod)):{x:stove.x+.10,y:1.0,z:stove.z+.10};
@@ -1908,7 +1908,7 @@ export function createReef(canvas, places) {
     }
     camera.lookAt(aim);
     camera.updateMatrixWorld();
-    const showPilot=sky.visible&&!editing&&!cineCam;
+    const showPilot=sky.visible&&!editing&&(!cineCam||document.body.classList.contains('sv-world-building'));
     const skyDt=lastSkyTime===null?dt:Math.min(1.5,Math.max(0,time-lastSkyTime));lastSkyTime=time;
     const canPreview=showPilot&&!fitting&&!huntOn&&!outdoorCooking&&!document.body.classList.contains('title-open')&&document.getElementById('game-ui')?.hidden===false;
     pilotControls.visible(canPreview);
@@ -1928,7 +1928,7 @@ export function createReef(canvas, places) {
 
     if(showPilot)sky.position.copy(camera.position);
     if(!showPilot){
-      plaza.setNightGlow?.(0);
+      gameNightGlow=0;plaza.setNightGlow?.(0);
       if(pilotWasVisible){
         for(const [mat,base] of pilotClouds){mat.color.copy(base.color);mat.opacity=base.opacity;}
         pilotWasVisible=false;
@@ -1939,7 +1939,7 @@ export function createReef(canvas, places) {
     }
     pilotWasVisible=true;
     const q=pilotNight;
-    plaza.setNightGlow?.(q);
+    gameNightGlow=q;plaza.setNightGlow?.(q);
     skyMat.uniforms.nightBlend.value=q;
     for(const mat of pilotClouds.keys()){
       mat.color.copy(pilotPalette.cloudDay).lerp(pilotPalette.cloudNight,q);
@@ -1981,6 +1981,34 @@ export function createReef(canvas, places) {
     pickRay.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2),compactRender.camera()??camera);
     if(!visual)compactRender.rayToLogical(pickRay.ray);
     return pickRay;
+  }
+  function worldBuildPick(x,y,objects){
+    const ray=screenRay(x,y,true).ray.clone(), a=new T.Vector3();
+    const terrainAt=(X,Z)=>places.buildTerrainAt?.(X,Z)??places.floorAt(X,Z);
+    const sample=t=>{ray.at(t,a);compactRender.unpack(a);return a.y-terrainAt(a.x,a.z);};
+    let hi=1,lo=0;
+    while(hi<580&&sample(hi)>0){lo=hi;hi+=Math.max(1,hi*.047);}
+    let ground=null;
+    if(hi<580){for(let i=0;i<14;i++){const m=(hi+lo)*.5; if(sample(m)>0)lo=m;else hi=m;}
+      sample(hi);ground={x:a.x,y:a.y,z:a.z};}
+    if(!objects)return ground;
+    objects.updateMatrixWorld(true);
+    const cast=screenRay(x,y,true),origin=cast.ray.origin.clone();let best=null;
+    for(const obj of objects.children){
+      if(!obj.visible||!obj.userData.worldBuildId)continue;
+      const v=obj.getWorldPosition(new T.Vector3()),lx=v.x-seabedFrame.x,lz=v.z-seabedFrame.z;
+      const offset=compactRender.enabled?new T.Vector3(compactX.map(lx)-lx,0,compactZ.map(lz)-lz):new T.Vector3();
+      cast.ray.origin.copy(origin).sub(offset);
+      for(const hit of cast.intersectObject(obj,true)){
+        if(best&&hit.distance>=best.distance)continue;
+        const hitV=hit.point;
+        if(ground&&hitV.y<ground.y-.35)continue;
+        best={id:obj.userData.worldBuildId,x:hitV.x,y:hitV.y,z:hitV.z,ground,distance:hit.distance};
+      }
+    }
+    cast.ray.origin.copy(origin);
+    if(best)return best;
+    return ground;
   }
   function pick(x,y){
     return compactRender.unpack(screenRay(x,y,true).ray.intersectPlane(plane,new T.Vector3()));
@@ -2052,6 +2080,7 @@ export function createReef(canvas, places) {
   }
   return {
     setCinematic(fn){cineCam=fn||null;},
+    worldBuildPick,nightGlowLevel:()=>gameNightGlow,
     focusSeaLoop(x,z){focus.x=x;focus.z=z;lastPose.x=x;lastPose.z=z;},
     // aim the camera at an animal (world metres), or release it
     huntView(on,x=0,y=0,z=0){huntOn=!!on;if(on)huntFocus.set(x,y,z);},

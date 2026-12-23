@@ -1,0 +1,57 @@
+{
+  "trees": 403,
+  "groundItems": 637,
+  "minGroundClearance": 0.24760511589794904,
+  "minTreeTrunkClearance": 1.296341551702803,
+  "checks": [
+    {
+      "name": "Foraging loop",
+      "lengthM": 98.4,
+      "samples": 1497,
+      "wet": 0,
+      "steep": 0,
+      "maxSlope": 0.16
+    },
+    {
+      "name": "Rain shelter approach",
+      "lengthM": 9.9,
+      "samples": 243,
+      "wet": 0,
+      "steep": 0,
+      "maxSlope": 0.14
+    },
+    {
+      "name": "Woodcutting approach",
+      "lengthM": 7.7,
+      "samples": 180,
+      "wet": 0,
+      "steep": 0,
+      "maxSlope": 0.06
+    },
+    {
+      "name": "Fern glade approach",
+      "lengthM": 9.5,
+      "samples": 195,
+      "wet": 0,
+      "steep": 0,
+      "maxSlope": 0.04
+    },
+    {
+      "name": "Mushroom nook approach",
+      "lengthM": 2.2,
+      "samples": 90,
+      "wet": 0,
+      "steep": 0,
+      "maxSlope": 0.09
+    },
+    {
+      "name": "Deep woodland trail",
+      "lengthM": 75.4,
+      "samples": 1164,
+      "wet": 0,
+      "steep": 0,
+      "maxSlope": 0.11
+    }
+  ],
+  "scope": "Layout geometry only. No gameplay/collider or physical device testing."
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14263f"><title>Sunpetal Valley · iPhone Rink Test</title>
+<link rel="stylesheet" href="./iphone-rink.css">
+</head><body>
+<main>
+ <header><div class="heading"><div class="eyebrow"><span aria-hidden="true">❄</span> SUNPETAL VALLEY · WINTER FESTIVAL</div><h1>Lantern Rink</h1><p>Same skating controls · no WebGL</p></div><button id="light" type="button" aria-pressed="true" aria-label="Night lighting">☾ Night</button></header>
+ <section class="playfield" aria-label="Lantern Rink play area">
+  <canvas id="rink" aria-label="Illustrated overhead view of the Lantern Rink"></canvas>
+  <div id="status" class="status idle" role="status" aria-live="polite">At the gate</div>
+  <noscript><p class="error">JavaScript is needed to skate.</p></noscript>
+ </section>
+ <div class="controls" aria-label="Skating controls">
+  <div id="stick" class="stick" role="group" aria-label="Touch joystick. Drag to steer."><span class="compass" aria-hidden="true">✦</span><span id="knob" aria-hidden="true">❄</span></div>
+  <div class="actions"><button id="enter" class="primary" type="button">Step onto the ice</button><button id="brake" class="primary" type="button" hidden>Brake</button><button id="exit" class="secondary" type="button" hidden>Step off</button><p id="tip">Drag the joystick to move.</p></div>
+ </div>
+ <p class="foot">Rink controls only. Your main game and save are unchanged. <a href="./iphone-rink-3d.html">Try the light 3D version</a>.</p>
+</main><script type="module" src="./iphone-rink.mjs"></script></body></html>

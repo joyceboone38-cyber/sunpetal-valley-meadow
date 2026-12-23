@@ -66,6 +66,7 @@ function show(){
   spot('play',saved?'Play: continue your game':'Play: start a new game',()=>choose(saved?'continue':'new'));
   spot('settings','Settings',()=>openPanel('settings'));
   spot('exit','Exit',()=>openPanel('exit'));
+  const valley=el('a','valley-link','Explore the New Valley');valley.href='./valley/';valley.setAttribute('aria-label','Explore the redesigned Sunpetal Valley beta');valley.title='New biomes and decorating; story progress stays in Play';Object.assign(valley.style,{position:'absolute',right:'max(12px,env(safe-area-inset-right))',top:'max(12px,env(safe-area-inset-top))',padding:'10px 15px',background:'#fff8e9',color:'#436c52',border:'2px solid #d9b66d',borderRadius:'18px',textDecoration:'none',fontWeight:'bold',fontSize:'clamp(13px,2.2vw,18px)',boxShadow:'0 4px 14px #0003',zIndex:'2'});root.append(valley);
   const note=el('div','note');root.append(note);
   const panel=el('div','panel');root.append(panel);
   const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;root.append(file);

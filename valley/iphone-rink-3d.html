@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sunpetal • 3D rink check</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{background:#e2eef1;color:#222938;font:15px system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{height:100%;display:flex;flex-direction:column}header,footer{padding:8px 12px;background:#fdf7ed;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}header strong{color:#405046}a{color:#284f6d}#stage{position:relative;flex:1;min-height:0;overflow:hidden}canvas{height:100%;width:100%;display:block}#failure{position:absolute;inset:0;display:grid;align-content:center;text-align:center;padding:18px;background:#e2eef1;z-index:2}#failure[hidden]{display:none}#pad,#brake{position:absolute;bottom:12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#pad{background:#fdf7eee6;border:2px solid #486865;border-radius:50%;height:92px;width:92px;left:12px;display:grid;place-items:center}#knob{border-radius:50%;background:#507773;height:35px;width:35px;pointer-events:none}#brake{right:12px;padding:14px 16px;background:#fae3ad;color:#352616;font-weight:bold}button{padding:8px 10px;border:1px solid #7c8a88;border-radius:12px;background:white;color:#222938;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#304864;color:#fff}output{font-variant-numeric:tabular-nums}small{color:#414854;font-size:12px}
+</style>
+<main>
+<header><strong>Sunpetal · 3D rink check</strong><a href="./iphone-rink.html">Switch to 2D fallback</a></header>
+<section id="stage" aria-label="Winter Festival ice rink"><p id="failure">Loading the 3D rink…</p><div id="pad" role="group" aria-label="Drag to steer"><div id="knob"></div></div><button id="brake">Hold to brake</button></section>
+<footer><output id="stats">Waiting for graphics</output><small>Drag to steer · WASD / arrows · B to brake</small><div><button id="night" aria-pressed="false">Night</button> <button id="reset">Reset</button></div></footer>
+</main>
+<script type="module">
+const failure=document.querySelector('#failure');
+import('./iphone-rink-3d.mjs').then(m=>m.startRink()).catch(e=>{
+ failure.hidden=false;failure.textContent='The 3D rink did not start on this device. Switch to the 2D fallback above.';console.error(e);
+});
+</script>
+</html>

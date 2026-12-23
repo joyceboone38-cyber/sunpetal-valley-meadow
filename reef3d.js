@@ -1,3 +1,6 @@
+import {createWorldBuild} from './sunpetal-build-world.mjs';
+import {terrainForBuild,setWorldBuildDeck} from './reef-plaza-floor.js?v=compact-coast-1';
+import {fishWaterAt,setWorldBuildFishingDeck} from './world-fishing.js?v=compact-coast-1';
 import {plazaShopAt,plazaShopAction} from './sunpetal-storefronts.mjs?v=bakery-planters-1';
 import { showActionPrompt } from './sunpetal-action-prompt.mjs?v=townie-talk-1';
 import {sound} from './sunpetal-audio.mjs?v=1';
@@ -7,7 +10,7 @@ import {createBuildMode} from './reef-build-mode.js';
 import {buildLot,loadBuildLot,homeKitchen,homeDoors} from './reef-build-lot.js';
 import { COMPACT,compactX,compactZ } from './sunpetal-compact-map.mjs';
 import { SEA_LOOP,SEA_ENTRY,nearSeaEntry,coastalSwimBand,offshoreCrossing,makeSeaMist } from './sunpetal-sea-loop.mjs';
-import { createReef } from './reef-scene.js?v=sky-layers-2';
+import { createReef } from './reef-scene.js?v=world-build-release-1';
 import {routeTo,standFor,worldAnchor} from './biome-cookout-data.mjs';
 import {beachFixtureBlock} from './sunpetal-beach-cluster.mjs';
 import { outdoorHearth, atOutdoorHearth, hearthBlocked } from './outdoor-hearth.mjs';
@@ -168,7 +171,9 @@ let target, pendingAction, pendingVisit, current, cooking, boostUntil = 0, last 
 let frameRequest,firstFrame,hasStarted=false;
 // The game opens in the Homes Village (see the start block below).
 let openFarmOnStart=!window.location||!['plaza','cottage','boutique'].includes(new URLSearchParams(window.location.search).get('area'));
+let worldBuilder;
 const life=connectLife({
+  worldFurnitureCount:id=>worldBuilder?.worldUsesBoutique(id)??0,
   state:lifeState,getView:()=>view,layout:reefLayout,player,
   onOpen(){keys.clear();stick.reset();player.vx=player.vz=0;},
   canOpen:()=>!current&&!cooking&&!guide.open,
@@ -300,7 +305,24 @@ function talkCaretaker(){
   storyEmit('talk-npc',{npc:'caretaker'});
   showLine(session,view.caretaker.name,'caretaker');
 }
-const coop=createCoop({addShells:n=>life.addShells(n),getShells:()=>lifeState.shells,notice:text=>life.report(text),name:()=>storyFlag('coopName')||'Friend'});
+let placedCookout=null;
+worldBuilder=createWorldBuild({
+ player:()=>player,view:()=>view,canvas,frame:seabedFrame,ground:(x,z)=>reefLayout.floorAt(x,z),terrain:terrainForBuild,
+ walkable:reefLayout.onPlazaFloor,waterAt:(x,z)=>fishWaterAt(x,z,true),
+ canUseBoutique:id=>life.stash[id]??0,notice:t=>life.report(t),
+ knownBlock(x,z,r){return !!(nearestWild(x,z,r+.25)||natureBlock(x,z,r)||orchardBlock(x,z,r)||
+  blossomBlock(view?.scene,x+seabedFrame.x,z+seabedFrame.z)||landscapeBlock(view?.scene,x+seabedFrame.x,z+seabedFrame.z)||
+  view?.buildLotBlocked(x+seabedFrame.x,z+seabedFrame.z,0));},
+ canOpen:()=>!!view&&!OLD_LAYOUT&&player.space==='outdoor'&&!player.seaTour&&!player.riding&&!player.jump&&!menuOpen()&&!current&&!cooking&&!doorBusy&&!buildMode.active&&!view.isFarming(),
+ opened(){if(player.cookoutSeat)standUpCookout();stopForAction();stick.reset();keys.clear();},
+ closed(){keys.clear();stopForAction();last=0;backupNow();}
+});
+setWorldBuildDeck((x,z)=>worldBuilder.deckAt(x,z));
+setWorldBuildFishingDeck((x,z)=>worldBuilder.deckAt(x+seabedFrame.x,z+seabedFrame.z));
+const worldBuildButton=document.createElement('button');worldBuildButton.id='world-build-open';worldBuildButton.type='button';worldBuildButton.textContent='World Build';
+buildButton.after(worldBuildButton);worldBuildButton.addEventListener('click',()=>{if(!worldBuilder.open())life.report('Go outside and finish your current activity to open World Build.');});
+const newValleyButton=document.createElement('button');newValleyButton.id='new-valley-open';newValleyButton.type='button';newValleyButton.textContent='Explore New Valley';worldBuildButton.after(newValleyButton);newValleyButton.addEventListener('click',()=>{backupNow();window.location.href='./valley/';});
+const coop=createCoop({onBuildConnected:send=>worldBuilder.connect(send),onBuildDisconnected:()=>worldBuilder.disconnect(),onBuildMessage:m=>worldBuilder.receive(m),addShells:n=>life.addShells(n),getShells:()=>lifeState.shells,notice:text=>life.report(text),name:()=>storyFlag('coopName')||'Friend'});
 startFestival({addShells:n=>life.addShells(n),notice:text=>life.report(text),sendCount:n=>coop.sendTree(n)});
 let yard=null,evening=null,bloom=null,coopReady=false;let keepsakes=null;function ensureKeepsakes(){if(keepsakes||!view?.scene)return;keepsakes=createKeepsakes(view.scene,{x:seabedFrame.x,z:seabedFrame.z},{addShells:n=>life.addShells(n),notice:text=>life.report(text)});}
 // The arrival cutscene: locks the controls, flies the camera over the village, then hands everything back. Skippable and replayable.
@@ -476,7 +498,7 @@ let look='studio';try{look=localStorage.getItem('sunpetal-look')==='storybook'?'
 const showLook=()=>{lookBtn.textContent='Lighting: '+(look==='studio'?'Studio':'Storybook');view?.setLook?.(look);};
 lookBtn.addEventListener('click',()=>{look=look==='studio'?'storybook':'studio';try{localStorage.setItem('sunpetal-look',look);}catch{}showLook();});
 document.getElementById('game-ui')?.append(lookBtn);lookBtn.textContent='Lighting: '+(look==='studio'?'Studio':'Storybook');
-const menuOpen=()=>Boolean(cine)||document.body.classList.contains('title-open')||bag.isOpen||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
+const menuOpen=()=>Boolean(worldBuilder?.active)||Boolean(cine)||document.body.classList.contains('title-open')||bag.isOpen||guide.open||life.panel.open||decor.active||busy.active||Boolean(worldMap?.isOpen());
 
 // The stove scene is running at a real stove: she cooks (clip, steam, camera), turned to face it.
 const outdoorCookSite=outdoorHearth(reefLayout);
@@ -539,7 +561,7 @@ function openOutdoorHearth(){
 let stoveFaced=false,stoveSlide=null;
 function faceStove(){
   let at=null;
-  if(outdoorStoveLive()){const s=view?.biomeCookout(selectedCookout);at=s?{x:s.x+s.hand[0],z:s.z+s.hand[2]}:outdoorCookSite;}
+  if(outdoorStoveLive()){const s=view?.biomeCookout(selectedCookout);at=placedCookout?.hand??(s?{x:s.x+s.hand[0],z:s.z+s.hand[2]}:outdoorCookSite);}
   else if(player.space==='cottage'){at=kitchen;if(distance(player,cookingPoint)>.25)stoveSlide={x:player.x,z:player.z,t:performance.now()};}
   else{let bd=1e9;for(const o of homeKitchen.stoves){const d=Math.hypot(player.x-o.x,player.z-o.z);if(d<bd){bd=d;at=o;}}if(bd>3.5)at=null;}
   if(at)player.heading=Math.atan2(at.x-player.x,at.z-player.z);
@@ -574,7 +596,7 @@ function updateCooking(now){
 let doorBusy=false,doorArmed=false;
 function changeSpace(space,arrival,heading,room){
   if(SEA_LOOP)leaveSeaLoop();
-  delete player.cookoutSeat;delete player.cookoutStation;delete player.cookoutMethod;selectedCookout=null;
+  delete player.cookoutSeat;delete player.cookoutStation;delete player.cookoutMethod;selectedCookout=null;placedCookout=null;
   if(player.riding)parkScooter(false);
   view?.cancelFarm();
   delete player.jump;
@@ -764,6 +786,37 @@ function tickSeaLoop(now){
  }
  if(p>=1){seaFade=null;setSeaMist?.(0);seaWait=now+700;player.vx=f.to.vx;player.vz=f.to.vz;}
 }
+function runPlacedWorldAction(item){
+  if(!item||player.space!=='outdoor'||menuOpen()||player.riding||current||cooking||player.jump)return;
+  if(item.type==='fish'){
+    const seek=fishingTarget(player.x-seabedFrame.x,player.z-seabedFrame.z,Math.PI+item.yaw);
+    if(seek)castLine(seek);else life.report('Walk onto the pier and face the open water.');
+    return;
+  }
+  const yaw=item.yaw??0;
+  const approaches=[0,Math.PI*.5,-Math.PI*.5,Math.PI].map(t=>({x:item.x+Math.sin(yaw+t)*(item.range*.83+.43),z:item.z+Math.cos(yaw+t)*(item.range*.83+.43),space:'outdoor',precise:true}));
+  const at=approaches.filter(p=>landAvailable()&&reefLayout.onPlazaFloor(p.x,p.z)&&!rideSolid(p.x,p.z,.26)).sort((a,b)=>distance(a,player)-distance(b,player))[0];
+  if(!at){life.report('Leave a little room to reach this piece.');return;}
+  walkTo(at,()=>{
+    if(player.space!=='outdoor'||menuOpen()||player.riding||current||cooking||!worldBuilder.store.get(item.id))return;
+    stopForAction();
+    if(item.type==='rest'){sleepAtHome();return;}
+    if(item.type==='cook'){
+      selectedCookout=null;placedCookout={x:item.x,z:item.z,stand:{x:at.x,z:at.z},hand:{x:item.x,y:item.y+Math.min(1.12,item.dimensions[1]*.7)*(item.scale??1),z:item.z}};
+      player.heading=Math.atan2(item.x-player.x,item.z-player.z);
+      life.cooking.open({station:'outdoor-hearth',stationLabel:item.label,onClose:()=>{placedCookout=null;}});
+      return;
+    }
+    if(item.type==='sit'){
+      if(cookoutPeer()?.cookoutSeat==='build:'+item.id){life.report('Your friend is sitting here.');return;}
+      if(!view?.canPicnicSit?.(player)){life.report('This outfit does not have a seated animation yet.');return;}
+      const shift=(item.assetInfo?.seatOffset??.015)*(item.scale??1);
+      player.x=item.x+Math.sin(yaw)*shift;player.z=item.z+Math.cos(yaw)*shift;player.heading=yaw;
+      player.cookoutSeat={id:'build:'+item.id,x:player.x,y:item.y+Math.min(.49,item.dimensions[1]*.48)*(item.scale??1),z:player.z,approach:at};
+    }
+  });
+}
+
 function nearbyAreaAction(now=Date.now()){
   if(seaFade)return;
   if(player.seaTour&&player.space==='outdoor')return {label:'Back to shore',run:returnToSeaEntry};
@@ -795,6 +848,7 @@ function nearbyAreaAction(now=Date.now()){
   }
   if(player.space==='cottage')return;
   if(player.space!=='outdoor')return;
+  const built=worldBuilder.nearby(player);if(built)return {label:({sit:'Sit',rest:'Rest',cook:'Cook',fish:'Cast a line'})[built.type]+' · '+built.label,run:()=>runPlacedWorldAction(built)};
   const kp=player.space==='outdoor'?keepsakes?.near(player.x,player.z):null;
   if(kp)return {label:'Pick up the '+kp.name.toLowerCase(),run:()=>{stopForAction();const k=keepsakes.pick(kp);if(!k)return;view?.celebrate?.('harvest');showHomeDialog({heading:k.name,text:k.hint+'\n(+10 shells)',buttons:[{label:'Keep it safe',primary:true}]});}};
   if(evening?.nearSeed(player.x,player.z))return {label:'Pick up the golden seed',run:()=>{stopForAction();evening.pickSeed();view?.celebrate?.('harvest');}};
@@ -1036,6 +1090,7 @@ function landAvailable(){
 
 let scooterPending=false;
 function rideSolid(x,z,margin=.31){
+ if(worldBuilder?.blocked(x,z,margin))return true;
  for(const b of (neighborsReady(view?.scene)?SOLIDS_WITH_NEIGHBORS:HUB_WORLD_SOLIDS)){
   const dx=x-b.x,dz=z-b.z;if(dx*dx+dz*dz>400)continue;
   const lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c;
@@ -1203,6 +1258,11 @@ function move(now, dt) {
     else if(!view.biomeCookoutBlocked(startX,player.z)){player.x=startX;player.vx=0;}
     else {player.x=startX;player.z=startZ;player.vx=player.vz=0;}
   }
+  if(player.space==='outdoor'&&worldBuilder.blocked(player.x,player.z)){
+    if(!worldBuilder.blocked(player.x,startZ)){player.z=startZ;player.vz=0;}
+    else if(!worldBuilder.blocked(startX,player.z)){player.x=startX;player.vx=0;}
+    else{player.x=startX;player.z=startZ;player.vx=player.vz=0;}
+  }
   // Cleared map: the Everlasting Bloom's trunk plus the walls, posts, beds and rails of Joyce's Hub V18 (her draft collision proxies).
   if(player.space==='outdoor'&&!OLD_LAYOUT){
     for(const b of (neighborsReady(view?.scene)?SOLIDS_WITH_NEIGHBORS:HUB_WORLD_SOLIDS)){
@@ -1229,6 +1289,11 @@ function move(now, dt) {
   // Cleared map: tree trunks in the wild valley
   if(player.space==='outdoor'&&!OLD_LAYOUT){const p=natureBlock(player.x-seabedFrame.x,player.z-seabedFrame.z);if(p){player.x=p.x+seabedFrame.x;player.z=p.z+seabedFrame.z;}}
   if(player.space==='outdoor'&&!OLD_LAYOUT){const p=orchardBlock(player.x-seabedFrame.x,player.z-seabedFrame.z);if(p){player.x=p.x+seabedFrame.x;player.z=p.z+seabedFrame.z;}}
+  if(player.space==='outdoor'&&worldBuilder.blocked(player.x,player.z)){
+    if(!worldBuilder.blocked(player.x,startZ)){player.z=startZ;player.vz=0;}
+    else if(!worldBuilder.blocked(startX,player.z)){player.x=startX;player.vx=0;}
+    else{player.x=startX;player.z=startZ;player.vx=player.vz=0;}
+  }
   // Cleared map: the Everlasting Bloom's trunk is the only solid outdoors (the town kit's plaza-centre circle, 6.4 kit units).
   if(player.space==='outdoor'&&!OLD_LAYOUT){const dx=player.x-seabedFrame.x,dz=player.z-seabedFrame.z,d=Math.hypot(dx,dz),r=6.4/2.3+.3;if(d<r){const k=r/(d||.001);player.x=seabedFrame.x+dx*k;player.z=seabedFrame.z+dz*k;}}
   if(player.space==='outdoor'&&OLD_LAYOUT){
@@ -1424,8 +1489,9 @@ function frame(now) {
   document.body.dataset.farming=String(!!view.isFarming());
   try {
     const lumaWork=OLD_LAYOUT&&player.space!=='cottage'&&player.x<-78.5?life.lumaWork(wallTime):undefined;   // old map farm only
+    worldBuilder.update(dt);
     view.render({ player, quest:player.space==='outdoor'?quest:null, step, dt, time: now/1000, display,
-      current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), outdoorCooking:outdoorStoveLive(), outdoorCookMethod:cookFx.method,outdoorCookoutId:selectedCookout,peerCookoutId:cookoutPeer()?.cookoutMethod?cookoutPeer()?.cookoutStation:null,peerCookoutMethod:cookoutPeer()?.cookoutMethod, outdoorServe:cookFx.station==='outdoor-hearth'&&Boolean(cookFx.serve), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds(),tableDishes:lifeState.tableDishes });
+      current: Boolean(current), cooking:Boolean(cooking)||stoveLive(), outdoorCooking:outdoorStoveLive(), outdoorCookMethod:cookFx.method,outdoorCookoutId:selectedCookout,placedCookout,peerCookoutId:cookoutPeer()?.cookoutMethod?cookoutPeer()?.cookoutStation:null,peerCookoutMethod:cookoutPeer()?.cookoutMethod, outdoorServe:cookFx.station==='outdoor-hearth'&&Boolean(cookFx.serve), reduceMotion, crops:life.crops,style:lifeState.style,lumaWork,lumaGuide:Boolean(storyFlag('prologueDone')&&!storyFlag('caretakerMet')),farmBed:bedTarget??nearbyBed,farmTargets:life.targetBeds(),tableDishes:lifeState.tableDishes });
   } catch(error) {
     console.error(error);
     stopReef();
@@ -1667,7 +1733,7 @@ export function startReef({safeMode=false}={}) {
     const known=outfits.some(o=>o.id===picked);
     const startModel=known?picked:testAvatar?'Sunpetal_Rigged_Base_Skirt_V1':lifeState.outfit;
     window.sunpetalModel=startModel;
-    view=createReef(canvas,{...reefLayout,quality,simpleGraphics:safeMode,playerOutfit:startModel,fallbackPlayerOutfit:lifeState.outfit});
+    view=createReef(canvas,{...reefLayout,buildTerrainAt:(x,z)=>Math.max(fishWaterAt(x-seabedFrame.x,z-seabedFrame.z)?.y??-99,terrainForBuild(x-seabedFrame.x,z-seabedFrame.z)),worldBuildBlocked:(x,z,r)=>worldBuilder.blocked(x,z,r),quality,simpleGraphics:safeMode,playerOutfit:startModel,fallbackPlayerOutfit:lifeState.outfit});
     showLook();
   } catch(error) {
     console.error(error);

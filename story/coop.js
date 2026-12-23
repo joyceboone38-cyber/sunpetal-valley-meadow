@@ -47,18 +47,20 @@ export function createCoop(game={}){
 
   function wire(ch){
     dc=ch;
-    ch.onopen=()=>{st.status='connected';st.error='';send({t:'hello',name:api.name(),slot:role==='guest'?1:0,level:story().level,bloom:bloomStage(),tree:myOfferings()});sentBloom=bloomStage();changed();};
-    ch.onclose=()=>{if(st.status==='connected')notify('Your friend has left the village.');st.status='off';st.partner=null;removeAvatar();changed();};
+    ch.onopen=()=>{st.status='connected';st.error='';send({t:'hello',name:api.name(),slot:role==='guest'?1:0,level:story().level,bloom:bloomStage(),tree:myOfferings()});sentBloom=bloomStage();changed();api.onBuildConnected?.(send);};
+    ch.onclose=()=>{api.onBuildDisconnected?.();if(st.status==='connected')notify('Your friend has left the village.');st.status='off';st.partner=null;removeAvatar();changed();};
     ch.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}receive(m);};
   }
   function receive(m){
+    if(!m||typeof m!=='object')return;
+    if(m.t==='world-build-v1'){api.onBuildMessage?.(m);return;}
     if(m.t==='hello'){
       st.partner={name:String(m.name||'Friend').slice(0,20),slot:m.slot,level:m.level||1,x:0,z:0,h:0,space:'',seen:Date.now(),moved:false};
       setFlag('coopPartner',st.partner.name);
       mergeBloom(m.bloom);setPartnerOfferings(m.tree);notify(st.partner.name+' joined your village!');changed();
     }else if(m.t==='pos'&&st.partner){
       const station=typeof m.cookoutStation==='string'&&/^(meadow|forest|coast|marsh|lakeside|snow)$/.test(m.cookoutStation)?m.cookoutStation:null;
-      const seat=typeof m.cookoutSeat==='string'&&/^(meadow|forest|coast|marsh|lakeside|snow):Anchor_[A-Za-z0-9_]{1,90}$/.test(m.cookoutSeat)?m.cookoutSeat:null;
+      const seat=typeof m.cookoutSeat==='string'&&/^(?:(?:meadow|forest|coast|marsh|lakeside|snow):Anchor_[A-Za-z0-9_]{1,90}|build:[A-Za-z0-9_:\-]{1,96})$/.test(m.cookoutSeat)?m.cookoutSeat:null;
       const method=station&&typeof m.cookoutMethod==='string'&&/^(pan|pot|kettle|board|oven|grill)$/.test(m.cookoutMethod)?m.cookoutMethod:null;
       Object.assign(st.partner,{x:m.x,z:m.z,h:m.h,space:m.space,seen:Date.now(),moved:true,cookoutStation:station,cookoutSeat:seat,cookoutMethod:method});
     }else if(m.t==='bloom'){mergeBloom(m.stage);}
@@ -98,7 +100,7 @@ export function createCoop(game={}){
       return squeeze(JSON.stringify(pc.localDescription));
     }catch(e){st.error=e.message||'That code did not work.';changed();return '';}
   }
-  function close(){try{dc?.close();pc?.close();}catch{}dc=pc=null;st.status='off';st.partner=null;pending={};removeAvatar();changed();}
+  function close(){api.onBuildDisconnected?.();try{dc?.close();pc?.close();}catch{}dc=pc=null;st.status='off';st.partner=null;pending={};removeAvatar();changed();}
 
   // Gifts: shells leave the sender only once the friend confirms, and the id makes a repeated message harmless.
   function sendGift(amount){

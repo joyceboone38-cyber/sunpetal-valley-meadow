@@ -8,16 +8,18 @@ import { riverAt, worldGround, bridgeTop, PONDS } from './world-terrain.js';
 import {beachPierFloor} from './sunpetal-beach-cluster.mjs';
 
 const SEA_Y=-.6, POND_Y=-.3;
+let placedDeckAt=null;
+export function setWorldBuildFishingDeck(fn){placedDeckAt=fn;}
 const DEEP=.3;   // the bobber needs at least this much water under it
 
 // The water at a point, or null. Bridges count as dry: she can fish off one, but never into the planks.
-export function fishWaterAt(x,z){
+export function fishWaterAt(x,z,ignoreBuildDeck=false){
   if(inHub(x,z)){
     // her hub river (water level HUB.waterY); the hub's two footbridges are over it
     const g=hubTerrain(x,z);
     return HUB.waterY-g>DEEP?{kind:'river',y:HUB.waterY}:null;
   }
-  if(bridgeTop(x,z)!==null||beachPierFloor(x,z)!==null)return null;
+  if(bridgeTop(x,z)!==null||beachPierFloor(x,z)!==null||(!ignoreBuildDeck&&placedDeckAt?.(x,z)!=null))return null;
   const rv=riverAt(x,z);
   if(rv&&rv.d<rv.r.hw-.2&&rv.lv-worldGround(x,z)>DEEP)return {kind:'river',y:rv.lv};
   for(const [px,pz,rx,rz] of PONDS)if(Math.hypot((x-px)/rx,(z-pz)/rz)<.9)return POND_Y-worldGround(x,z)>DEEP?{kind:'pond',y:POND_Y}:null;
@@ -26,6 +28,7 @@ export function fishWaterAt(x,z){
 }
 // Standing in deep water already (swimming), she cannot cast.
 function standingInWater(x,z){
+  if(placedDeckAt?.(x,z)!=null)return false;
   if(inHub(x,z))return false;
   const w=fishWaterAt(x,z);return Boolean(w)&&w.y-worldGround(x,z)>.55;
 }
