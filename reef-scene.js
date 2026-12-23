@@ -11,7 +11,8 @@ import { buildBoutiqueRoom } from './reef-boutique-room.js';
 import * as T from './vendor/three.module.min.js';
 import { makeCompactRender } from './sunpetal-compact-map.mjs';
 import { createReefRenderer } from './reef-renderer.js';
-import { createSkyControls, skyTransition, PILOT_SKY_FRAGMENT } from './sunpetal-sky-pilot.mjs';
+import { createPaintedCloudField } from './layered-sky.mjs?v=2';
+import { createSkyControls, skyTransition, PILOT_SKY_FRAGMENT } from './sunpetal-sky-pilot.mjs?v=sky-layers-2';
 import { buildOpalCottage } from './opal-cottage.js';
 import { buildLuma } from './luma.js';
 import { createGlimmer } from './reef-glimmer.js';
@@ -125,7 +126,14 @@ export function createReef(canvas, places) {
   const sky=new T.Group();sky.renderOrder=-10;
   const sunDir=new T.Vector3(-.62,.2,-.76).normalize();
   const pilotControls=createSkyControls(document);
-  let pilotNight=0,pilotLookUp=0;
+  let pilotNight=0,pilotLookUp=pilotControls.skyFraming()?1:0,paintReady=false,paintDisposed=false,lastSkyTime=null;
+  const paintWeights=new T.Vector4(0,1,0,0),paintTarget=new T.Vector4();
+  const paintedClouds=createPaintedCloudField(T,paintWeights,ready=>{paintReady=ready&&!paintDisposed;});
+  sky.add(paintedClouds.group);
+  const goldenSky=pilotColor=>new T.Color(pilotColor);
+  const morningKey=goldenSky('#ffd2ac'),eveningKey=goldenSky('#ffbb91');
+  const morningAmbient=goldenSky('#f5d5e9'),eveningAmbient=goldenSky('#d5b5e4');
+  const morningFog=goldenSky('#ead0bc'),eveningFog=goldenSky('#cda6c0');
   const pilotColor=hex=>new T.Color(hex);
   const pilotPalette={
     cloudDay:pilotColor('#ffe9d8'),cloudNight:pilotColor('#a49ab8'),
@@ -139,7 +147,7 @@ export function createReef(canvas, places) {
   const skyMat=new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,fog:false,toneMapped:false,
     uniforms:{top:{value:new T.Color('#86bfe4')},mid:{value:new T.Color('#f3e4c8')},low:{value:skyFog.clone()},sunDir:{value:sunDir},sunColor:{value:new T.Color('#ffd79a')},time:{value:0},
-      nightBlend:{value:0},pilotEnabled:{value:0},moonDir:{value:new T.Vector3(-.44,.245,-1).normalize()},
+      nightBlend:{value:0},pilotEnabled:{value:0},paintingReady:{value:0},paintWeights:{value:paintWeights},paintTime:{value:0},moonDir:{value:new T.Vector3(-.44,.245,-1).normalize()},
       dayTop:{value:pilotColor('#7c9de8')},dayMid:{value:pilotColor('#8cc1ea')},dayLow:{value:pilotColor('#e0e2cd')},
       nightTop:{value:pilotColor('#374489')},nightMid:{value:pilotColor('#6f75bf')},nightLow:{value:pilotColor('#989ccc')}},
     vertexShader:'varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -1814,6 +1822,7 @@ export function createReef(canvas, places) {
       aim.lerp(new T.Vector3(player.x,.80,player.z),fittingBlend);
     }
     if(!review){
+      targetYaw=wrapAngle(targetYaw+pilotControls.consumeTurn());
       const response=reduceMotion?1:1-Math.exp(-dt*15);
       yaw=wrapAngle(yaw+wrapAngle(targetYaw-yaw)*response);
       pitch=T.MathUtils.lerp(pitch,targetPitch,response);
@@ -1895,16 +1904,26 @@ export function createReef(canvas, places) {
     }else camHillLift=0;
     if(pilotLookUp>.001&&sky.visible&&!camEditing&&!cineCam&&!fitting&&!huntOn&&!outdoorCooking){
       camera.position.y+=pilotLookUp*1.6;
-      aim.y+=pilotLookUp*3.4;
+      aim.y+=pilotLookUp*9.2;
     }
     camera.lookAt(aim);
     camera.updateMatrixWorld();
     const showPilot=sky.visible&&!editing&&!cineCam;
+    const skyDt=lastSkyTime===null?dt:Math.min(1.5,Math.max(0,time-lastSkyTime));lastSkyTime=time;
     const canPreview=showPilot&&!fitting&&!huntOn&&!outdoorCooking&&!document.body.classList.contains('title-open')&&document.getElementById('game-ui')?.hidden===false;
     pilotControls.visible(canPreview);
-    pilotNight=skyTransition(pilotNight,pilotControls.selection(),dt,reduceMotion);
+    pilotNight=skyTransition(pilotNight,pilotControls.selection(),skyDt,reduceMotion);
     // Preserve the native indoor and cutscene state; visual mutations are scoped to this draw.
     skyMat.uniforms.pilotEnabled.value=showPilot?1:0;
+    skyMat.uniforms.paintingReady.value=showPilot&&paintReady?1:0;
+    skyMat.uniforms.paintTime.value=reduceMotion?0:t;
+    const phase=pilotControls.phase();
+    paintTarget.set(phase===0?1:0,phase===1?1:0,phase===2?1:0,phase===3?1:0);
+    paintWeights.lerp(paintTarget,reduceMotion?1:1-Math.exp(-Math.min(1.5,Math.max(0,skyDt))*2.7));
+    if(Math.abs(paintWeights.x-paintTarget.x)+Math.abs(paintWeights.y-paintTarget.y)+Math.abs(paintWeights.z-paintTarget.z)+Math.abs(paintWeights.w-paintTarget.w)<.002)paintWeights.copy(paintTarget);
+    cloudGroup.visible=!showPilot||!paintReady;
+    paintedClouds.group.visible=showPilot&&paintReady;
+    paintedClouds.update(t,reduceMotion);
     // The older mermaid backdrop must not draw over the new outdoor sky.
 
     if(showPilot)sky.position.copy(camera.position);
@@ -1929,7 +1948,10 @@ export function createReef(canvas, places) {
     const sunI=sun.intensity,ambientI=skylight.intensity,fillI=fill.intensity,envI=scene.environmentIntensity,shadowI=sun.shadow.intensity;
     pilotBase.sun.copy(sun.color);pilotBase.sky.copy(skylight.color);pilotBase.ground.copy(skylight.groundColor);
     pilotBase.fill.copy(fill.color);pilotBase.fog.copy(scene.fog.color);pilotBase.background.copy(scene.background);
-    sun.color.lerp(pilotPalette.moonKey,q);
+    sun.color.lerp(morningKey,paintWeights.x*.75).lerp(eveningKey,paintWeights.z*.83).lerp(pilotPalette.moonKey,q);
+    sun.intensity*=1-.16*paintWeights.x-.30*paintWeights.z;
+    skylight.color.lerp(morningAmbient,paintWeights.x*.50).lerp(eveningAmbient,paintWeights.z*.55);
+    scene.fog.color.lerp(morningFog,paintWeights.x*.44).lerp(eveningFog,paintWeights.z*.50);
     sun.intensity*=1-.77*q;
     skylight.color.lerp(pilotPalette.ambientSky,q);skylight.groundColor.lerp(pilotPalette.ambientGround,q);
     skylight.intensity*=1-.13*q;
@@ -2132,6 +2154,7 @@ export function createReef(canvas, places) {
       buildCursor.scale.set(buildLot.cell*(axis==='v'?.18:.92),buildLot.cell*(axis==='h'?.18:.92),1);
     },
     dispose(){
+      paintDisposed=true;paintedClouds.dispose();
       scooter.dispose();
       homeBuild.dispose();wallsButton.remove();
       for(const object of [buildGrid,buildCursor]){object.geometry.dispose();object.material.dispose();}
@@ -2167,4 +2190,5 @@ export function createReef(canvas, places) {
     ready:Promise.all([environment?.ready,avatarReady])
   };
 }
+
 

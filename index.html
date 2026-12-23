@@ -436,7 +436,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
 #sky-pilot button[aria-pressed="true"]{background:#654a73;color:#fff9ef}
 @media(max-width:760px){#sky-pilot span{display:none}#sky-pilot button{padding:4px 7px}}
 </style>
-<div id="sky-pilot" role="group" aria-label="Sky lighting" hidden><span>Sky</span><button id="sky-pilot-day" type="button" aria-pressed="true">Day</button><button id="sky-pilot-night" type="button" aria-pressed="false">Night</button><button id="sky-pilot-horizon" type="button" aria-pressed="false" title="Look up at the sky">Sky view</button></div>
+<div id="sky-pilot" role="group" aria-label="Sky lighting" hidden><span>Sky</span><button id="sky-pilot-dawn" type="button" aria-pressed="false">Dawn</button><button id="sky-pilot-day" type="button" aria-pressed="true">Day</button><button id="sky-pilot-dusk" type="button" aria-pressed="false">Dusk</button><button id="sky-pilot-night" type="button" aria-pressed="false">Night</button><button id="sky-pilot-horizon" type="button" aria-pressed="false" title="Look up at the sky">Sky view</button><button id="sky-pilot-turn" type="button" title="Turn the camera 90 degrees">Turn 90°</button></div>
 <section id="startup" class="glass" aria-labelledby="startup-title">
   <h1 id="startup-title">Sunpetal Valley</h1>
   <p id="startup-message" role="status">Starting the 3D game…</p>
@@ -522,7 +522,7 @@ body:has(.walk-build[open]) #stick{visibility:visible}
   const illustratedView=document.querySelector('#illustrated-view');
   const illustratedFrame=document.querySelector('#illustrated-frame');
   const back=document.querySelector('#illustrated-back');
-  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=wild-fish-4');
+  const loadGame=()=>window.sunpetalPreview?.game??import('./reef3d.js?v=living-skies-20261223');
   const loadIllustrated=frame=>{
     if(window.sunpetalPreview)frame.srcdoc=window.sunpetalPreview.illustrated();
     else frame.src='./illustrated.html';
@@ -607,4 +607,5 @@ body:has(.walk-build[open]) #stick{visibility:visible}
 <script type="module" src="./hud.js?v=sunpetal-sound-1"></script>
 </body>
 </html>
+
 
