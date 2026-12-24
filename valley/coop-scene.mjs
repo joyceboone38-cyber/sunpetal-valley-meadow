@@ -5,7 +5,7 @@ const prettyRegion={village:'Village square',meadow:'Sunpetal Meadow',forest:'Fo
 function shell(){try{return parent!==window&&parent.sunpetalCoopShell?.transport?parent.sunpetalCoopShell:null}catch{return null}}
 function wrap(){
  const here=new URL(location.href),url=new URL('./coop-session.html',here);
- url.searchParams.set('scene',here.pathname.split('/').pop());url.searchParams.set('open','1');
+ url.searchParams.set('scene',here.pathname.split('/').pop());url.searchParams.set('open','1');url.searchParams.set('v','2');
  const query=new URLSearchParams();for(const [k,v] of here.searchParams)if(['biome','mine','v'].includes(k))query.set(k,v);url.searchParams.set('query',query.toString());
  location.replace(url.href)
 }
@@ -59,7 +59,7 @@ export function mountCoopScene({T,scene,loader,prepareAvatar,region,onError=cons
  function update(dt,{actor,active,space='outdoor',moving=false,pose=null}={}){
    if(disposed)return;panel.tick();const p=actor?.position;
    if(p)transport.updatePose({region,space,visible:!!active&&!panel.visible,x:p.x,y:p.y,z:p.z,yaw:actor.rotation.y,pose:pose||(moving?'Walk':'Idle')});
-   document.body.dataset.coopStatus=transport.state.status;
+   if(document.body.dataset.coopStatus!==transport.state.status)document.body.dataset.coopStatus=transport.state.status;
    const partner=transport.state.partner,remote=partner?.pose;
    const show=transport.state.status==='connected'&&remote?.visible&&active&&p&&Date.now()-partner.seen<6000&&remote.region===region&&remote.space===space&&Math.hypot(remote.x-p.x,remote.z-p.z)<55;
    if(!show){if(root)root.visible=false;document.body.dataset.coopPeerVisible='false';if(transport.state.status!=='connected'&&(avatar||loading))discard();return}

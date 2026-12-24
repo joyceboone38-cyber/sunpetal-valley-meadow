@@ -1,4 +1,4 @@
-import {mountCoopScene} from './coop-scene.mjs?v=1';
+import {mountCoopScene} from './coop-scene.mjs?v=2';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
 import {mountPlayHud} from './play-hud.mjs?v=together-1';

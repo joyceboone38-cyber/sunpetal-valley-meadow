@@ -1,7 +1,7 @@
 // Sunpetal private two-player direct WebRTC link. Invite and response codes are
 // exchanged manually; no lobby, matchmaking, signaling server or inventory sync.
 import {SHARED_LOOKS} from './player-look-data.mjs';
-const ICE=[{urls:'stun:stun.l.google.com:19302'}]; // existing STUN; no TURN relay
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]; // existing STUN; no TURN relay
 const REGIONS=new Set(['village','meadow','forest','marsh','hills','desert','mountain','festival','beach']);
 const POSES=new Set(['Idle','Walk','Run','Big_Wave_Hello','Wave_One_Hand','Sit_Cross_Legged','Chair_Sit_Idle_F','Cooking','Outdoor Cooking','Dig','Plant','Water','Harvest','Channel Swim','Water Idle','JumpStart','JumpAir','JumpLand']);
 const validProfile=p=>p==='joy'||p==='taylor',profileName=p=>p==='joy'?'Joy':'Taylor';
@@ -35,11 +35,14 @@ export function validatePose(p){
  if(typeof p.space!=='string'||!/^outdoor$|^(boutique|general|workshop|bakery|flower|cafe)$/.test(p.space)||p.region!=='village'&&p.space!=='outdoor')return null;
  return {t:'pose',region:p.region,space:p.space,look:p.look,visible:p.visible,pose:p.pose,x:p.x,y:p.y,z:p.z,yaw:Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw))}
 }
-const iceDone=(pc,timeout=6500)=>new Promise(resolve=>{
+export const hasIceRoute=sdp=>typeof sdp==='string'&&/^a=candidate:/m.test(sdp);
+const noRoute='No direct network route was found. Try another browser or Wi-Fi; some networks need a relay that Sunpetal does not currently have.';
+function requireRoute(description){if(!hasIceRoute(description?.sdp))throw Error(noRoute)}
+const iceDone=(pc,timeout=12000)=>new Promise(resolve=>{
  if(pc.iceGatheringState==='complete'){resolve();return}
  let timer;const done=()=>{pc.removeEventListener('icegatheringstatechange',change);clearTimeout(timer);resolve()};const change=()=>{if(pc.iceGatheringState==='complete')done()};pc.addEventListener('icegatheringstatechange',change);timer=setTimeout(done,timeout)
 });
-export function createCoopTransport({identity,PeerConnection=globalThis.RTCPeerConnection,iceServers=ICE,iceTimeout=6500,connectTimeout=35000,replyTimeout=180000,now=()=>Date.now(),makeId=uid}={}){
+export function createCoopTransport({identity,PeerConnection=globalThis.RTCPeerConnection,iceServers=ICE,iceTimeout=12000,connectTimeout=35000,replyTimeout=180000,now=()=>Date.now(),makeId=uid}={}){
  if(!validProfile(identity?.player)||!validLook(identity?.look))throw Error('Choose Joy or Taylor before pairing.');
  let who={...identity},pc=null,dc=null,generation=0,id=null,remoteProfile=null,lastSend=0,latest=null,timer=null,disconnectTimer=null;
  const state={status:'off',error:'',partner:null,code:'',codeType:''};
@@ -80,17 +83,17 @@ export function createCoopTransport({identity,PeerConnection=globalThis.RTCPeerC
  }
  async function host(){
    close();const g=generation;id=makeId();remoteProfile=who.player==='joy'?'taylor':'joy';setStatus('preparing','Gathering direct connection details…');
-   try{const p=newPeer(g);wire(p.createDataChannel('sunpetal-private-v2',{ordered:true}),g);await p.setLocalDescription(await p.createOffer());await iceDone(p,iceTimeout);if(g!==generation)throw Error('Invitation cancelled.');const code=await encodePairingCode({v:2,type:'offer',id,profile:who.player,sdp:{type:p.localDescription.type,sdp:p.localDescription.sdp}});if(g===generation){state.code=code;state.codeType='invite';setStatus('hosting')}return code}
+   try{const p=newPeer(g);wire(p.createDataChannel('sunpetal-private-v2',{ordered:true}),g);await p.setLocalDescription(await p.createOffer());await iceDone(p,iceTimeout);if(g!==generation)throw Error('Invitation cancelled.');requireRoute(p.localDescription);const code=await encodePairingCode({v:2,type:'offer',id,profile:who.player,sdp:{type:p.localDescription.type,sdp:p.localDescription.sdp}});if(g===generation){state.code=code;state.codeType='invite';setStatus('hosting')}return code}
    catch(e){if(g===generation)fail(e.message||'Could not make an invitation.');throw e}
  }
  async function join(code){
-   const offer=await decodePairingCode(code,'offer');if(offer.profile===who.player)throw Error('Choose the other player profile first. Both players cannot use '+profileName(who.player)+'.');
+   const offer=await decodePairingCode(code,'offer');requireRoute(offer.sdp);if(offer.profile===who.player)throw Error('Choose the other player profile first. Both players cannot use '+profileName(who.player)+'.');
    close();const g=generation;id=offer.id;remoteProfile=offer.profile;setStatus('preparing','Gathering your reply…');
-   try{const p=newPeer(g);p.ondatachannel=e=>{if(g===generation&&e.channel.label==='sunpetal-private-v2'&&!dc)wire(e.channel,g);else e.channel.close()};await p.setRemoteDescription(offer.sdp);await p.setLocalDescription(await p.createAnswer());await iceDone(p,iceTimeout);if(g!==generation)throw Error('Reply cancelled.');const reply=await encodePairingCode({v:2,type:'answer',id,profile:who.player,sdp:{type:p.localDescription.type,sdp:p.localDescription.sdp}});if(g===generation&&state.status!=='connected'){state.code=reply;state.codeType='reply';setStatus('joining');beginTimeout(g,replyTimeout)}return reply}
+   try{const p=newPeer(g);p.ondatachannel=e=>{if(g===generation&&e.channel.label==='sunpetal-private-v2'&&!dc)wire(e.channel,g);else e.channel.close()};await p.setRemoteDescription(offer.sdp);await p.setLocalDescription(await p.createAnswer());await iceDone(p,iceTimeout);if(g!==generation)throw Error('Reply cancelled.');requireRoute(p.localDescription);const reply=await encodePairingCode({v:2,type:'answer',id,profile:who.player,sdp:{type:p.localDescription.type,sdp:p.localDescription.sdp}});if(g===generation&&state.status!=='connected'){state.code=reply;state.codeType='reply';setStatus('joining');beginTimeout(g,replyTimeout)}return reply}
    catch(e){if(g===generation)fail(e.message||'Could not create reply.');throw e}
  }
  async function acceptAnswer(code){
-   const answer=await decodePairingCode(code,'answer');
+   const answer=await decodePairingCode(code,'answer');requireRoute(answer.sdp);
    if(!pc||state.status!=='hosting'||answer.id!==id||answer.profile!==remoteProfile)throw Error('This reply does not match your current invitation.');
    const p=pc,g=generation;setStatus('connecting');beginTimeout(g);
    try{await p.setRemoteDescription(answer.sdp)}catch(e){if(g===generation)fail(e.message||'Reply could not connect.');throw e}

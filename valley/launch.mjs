@@ -128,7 +128,7 @@ $('#wardrobe-back').onclick=()=>showTitle();
 function enterFirst(){if(!commitSelection())return;markIntroSeen(profile);location.assign(newURL());}
 function enterTogether(){
  const finish=()=>{if(!commitSelection())return;markIntroSeen(profile);const visit=new URL(resumeURL(profile));if(alreadyTogether){location.assign(visit.href);return}
-  const url=new URL('./coop-session.html',import.meta.url);url.searchParams.set('scene',visit.pathname.split('/').pop());url.searchParams.set('query',visit.searchParams.toString());url.searchParams.set('open','1');location.assign(url.href)};
+  const url=new URL('./coop-session.html',import.meta.url);url.searchParams.set('scene',visit.pathname.split('/').pop());url.searchParams.set('query',visit.searchParams.toString());url.searchParams.set('open','1');url.searchParams.set('v','2');location.assign(url.href)};
  if(launchMode!=='first'&&!getResumeVisit(profile)&&!isIntroSeen(profile)&&(!hasConnectedProgress()||profile!==originalProfile))beginOpening(finish);else finish();
 }
 const togetherButton=$('#play-together');if(togetherButton)togetherButton.onclick=enterTogether;
