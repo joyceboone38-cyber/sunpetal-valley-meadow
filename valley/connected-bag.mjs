@@ -8,12 +8,14 @@ const friendly=id=>String(id).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[-_]/g
 const itemMap=new Map(Object.values(CATALOG).flat().map(i=>[i.type+'|'+i.id,i.name]));
 const names={blueberry:'Blueberries',blackberry:'Blackberries',raspberry:'Raspberries',chanterelle:'Chanterelles',oyster:'Oyster mushrooms',mooncap:'Mooncap',fallenwood:'Fallen branches',sandstone:'Sandstone pieces',goldkoi:'Golden koi'};
 const label=id=>names[id]||ING[id]?.name||RECIPE_BY_ID[id]?.name||friendly(id);
+export function starterSeedRows(storage,profile){try{const p=JSON.parse(storage.getItem('sunpetal-connected-farming-v1')||'{}')?.profiles?.[profile];return Object.entries(p?.starter||{}).filter(([,n])=>Number.isSafeInteger(n)&&n>0).map(([id,n])=>({name:label(id)+' seed',n}))}catch{return []}}
 export function connectedInventory(storage=globalThis.localStorage,travel=readTravelState()){
  let c={};try{c=JSON.parse(storage.getItem(COMMERCE_KEY)||'{}')}catch{}
  const groups=[];
  for(const [key,title]of [['larder','Pantry ingredients'],['dishes','Cooked meals'],['seeds','Seeds'],['stash','Furniture & crafting']]){
   const rows=Object.entries(c[key]||{}).filter(([,n])=>Number.isSafeInteger(n)&&n>0).map(([id,n])=>{const base=id.split(':')[0];return {id,name:itemMap.get(key+'|'+base)||label(base),n}});if(rows.length)groups.push({title,rows});
  }
+ const starter=starterSeedRows(storage,travel.player);if(starter.length)groups.push({title:'Starter seeds',rows:starter});
  const rows=Object.entries(travel.bag||{}).filter(([,n])=>Number.isSafeInteger(n)&&n>0).map(([id,n])=>({id,name:label(id),n}));if(rows.length)groups.push({title:'Gathered, grown & caught',rows});
  const journey=readJourney(travel.player,storage);if(journey.story.seed&&!journey.story.bloom)groups.push({title:'Story keepsakes',rows:[{name:'Golden Seed · keepsake',n:1}]});
  return {shells:Number.isSafeInteger(c.shells)?c.shells:500,groups};

@@ -1,5 +1,6 @@
-import {readJourney} from './adventure-journey.mjs?v=gameplay-1';
-import {tutorialAction} from './tutorial.mjs?v=gameplay-1';
+import {starterSeedRows} from './connected-bag.mjs?v=gameplay-2';
+import {readJourney} from './adventure-journey.mjs?v=gameplay-2';
+import {tutorialAction} from './tutorial.mjs?v=gameplay-2';
 import {CATALOG} from './town-shop-catalog.mjs';
 import {readTravelState} from './world-travel.mjs?v=roaming-kesi-1';
 import {KESI_ITEMS} from './kesi-merchant.mjs?v=1';
@@ -48,8 +49,8 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
    for(const k of kinds){if(!grouped[k]?.length)continue;content.append(el('h3',groupNames[k]));for(const {item,count}of grouped[k]){const row=el('div',undefined,'stockRow');row.append(el('span',item.icon+' '+item.name),el('strong','×'+count));content.append(row);}}
    const finds=Object.entries(readTravelState().bag??{}).filter(([,count])=>Number.isSafeInteger(count)&&count>0);
    if(finds.length){content.append(el('h3','Foraged & rare finds'));for(const [id,count]of finds){const item=KESI_ITEMS[id],row=el('div',undefined,'stockRow');row.append(el('span',(item?.icon?item.icon+' ':'')+(item?.label??id.replace(/_/g,' ').replace(/^./,s=>s.toUpperCase()))),el('strong','×'+count));content.append(row)}}
-   const seed=readJourney().story; if(seed.seed&&!seed.bloom){content.append(el('h3','Story keepsakes'));const r=el('div',undefined,'stockRow');r.append(el('span','✦ Golden Seed'),el('strong','×1'));content.append(r)}
-   if(!Object.keys(grouped).length&&!finds.length&&!(seed.seed&&!seed.bloom))content.append(el('p','Your bag is empty. Visit a shop to buy something.'));
+   const starter=starterSeedRows(storage,readTravelState().player);if(starter.length){content.append(el('h3','Starter seeds'));for(const {name,n}of starter){const row=el('div',undefined,'stockRow');row.append(el('span',name),el('strong','×'+n));content.append(row)}}const seed=readJourney().story; if(seed.seed&&!seed.bloom){content.append(el('h3','Story keepsakes'));const r=el('div',undefined,'stockRow');r.append(el('span','✦ Golden Seed'),el('strong','×1'));content.append(r)}
+   if(!Object.keys(grouped).length&&!finds.length&&!starter.length&&!(seed.seed&&!seed.bloom))content.append(el('p','Your bag is empty. Visit a shop to buy something.'));
    return;
   }
   if(!active)return;

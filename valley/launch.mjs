@@ -3,7 +3,7 @@
 import {NARRATION,LETTER} from '../story/prologue-text.js';
 import {runPetals} from './launch-petals.mjs';
 import {SHARED_LOOKS,BASE_LOOK} from './player-look-data.mjs';
-import {readTravelState,selectPlayer} from './world-travel.mjs?v=gameplay-1';
+import {readTravelState,selectPlayer} from './world-travel.mjs?v=gameplay-2';
 import {restoreTravelSession,saveCurrentGame,getResumeVisit,hasConnectedProgress,isIntroSeen,markIntroSeen,mountSaveDialog,resumeURL,lastSaved,formatSaveTime,REGION_IDS} from './save-system.mjs?v=coop-1';
 restoreTravelSession();
 const $=s=>document.querySelector(s),title=$('#title-screen'),panel=$('#launch-panel'),opening=$('#opening-stage'),wardrobe=$('#wardrobe-screen'),cards=$('.wardrobe');
@@ -36,14 +36,14 @@ const OUTFIT_STYLES=Object.freeze({
 const styleLabel=x=>x[0].toUpperCase()+x.slice(1);
 const names={village:'Sunpetal Village',meadow:'Sunpetal Meadow',forest:'Forest Path',marsh:'Willowfen Marsh',hills:'East Hills',desert:'Sunstone Desert',mountain:'Snowy Mountain',festival:'Winter Festival',beach:'Beach & Sea'};
 const nameOf=p=>p==='taylor'?'Taylor':'Joy';
-const playerURL=p=>{const u=new URL(resumeURL(p));u.searchParams.set('v','gameplay-1');return u.href};
+const playerURL=p=>{const u=new URL(resumeURL(p));u.searchParams.set('v','gameplay-2');return u.href};
 function returnURL(){
  const r=ret==='biome'&&REGION_IDS.includes(region)&&region!=='village'?region:'village';
  const u=new URL(r==='village'?'./town-square.html':'./biome-layout.html',import.meta.url);
- if(r!=='village')u.searchParams.set('biome',r);u.searchParams.set('resume','1');u.searchParams.set('v','gameplay-1');return u.href;
+ if(r!=='village')u.searchParams.set('biome',r);u.searchParams.set('resume','1');u.searchParams.set('v','gameplay-2');return u.href;
 }
 function newURL(){
- const u=new URL('./town-square.html',import.meta.url);u.searchParams.set('start','1');u.searchParams.set('intro','1');u.searchParams.set('v','gameplay-1');return u.href;
+ const u=new URL('./town-square.html',import.meta.url);u.searchParams.set('start','1');u.searchParams.set('intro','1');u.searchParams.set('v','gameplay-2');return u.href;
 }
 function hideTitle(){
  title.hidden=true;document.body.classList.remove('title-open');stopPetals?.();stopPetals=null;title.querySelector('canvas.petals')?.remove();

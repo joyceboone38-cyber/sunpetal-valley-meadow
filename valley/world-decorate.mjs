@@ -1,6 +1,6 @@
 import {homeBuildURL,homeLotName} from './home-navigation.mjs?v=2';
 import {snapHomePosition} from './home-parts-catalog.mjs';
-import {tutorialAction} from './tutorial.mjs?v=gameplay-1';
+import {tutorialAction} from './tutorial.mjs?v=gameplay-2';
 import {catalogAssets,catalogCollections,catalogCategories,blockedReason} from './world-build-catalog.mjs?v=lot-layering-1';
 import {layerProfile,canLayer,resolveLayer,validateLayer,attachedTransform,dependentEntries,layerRayPoint} from './build-layering.mjs';
 // Edit only registered existing individual props; no cloning or new items.

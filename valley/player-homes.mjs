@@ -1,7 +1,7 @@
-import {mountCooking} from './cooking-gameplay.mjs?v=gameplay-1';
-import {recordJourney} from './adventure-journey.mjs?v=gameplay-1';
+import {mountCooking} from './cooking-gameplay.mjs?v=gameplay-2';
+import {recordJourney} from './adventure-journey.mjs?v=gameplay-2';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
-import {homeLotPlayer,homeLotName,homeBuildURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=gameplay-1';
+import {homeLotPlayer,homeLotName,homeBuildURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=gameplay-2';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import * as T from 'three';

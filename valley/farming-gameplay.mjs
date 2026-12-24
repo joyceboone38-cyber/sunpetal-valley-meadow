@@ -124,7 +124,7 @@ const css=`
 .farm-toggle,.farm-panel{position:absolute;z-index:11;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));border:1px solid #cfb887;background:#fff8e9f3;border-radius:17px;color:#48684c;box-shadow:0 4px 18px #2b493648}
 .farm-toggle{font:700 13px system-ui;padding:10px 14px;min-height:44px;touch-action:manipulation}
 .farm-panel{width:min(258px,calc(100% - 145px));padding:10px 11px;display:grid;gap:7px;font:13px system-ui}
-.farm-panel[hidden],.farm-toggle[hidden]{display:none!important}.farm-panel header{display:flex;align-items:center;justify-content:space-between;gap:5px}.farm-panel strong{font:700 17px Georgia;color:#426c4d}
+.farm-panel[hidden],.farm-toggle[hidden]{display:none!important}.farm-panel header{position:static!important;inset:auto!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;display:flex;align-items:center;justify-content:space-between;gap:5px}.farm-panel strong{font:700 17px Georgia;color:#426c4d}
 .farm-panel button,.farm-panel select{font:700 12px system-ui;min-height:37px;border-radius:10px;background:#f9efd7;border:1px solid #d2bc8c;padding:6px 8px;color:#42664b;touch-action:manipulation}
 .farm-panel select{width:100%;font-weight:600;background:#fffdf6}.farm-panel button:disabled{opacity:.48;cursor:default}.farm-panel [data-action]{background:#547f5b;color:#fff9e8;border-color:#547f5b}.farm-panel [data-note]{font-size:12px;line-height:1.35;min-height:30px;margin:0}.farm-panel [data-buttons]{display:flex;flex-wrap:wrap;gap:5px}.farm-panel [data-buttons]>button{flex:auto}.farm-panel small{font-size:10px;color:#756f57}.farm-panel [data-fill][hidden]{display:none}.farm-panel [data-seed-row][hidden]{display:none}
 @media(max-width:600px){.farm-panel{width:min(240px,calc(100% - 142px));padding:8px;gap:5px}.farm-panel strong{font-size:15px}.farm-panel button,.farm-panel select{min-height:39px}.farm-toggle{bottom:max(12px,env(safe-area-inset-bottom,0px))}}
@@ -140,11 +140,12 @@ export function mountFarming({T,root,loader,stage,region,position,heading=()=>0,
  stage.append(toggle,panel);const select=panel.querySelector('select'),primary=panel.querySelector('[data-action]'),newBtn=panel.querySelector('[data-new]'),fill=panel.querySelector('[data-fill]'),note=panel.querySelector('[data-note]');
  for(const c of crops){const o=document.createElement('option');o.value=c.id;o.textContent=c.label;select.append(o)}
  for(const e of [toggle,panel]){e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.addEventListener('click',ev=>ev.stopPropagation())}
+ const soilGeometry=new T.CircleGeometry(.22,28),soilMaterial=new T.MeshStandardMaterial({color:'#805239',roughness:1});
  const marker=new T.Mesh(new T.RingGeometry(.29,.34,36),new T.MeshBasicMaterial({color:'#e8ce85',transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));marker.rotation.x=-Math.PI/2;marker.visible=false;farmRoot.add(marker);
  function model(key){if(!cache.has(key))cache.set(key,loader.loadAsync('../environment/farm-v2/crops/'+key+'.glb').then(g=>g.scene).catch(e=>{cache.delete(key);throw e}));return cache.get(key)}
  function disposeNode(n){n?.removeFromParent()}
  async function syncVisual(h){
-  let v=visuals.get(h.id);if(!v){const g=new T.Group();g.position.set(h.x,ground(h.x,h.z)+.008,h.z);g.name='Garden '+h.id;farmRoot.add(g);v={g,key:null,plant:null,soil:null,request:0};visuals.set(h.id,v);
+  let v=visuals.get(h.id);if(!v){const g=new T.Group();g.position.set(h.x,ground(h.x,h.z)+.008,h.z);g.name='Garden '+h.id;farmRoot.add(g);const exposedSoil=new T.Mesh(soilGeometry,soilMaterial);exposedSoil.rotation.x=-Math.PI/2;exposedSoil.position.y=.018;exposedSoil.receiveShadow=true;g.add(exposedSoil);v={g,key:null,plant:null,soil:null,request:0};visuals.set(h.id,v);
    model('dug_planting_hole').then(m=>{if(closed||!visuals.has(h.id))return;const soil=m.clone(true);v.g.add(soil);v.soil=soil;redraw()}).catch(e=>console.warn('Planting hole unavailable',e))}
   const key=plantedModel(h);if(key===v.key)return;v.key=key;const token=++v.request;disposeNode(v.plant);v.plant=null;if(!key)return;
   try{const src=await model(key);if(closed||!visuals.has(h.id)||token!==v.request)return;
@@ -190,5 +191,5 @@ export function mountFarming({T,root,loader,stage,region,position,heading=()=>0,
   document.body.dataset.farmHoles=String(holes.length);document.body.dataset.farmStage=g??'ground';
  }
  syncWorld();update(true);
- return {update,get busy(){return busy},get visible(){return opened&&!panel.hidden},blocked:()=>false,decorateBlock:(x,z,r=.2)=>farmDecorBlock(store.list(),x,z,r),dispose(){closed=true;toggle.remove();panel.remove();style.remove();farmRoot.removeFromParent();marker.geometry.dispose();marker.material.dispose()}};
+ return {update,get busy(){return busy},get visible(){return opened&&!panel.hidden},blocked:()=>false,decorateBlock:(x,z,r=.2)=>farmDecorBlock(store.list(),x,z,r),dispose(){closed=true;toggle.remove();panel.remove();style.remove();farmRoot.removeFromParent();marker.geometry.dispose();marker.material.dispose();soilGeometry.dispose();soilMaterial.dispose()}};
 }
