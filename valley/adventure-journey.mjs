@@ -1,9 +1,9 @@
-import {readGateState,allRelicsAwakened,completeWaygateFinale,finaleRewardsUnlocked,isRegionUnlocked} from './waygate-quests.mjs?v=waygates-1';
+import {readGateState,allRelicsAwakened,completeWaygateFinale,finaleRewardsUnlocked,isRegionUnlocked} from './waygate-quests.mjs?v=ancient-relics-1';
 // Connected adventure journal. Reuses Chapter One's original milestones and
 // rewards, mapped to the actions and residents in the redesigned valley.
 import {readTravelState} from './world-travel.mjs';
 import {CHAPTER_ONE} from '../story/quest-data.js';
-import {tutorialAction} from './tutorial.mjs?v=waygates-1';
+import {tutorialAction} from './tutorial.mjs?v=ancient-relics-1';
 export const JOURNEY_KEY='sunpetal-connected-journey-v1', COMMERCE_KEY='sunpetal-plaza-commerce-preview-v1';
 const original=id=>CHAPTER_ONE.find(q=>q.id===id);
 const goal=(id,label,action,count=1,distinct=false)=>({id,label,action,count,distinct});

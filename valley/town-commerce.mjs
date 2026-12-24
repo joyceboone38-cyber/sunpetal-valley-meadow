@@ -1,9 +1,9 @@
-import {readGateState,WAYGATE_QUESTS} from './waygate-quests.mjs?v=waygates-1';
-import {starterSeedRows} from './connected-bag.mjs?v=waygates-1';
-import {readJourney} from './adventure-journey.mjs?v=waygates-1';
-import {tutorialAction} from './tutorial.mjs?v=waygates-1';
+import {readGateState,WAYGATE_QUESTS} from './waygate-quests.mjs?v=ancient-relics-1';
+import {starterSeedRows} from './connected-bag.mjs?v=ancient-relics-1';
+import {readJourney} from './adventure-journey.mjs?v=ancient-relics-1';
+import {tutorialAction} from './tutorial.mjs?v=ancient-relics-1';
 import {CATALOG} from './town-shop-catalog.mjs';
-import {readTravelState} from './world-travel.mjs?v=waygates-1';
+import {readTravelState} from './world-travel.mjs?v=ancient-relics-1';
 import {KESI_ITEMS} from './kesi-merchant.mjs?v=1';
 export const HOURS={bakery:[7,19],cafe:[8,22],flower:[9,20],general:[8,22],boutique:[9,21],workshop:[10,20]};
 const KEY='sunpetal-plaza-commerce-preview-v1';

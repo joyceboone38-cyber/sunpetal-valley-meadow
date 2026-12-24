@@ -10,7 +10,7 @@ export function getNPCHomeReturn(region,href=globalThis.location?.href,storage=g
  let saved=null;try{saved=JSON.parse(storage?.getItem(returnKey)||'null')}catch{}
  return saved?.home===id&&saved?.region===region&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)?{x:saved.x,z:saved.z,yaw:saved.yaw}:home.approach;
 }
-export function npcHomeReturnURL(home,base=globalThis.location?.href){const h=typeof home==='string'?NPC_HOME_BY_ID[home]:home;if(!h)throw Error('Unknown NPC home');const u=new URL(h.region==='village'?'./town-square.html':'./biome-layout.html',base);if(h.region!=='village')u.searchParams.set('biome',h.region);u.searchParams.set('npcHomeReturn',h.id);u.searchParams.set('v','waygates-1');return u.href;}
+export function npcHomeReturnURL(home,base=globalThis.location?.href){const h=typeof home==='string'?NPC_HOME_BY_ID[home]:home;if(!h)throw Error('Unknown NPC home');const u=new URL(h.region==='village'?'./town-square.html':'./biome-layout.html',base);if(h.region!=='village')u.searchParams.set('biome',h.region);u.searchParams.set('npcHomeReturn',h.id);u.searchParams.set('v','ancient-relics-1');return u.href;}
 export function batchHomeMeshes(T,model,{preserveCutaway=false}={}){
  model.updateMatrixWorld(true);const root=new T.Group(),groups=new Map(),inv=new T.Matrix4().copy(model.matrixWorld).invert();
  model.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||Array.isArray(o.material))return;const cut=Boolean(o.userData.npcCutaway);const mat=o.material;
@@ -28,7 +28,7 @@ export async function mountNPCHomes({T,scene,loader,stage,region='village',groun
  const button=document.createElement('button');button.className='npc-home-entry';button.hidden=true;button.type='button';button.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(106px,calc(env(safe-area-inset-bottom) + 96px));z-index:19;padding:11px 16px;min-height:44px;border:1px solid #c4af85;background:#fff8e9f2;border-radius:18px;color:#526e4e;font:700 15px system-ui;box-shadow:0 4px 14px #263c3050;max-width:calc(100% - 24px);touch-action:manipulation';stage.append(button);
  let near=null;
  function update(){const p=position();if(!p||!isWalking()||!canInteract()){near=null;button.hidden=true;return}near=loaded.filter(h=>Math.hypot(p.x-h.approach.x,p.z-h.approach.z)<2.5).sort((a,b)=>Math.hypot(p.x-a.approach.x,p.z-a.approach.z)-Math.hypot(p.x-b.approach.x,p.z-b.approach.z))[0]??null;button.hidden=!near;if(near)button.textContent='🏡 Enter '+near.name}
- button.onclick=()=>{update();if(!near)return;const h=near,p=position();if(!p)return;onEnter(h);try{sessionStorage.setItem(returnKey,JSON.stringify({home:h.id,region:h.region,x:p.x,z:p.z,yaw:h.approach.yaw}))}catch{}const u=new URL('./npc-home-interior.html',location.href);u.searchParams.set('home',h.id);u.searchParams.set('v','waygates-1');location.href=u.href};
+ button.onclick=()=>{update();if(!near)return;const h=near,p=position();if(!p)return;onEnter(h);try{sessionStorage.setItem(returnKey,JSON.stringify({home:h.id,region:h.region,x:p.x,z:p.z,yaw:h.approach.yaw}))}catch{}const u=new URL('./npc-home-interior.html',location.href);u.searchParams.set('home',h.id);u.searchParams.set('v','ancient-relics-1');location.href=u.href};
  // One region at a time; two workers avoid a mobile decoding spike. Source GLBs are local.
  let index=0;async function worker(){while(index<homes.length){let h=homes[index++];try{
   const file=await loader.loadAsync(h.exterior);const model=batchHomeMeshes(T,file.scene);model.name=h.name;

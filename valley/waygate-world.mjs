@@ -1,9 +1,9 @@
 // The relics actually exist in the landscape after their clue has been earned.
 // No invisible inventory grants or collision blockers. Coordinates follow the
 // authored trails; search around the anchor only if existing decor is in the way.
-import {WAYGATE_QUESTS,readGateState,collectRelic} from './waygate-quests.mjs?v=waygates-1';
+import {WAYGATE_QUESTS,readGateState,collectRelic} from './waygate-quests.mjs?v=ancient-relics-1';
 import {readTravelState} from './world-travel.mjs';
-import {gateChanged} from './waygate-ui.mjs?v=waygates-1';
+import {gateChanged} from './waygate-ui.mjs?v=ancient-relics-1';
 export const RELIC_ANCHORS=Object.freeze({
  meadow:[[0,7.9],[5.75,5.75],[-5.75,5.75]],
  forest:[[53,105],[52,101],[57,103]],
@@ -33,7 +33,7 @@ export function mountRelics({T,scene,loader,stage,region,ground,canStand,positio
  const pivot=new T.Group();pivot.position.y=.22;group.add(pivot);let sparkles=[];for(let i=0;i<7;i++){const star=new T.Mesh(new T.OctahedronGeometry(.032),new T.MeshBasicMaterial({color:i%2?'#fff7bc':'#ffcf6b',transparent:true,opacity:.8,depthWrite:false}));group.add(star);sparkles.push(star)}
  const item={quest,spot,group,pivot,ring,sparkles,loaded:false,loading:false,failedAt:0};items.set(quest.id,item);
  }
- function load(item){if(item.loaded||item.loading||Date.now()-item.failedAt<4000)return;item.loading=true;loader.loadAsync('./waygate-relics/'+item.quest.id+'.glb?v=waygates-1').then(g=>{if(disposed)return;const bounds=new T.Box3().setFromObject(g.scene),size=bounds.getSize(new T.Vector3());if(!Number.isFinite(size.y)||size.y<=0)throw Error('Bad relic bounds');const scale=.64/size.y,mid=bounds.getCenter(new T.Vector3());g.scene.scale.multiplyScalar(scale);g.scene.position.set(-mid.x*scale,-bounds.min.y*scale,-mid.z*scale);g.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});item.pivot.add(g.scene);item.loaded=true;redraw()}).catch(e=>{console.warn('Relic model unavailable',item.quest.id,e);item.failedAt=Date.now()}).finally(()=>item.loading=false)}
+ function load(item){if(item.loaded||item.loading||Date.now()-item.failedAt<4000)return;item.loading=true;loader.loadAsync('./waygate-relics/'+item.quest.id+'.glb?v=ancient-relics-1').then(g=>{if(disposed)return;const bounds=new T.Box3().setFromObject(g.scene),size=bounds.getSize(new T.Vector3());if(!Number.isFinite(size.y)||size.y<=0)throw Error('Bad relic bounds');const scale=.64/size.y,mid=bounds.getCenter(new T.Vector3());g.scene.scale.multiplyScalar(scale);g.scene.position.set(-mid.x*scale,-bounds.min.y*scale,-mid.z*scale);g.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});item.pivot.add(g.scene);item.loaded=true;redraw()}).catch(e=>{console.warn('Relic model unavailable',item.quest.id,e);item.failedAt=Date.now()}).finally(()=>item.loading=false)}
  function sync(){const who=readTravelState().player,s=readGateState(who),next=JSON.stringify(s.quests);if(next!==signature){signature=next;for(const [id,item] of items)item.group.visible=s.quests[id]?.stage==='clue';document.body.dataset.waygateClues=[...items].filter(([,v])=>v.group.visible).map(([id])=>id).join(',')}
  for(const item of items.values())if(item.group.visible)load(item);
  }

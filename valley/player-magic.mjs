@@ -1,5 +1,5 @@
 // Real approved wing meshes, reward settings per player, no avatar swaps.
-import {finaleRewardsUnlocked} from './waygate-quests.mjs?v=waygates-1';
+import {finaleRewardsUnlocked} from './waygate-quests.mjs?v=ancient-relics-1';
 export const MAGIC_KEY='sunpetal-magic-accessory-v1';
 export const WING_LOOKS=Object.freeze({none:'No wings',light:'Sunlit butterfly wings',dark:'Twilight fairy wings'});
 const models={light:'fairy-wings.glb',dark:'fairy-wings-dark.glb'};
@@ -11,7 +11,7 @@ export function mountPlayerMagic({T,loader,avatar,actor,profile}){
  let choice='none',desired='none',active=null,stamp=0,serial=0,closed=false;
  function clear(){if(active){actor.remove(active.root);active.root.visible=false;active=null;}}
  function sync(){const wanted=readWingChoice(profile());if(wanted===desired)return;desired=wanted;const seq=++serial;if(wanted==='none'){clear();choice='none';document.body.dataset.fairyWings='none';return}
- loader.loadAsync('./characters/magic/'+models[wanted]+'?v=waygates-1').then(g=>{
+ loader.loadAsync('./characters/magic/'+models[wanted]+'?v=ancient-relics-1').then(g=>{
  if(closed||seq!==serial)return;const left=g.scene.getObjectByName('Wing_L'),right=g.scene.getObjectByName('Wing_R');if(!spine||!left||!right)throw Error('Approved wing hinges missing');
  const root=new T.Group();root.name='Fairy magic · '+wanted;root.scale.setScalar(.77);root.add(g.scene);actor.add(root);clear();active={root,left,right,lq:left.quaternion.clone(),rq:right.quaternion.clone()};choice=wanted;document.body.dataset.fairyWings=wanted;update();
  }).catch(e=>{console.warn('Fairy wings could not be loaded',e);desired='none';choice='none'});

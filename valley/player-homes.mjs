@@ -1,11 +1,11 @@
-import {mountCooking} from './cooking-gameplay.mjs?v=waygates-1';
-import {recordJourney} from './adventure-journey.mjs?v=waygates-1';
+import {mountCooking} from './cooking-gameplay.mjs?v=ancient-relics-1';
+import {recordJourney} from './adventure-journey.mjs?v=ancient-relics-1';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
-import {homeLotPlayer,homeLotName,homeBuildURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=waygates-1';
+import {homeLotPlayer,homeLotName,homeBuildURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=ancient-relics-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import * as T from 'three';
-import {readTravelState} from './world-travel.mjs?v=waygates-1';
+import {readTravelState} from './world-travel.mjs?v=ancient-relics-1';
 import {SHARED_LOOKS} from './player-look-data.mjs';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 // Tiny orbit control uses existing Three.js only; no optional addon dependency.

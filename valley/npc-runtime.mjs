@@ -1,4 +1,4 @@
-import {mountNPCQuestDialogue,npcNeedsQuest} from './waygate-ui.mjs?v=waygates-1';
+import {mountNPCQuestDialogue,npcNeedsQuest} from './waygate-ui.mjs?v=ancient-relics-1';
 // Existing Meshy Smart Rig GLBs; original mesh, materials and finger chains.
 import {SHARED_LOOKS} from "./player-look-data.mjs";
 import {makeRelaxedIdle,idleStyleFor,idlePhaseFor} from './relaxed-idles.mjs';

@@ -2,7 +2,7 @@ import {homeLotPlayer,homeLotName,homeBuildURL,readyHomesURL,setLotSource,villag
 import * as T from 'three';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-layering-1';
-import {createRegistry,mountDecorator} from './world-decorate.mjs?v=waygates-1';
+import {createRegistry,mountDecorator} from './world-decorate.mjs?v=ancient-relics-1';
 import {pieceElevation} from './home-parts-catalog.mjs';
 import {validateHomeLot,canRemoveHomePiece} from './home-lot-rules.mjs?v=lot-layering-1';
 const params=new URLSearchParams(location.search),who=homeLotPlayer(params.get('player')??undefined),region='home-lot-'+who;

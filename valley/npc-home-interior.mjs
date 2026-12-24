@@ -1,6 +1,6 @@
-import {mountPlayerMagic} from './player-magic.mjs?v=waygates-1';
-import {mountCooking} from './cooking-gameplay.mjs?v=waygates-1';
-import {recordJourney} from './adventure-journey.mjs?v=waygates-1';
+import {mountPlayerMagic} from './player-magic.mjs?v=ancient-relics-1';
+import {mountCooking} from './cooking-gameplay.mjs?v=ancient-relics-1';
+import {recordJourney} from './adventure-journey.mjs?v=ancient-relics-1';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/three-addons/libs/meshopt_decoder.module.js';
@@ -13,7 +13,7 @@ import {mountMobileJoystick} from './mobile-joystick.mjs';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 const $=s=>document.querySelector(s),stage=$('#stage'),loading=$('#loading');
 const params=new URL(location.href).searchParams,id=params.get('home'),home=NPC_HOME_BY_ID[id],owner=['joy','tay'].includes(params.get('owner'))?params.get('owner'):null;
-const outside=()=>owner?'./town-square.html?homeReturn='+owner+'&v=waygates-1':npcHomeReturnURL(home);
+const outside=()=>owner?'./town-square.html?homeReturn='+owner+'&v=ancient-relics-1':npcHomeReturnURL(home);
 if(!home){loading.textContent='Unknown resident home. Return outside.';throw Error('Unknown NPC home')}
 restoreTravelSession();$('#title').textContent=owner?(owner==='joy'?'Joy':'Taylor')+'’s '+home.name:home.name;$('#return').href=outside();
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.05,60),renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;stage.prepend(renderer.domElement);scene.background=new T.Color('#d6d5c9');
