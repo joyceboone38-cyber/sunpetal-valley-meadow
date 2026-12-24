@@ -8,8 +8,12 @@ export const LESSONS=Object.freeze([
  {id:'buy',title:'Visit a shop',instructions:'Walk into a shop, approach the counter, and buy an item. Try the bakery or flower shop.'},
  {id:'decorate',title:'Make the valley your own',instructions:'Open Decorate, choose an item or set, find a clear space, and press Place.'},
  {id:'travel',title:'Explore another biome',instructions:'There’s a whole valley beyond the plaza! Approach a magical gate or bus stop, choose Forest Path or another destination, and travel there.'},
- {id:'gather',title:'Gather something useful',instructions:'In Forest Path, East Hills or Willowfen Marsh, choose a find and tap Gather or Catch in the scene.'},
- {id:'fish',title:'Catch your first fish',instructions:'Visit a fishing dock in Willowfen Marsh or East Hills, cast a line, then reel in your catch.'},
+ {id:'gather',title:'Gather something useful',instructions:'Walk near a berry, herb, mushroom or other find and tap the nearby Gather or Catch action in any biome.'},
+ {id:'plant',title:'Plant something new',instructions:'Find a clear patch of soil in the Meadow or on your personal lot. Open Garden, dig a small hole, and plant a starter seed.'},
+ {id:'water',title:'Water your seed',instructions:'Stand near the planted seed and water it. Crops grow while you explore; some need a second watering.'},
+ {id:'harvest',title:'Harvest your first crop',instructions:'Return to your garden when a crop is ripe. Tap Harvest to add it to your bag.'},
+ {id:'cook',title:'Make something delicious',instructions:'Visit a picnic cookout, bakery stove or a home kitchen. Open the cookbook and prepare a recipe from your bag and pantry.'},
+ {id:'fish',title:'Catch your first fish',instructions:'Walk to the end of a fishing pier at Willowfen Marsh, East Hills or Beach & Sea. Cast, wait for a bite, and reel it in.'},
 ]);
 const ids=new Set(LESSONS.map(x=>x.id));
 let panel=null,visible=true,activePlayer=null,sessionState={done:[],hidden:false};

@@ -1,0 +1,11 @@
+/* Nearby actions are reachable by thumb but leave joystick, gate and camera free. */
+.walking-activities{position:absolute;z-index:9;right:max(12px,var(--hud-right,12px));bottom:calc(var(--hud-bottom,12px) + 100px);display:grid;justify-items:end;gap:6px;max-width:min(340px,calc(100% - 24px));pointer-events:none}
+.walking-activities[hidden],.walking-activities [hidden]{display:none!important}
+.walking-activities>div{display:flex;align-items:center;gap:5px}
+.walking-activities button{pointer-events:auto;min-height:48px;border:1px solid #d1c492;border-radius:16px;padding:11px 15px;background:#fef8e7;color:#365841;font-size:13px;font-weight:750;box-shadow:0 4px 16px #233e2938;touch-action:manipulation}
+.walking-activities .walking-action{background:#527b55;color:#fffdf4}
+.walking-activities button:disabled{opacity:.7;background:#e3e8d4;color:#405d43}
+.walking-activities .walking-receipt{margin:0;padding:8px 12px;border-radius:13px;background:#fff8e9f2;color:#365841;border:1px solid #d1c492;font-size:12px;box-shadow:0 4px 14px #233e292b;text-align:right}
+body[data-build-mode=true] .walking-activities,body[data-hud-menu=true] .walking-activities,body[data-hud-map=true] .walking-activities{display:none!important}
+@media(max-width:600px){.walking-activities{right:max(10px,var(--hud-right,10px));bottom:calc(var(--hud-bottom,12px) + 115px);max-width:66vw}.walking-activities button{font-size:12px;padding:10px 12px}}
+@media(max-height:500px){.walking-activities{bottom:calc(var(--hud-bottom,12px) + 65px)}}

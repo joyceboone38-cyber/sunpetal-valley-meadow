@@ -20,7 +20,7 @@ const shoreWalks=[
 ];
 export const planPatch={
  focus:[35,272,86],
- desc:'Beach & Sea · Follow a clean, softly wet shoreline from the coastal grill to two fishing piers, tide pools, a sunset picnic, the palm overlook and a tucked-away rowboat. Find driftwood, sea stars, shore herbs and crabs. Cast from either pier; gather and fishing progress are preview-only.',
+ desc:'Beach & Sea · Follow a clean, softly wet shoreline from the coastal grill to two fishing piers, tide pools, a sunset picnic, the palm overlook and a tucked-away rowboat. Find driftwood, sea stars, shore herbs and crabs. Cast from either pier; gather and fish to fill your satchel.',
  points:[['Beach arrival',37,264],['Bus stop',37,258],['Coast cookout',24,255],['Sunset picnic',8,262.7],['Boat cove',5.4,272],['Cookout pier',23,288.7],['Cove pier',52.5,286.9],['Tide pools',60,277],['Palm lookout',75.1,263],['Sea loop',44,305]],
  routes:shoreWalks
 };
@@ -40,14 +40,14 @@ export const destinations={
  'Boat cove':{info:'Explore this quiet stretch of sand, collect weathered driftwood and sea stars near the water. The CC0 rowboat is a decorative model, not a rideable craft.',types:['driftwood','seastar']},
  'Cookout pier':{info:'Cast from the long original fishing pier for sardine, mackerel and red snapper. Only the fish shadow is visible before the catch.',types:['sardine','mackerel','redsnapper']},
  'Cove pier':{info:'A second fishing spot on the quieter cove pier. Cast beside the deck, not into it.',types:['mackerel','sardine','redsnapper']},
- 'Tide pools':{info:'Look around the rock shelves for beach crabs and tiny sea stars. These collectible nodes are a test preview, not the live inventory.',types:['shorecrab','seastar']},
+ 'Tide pools':{info:'Look around the rock shelves for beach crabs and tiny sea stars. Catch them and gather shoreside finds for your satchel.',types:['shorecrab','seastar']},
  'Palm lookout':{info:'Rest under the palms at the far east of the beach, with scattered rosemary and chamomile along the approach.',types:['rosemary','chamomile'],rest:true},
  'Sea loop':{info:'The existing offshore swim route remains clear. This is a view of the water, not a swim-controller test.',types:[]},
  'Trail finds':{info:'Find a few weathered driftwood pieces and shore herbs off the main trail, leaving both pier approaches clear.',types:['driftwood','rosemary']}
 };
 const world=(p,u,v)=>[p.x+u*p.sx*Math.cos(p.yaw)+v*p.sz*Math.sin(p.yaw),p.z-u*p.sx*Math.sin(p.yaw)+v*p.sz*Math.cos(p.yaw)];
 const pierBase=p=>{let [x,z]=world(p,0,1.42);return worldGround(x,z)-.045*p.sy};
-export const fishingDocks=PIER.map((p,i)=>{const [x,start]=world(p,0,1.42),[ex,end]=world(p,0,-3.78),[bx,bz]=world(p,-1.55,-3.85);return {name:p.name,x:ex,z:p.z,start,end,sign:-1,waterY:SEA+.026,bobberX:bx,bobberZ:bz,revealY:pierBase(p)+p.sy*.65+.84,deckX:x};});
+export const fishingDocks=PIER.map((p,i)=>{const [x,start]=world(p,0,1.42),[ex,end]=world(p,0,-3.78),[bx,bz]=world(p,-1.55,-3.85);return {name:p.name,x:ex,z:p.z,start,end,sign:-1,waterY:SEA+.026,bobberX:bx,bobberZ:bz,revealY:pierBase(p)+p.sy*.65+.84,deckX:x,pier:{...p,base:pierBase(p)}};});
 export const fishQueues={'Cookout pier':['sardine','mackerel','redsnapper'],'Cove pier':['mackerel','redsnapper','sardine']};
 const placements=[
  ['beach-palm-a',-.5,253.7,.25,1,2.0],['beach-palm-b',9.6,251.6,-.9,1,2.0],['beach-palm-c',14.6,254.1,1.7,1,1.8],

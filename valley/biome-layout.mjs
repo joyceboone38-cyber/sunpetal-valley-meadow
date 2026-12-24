@@ -1,33 +1,36 @@
+import {mountFarming} from './farming-gameplay.mjs?v=gameplay-1';
+import {mountCooking,regionalCookingStations,stationAnimation} from './cooking-gameplay.mjs?v=gameplay-1';
 import {layerExemptions} from './build-layering.mjs';
-import {mountNPCHomes,npcHomesBlocked,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-runtime.mjs?v=indoor-zoom-1';
+import {createResourceCooldowns,uniqueFinds,canGather,fishingDeckTop,fishingSpot,nearestActivity} from './region-activities.mjs';
+import {mountNPCHomes,npcHomesBlocked,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-runtime.mjs?v=gameplay-1';
 import {mountBiomeMusic} from './biome-music.mjs?v=private-soundtrack-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 import {mountCoopScene} from './coop-scene.mjs?v=2';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
-import {mountPlayHud} from './play-hud.mjs?v=indoor-zoom-1';
+import {mountPlayHud} from './play-hud.mjs?v=gameplay-1';
 import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=magic-1';
-import {mountNPCs} from './npc-runtime.mjs?v=relaxed-idles-1';
+import {mountNPCs} from './npc-runtime.mjs?v=gameplay-1';
 let seedlight=null,npcs=null,coop=null;
-import {mountTutorial,tutorialAction} from './tutorial.mjs?v=together-1';
+import {mountTutorial,tutorialAction} from './tutorial.mjs?v=gameplay-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-layering-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=lot-layering-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=gameplay-1';
 import {createGateMagic} from './gate-magic.mjs';
-import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=indoor-zoom-1';
+import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=gameplay-1';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
 import {buildBiomeLights} from './biome-lanterns.mjs';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/three-addons/libs/meshopt_decoder.module.js';
 import {worldGround,worldColor,worldWaterBlocks,riverLevel,RIVERS,PONDS,PATHS,BRIDGES,deckHeight,bridgeTop,biomeAt,growsHere,BUS_ROUTE,areaName} from './world-terrain.js';
-import {COOKOUTS,cookoutReserved} from './biome-cookout-data.mjs';
+import {COOKOUTS,cookoutReserved,cookoutDeckOffset,localBlocked} from './biome-cookout-data.mjs';
 import {HUB,HUB_HEIGHTS} from './hub-layout.js';
 import {plans,assetNames} from './layout-plan.mjs';
 import {forestScatter,forestGroundTexture,forestGrassSeatY,forestLandmarks,pathClearance as forestPathClearance} from './forest-layout-v2.mjs';
-import {FORAGE,DESTINATIONS,createForestActivities,collectNode} from './forest-activities.mjs';
+import {FORAGE,DESTINATIONS,createForestActivities} from './forest-activities.mjs';
 import {marshScatter,marshTexture,marshLandmarks,marshDocks,MARSH_DESTINATIONS,marshPathClearance} from './marsh-layout.mjs';
-import {MARSH_FIND_TYPES,available,appendMarshFinds,createFishingState,nextFish,reelFish} from './marsh-collectibles.mjs';
+import {MARSH_FIND_TYPES,available,appendMarshFinds,createFishingState} from './marsh-collectibles.mjs';
 import {hillsScatter,hillsGround,hillsTexture,hillsLandmarks,HILLS_DESTINATIONS,HILLS_TYPES,HILLS_PICNICS,lake,pathClear as hillsPathClearance} from "./hills-layout.mjs";
 Object.assign(FORAGE,MARSH_FIND_TYPES,HILLS_TYPES);
 import {BENCH_SCALE,HILLS_BENCH_TESTS,anchorsForBench} from "./hills-seating.mjs";
@@ -36,7 +39,7 @@ import {createMountainZone} from './mountain-zone.mjs';
 import {createWinterGate} from './winter-gate-art.mjs';
 import * as meadowFinal from './meadow-christmas.mjs';
 import * as desertFinal from './desert-christmas.mjs';
-import * as beachFinal from './beach-christmas.mjs';
+import * as beachFinal from './beach-christmas.mjs?v=gameplay-1';
 import * as winterFinal from './winter-christmas.mjs';
 import * as villageFinal from './village-christmas.mjs';
 const regionFinal={meadow:meadowFinal,desert:desertFinal,beach:beachFinal,mountain:winterFinal,festival:winterFinal,village:villageFinal};
@@ -57,19 +60,24 @@ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),root=new T.Group
 const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(1.3,devicePixelRatio));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;stage.prepend(renderer.domElement);
 const sky=new T.HemisphereLight('#fff7e4','#6d7766',1.55),sun=new T.DirectionalLight('#fff0d5',1.55);sun.position.set(-30,70,50);scene.add(root,sky,sun);scene.background=new T.Color('#badbd9');
 let skyView=false,lastSkyDraw=0;const atmosphere=createValleyAtmosphere(T,scene,{onReady:ok=>{document.body.dataset.skyClouds=ok?'ready':'unavailable';if(document.body.dataset.loaded==='true')draw()}});document.body.dataset.sky='layered-storybook';
-const modelCache=new Map(),failed=[],pending=[],forestDetails=[];
+const modelCache=new Map(),cookoutClips=new Map(),cookoutNodes=new Map(),failed=[],pending=[],forestDetails=[];
 const fishingDocks=id==='hills'?[lake]:id==='marsh'?marshDocks:(finalRegion?.fishingDocks??[]);
 function initFishing(){let state=createFishingState();if(id==='hills')state[lake.name]={queue:['bluegill','carp','catfish'],caught:[],rareCaught:false};if(finalRegion?.fishQueues)for(const [name,queue] of Object.entries(finalRegion.fishQueues))state[name]={queue:[...queue],caught:[],rareCaught:false};return state}
-let fishingState=initFishing(),castArea=null,caughtFish=null,fishReveal=null,fishBobber=null;
+const fishingState=initFishing(),resourceState=createResourceCooldowns({region:id,profile:readTravelState().player});
+let castArea=null,castReadyAt=0,castExpires=0,caughtFish=null,fishReveal=null,fishBobber=null,fishMixer=null,fishLine=null,fishRod=null,rodTip=null,rodLoad=null,actionMotion=null;
+let walkingActions=null,nearby=null,lastActionSample=0,lastResourceRefresh=0,receiptUntil=0,actionReceipt='';
 let wildNodes=[],testBag=readTravelState().bag,activeArea=null,selectedFind=null,findMarker=null,activityPanel=null,showFinds=false;
 let seatTestActors=[],seatTestRequest=0;
-let residentHomes=null;let gateMagic=null,lastDrawSize="",travel=null,travelWalk=false,trActor=null,trAvatar=null,trLoad=null,trMoving=false,trRoute=[],trResolve=null,trReject=null,trStarted=0,trLast=performance.now();
+let residentHomes=null,farming=null,cooking=null;let gateMagic=null,lastDrawSize="",travel=null,travelWalk=false,trActor=null,trAvatar=null,trLoad=null,trMoving=false,trRoute=[],trResolve=null,trReject=null,trStarted=0,trLast=performance.now();
 const trKeys=new Set();
+const gameplayPanelOpen=()=>['cookingOpen','farmingOpen'].some(k=>document.body.dataset[k]==='true');
+const locomotionPanelOpen=()=>document.body.dataset.cookingOpen==='true';
 const trButtons=document.createElement('div');trButtons.className='region-keys';trButtons.hidden=true;trButtons.innerHTML='<button data-travel-key="w">↑</button><button data-travel-key="a">←</button><button data-travel-key="s">↓</button><button data-travel-key="d">→</button>';stage.append(trButtons);
-const playerStick=mountMobileJoystick({stage,legacyControls:trButtons,enabled:()=>travelWalk&&!!trActor&&!decorator?.active&&!travel?.active&&!travel?.busy&&!npcs?.visible&&!coop?.visible});
+const playerStick=mountMobileJoystick({stage,legacyControls:trButtons,enabled:()=>travelWalk&&!!trActor&&!decorator?.active&&!travel?.active&&!travel?.busy&&!npcs?.visible&&!coop?.visible&&!locomotionPanelOpen()});
 const trToggle=document.createElement('button');trToggle.textContent='Walk';trToggle.id='regionWalk';trToggle.setAttribute('aria-pressed','false');$('.overlay').append(trToggle);
-function stopWalking(){if(travel?.busy)return;cameraGestures.reset();playerStick.reset();travelWalk=false;renderer.setPixelRatio(Math.min(1.3,devicePixelRatio));lastDrawSize="";trKeys.clear();trButtons.hidden=true;trToggle.setAttribute('aria-pressed','false');if(trActor)trActor.visible=false;}
-function movementGround(x,z){return Math.max(ground(x,z),bridgeTop(x,z)??-Infinity);}
+function stopWalking(){if(travel?.busy)return;clearFishing();stopActionMotion();walkingActions&&(walkingActions.hidden=true);cameraGestures.reset();playerStick.reset();travelWalk=false;renderer.setPixelRatio(Math.min(1.3,devicePixelRatio));lastDrawSize="";trKeys.clear();trButtons.hidden=true;trToggle.setAttribute('aria-pressed','false');if(trActor)trActor.visible=false;}
+function dockDeck(x,z){let h=null;for(const d of fishingDocks){const top=fishingDeckTop(d,x,z,ground);if(top!==null)h=h===null?top:Math.max(h,top);}return h;}
+function movementGround(x,z){return Math.max(ground(x,z)+cookoutDeckOffset(x,z),bridgeTop(x,z)??-Infinity,dockDeck(x,z)??-Infinity);}
 function canStep(x,z,px,pz){
  if(!inBounds(x,z,-.25))return false;
  if(residentHomes&&npcHomesBlocked(id,x,z,.2))return false;
@@ -77,7 +85,8 @@ function canStep(x,z,px,pz){
  if(Math.abs(local.along)<.85&&Math.abs(local.lateral)>.70&&Math.abs(local.lateral)<2)return false;
  const lane=Math.abs(local.lateral)<.65&&Math.abs(local.along)<3.25;
  if(!lane&&mount&&!mount.walkable(x,z))return false;
- const h=movementGround(x,z);if(worldWaterBlocks(x,z,h)||(id==='beach'&&h<-.43))return false;
+ const h=movementGround(x,z);if(dockDeck(x,z)===null&&cookoutDeckOffset(x,z)<=0&&(worldWaterBlocks(x,z,h)||(id==='beach'&&h<-.43)))return false;
+ if(COOKOUTS.filter(c=>p.cookouts?.includes(c.id)).some(c=>localBlocked(c,x-c.local[0],z-c.local[1],.23)))return false;
  if(!lane&&lightingObstacles.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.19))return false;
  return Math.abs(h-movementGround(px,pz))<.52;
 }
@@ -87,25 +96,25 @@ async function enterWalk(atGate=false,atBus=null){cameraGestures.reset();if(deco
  const a=atBus!==null?busPoint(id,atBus):approach(id);if(atGate||!travelWalk||atBus!==null){trActor.position.set(a.x,movementGround(a.x,a.z)+.025,a.z);const g=REGIONS[id];trActor.rotation.y=atBus!==null?a.yaw+Math.PI:g.yaw+(g.inside<0?Math.PI:0);angle=trActor.rotation.y+Math.PI;}
  trActor.visible=true;travelWalk=true;renderer.setPixelRatio(Math.min(1,devicePixelRatio));lastDrawSize="";trButtons.hidden=false;trToggle.setAttribute('aria-pressed','true');elev=.34;dist=6.0;center.set(trActor.position.x,trActor.position.y+.65,trActor.position.z);mount?.updatePlayer(trActor.position.x,trActor.position.z);draw();
 }
-function travelCross(points){playerStick.reset();trKeys.clear();return new Promise((resolve,reject)=>{trRoute=points.slice();trResolve=resolve;trReject=reject;trStarted=performance.now()})}
+function travelCross(points){clearFishing();stopActionMotion();playerStick.reset();trKeys.clear();return new Promise((resolve,reject)=>{trRoute=points.slice();trResolve=resolve;trReject=reject;trStarted=performance.now()})}
 async function gateApproach(){try{await enterWalk(true)}catch(e){loadNote.hidden=false;loadNote.textContent='Could not load player: '+e.message}}
 trToggle.onclick=()=>{if(travel?.busy)return;if(travelWalk){stopWalking();draw()}else gateApproach()};
 const normKey=k=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'}[k]||k.toLowerCase());
-addEventListener('keydown',e=>{if(!travelWalk||travel?.active||travel?.busy||decorator?.active||npcs?.visible||coop?.visible||document.body.dataset.hudMenu==='true'||document.body.dataset.hudMap==='true')return;const k=normKey(e.key);if('wasd'.includes(k)&&k.length===1){e.preventDefault();trKeys.add(k)}});addEventListener('keyup',e=>trKeys.delete(normKey(e.key)));addEventListener('blur',()=>trKeys.clear());for(const b of trButtons.querySelectorAll('button')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);trKeys.add(b.dataset.travelKey)};b.onpointerup=b.onpointercancel=()=>trKeys.delete(b.dataset.travelKey)}
+addEventListener('keydown',e=>{if(!travelWalk||travel?.active||travel?.busy||decorator?.active||npcs?.visible||coop?.visible||locomotionPanelOpen()||document.body.dataset.hudMenu==='true'||document.body.dataset.hudMap==='true')return;const k=normKey(e.key);if('wasd'.includes(k)&&k.length===1){e.preventDefault();trKeys.add(k)}});addEventListener('keyup',e=>trKeys.delete(normKey(e.key)));addEventListener('blur',()=>trKeys.clear());for(const b of trButtons.querySelectorAll('button')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);trKeys.add(b.dataset.travelKey)};b.onpointerup=b.onpointercancel=()=>trKeys.delete(b.dataset.travelKey)}
 function walkFrame(now){
- if(closed)return;requestAnimationFrame(walkFrame);const dt=Math.min(.22,(now-trLast)/1000);trLast=now;const stick=playerStick.sample();coop?.update(dt,{actor:trActor,active:travelWalk&&!decorator?.active&&!travel?.busy,moving:trMoving});seedlight?.update(dt,trActor,camera,travelWalk&&!decorator?.active);npcs?.update(dt,trActor,travelWalk&&!decorator?.active&&!travel?.active&&!travel?.busy);if(npcs?.visible||coop?.visible||document.body.dataset.hudMenu==='true'||document.body.dataset.hudMap==='true'){playerStick.reset();trKeys.clear();}if(!travelWalk||!trActor){if(!decorator?.active&&(atmosphere.transitioning||elev<.55)&&now-lastSkyDraw>250){lastSkyDraw=now;draw()}return;}
+ if(closed)return;requestAnimationFrame(walkFrame);const dt=Math.min(.22,(now-trLast)/1000);trLast=now;const stick=playerStick.sample();farming?.update();cooking?.update(dt);document.body.dataset.farmingOpen=String(!!farming?.visible);coop?.update(dt,{actor:trActor,active:travelWalk&&!decorator?.active&&!travel?.busy,moving:trMoving});seedlight?.update(dt,trActor,camera,travelWalk&&!decorator?.active);npcs?.update(dt,trActor,travelWalk&&!decorator?.active&&!travel?.active&&!travel?.busy&&!gameplayPanelOpen()&&!actionMotion&&!castArea);if(npcs?.visible||coop?.visible||locomotionPanelOpen()||document.body.dataset.hudMenu==='true'||document.body.dataset.hudMap==='true'){playerStick.reset();trKeys.clear();}if(!travelWalk||!trActor){if(walkingActions)walkingActions.hidden=true;if(!decorator?.active&&(atmosphere.transitioning||elev<.55)&&now-lastSkyDraw>250){lastSkyDraw=now;draw()}return;}
  let v=new T.Vector2(),actor=trActor.position;
  if(trRoute.length){const t=trRoute[0];v.set(t.x-actor.x,t.z-actor.z);if(v.length()<.11){trRoute.shift();if(!trRoute.length){trResolve?.();trResolve=trReject=null}v.set(0,0)}else if(now-trStarted>30000){trRoute=[];trReject?.(Error('Gate path blocked. Try the gate approach again.'));trReject=trResolve=null}}
- else if(!travel?.active&&!travel?.busy&&!npcs?.visible&&!coop?.visible){const x=stick.x+Number(trKeys.has('d'))-Number(trKeys.has('a')),z=stick.z+Number(trKeys.has('s'))-Number(trKeys.has('w')),c=Math.cos(angle),s=Math.sin(angle);v.set(x*c+z*s,-x*s+z*c);}
- const moving=v.lengthSq()>.001;if(moving){const beforeX=actor.x,beforeZ=actor.z;const manual=!trRoute.length&&(trKeys.size>0||stick.active);const length=trRoute.length?Math.min(dt*3.2,v.length()):dt*3.2*Math.min(1,v.length()),steps=Math.ceil(length/.12);v.normalize().multiplyScalar(length/steps);for(let i=0;i<steps;i++){const X=actor.x+v.x,Z=actor.z+v.y;if(canStep(X,actor.z,actor.x,actor.z))actor.x=X;if(canStep(actor.x,Z,actor.x,actor.z))actor.z=Z;}actor.y=movementGround(actor.x,actor.z)+.025;trActor.rotation.y=Math.atan2(v.x,v.y);center.set(actor.x,actor.y+.65,actor.z);mount?.updatePlayer(actor.x,actor.z);if(manual&&Math.hypot(actor.x-beforeX,actor.z-beforeZ)>.001)tutorialAction('walk')}
- if(moving!==trMoving){trMoving=moving;trAvatar.mixer.stopAllAction();trAvatar.mixer.clipAction(trAvatar.clips.get(moving?'Walk':'Idle')).play()}trAvatar.mixer.update(dt);document.body.dataset.playerX=actor.x.toFixed(2);document.body.dataset.playerZ=actor.z.toFixed(2);draw();
+ else if(!travel?.active&&!travel?.busy&&!npcs?.visible&&!coop?.visible&&!locomotionPanelOpen()){const x=stick.x+Number(trKeys.has('d'))-Number(trKeys.has('a')),z=stick.z+Number(trKeys.has('s'))-Number(trKeys.has('w')),c=Math.cos(angle),s=Math.sin(angle);v.set(x*c+z*s,-x*s+z*c);}
+ if(farming?.busy||cooking?.visible)v.set(0,0);if(v.lengthSq()>.001&&castArea)clearFishing();if(actionMotion&&!castArea&&performance.now()<actionMotion.until)v.set(0,0);const moving=v.lengthSq()>.001;if(moving){const beforeX=actor.x,beforeZ=actor.z;const manual=!trRoute.length&&(trKeys.size>0||stick.active);const length=trRoute.length?Math.min(dt*3.2,v.length()):dt*3.2*Math.min(1,v.length()),steps=Math.ceil(length/.12);v.normalize().multiplyScalar(length/steps);for(let i=0;i<steps;i++){const X=actor.x+v.x,Z=actor.z+v.y;if(canStep(X,actor.z,actor.x,actor.z))actor.x=X;if(canStep(actor.x,Z,actor.x,actor.z))actor.z=Z;}actor.y=movementGround(actor.x,actor.z)+.025;trActor.rotation.y=Math.atan2(v.x,v.y);center.set(actor.x,actor.y+.65,actor.z);mount?.updatePlayer(actor.x,actor.z);if(manual&&Math.hypot(actor.x-beforeX,actor.z-beforeZ)>.001)tutorialAction('walk')}
+ if(moving!==trMoving){trMoving=moving;if(!actionMotion){trAvatar.mixer.stopAllAction();trAvatar.mixer.clipAction(trAvatar.clips.get(moving?'Walk':'Idle')).play()}}updateActionMotion(dt,now);trAvatar.mixer.update(dt);updateFishingVisuals(dt,now);updateWalkingActions(now);document.body.dataset.playerX=actor.x.toFixed(2);document.body.dataset.playerZ=actor.z.toFixed(2);draw();
 }
 
 function hubY(x,z){const gx=T.MathUtils.clamp(x-HUB.x0,0,HUB.nx-1.0001),gz=T.MathUtils.clamp(z-HUB.z0,0,HUB.nz-1.0001),i=Math.floor(gx),j=Math.floor(gz),fx=gx-i,fz=gz-j,at=(x,z)=>HUB_HEIGHTS[z*HUB.nx+x];return T.MathUtils.lerp(T.MathUtils.lerp(at(i,j),at(i+1,j),fx),T.MathUtils.lerp(at(i,j+1),at(i+1,j+1),fx),fz)}
 const ground=(x,z)=>id==='village'?hubY(x,z):id==='hills'?hillsGround(x,z):mount?.groundAt(x,z)??worldGround(x,z);
 const decorRegistry=createRegistry(T,id,ground);let decorator=null,lockedProps=[];
 const inBounds=(x,z,m=0)=>x>=p.bounds[0]-m&&x<=p.bounds[1]+m&&z>=p.bounds[2]-m&&z<=p.bounds[3]+m;
-function load(file){if(!modelCache.has(file)){const cookout=/^Sunpetal_(Forest|Lakeside|Meadow|Marsh|Snow|Coast)_Cookout_Performance$/.test(file);const source=cookout?fetch('../environment/cooking/biomes/'+file+'.glb.gz').then(async r=>{if(!r.ok)throw Error('Could not load cooking station');const b=await r.arrayBuffer(),magic=new Uint8Array(b,0,2);return magic[0]===0x67&&magic[1]===0x6c?b:new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).then(b=>loader.parseAsync(b,'')):loader.loadAsync('./layout-assets/'+file+'.glb');modelCache.set(file,source.then(g=>g.scene));}return modelCache.get(file)}
+function load(file){if(!modelCache.has(file)){const cookout=/^Sunpetal_(Forest|Lakeside|Meadow|Marsh|Snow|Coast)_Cookout_Performance$/.test(file);const source=cookout?fetch('../environment/cooking/biomes/'+file+'.glb.gz').then(async r=>{if(!r.ok)throw Error('Could not load cooking station');const b=await r.arrayBuffer(),magic=new Uint8Array(b,0,2);return magic[0]===0x67&&magic[1]===0x6c?b:new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).then(b=>loader.parseAsync(b,'')):loader.loadAsync('./layout-assets/'+file+'.glb');modelCache.set(file,source.then(g=>{if(cookout)cookoutClips.set(file,g.animations);return g.scene}));}return modelCache.get(file)}
 async function asset(file,x,z,yaw=0,s=1,y=null,edit=true){const base=await load(file);if(closed)return;const a=base.clone(true);a.name=file;a.position.set(x,y??ground(x,z),z);a.rotation.y=yaw;if(Array.isArray(s))a.scale.set(...s);else a.scale.setScalar(s);root.add(a);if(edit&&editableName(file)){let obstacle=null;const entry=decorRegistry.addObject(a,file,{onMove:t=>{if(obstacle){obstacle.x=t.x;obstacle.z=t.z}}});if(entry&&entry.r>.38){obstacle={x,z,r:entry.r,name:file};lightingObstacles.push(obstacle)}}
  else if(edit&&/shelter|pavilion|pier|tide_pool|ice_sculpture|mooring|mine|bus|cookout|signpost/i.test(file)){let r=/cookout|pavilion|pier|mine/i.test(file)?3.7:/bus|shelter/i.test(file)?2.25:1;lockedProps.push({x,z,r,name:file})}return a}
 function schedule(f,label){pending.push(f.catch(e=>{failed.push(label);console.warn(label,e)}))}
@@ -130,14 +139,14 @@ function picnicCloth(cx=-197,cz=217.4,accent='#a7ba8e',border='#c18b78',w=2.8,d=
  mesh(ps,ix,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),colors)
 }
 async function buildForestFinds(f){
- wildNodes=id==='marsh'?appendMarshFinds(f):id==='hills'?f.resources:id==='forest'?createForestActivities(f,p.bounds):f;
- await Promise.all(wildNodes.map(async n=>{
+ wildNodes=uniqueFinds(id==='marsh'?appendMarshFinds(f):id==='hills'?f.resources:id==='forest'?createForestActivities(f,p.bounds):f);for(const n of wildNodes)n.ready=resourceState.ready(n);
+ await Promise.all(wildNodes.map(async n=>{try{
    const spec=FORAGE[n.type];n.ripe=await asset(n.model||spec.model,n.x,n.z,n.yaw,n.scale,n.y-.015,false);
    if(n.ripe&&spec.fit){const box=new T.Box3().setFromObject(n.ripe),size=box.getSize(new T.Vector3());n.ripe.scale.multiplyScalar(spec.fit/Math.max(size.x,size.y,size.z,.0001));}
    if(spec.bare)n.bare=await asset(spec.bare,n.x,n.z,n.yaw,n.scale,n.y-.015,false);
    if(n.ripe){n.ripe.userData.findId=n.id;if(spec.night)n.ripe.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive?.set(n.type==='firefly'?'#c9ed68':'#9084ff');if('emissiveIntensity' in m.material)m.material.emissiveIntensity=n.type==='firefly'?.75:.44}})}
    if(n.bare)n.bare.visible=false;
- }));
+ }catch(err){console.warn('Find model unavailable',n.id,err);}}));
  document.body.dataset.finds=wildNodes.length;if(id==='forest')document.body.dataset.forestFinds=wildNodes.length;
  refreshActivities();
 }
@@ -145,20 +154,28 @@ function visibleFind(n){return dist<58&&Math.hypot(n.x-center.x,n.z-center.z)<Ma
 function updateForestFinds(){
  for(const n of wildNodes){const near=id==='hills'&&n.area==='Orchard'||visibleFind(n);if(n.ripe)n.ripe.visible=near&&n.ready&&available(FORAGE[n.type],night);if(n.bare)n.bare.visible=near&&!n.ready;}
  if(!findMarker)return;
- const n=selectedFind;if(!n||!n.ready||!available(FORAGE[n.type],night)){findMarker.hidden=true;return}
+ const n=selectedFind;if(travelWalk||!n||!n.ready||!available(FORAGE[n.type],night)){findMarker.hidden=true;return}
  const v=new T.Vector3(n.x,n.y+(FORAGE[n.type].r>.8?1.15:.67),n.z).project(camera);
  findMarker.hidden=!(dist<28&&v.z<1&&Math.abs(v.x)<.95&&Math.abs(v.y)<.94);
- if(!findMarker.hidden){findMarker.style.left=((v.x+1)*50)+'%';findMarker.style.top=((1-v.y)*50)+'%';findMarker.textContent=(FORAGE[n.type].verb||'Gather')+' '+FORAGE[n.type].label}
+ if(!findMarker.hidden){findMarker.style.left=((v.x+1)*50)+'%';findMarker.style.top=((1-v.y)*50)+'%';findMarker.textContent='Find: '+FORAGE[n.type].label}
 }
+function gameplayGrant(item,count){
+ const bag={...readTravelState().bag},old=bag[item]??0;if(!Number.isSafeInteger(old)||old<0||old+count>9999)return false;bag[item]=old+count;testBag=saveTravelState({bag}).bag;return readTravelState().bag[item]===bag[item];
+}
+function gameplayEvent(action,item){document.dispatchEvent(new CustomEvent('sunpetal-gameplay',{detail:{action,item,count:1,region:id}}))}
+function canWalkAction(){return !!(travelWalk&&trActor?.visible&&!decorator?.active&&!travel?.active&&!travel?.busy&&!trRoute.length&&!npcs?.visible&&!coop?.visible&&!gameplayPanelOpen()&&document.body.dataset.hudMenu!=='true'&&document.body.dataset.hudMap!=='true')}
+function tellActivity(message){actionReceipt=message;receiptUntil=performance.now()+3000;refreshActivities(message);if(walkingActions&&canWalkAction()){walkingActions.querySelector('.walking-receipt').textContent=message;walkingActions.hidden=false}}
 function pickFind(n){
- if(!n||!available(FORAGE[n.type],night)||!collectNode(n,testBag,night))return false;tutorialAction('gather');
- selectedFind=null;refreshActivities((FORAGE[n.type].verb==='Catch'?'Caught ':'Gathered ')+FORAGE[n.type].count+' '+(FORAGE[n.type].count===1&&n.type==='frog'?'frog':FORAGE[n.type].count===1&&n.type==='firefly'?'firefly':FORAGE[n.type].count===1&&n.type==='dragonfly'?'dragonfly':FORAGE[n.type].count===1&&n.type==='waterlily'?'water lily':FORAGE[n.type].label.toLowerCase())+'!');draw();return true;
+ if(!canWalkAction()||castArea||actionMotion||!n?.ripe||!canGather(n,FORAGE[n.type],trActor.position,night)){tellActivity('Walk closer to gather this find.');return false}
+ const spec=FORAGE[n.type],result=resourceState.take(n,spec,trActor.position,night,gameplayGrant);if(!result)return false;
+ n.ready=false;selectedFind=null;trActor.rotation.y=Math.atan2(n.x-trActor.position.x,n.z-trActor.position.z);playActionMotion('Collect_Object',Math.max(850,Math.min(1800,(trAvatar?.clips.get('Collect_Object')?.duration??.85)*1000)));
+ tutorialAction('gather');gameplayEvent('gather',n.type);tellActivity((spec.verb==='Catch'?'Caught ':'Gathered ')+result.count+' '+spec.label+'!');draw();return true;
 }
 function focusFind(type){
  const ready=wildNodes.filter(n=>n.type===type&&n.ready&&available(FORAGE[n.type],night)&&(n.area===activeArea||!activeArea));
  const n=ready.sort((a,b)=>Math.hypot(a.x-center.x,a.z-center.z)-Math.hypot(b.x-center.x,b.z-center.z))[0];if(!n)return;
  selectedFind=n;
- if(id!=='forest'){clearFishing();elev=id==='hills'&&n.area==='Orchard'?.73:1.30;angle=.18;selectView(n.x,n.z,n.area==='Orchard'?8:5.3);refreshActivities('Tap '+(FORAGE[n.type].verb||'Gather')+' in the scene to collect the find.');return;}
+ if(id!=='forest'){clearFishing();elev=id==='hills'&&n.area==='Orchard'?.73:1.30;angle=.18;selectView(n.x,n.z,n.area==='Orchard'?8:5.3);refreshActivities('Walk to this find and use the nearby action.');return;}
  // Look from a clear side of large trees instead of placing the camera inside the canopy.
  // Shoot a short ray outwards from the resource target; use the first open framed view.
  scene.updateMatrixWorld(true);
@@ -170,19 +187,61 @@ function focusFind(type){
  candidates.push({A,E,clear:hit?hit.distance:D+.5});if(!hit)break;
  }
  const best=candidates.find(c=>c.clear>=D+.5)||candidates.sort((a,b)=>b.clear-a.clear)[0];
- elev=best.E;angle=best.A;selectView(n.x,n.z,Math.min(D,Math.max(3,best.clear-.55)));refreshActivities('Tap '+(FORAGE[n.type].verb||'Gather')+' in the scene to collect the find.');
+ elev=best.E;angle=best.A;selectView(n.x,n.z,Math.min(D,Math.max(3,best.clear-.55)));refreshActivities('Walk to this find and use the nearby action.');
 }
-function clearFishing(){castArea=null;caughtFish=null;if(fishBobber){root.remove(fishBobber);fishBobber=null}if(fishReveal){root.remove(fishReveal);fishReveal=null}}
+function stopActionMotion(){if(!actionMotion)return;actionMotion=null;if(trAvatar){trAvatar.mixer.stopAllAction();trAvatar.mixer.clipAction(trAvatar.clips.get(trMoving?'Walk':'Idle')).reset().play()}}
+function playActionMotion(name,ms,loop=false){if(!trAvatar)return;const clip=trAvatar.clips.get(name);if(!clip){actionMotion={name,until:performance.now()+ms,action:null};return;}trMoving=false;trAvatar.mixer.stopAllAction();const action=trAvatar.mixer.clipAction(clip);action.reset().setLoop(loop?T.LoopRepeat:T.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.play();actionMotion={name,action,until:performance.now()+ms}}
+function updateActionMotion(dt,now){if(castArea&&actionMotion?.name==='Fish_Cast'&&now>=actionMotion.until)playActionMotion('Fish_Wait',999999,true);else if(caughtFish&&actionMotion?.name==='Fish_Reel'&&now>=actionMotion.until)playActionMotion('Fish_Catch',1700);else if(actionMotion&&!castArea&&now>=actionMotion.until)stopActionMotion()}
+function clearFishing(){const wasFishing=!!castArea||!!caughtFish;castArea=null;castReadyAt=castExpires=0;caughtFish=null;
+ if(fishBobber){root.remove(fishBobber);fishBobber=null}if(fishReveal){root.remove(fishReveal);fishReveal=null}fishMixer=null;
+ if(fishLine){root.remove(fishLine);fishLine.geometry.dispose();fishLine.material.dispose();fishLine=null}if(fishRod)fishRod.visible=false;if(wasFishing&&actionMotion?.name?.startsWith('Fish_'))stopActionMotion()}
+async function ensureRod(){if(fishRod||!trActor)return;if(!rodLoad)rodLoad=loader.loadAsync('../environment/tools-v2/Fishing_Rod.glb').then(g=>{fishRod=g.scene;rodTip=fishRod.getObjectByName('ACTION_POINT_Fishing_Rod');fishRod.visible=false;trActor.add(fishRod)}).catch(e=>console.warn('Fishing rod unavailable',e));await rodLoad}
 function startFishing(area){
- clearFishing();selectedFind=null;const d=fishingDocks.find(d=>d.name===area);if(!d||!nextFish(fishingState,area,night))return;
- castArea=area;const bx=d.bobberX??d.x+1.9,bz=d.bobberZ??d.end-d.sign*1.8;
+ if(!canWalkAction()||actionMotion||castArea)return false;const d=fishingDocks.find(d=>d.name===area),queue=fishingState[area]?.queue;
+ if(!d||!fishingSpot(d,trActor.position,ground)){tellActivity('Walk to the end of the fishing pier.');return false}
+ resourceState.refresh();if(!resourceState.peekFish(area,queue,night)){tellActivity('Let the fish return for a moment.');return false}
+ clearFishing();castArea=area;castReadyAt=performance.now()+2400;castExpires=performance.now()+18000;
+ const bx=d.bobberX??d.x+1.9,bz=d.bobberZ??d.end-d.sign*1.8;
+ trActor.rotation.y=Math.atan2(bx-trActor.position.x,bz-trActor.position.z);
  const group=new T.Group(),rubber=new T.Mesh(new T.SphereGeometry(.095,10,8),new T.MeshLambertMaterial({color:'#ef724b'}));
- rubber.position.y=.035;group.add(rubber);const ring=new T.Mesh(new T.RingGeometry(.28,.31,26),new T.MeshBasicMaterial({color:'#d9f0df',side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.012;group.add(ring);group.position.set(bx,d.waterY??-.263,bz);root.add(group);fishBobber=group;
- angle=d.sign===1?.28:Math.PI+.28;elev=.57;selectView(d.x,d.end,11);refreshActivities('Line cast! Watch the bobber and tap Reel in.');
+ rubber.position.y=.035;group.add(rubber);const ring=new T.Mesh(new T.RingGeometry(.28,.31,26),new T.MeshBasicMaterial({color:'#d9f0df',side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.012;group.add(ring);group.position.set(bx,d.waterY??-.263,bz);group.userData.waterY=group.position.y;root.add(group);fishBobber=group;
+ const lineGeo=new T.BufferGeometry();lineGeo.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(6),3));fishLine=new T.Line(lineGeo,new T.LineBasicMaterial({color:'#e8ddaf',transparent:true,opacity:.74}));fishLine.frustumCulled=false;root.add(fishLine);fishLine.visible=false;
+ ensureRod();playActionMotion('Fish_Cast',1050);tellActivity('Line cast. Wait for a bite!');return true;
 }
 async function reelFromDock(area){
- if(castArea!==area||activeArea!==area)return;const type=reelFish(fishingState,area,night,testBag);if(!type)return;tutorialAction('fish');clearFishing();caughtFish={area,type};const token=caughtFish,d=fishingDocks.find(d=>d.name===area);
- const spec=FORAGE[type];refreshActivities('Caught '+spec.label+'! Added to your foraging satchel.');const fish=await asset(spec.model,d.x,d.end,0,1,d.revealY??(id==='hills'?ground(d.x,d.start)+.85:1.03),false);if(token!==caughtFish){root.remove(fish);return}const size=new T.Box3().setFromObject(fish).getSize(new T.Vector3());fish.scale.multiplyScalar((type==='goldkoi'?1.02:type==='catfish'?.84:.70)/Math.max(size.x,size.y,size.z,.0001));fish.rotation.y=Math.PI*.24;fishReveal=fish;draw();
+ if(!castArea||castArea!==area||!canWalkAction()||performance.now()<castReadyAt)return false;
+ const d=fishingDocks.find(d=>d.name===area);if(!d||!fishingSpot(d,trActor.position,ground)){clearFishing();return false}
+ const result=resourceState.catchFish(area,fishingState[area]?.queue,night,gameplayGrant);if(!result){clearFishing();tellActivity('The fish slipped away. Try again soon.');return false}
+ clearFishing();caughtFish={area,type:result.item,until:performance.now()+2600};const token=caughtFish;const spec=FORAGE[result.item];
+ tutorialAction('fish');gameplayEvent('fish',result.item);playActionMotion('Fish_Reel',820);tellActivity('Caught '+spec.label+'! Added to your satchel.');
+ try{const gltf=await loader.loadAsync('./layout-assets/'+spec.model+'.glb');if(token!==caughtFish)return false;const fish=gltf.scene;const size=new T.Box3().setFromObject(fish).getSize(new T.Vector3());fish.scale.multiplyScalar(.65/Math.max(size.x,size.y,size.z,.0001));fish.rotation.y=trActor.rotation.y+Math.PI*.5;root.add(fish);fishReveal=fish;fishMixer=new T.AnimationMixer(fish);const clip=gltf.animations.find(a=>a.name==='Catch_Wriggle')??gltf.animations[0];if(clip)fishMixer.clipAction(clip).play();updateFishingVisuals(0,performance.now());draw();}catch(err){console.warn('Catch display unavailable',err)}return true;
+}
+const rodUp=new T.Vector3(0,1,0),rodPosition=new T.Vector3(),rodQ=new T.Quaternion(),tipWorld=new T.Vector3();
+function updateFishingVisuals(dt,now){
+ if(castArea&&(!canWalkAction()||now>castExpires)){clearFishing();return}
+ if(caughtFish&&now>=caughtFish.until){clearFishing();return}
+
+ if(fishBobber){fishBobber.position.y=fishBobber.userData.waterY+.025*Math.sin(now*.008)*(now>=castReadyAt?2.4:1)}
+ const fishing=!!(castArea||caughtFish),hand=trAvatar?.rodHand;
+ if(fishRod&&hand&&fishing){const a=actionMotion?.action,clip=a?.getClip(),times=clip?.rodTimes;let pitch=.8;
+  if(times?.length){let i=1;const t=Math.min(a.time,clip.duration);while(i<times.length-1&&times[i]<t)i++;const k=Math.min(1,Math.max(0,(t-times[i-1])/(times[i]-times[i-1]||1)));pitch=clip.rodPitch[i-1]+(clip.rodPitch[i]-clip.rodPitch[i-1])*k}
+  trActor.updateMatrixWorld(true);hand.getWorldPosition(rodPosition);fishRod.position.copy(trActor.worldToLocal(rodPosition));fishRod.quaternion.setFromUnitVectors(rodUp,new T.Vector3(0,Math.sin(pitch),Math.cos(pitch)).normalize());fishRod.visible=true;fishRod.updateMatrixWorld(true);
+  if(fishLine&&fishBobber){const a=fishLine.geometry.attributes.position;rodTip?.getWorldPosition(tipWorld);if(!rodTip)fishRod.getWorldPosition(tipWorld);a.setXYZ(0,tipWorld.x,tipWorld.y,tipWorld.z);a.setXYZ(1,fishBobber.position.x,fishBobber.position.y,fishBobber.position.z);a.needsUpdate=true;fishLine.visible=true}
+ }else if(fishRod)fishRod.visible=false;
+ if(fishReveal&&caughtFish){fishReveal.position.set(trActor.position.x+Math.sin(trActor.rotation.y)*.65,trActor.position.y+1.05,trActor.position.z+Math.cos(trActor.rotation.y)*.65);fishMixer?.update(dt);}
+}
+function updateWalkingActions(now=performance.now()){
+ if(!walkingActions)return;if(now-lastResourceRefresh>1000){lastResourceRefresh=now;resourceState.refresh();for(const n of wildNodes)n.ready=resourceState.ready(n);}
+ if(now-lastActionSample<125)return;lastActionSample=now;
+ const can=canWalkAction();if(!can){walkingActions.hidden=true;return}
+ nearby=nearestActivity({nodes:wildNodes,docks:fishingDocks,actor:trActor.position,specs:FORAGE,night,state:resourceState,ground});
+ const b=walkingActions.querySelector('.walking-action'),cancel=walkingActions.querySelector('.walking-cancel'),receipt=walkingActions.querySelector('.walking-receipt');
+ const text=receiptUntil>now?actionReceipt:'';receipt.textContent=text;receipt.hidden=!text;cancel.hidden=!castArea;
+ if(castArea){b.hidden=false;b.disabled=now<castReadyAt;b.textContent=now<castReadyAt?'Waiting for a bite…':'Reel in fish';}
+ else if(nearby?.kind==='find'&&!actionMotion){b.hidden=false;b.disabled=false;b.textContent=(nearby.spec.verb||'Gather')+' '+nearby.spec.label;}
+ else if(nearby?.kind==='fish'&&!actionMotion){const ready=resourceState.dockReady(nearby.dock.name);b.hidden=false;b.disabled=!ready;b.textContent=ready?'🎣 Fish · '+nearby.dock.name:'Fish returning…';}
+ else b.hidden=true;
+ walkingActions.hidden=b.hidden&&receipt.hidden&&cancel.hidden;
 }
 function clearSeatTest(){
  seatTestRequest++;for(const a of seatTestActors)root.remove(a);seatTestActors=[];
@@ -228,18 +287,21 @@ function refreshActivities(message=''){
    const b=document.createElement('button');b.className='find-option';b.textContent=spec.label+' · '+count+(!available(spec,night)?(spec.night?' (night only)':' (day only)'):'');
    b.disabled=!count||!available(spec,night);b.onclick=()=>focusFind(type);bucket.append(b);
  }
- if(fishingState[activeArea]&&fishingDocks.some(d=>d.name===activeArea)){const b=document.createElement('button'),area=activeArea;b.className='find-option';b.textContent=castArea===area?'Reel in fish':'Cast fishing line';b.disabled=!nextFish(fishingState,area,night);b.onclick=()=>{if(castArea===area)reelFromDock(area);else startFishing(area)};bucket.append(b);}
+ if(fishingState[activeArea]&&fishingDocks.some(d=>d.name===activeArea)){const b=document.createElement('p');b.textContent='Walk to the end of the pier to fish.';bucket.append(b);}
  if(id==='hills'&&HILLS_BENCH_TESTS[activeArea]&&new URL(location.href).searchParams.get('debug')==='1'){const button=document.createElement('button');button.textContent=seatTestActors.length?'Stand up':'Sit together';button.onclick=()=>{if(seatTestActors.length){clearSeatTest();refreshActivities('Both are standing.');draw()}else showSeatTest(activeArea)};bucket.append(button)}
  if(info?.rest){const b=document.createElement('button');b.textContent='Rest here';b.onclick=()=>{selectedFind=null;refreshActivities('Take a break and enjoy the view.');draw()};bucket.append(b)}
  if(!activeArea&&wildNodes.some(n=>n.area==='Trail finds')){const b=document.createElement('button');b.textContent='Find resources along the trails';b.onclick=()=>{activeArea='Trail finds';refreshActivities()};bucket.append(b)}
- saveTravelState({bag:testBag});const bagEl=activityPanel.querySelector('.test-bag');bagEl.textContent=Object.keys(testBag).length?Object.entries(testBag).map(([k,v])=>(FORAGE[k]?.label||k)+' ×'+v).join(' · '):'Empty';
+ testBag=readTravelState().bag;const bagEl=activityPanel.querySelector('.test-bag');bagEl.textContent=Object.keys(testBag).length?Object.entries(testBag).map(([k,v])=>(FORAGE[k]?.label||k)+' ×'+v).join(' · '):'Empty';
  activityPanel.querySelector('.activity-status').textContent=message||'';activityPanel.querySelector('summary').textContent='Foraging satchel · '+Object.values(testBag).reduce((a,b)=>a+b,0);
 }
 function setupForestActivities(){
- activityPanel=document.createElement('section');activityPanel.className='forest-activity';activityPanel.innerHTML='<strong class="activity-title">Field guide</strong><p class="activity-info"></p><div class="activity-finds"></div><div class="activity-status" role="status"></div><details><summary>Foraging satchel</summary><p class="test-bag">Empty</p><button class="reset-finds">Clear satchel</button></details>';
+ const css=document.createElement('link');css.rel='stylesheet';css.href='./region-activities.css?v=gameplay-1';document.head.append(css);
+ activityPanel=document.createElement('section');activityPanel.className='forest-activity';activityPanel.innerHTML='<strong class="activity-title">Field guide</strong><p class="activity-info"></p><div class="activity-finds"></div><div class="activity-status" role="status"></div><details><summary>Foraging satchel</summary><p class="test-bag">Empty</p></details>';
  $('#poi').before(activityPanel);
- findMarker=document.createElement('button');findMarker.className='find-marker';findMarker.hidden=true;findMarker.onclick=()=>pickFind(selectedFind);stage.append(findMarker);
- activityPanel.querySelector('.reset-finds').onclick=()=>{testBag={};fishingState=initFishing();clearFishing();wildNodes.forEach(n=>n.ready=true);selectedFind=null;refreshActivities('Test bag cleared and finds restored.');draw()};
+ findMarker=document.createElement('button');findMarker.className='find-marker';findMarker.hidden=true;findMarker.onclick=()=>tellActivity('Walk closer to gather this find.');stage.append(findMarker);
+ walkingActions=document.createElement('section');walkingActions.className='walking-activities';walkingActions.hidden=true;walkingActions.innerHTML='<p class="walking-receipt" role="status" aria-live="polite" hidden></p><div><button type="button" class="walking-action" hidden>Gather</button><button type="button" class="walking-cancel" hidden>Cancel</button></div>';stage.append(walkingActions);
+ walkingActions.querySelector('.walking-action').onclick=()=>{if(!canWalkAction())return;if(castArea){reelFromDock(castArea);return;}const a=nearestActivity({nodes:wildNodes,docks:fishingDocks,actor:trActor.position,specs:FORAGE,night,state:resourceState,ground});if(a?.kind==='find')pickFind(a.node);else if(a?.kind==='fish')startFishing(a.dock.name);};
+ walkingActions.querySelector('.walking-cancel').onclick=()=>{clearFishing();tellActivity('Fishing cancelled.');updateWalkingActions()};
  const trailButton=document.createElement('button');trailButton.textContent='Trail finds (along the paths)';trailButton.onclick=()=>{activeArea='Trail finds';selectedFind=null;refreshActivities();focusFind('blueberry')};if(id==='forest'||id==='marsh')$('#poi').append(trailButton);
  refreshActivities();
 }
@@ -324,7 +386,7 @@ schedule(Promise.all(Object.entries(f.records).map(([name,rs])=>scatter(name,rs)
  buildMarshPonds(f,[lake]);schedule(Promise.all(Object.entries(f.records).map(([file,rs])=>scatter(file,rs))),'hills foliage');
  document.body.dataset.hillsTrees=f.trees.length;document.body.dataset.hillsFinds=f.resources.length;
  }else if(!finalRegion?.buildRegion||id==='beach')schedule(trees(),'tree layout');for(const b of BUS_ROUTE.filter(b=>inBounds(b.x,b.z)&&!b.inHub))schedule(asset('Sunpetal_Bus_Stop',b.x,b.z,b.yaw,1,ground(b.x,b.z)-.14),b.name);
-for(const c of COOKOUTS.filter(c=>p.cookouts?.includes(c.id)))schedule(asset(c.asset.replace('.glb.gz',''),...c.local,0,1,c.padY),c.label);
+for(const c of COOKOUTS.filter(c=>p.cookouts?.includes(c.id))){const file=c.asset.replace('.glb.gz','');schedule(asset(file,...c.local,0,1,c.padY).then(node=>cookoutNodes.set(c.id,{node,file})),c.label);}
 if(id==='beach'){schedule(asset('Sunpetal_Fishing_Pier',23,285.5,Math.PI,[1.34,1.22,2.06],-.32),'Cookout pier');schedule(asset('Sunpetal_Fishing_Pier',52,284,Math.PI+.13,[1.1,1.03,1.58],-.32),'Cove pier');for(const [x,z,r,f]of[[58.3,276.25,.32,'Round'],[62.9,278.05,1.25,'Long']])schedule(asset('Tide_Pool_'+f,x,z,r,1.6).then(o=>{o?.traverse(n=>{if(n.isMesh&&/water|surface/i.test(n.name))n.material=waterMaterial.clone()})}),'tide pool')}}
 if(id==='beach')await Promise.all(pending);
 if(finalRegion?.buildRegion){ await finalRegion.buildRegion({T,root,scene,ground,asset,scatter,schedule,strip,p,id,mount,terrain,reserved,worldWaterBlocks,worldGround,worldColor,PATHS,COOKOUTS,picnicCloth}); }
@@ -346,7 +408,7 @@ const pinEls=p.points.map(([n,x,z])=>{const e=document.createElement('div');e.cl
 if(isField)setupForestActivities();
 if(id==='mountain'){const b=document.createElement('button');b.textContent='Enter Frostvein Mine';b.onclick=()=>location.href='./mine-layout.html';$('#poi').append(b);}
 function validateDecor(e,t,items){
- const r=e.r,rr=Math.max(.12,r),layers=layerExemptions(e,t,items);const npcBlock=npcHomesDecorBlock(id,t.x,t.z,rr);if(npcBlock)return npcBlock;if(!inBounds(t.x,t.z,-(rr+.35)))return 'Keep items inside this biome.';
+ const r=e.r,rr=Math.max(.12,r),layers=layerExemptions(e,t,items);const farmBlock=farming?.decorateBlock(t.x,t.z,rr);if(farmBlock)return farmBlock;const npcBlock=npcHomesDecorBlock(id,t.x,t.z,rr);if(npcBlock)return npcBlock;if(!inBounds(t.x,t.z,-(rr+.35)))return 'Keep items inside this biome.';
  const g=REGIONS[id];if(Math.hypot(t.x-g.x,t.z-g.z)<4.4+rr)return 'Keep the travel gate approach clear.';
  if(BUS_STOPS[id].some(b=>Math.hypot(t.x-b.x,t.z-b.z)<3.8+rr))return 'Keep the bus stop approach clear.';
  if(cookoutReserved(t.x,t.z,rr))return 'Keep the cooking and seating station clear.';
@@ -374,15 +436,20 @@ async function setupDecorator(){let prior=null;
   bind:info=>{let obstacle=null;return {attach:e=>{if(!info.solid)return;obstacle??={x:e.current.x,z:e.current.z,r:e.r,name:info.raw};if(!lightingObstacles.includes(obstacle))lightingObstacles.push(obstacle);e.obstacle=obstacle;},detach:()=>{const i=lightingObstacles.indexOf(obstacle);if(i>=0)lightingObstacles.splice(i,1);},move:t=>{if(obstacle){obstacle.x=t.x;obstacle.z=t.z}}};}});
  await catalogRuntime.restore();decorator=mountDecorator({catalogRuntime,T,region:id,registry:decorRegistry,scene,camera,canvas:renderer.domElement,stage,renderer,validate:validateDecor,cameraOps:{center:()=>center,pan:(dx,dy)=>{const k=dist*.95/Math.max(1,stage.clientHeight),c=Math.cos(angle),sn=Math.sin(angle);center.x=T.MathUtils.clamp(center.x-dx*k*c+dy*k*sn,p.bounds[0]-5,p.bounds[1]+5);center.z=T.MathUtils.clamp(center.z+dx*k*sn+dy*k*c,p.bounds[2]-5,p.bounds[3]+5);center.y=ground(center.x,center.z)+.55;mount?.updatePlayer(center.x,center.z);draw()},orbit:(dx,dy)=>{angle-=dx*.012;elev=T.MathUtils.clamp(elev+dy*.006,.35,1.53);draw()},zoom:f=>{dist=T.MathUtils.clamp(dist*f,4.5,Math.max(p.bounds[1]-p.bounds[0],p.bounds[3]-p.bounds[2])*1.6);draw()},top:on=>{elev=on?1.52:1.02;draw()}},redraw:draw,canEdit:()=>!travel?.busy&&!travel?.active,focusItem:e=>{center.set(e.current.x,ground(e.current.x,e.current.z)+.5,e.current.z);elev=1.24;dist=Math.max(10,Math.min(32,Math.max(e.r*6+9,e.height*3.1)));mount?.updatePlayer(e.current.x,e.current.z);draw()},onMode:on=>{cameraGestures.reset();if(on){prior={walking:travelWalk,center:center.clone(),angle,elev,dist,showPins};stopWalking();clearFishing();clearSeatTest();selectedFind=null;showPins=false;$('#pins').setAttribute('aria-pressed','false');elev=1.05;dist=Math.min(46,Math.max(18,dist*.50));}else if(prior){({angle,elev,dist,showPins}=prior);center.copy(prior.center);$('#pins').setAttribute('aria-pressed',showPins);if(prior.walking&&trActor){travelWalk=true;trActor.visible=true;trButtons.hidden=false;trToggle.setAttribute('aria-pressed','true');renderer.setPixelRatio(Math.min(1,devicePixelRatio));lastDrawSize='';}mount?.updatePlayer(center.x,center.z);prior=null;}draw();}})}
 function draw(){if(closed)return;residentHomes?.update();const w=stage.clientWidth,h=stage.clientHeight;if(lastDrawSize!==w+"x"+h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(travelWalk&&!decorator?.active)dist=Math.max(dist,avatarZoomMin(camera.fov,camera.aspect));lastDrawSize=w+"x"+h;}const r=dist*Math.cos(elev);camera.position.set(center.x+Math.sin(angle)*r,center.y+Math.sin(elev)*dist,center.z+Math.cos(angle)*r);if(travelWalk&&!decorator?.active)camera.position.y=Math.max(camera.position.y,movementGround(camera.position.x,camera.position.z)+.38);document.body.dataset.cameraDistance=dist.toFixed(2);const aim=center.clone();if(skyView&&travelWalk&&!decorator?.active)aim.y+=dist*.48;camera.lookAt(aim);camera.updateMatrixWorld(true);atmosphere.update(camera,night);document.body.dataset.skyPhase=night?'night':'day';if(isField){for(const a of forestDetails){a.ins.visible=a.ins.userData.decorChanged||id==='meadow'||dist<105&&Math.hypot(a.x-center.x,a.z-center.z)<Math.max(24,dist*.72);}}if(isField)updateForestFinds();lights?.update(night,center);gateMagic?.update();renderer.render(scene,camera);const used=[];for(const a of pinEls){const v=new T.Vector3(a.x,ground(a.x,a.z)+3,a.z).project(camera);let on=showPins&&v.z<1&&Math.abs(v.x)<.96&&Math.abs(v.y)<.92;const px=(v.x+1)*w/2,py=(1-v.y)*h/2;if(isField&&on&&dist>65){on=!used.some(([x,y])=>Math.abs(px-x)<106&&Math.abs(py-y)<27);if(on)used.push([px,py])}a.e.style.display=on?'block':'none';if(on){a.e.style.left=((v.x+1)*w/2)+'px';a.e.style.top=((1-v.y)*h/2)+'px'}}$('#stats').textContent='Explore '+p.name;}
-for(const [k,v]of Object.entries(plans)){const b=document.createElement('button');b.textContent=v.name;b.setAttribute('aria-pressed',k===id);b.onclick=()=>{if(travel?.busy)return;if(k==='village'){location.href='./town-square.html?v=compact-hud-1';return;}const u=new URL(location.href);u.search='';u.searchParams.set('biome',k);u.searchParams.set('v','compact-hud-1');location.href=u};$('#zones').append(b)}
+for(const [k,v]of Object.entries(plans)){const b=document.createElement('button');b.textContent=v.name;b.setAttribute('aria-pressed',k===id);b.onclick=()=>{if(travel?.busy)return;if(k==='village'){location.href='./town-square.html?v=gameplay-1';return;}const u=new URL(location.href);u.search='';u.searchParams.set('biome',k);u.searchParams.set('v','gameplay-1');location.href=u};$('#zones').append(b)}
 $('#title').textContent=p.name;$('#desc').textContent=({"meadow":"A sunny place for gathering berries and herbs, picnics, butterflies and a little gardening magic.","forest":"Follow winding woodland trails beneath the trees. Discover mushrooms, herbs, berries and quiet places to rest.","marsh":"Wander muddy banks and peaceful willow ponds. Gather lilies and cattails, watch dragonflies and fish from the lakeside docks.","hills":"Pick fruit in the orchard, discover flowers along the countryside paths and watch the sunset over Blossom Lake.","desert":"Walk the warm sandstone trails, gather agave and amber sunstones, and rest among the flowering cacti.","mountain":"Explore the snowy foothills, find frost crystals and warm up by the Snow Hearth. Frostvein Mine lies beyond the ridge.","festival":"Glide over the Lantern Ice Rink, visit the winter stalls, and follow the glowing paths beneath the Solstice tree.","beach":"Explore sandy shores and tide pools, gather shells and driftwood, and enjoy a quiet evening overlooking the sea.","village":"Visit the village square and meet your neighbors."})[id]||p.name;if(isField){document.querySelector('aside p small').textContent=id==='marsh'?'Visit a pond to gather, catch critters or fish. Look for fireflies, Mooncap and golden koi at night.':id==='hills'?'Harvest orchard fruit, gather wild plants, catch insects or fish at the lake.':'Explore a trail and gather local treasures. Some finds appear after dark.';$('#focus').textContent=id==='marsh'?'Full marsh':id==='hills'?'Full hills':id==='forest'?'Full forest':'Full region';}$('#focus').onclick=()=>{elev=isField?1.52:.88;if(isField){activeArea=null;selectedFind=null;if(id==='hills')clearSeatTest();if(fishingDocks.length)clearFishing();refreshActivities()}selectView(...p.focus)};$('#overview').onclick=()=>{const [a,b,c,d]=p.bounds;if(isField){elev=1.52;angle=0;activeArea=null;selectedFind=null;if(id==='hills')clearSeatTest();if(fishingDocks.length)clearFishing();refreshActivities();}selectView((a+b)/2,(c+d)/2,Math.max(b-a,d-c)*(isField?1.38:1.7))};const zoomButton=f=>{if(decorator?.active){dist=T.MathUtils.clamp(dist*f,4.5,Math.max(p.bounds[1]-p.bounds[0],p.bounds[3]-p.bounds[2])*1.6);draw()}else cameraZoom.scale(f)};$('#plus').onclick=()=>zoomButton(.82);$('#minus').onclick=()=>zoomButton(1/.82);$('#top').onclick=()=>{elev=elev>1.35?.88:1.52;draw()};$('#pins').onclick=e=>{showPins=!showPins;e.target.setAttribute('aria-pressed',showPins);draw()};const skyButton=document.createElement('button');skyButton.id='sky-view';skyButton.textContent='Sky view';skyButton.setAttribute('aria-pressed','false');$('#night').after(skyButton);skyButton.onclick=async()=>{if(!travelWalk)await gateApproach();skyView=!skyView;skyButton.setAttribute('aria-pressed',String(skyView));skyButton.textContent=skyView?'Return camera':'Sky view';draw()};$('#night').onclick=e=>{night=!night;saveTravelState({night});sky.intensity=night?.7:1.55;sun.intensity=night?.35:1.55;scene.background.set(night?'#263855':'#badbd9');mount?.setNight(night);if(isField){selectedFind=null;if(fishingDocks.length)clearFishing();refreshActivities()}e.target.setAttribute('aria-pressed',night);draw()}
 const canvas=renderer.domElement;
-const normalCamera=()=>!closed&&!decorator?.active&&!travel?.active&&!coop?.visible;
+const normalCamera=()=>!closed&&!decorator?.active&&!travel?.active&&!coop?.visible&&!locomotionPanelOpen();
 const cameraZoom=createSmoothZoom({read:()=>dist,write:v=>dist=v,limits:()=>travelWalk?[avatarZoomMin(camera.fov,camera.aspect),28]:[4.5,720],redraw:draw,enabled:normalCamera});
 const cameraGestures=bindCameraGestures(canvas,{enabled:normalCamera,orbit:(dx,dy)=>{angle-=.012*dx;elev=T.MathUtils.clamp(elev+.01*dy,.25,1.52);draw()},zoom:f=>cameraZoom.scale(f),tap:e=>{
- if(!isField)return;const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);const ripe=wildNodes.filter(n=>n.ready&&n.ripe?.visible).map(n=>n.ripe);const hit=ray.intersectObjects(ripe,true)[0];if(hit){let o=hit.object;while(o&&!o.userData.findId)o=o.parent;const n=wildNodes.find(n=>n.id===o?.userData.findId);if(n)pickFind(n)}
+ if(!isField||!canWalkAction()||castArea||actionMotion)return;const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);const ripe=wildNodes.filter(n=>n.ready&&n.ripe?.visible).map(n=>n.ripe);const hit=ray.intersectObjects(ripe,true)[0];if(hit){let o=hit.object;while(o&&!o.userData.findId)o=o.parent;const n=wildNodes.find(n=>n.id===o?.userData.findId);if(n&&canGather(n,FORAGE[n.type],trActor.position,night))pickFind(n)}
 },onReset:()=>cameraZoom.reset()});
 const ro=new ResizeObserver(draw);ro.observe(stage);addEventListener('pagehide',()=>{closed=true;ro.disconnect();mount?.dispose();atmosphere.dispose();scene.traverse(o=>{o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){for(const k of Object.keys(m))if(m[k]?.isTexture)m[k].dispose();m.dispose()}});renderer.dispose();renderer.forceContextLoss()},{once:true});
-try{await build();try{residentHomes=await mountNPCHomes({T,scene,loader,stage,region:id,ground:movementGround,position:()=>trActor?.position,isWalking:()=>travelWalk,canInteract:()=>!(decorator?.active||npcs?.visible||travel?.active||coop?.visible||document.body.dataset.hudMenu==='true'||document.body.dataset.hudMap==='true'),onEnter:()=>{saveTravelState({night,bag:testBag});if(trActor)saveCurrentGame({region:id,position:{x:trActor.position.x,y:trActor.position.y,z:trActor.position.z,yaw:trActor.rotation.y},profile:readTravelState().player})}})}catch(e){console.warn('Resident houses unavailable',e)}if(id==='mountain'&&new URL(location.href).searchParams.get('mine'))selectView(-291,-39,25);else selectView(...p.focus);gateMagic=createGateMagic(T,scene,id,ground(REGIONS[id].x,REGIONS[id].z));travel=mountTravel({id,stage,approachGate:gateApproach,approachBus:i=>enterWalk(false,i),walkGate:travelCross,onOpen:()=>gateMagic.begin(),onBlocked:()=>gateMagic.end(),position:()=>trActor?.position,isWalking:()=>travelWalk,canInteract:()=>!decorator?.active&&!npcs?.visible,onTravel:()=>saveTravelState({night,bag:testBag})});if(readTravelState().night&&!night)$('#night').click();if(hasBusArrival(id)){await enterWalk(false,0);document.body.dataset.arrivedFrom=new URL(location.href).searchParams.get('from');document.body.dataset.arrivalMethod='bus';}else if(hasArrival(id)){await enterWalk(true);document.body.dataset.arrivedFrom=new URL(location.href).searchParams.get('from');}await setupDecorator();if(!hasBusArrival(id)&&!hasArrival(id))await enterWalk(true);const getVisit=()=>({region:id,position:trActor?{x:trActor.position.x,y:trActor.position.y,z:trActor.position.z,yaw:trActor.rotation.y}:null});const residentReturn=getNPCHomeReturn(id);if(residentReturn&&trActor&&canStep(residentReturn.x,residentReturn.z,residentReturn.x,residentReturn.z)){trActor.position.set(residentReturn.x,movementGround(residentReturn.x,residentReturn.z)+.025,residentReturn.z);trActor.rotation.y=Number.isFinite(residentReturn.yaw)?residentReturn.yaw:0;angle=trActor.rotation.y+Math.PI;center.set(residentReturn.x,trActor.position.y+.65,residentReturn.z);mount?.updatePlayer(residentReturn.x,residentReturn.z);draw();}
+try{await build();try{residentHomes=await mountNPCHomes({T,scene,loader,stage,region:id,ground:movementGround,position:()=>trActor?.position,isWalking:()=>travelWalk,canInteract:()=>!(decorator?.active||npcs?.visible||travel?.active||coop?.visible||gameplayPanelOpen()||document.body.dataset.hudMenu==='true'||document.body.dataset.hudMap==='true'),onEnter:()=>{saveTravelState({night});if(trActor)saveCurrentGame({region:id,position:{x:trActor.position.x,y:trActor.position.y,z:trActor.position.z,yaw:trActor.rotation.y},profile:readTravelState().player})}})}catch(e){console.warn('Resident houses unavailable',e)}if(id==='mountain'&&new URL(location.href).searchParams.get('mine'))selectView(-291,-39,25);else selectView(...p.focus);gateMagic=createGateMagic(T,scene,id,ground(REGIONS[id].x,REGIONS[id].z));travel=mountTravel({id,stage,approachGate:gateApproach,approachBus:i=>enterWalk(false,i),walkGate:travelCross,onOpen:()=>gateMagic.begin(),onBlocked:()=>gateMagic.end(),position:()=>trActor?.position,isWalking:()=>travelWalk,canInteract:()=>!decorator?.active&&!npcs?.visible&&!gameplayPanelOpen()&&!castArea&&!actionMotion,onTravel:()=>saveTravelState({night})});if(readTravelState().night&&!night)$('#night').click();if(hasBusArrival(id)){await enterWalk(false,0);document.body.dataset.arrivedFrom=new URL(location.href).searchParams.get('from');document.body.dataset.arrivalMethod='bus';}else if(hasArrival(id)){await enterWalk(true);document.body.dataset.arrivedFrom=new URL(location.href).searchParams.get('from');}await setupDecorator();if(!hasBusArrival(id)&&!hasArrival(id))await enterWalk(true);const getVisit=()=>({region:id,position:trActor?{x:trActor.position.x,y:trActor.position.y,z:trActor.position.z,yaw:trActor.rotation.y}:null});const residentReturn=getNPCHomeReturn(id);if(residentReturn&&trActor&&canStep(residentReturn.x,residentReturn.z,residentReturn.x,residentReturn.z)){trActor.position.set(residentReturn.x,movementGround(residentReturn.x,residentReturn.z)+.025,residentReturn.z);trActor.rotation.y=Number.isFinite(residentReturn.yaw)?residentReturn.yaw:0;angle=trActor.rotation.y+Math.PI;center.set(residentReturn.x,trActor.position.y+.65,residentReturn.z);mount?.updatePlayer(residentReturn.x,residentReturn.z);draw();}
  if(new URL(location.href).searchParams.get('resume')==='1'&&!hasArrival(id)&&!hasBusArrival(id)){const saved=getResumeVisit();const q=saved?.position;if(saved?.region===id&&q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&canStep(q.x,q.z,q.x,q.z)&&!lockedProps.some(o=>Math.hypot(q.x-o.x,q.z-o.z)<o.r+.25)){trActor.position.set(q.x,movementGround(q.x,q.z)+.025,q.z);trActor.rotation.y=Number.isFinite(q.yaw)?q.yaw:0;angle=trActor.rotation.y+Math.PI;center.set(q.x,trActor.position.y+.65,q.z);mount?.updatePlayer(q.x,q.z);draw();document.body.dataset.resumed='true'}}
- coop=mountCoopScene({T,scene,loader,prepareAvatar:preparePlazaAvatar,region:id});mountTutorial();mountPlayHud({getVisit});mountBiomeMusic({region:id,getNight:()=>night});installAutosave({getVisit});mountNPCs({T,scene,loader,stage,region:id,canMove:(x,z,px=x,pz=z)=>canStep(x,z,px,pz)&&!lockedProps.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.25)&&!wildNodes.some(o=>Math.hypot(x-o.x,z-o.z)<(FORAGE[o.type]?.r??.55)+.25)&&Math.hypot(x-REGIONS[id].x,z-REGIONS[id].z)>4.1&&!BUS_STOPS[id].some(b=>Math.hypot(x-b.x,z-b.z)<4.5),ground:movementGround,playerKey:()=>readTravelState().player,merchantBag:{get:()=>testBag,changed:r=>{tutorialAction('buy');refreshActivities('Added '+r.item.label+' to your foraging satchel.')}}}).then(v=>{npcs=v;draw()}).catch(e=>console.warn('NPCs unavailable',e));try{seedlight=await createSeedlight({T,scene,loader});document.body.dataset.guide='Seedlight';seedlight.update(0,trActor,camera,travelWalk);}catch(e){console.warn('Seedlight unavailable',e)}if(hasBusArrival(id)||hasArrival(id))tutorialAction('travel');document.body.dataset.activePlayer=readTravelState().look;document.body.dataset.playerProfile=readTravelState().player;document.querySelector('#player-switch').textContent='Player: '+(readTravelState().player==='taylor'?'Taylor':'Joy')+' · Switch';loadNote.hidden=true;requestAnimationFrame(walkFrame);if(failed.length)$('#stats').textContent='Loaded with '+failed.length+' unavailable asset(s)';document.body.dataset.loaded='true';document.body.dataset.failed=failed.join(',');}catch(e){console.error(e);loadNote.textContent='Could not start this region: '+e.message}
+ coop=mountCoopScene({T,scene,loader,prepareAvatar:preparePlazaAvatar,region:id});mountTutorial();mountPlayHud({getVisit});
+ const regionEligible=()=>travelWalk&&!!trActor?.visible&&!decorator?.active&&!travel?.active&&!travel?.busy&&!trRoute.length&&!npcs?.visible&&!coop?.visible&&document.body.dataset.hudMenu!=='true'&&document.body.dataset.hudMap!=='true';
+ const stations=regionalCookingStations(p.cookouts);for(const s of stations){const existing=cookoutNodes.get(s.id);s.enabled=!!existing?.node;if(s.enabled)s.animation=stationAnimation(T,existing.node,cookoutClips.get(existing.file),s);}
+ cooking=mountCooking({stage,region:id,position:()=>trActor?.position,isWalking:()=>travelWalk,canInteract:()=>regionEligible()&&!castArea&&!farming?.visible&&(!actionMotion||cooking?.visible),stations,onBagChanged:bag=>{testBag=bag;refreshActivities()},onCooking:(active,recipe,station)=>{if(active){if(Number.isFinite(station.heading))trActor.rotation.y=station.heading;playActionMotion('Outdoor Cooking',(recipe.secs+2)*1000,true)}else stopActionMotion()}});
+ farming=mountFarming({T,root,loader,stage,region:id,position:()=>trActor?.position,heading:()=>trActor?.rotation.y??0,ground,isWalking:()=>travelWalk,canInteract:()=>regionEligible()&&!castArea&&!cooking?.visible&&(!actionMotion||farming?.busy),canPlant:(x,z,r)=>canStep(x,z,x,z)&&!validateDecor({scope:'outdoors',r,name:'planting hole'}, {x,z,yaw:0},decorRegistry.entries),getBag:()=>readTravelState().bag,onBagChange:bag=>{testBag=bag;refreshActivities();window.dispatchEvent(new Event('sunpetal-economy-changed'))},redraw:draw,playAction:async(kind,target)=>{const name={dig:'Dig',plant:'Plant',water:'Water',harvest:'Harvest',fill:'Dig'}[kind]||'Collect_Object';trActor.rotation.y=Math.atan2(target.x-trActor.position.x,target.z-trActor.position.z);const dur=Math.max(550,Math.min(2200,(trAvatar?.clips.get(name)?.duration||1)*1000));playActionMotion(name,dur);await new Promise(r=>setTimeout(r,dur));stopActionMotion();return regionEligible()}});
+ mountBiomeMusic({region:id,getNight:()=>night});installAutosave({getVisit});mountNPCs({T,scene,loader,stage,region:id,canMove:(x,z,px=x,pz=z)=>canStep(x,z,px,pz)&&!lockedProps.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.25)&&!wildNodes.some(o=>Math.hypot(x-o.x,z-o.z)<(FORAGE[o.type]?.r??.55)+.25)&&Math.hypot(x-REGIONS[id].x,z-REGIONS[id].z)>4.1&&!BUS_STOPS[id].some(b=>Math.hypot(x-b.x,z-b.z)<4.5),ground:movementGround,playerKey:()=>readTravelState().player,merchantBag:{get:()=>{testBag=readTravelState().bag;return testBag},changed:r=>{testBag=readTravelState().bag;tutorialAction('buy');refreshActivities('Added '+r.item.label+' to your foraging satchel.')}}}).then(v=>{npcs=v;draw()}).catch(e=>console.warn('NPCs unavailable',e));try{seedlight=await createSeedlight({T,scene,loader});document.body.dataset.guide='Seedlight';seedlight.update(0,trActor,camera,travelWalk);}catch(e){console.warn('Seedlight unavailable',e)}if(hasBusArrival(id)||hasArrival(id))tutorialAction('travel');document.body.dataset.activePlayer=readTravelState().look;document.body.dataset.playerProfile=readTravelState().player;document.querySelector('#player-switch').textContent='Player: '+(readTravelState().player==='taylor'?'Taylor':'Joy')+' · Switch';loadNote.hidden=true;requestAnimationFrame(walkFrame);if(failed.length)$('#stats').textContent='Loaded with '+failed.length+' unavailable asset(s)';document.body.dataset.loaded='true';document.body.dataset.failed=failed.join(',');}catch(e){console.error(e);loadNote.textContent='Could not start this region: '+e.message}
