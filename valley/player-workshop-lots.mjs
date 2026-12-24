@@ -1,9 +1,10 @@
 // Import the workshop's already-saved design into the village without modifying the
 // workshop data or creating another copy in the regular world decoration store.
-import {catalogById,readCatalogSave,solidAsset} from './world-build-catalog.mjs?v=lot-return-1';
+import {catalogById,readCatalogSave,solidAsset} from './world-build-catalog.mjs?v=lot-layering-1';
 import {makeHomePiece} from './home-parts-catalog.mjs';
 import {NPC_HOME_BY_ID} from './npc-homes-data.mjs';
-import {readLotSource} from './home-navigation.mjs?v=lot-return-1';
+import {NPC_HOME_PLACEMENT_SHAPES} from './npc-home-placement-shapes.mjs';
+import {readLotSource} from './home-navigation.mjs?v=lot-layering-1';
 export function workshopRecords(owner,storage=globalThis.localStorage){
  if(readLotSource(owner,storage)==='ready')return null;
  const region='home-lot-'+owner,records=readCatalogSave(region,storage);
@@ -19,10 +20,12 @@ export function localRect(x,z,yaw,x0,z0,x1,z1){
 export function insideLotRect(b,x,z,r=.2){const [dx,dz]=transform(x-b.x,z-b.z,-(b.yaw||0));return Math.abs(dx)<b.hx+r&&Math.abs(dz)<b.hz+r}
 export function prefabLayout(home,x,z,yaw){
  const mid=home.bounds.min.map((n,i)=>(n+home.bounds.max[i])/2),[[x0,z0],[x1,z1]]=home.collision;
- const rect=localRect(x,z,yaw,x0-mid[0],z0-mid[2],x1-mid[0],z1-mid[2]);
+ const shapes=NPC_HOME_PLACEMENT_SHAPES[home.id]||[['body',x0-mid[0],z0-mid[2],x1-mid[0],z1-mid[2]]];
+ const rects=shapes.filter(([kind])=>kind!=='approach').map(([,a,b,c,d])=>localRect(x,z,yaw,a,b,c,d)),decorRects=shapes.map(([,a,b,c,d])=>localRect(x,z,yaw,a,b,c,d));
  // Front faces native +Z, beyond steps. Centered GLB transform matches workshop.
- const [dx,dz]=transform(-mid[0],Math.max(z1,home.bounds.max[2])+0.75-mid[2],yaw);
- return {rects:[rect],entry:{x:x+dx,z:z+dz},home,yaw};
+ const approach=shapes.find(([kind])=>kind==='approach');
+ const [dx,dz]=transform(approach?(approach[1]+approach[3])/2:-mid[0],approach?approach[4]+.38:Math.max(z1,home.bounds.max[2])+0.75-mid[2],yaw);
+ return {rects,decorRects,entry:{x:x+dx,z:z+dz},home,yaw};
 }
 export async function mountWorkshopLayout({T,loader,root,lot,records,batch=null}){
  const group=new T.Group();group.name=lot.name+' · workshop design';root.add(group);
@@ -48,5 +51,5 @@ export async function mountWorkshopLayout({T,loader,root,lot,records,batch=null}
   }catch(error){failures.push(r.id);console.warn('Workshop piece could not load',r.asset,error)}
  }}
  await Promise.all([worker(),worker()]);
- return {group,rects,houses,failures};
+ return {group,rects,decorRects:[...rects,...houses.flatMap(h=>h.decorRects)],houses,failures};
 }

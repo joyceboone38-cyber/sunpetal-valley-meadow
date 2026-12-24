@@ -1,5 +1,5 @@
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
-import {homeLotPlayer,homeLotName,homeBuildURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=lot-return-1';
+import {homeLotPlayer,homeLotName,homeBuildURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=lot-layering-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import * as T from 'three';

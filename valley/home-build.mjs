@@ -1,10 +1,10 @@
-import {homeLotPlayer,homeLotName,homeBuildURL,readyHomesURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=lot-return-1';
+import {homeLotPlayer,homeLotName,homeBuildURL,readyHomesURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=lot-layering-1';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
-import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-return-1';
-import {createRegistry,mountDecorator} from './world-decorate.mjs?v=lot-return-1';
+import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-layering-1';
+import {createRegistry,mountDecorator} from './world-decorate.mjs?v=lot-layering-1';
 import {pieceElevation} from './home-parts-catalog.mjs';
-import {validateHomeLot,canRemoveHomePiece} from './home-lot-rules.mjs?v=lot-return-1';
+import {validateHomeLot,canRemoveHomePiece} from './home-lot-rules.mjs?v=lot-layering-1';
 const params=new URLSearchParams(location.search),who=homeLotPlayer(params.get('player')??undefined),region='home-lot-'+who;
 document.querySelector('header h1').textContent=homeLotName(who)+'’s Personal Home Lot';
 const finish=document.querySelector('#finish-lot');finish.href=villageHomeURL(who);finish.addEventListener('click',e=>{e.preventDefault();if(!setLotSource(who,'workshop')){document.querySelector('#lot-status').textContent='Could not save this choice. Your existing design was not changed.';return}location.assign(villageHomeURL(who))});

@@ -1,19 +1,20 @@
+import {layerExemptions} from './build-layering.mjs';
 import {mountNPCHomes,npcHomesBlocked,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-runtime.mjs?v=1';
 import {mountBiomeMusic} from './biome-music.mjs?v=private-soundtrack-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 import {mountCoopScene} from './coop-scene.mjs?v=2';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
-import {mountPlayHud} from './play-hud.mjs?v=lot-return-1';
+import {mountPlayHud} from './play-hud.mjs?v=lot-layering-1';
 import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=magic-1';
 import {mountNPCs} from './npc-runtime.mjs?v=relaxed-idles-1';
 let seedlight=null,npcs=null,coop=null;
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=together-1';
-import {createCatalogRuntime} from './world-build-catalog.mjs?v=npc-homes-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=lot-return-1';
+import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-layering-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=lot-layering-1';
 import {createGateMagic} from './gate-magic.mjs';
-import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=lot-return-1';
+import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=lot-layering-1';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
 import {buildBiomeLights} from './biome-lanterns.mjs';
 import * as T from './vendor/three.module.min.js';
@@ -345,7 +346,7 @@ const pinEls=p.points.map(([n,x,z])=>{const e=document.createElement('div');e.cl
 if(isField)setupForestActivities();
 if(id==='mountain'){const b=document.createElement('button');b.textContent='Enter Frostvein Mine';b.onclick=()=>location.href='./mine-layout.html';$('#poi').append(b);}
 function validateDecor(e,t,items){
- const r=e.r,rr=Math.max(.12,r);const npcBlock=npcHomesDecorBlock(id,t.x,t.z,rr);if(npcBlock)return npcBlock;if(!inBounds(t.x,t.z,-(rr+.35)))return 'Keep items inside this biome.';
+ const r=e.r,rr=Math.max(.12,r),layers=layerExemptions(e,t,items);const npcBlock=npcHomesDecorBlock(id,t.x,t.z,rr);if(npcBlock)return npcBlock;if(!inBounds(t.x,t.z,-(rr+.35)))return 'Keep items inside this biome.';
  const g=REGIONS[id];if(Math.hypot(t.x-g.x,t.z-g.z)<4.4+rr)return 'Keep the travel gate approach clear.';
  if(BUS_STOPS[id].some(b=>Math.hypot(t.x-b.x,t.z-b.z)<3.8+rr))return 'Keep the bus stop approach clear.';
  if(cookoutReserved(t.x,t.z,rr))return 'Keep the cooking and seating station clear.';
@@ -364,7 +365,7 @@ function validateDecor(e,t,items){
  if(road)return 'Keep main walking trails clear.';
  if(lockedProps.some(o=>Math.hypot(t.x-o.x,t.z-o.z)<rr+o.r))return 'That spot is reserved for a fixed fixture.';
  if(wildNodes.some(n=>Math.hypot(t.x-n.x,t.z-n.z)<rr+.35))return 'Keep a collectible spot accessible.';
- if(items.some(o=>o!==e&&Math.hypot(t.x-o.current.x,t.z-o.current.z)<rr+o.r+.04))return 'Another prop is in that spot.';
+ if(items.some(o=>o!==e&&!layers.allowed.has(o)&&Math.hypot(t.x-o.current.x,t.z-o.current.z)<rr+o.r+.04))return 'Another prop is in that spot.';
  if(isMountain&&mount&&!mount.walkable(t.x,t.z,e.mountainObstacle))return 'Keep fixed winter scenery and approaches clear.';
  return null;
 }

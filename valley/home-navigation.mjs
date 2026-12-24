@@ -7,11 +7,11 @@ export function homeLotPlayer(value=readTravelState().player){
  const active=readTravelState().player;return active==='taylor'?'tay':'joy';
 }
 export const homeLotName=value=>homeLotPlayer(value)==='tay'?'Taylor':'Joy';
-export const homeBuildURL=value=>'./home-build.html?player='+homeLotPlayer(value)+'&v=lot-return-1';
-export const readyHomesURL=value=>'./player-homes.html?player='+homeLotPlayer(value)+'&v=lot-return-1';
+export const homeBuildURL=value=>'./home-build.html?player='+homeLotPlayer(value)+'&v=lot-layering-1';
+export const readyHomesURL=value=>'./player-homes.html?player='+homeLotPlayer(value)+'&v=lot-layering-1';
 
 // Keep each workshop draft independently saved; only the selected source is shown in the village.
 const LOT_SOURCE_KEY='sunpetal-player-lot-source-v1';
 export function readLotSource(owner,storage=globalThis.localStorage){try{return JSON.parse(storage.getItem(LOT_SOURCE_KEY)||'{}')[homeLotPlayer(owner)]||null}catch{return null}}
 export function setLotSource(owner,source,storage=globalThis.localStorage){try{const all=JSON.parse(storage.getItem(LOT_SOURCE_KEY)||'{}');all[homeLotPlayer(owner)]=source;storage.setItem(LOT_SOURCE_KEY,JSON.stringify(all));return true}catch{return false}}
-export const villageHomeURL=owner=>'./town-square.html?homeReturn='+homeLotPlayer(owner)+'&v=lot-return-1';
+export const villageHomeURL=owner=>'./town-square.html?homeReturn='+homeLotPlayer(owner)+'&v=lot-layering-1';

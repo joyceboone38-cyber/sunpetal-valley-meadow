@@ -1,21 +1,22 @@
+import {layerExemptions} from './build-layering.mjs';
 import {mountNPCHomes,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-runtime.mjs?v=1';
-import {mountPlayerHomeLots} from './player-home-lots.mjs?v=lot-return-1';
+import {mountPlayerHomeLots} from './player-home-lots.mjs?v=lot-layering-1';
 import {mountBiomeMusic} from './biome-music.mjs?v=private-soundtrack-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 import {mountCoopScene} from './coop-scene.mjs?v=2';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
-import {createPlazaGrass,plazaGrassPatch} from './plaza-grass.mjs';
+import {createPlazaGrass,plazaGrassPatch} from './plaza-grass.mjs?v=lot-layering-1';
 import {mountNPCs} from './npc-runtime.mjs?v=relaxed-idles-1';
-import {mountPlayHud} from './play-hud.mjs?v=lot-return-1';
+import {mountPlayHud} from './play-hud.mjs?v=lot-layering-1';
 import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=magic-1';
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=together-1';
-import {createCatalogRuntime} from './world-build-catalog.mjs?v=npc-homes-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=lot-return-1';
+import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-layering-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=lot-layering-1';
 import {createGateMagic} from './gate-magic.mjs';
-import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=lot-return-1';
-import {createCommerce} from './town-commerce.mjs?v=lot-return-1';
+import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=lot-layering-1';
+import {createCommerce} from './town-commerce.mjs?v=lot-layering-1';
 import {INTERIOR_KIT,ROOM_STYLES,furnish} from './town-interiors.mjs';
 import {SHAPES,EXTRA_KIT,buildShape,lowerShoulders} from './town-architecture.mjs';
 import * as T from './vendor/three.module.min.js';
@@ -23,7 +24,7 @@ import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/three-addons/libs/meshopt_decoder.module.js';
 import {mergeGeometries} from './vendor/three-addons/utils/BufferGeometryUtils.js';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
-import {buildings,gates,homeLots,setPlayerHomeObstacle,setResidentHomes,residentShellReplaced,annexIds,extraObstacles,walkable,insideShop,doorPoint,world,local,WALL_H} from './town-square-plan.mjs?v=lot-return-1';
+import {buildings,gates,homeLots,setPlayerHomeObstacle,setResidentHomes,residentShellReplaced,annexIds,extraObstacles,walkable,insideShop,doorPoint,world,local,WALL_H} from './town-square-plan.mjs?v=lot-layering-1';
 restoreTravelSession();
 const $=s=>document.querySelector(s),view=$('#view'),scene=new T.Scene();scene.background=new T.Color('#b9d6d6');
 const camera=new T.PerspectiveCamera(46,1,.1,420),renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.4));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10;view.prepend(renderer.domElement);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -158,12 +159,13 @@ async function addCenterAndGates(){
  await loadAsset('flowerShrub','./layout-assets/Forest_Blooming_Shrub.glb').then(a=>assets.set('flowerShrub',a));for(const [i,[x,z]] of [[-6,-28],[6,-28],[-17,-34],[17,-34],[-5,33],[5,33],[-19,26],[19,26],[-31,-23],[31,-23],[-31,25],[31,26]].entries()){const m=box(root,2.4,.18,1.35,x,.11,z,stone);const o=placeGroundModel('flowerShrub',x,z,2.0,.75,1.1,i*.5);o.attach(m);const obstacle=extraObstacles.at(-1),entry=decorRegistry.addObject(o,'Flower planter',{force:true,onMove:t=>{obstacle.x=t.x;obstacle.z=t.z;}});entry.obstacle=obstacle;}
 }
 function validateDecor(e,t,items){
- const r=e.r;
+ const r=e.r,layers=layerExemptions(e,t,items);
  if(e.scope!=='outdoors'){
   const b=e.room,[a,c]=local(b,t.x,t.z),yaw=t.yaw-b.yaw,co=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw)),hx=(e.w*co+e.d*si)/2,hz=(e.w*si+e.d*co)/2;
   if(Math.abs(a)+hx>b.w/2-.30||Math.abs(c)+hz>b.d/2-.30)return 'Keep the furniture inside this room.';
   if(Math.abs(a)<hx+.72&&c+hz>-1.15)return 'Keep the shop entrance and counter approach clear.';
-  if((b.interiorBlocks??[]).some(q=>q!==e.block&&Math.abs(a-q[0])<hx+q[2]+.05&&Math.abs(c-q[1])<hz+q[3]+.05))return 'Another piece of furniture is in that spot.';
+  if((b.interiorBlocks??[]).some(q=>q!==e.block&&!layers.blocks.has(q)&&Math.abs(a-q[0])<hx+q[2]+.05&&Math.abs(c-q[1])<hz+q[3]+.05))return 'Another piece of furniture is in that spot.';
+  if(items.some(o=>o!==e&&o.scope===e.scope&&!o.block&&!layers.allowed.has(o)&&Math.hypot(t.x-o.current.x,t.z-o.current.z)<r+o.r+.025))return 'Another decoration is in that spot.';
   return null;
  }
  if(t.x-r<-47||t.x+r>47||t.z-r<-73||t.z+r>47)return 'Keep the item inside the village.';
@@ -173,8 +175,8 @@ function validateDecor(e,t,items){
  if(Math.hypot(t.x-10,t.z-39.5)<3.8+r)return 'Keep the bus stop approach clear.';
  const npcBlock=npcHomesDecorBlock('village',t.x,t.z,r);if(npcBlock)return npcBlock;
  for(const b of buildings){if(residentShellReplaced(b.id))continue;const [a,c]=local(b,t.x,t.z);if(Math.abs(a)<b.w/2+r+.18&&Math.abs(c)<b.d/2+r+.55)return 'Buildings are fixed; choose an open spot.';if(Math.abs(a)<1.5+r&&c>=b.d/2&&c<b.d/2+4+r)return 'Keep the shop doorway clear.';if(annexIds.has(b.id)&&Math.abs(a-(b.x<0?-1:1))<1.65+r&&Math.abs(c+b.d/2+1.35)<1.45+r)return 'Keep the building wall clear.'}
- if(extraObstacles.some(o=>o!==e.obstacle&&Math.hypot(t.x-o.x,t.z-o.z)<r+o.r+.05))return 'Another object or fixture is in that spot.';
- if(items.some(o=>o!==e&&o.scope===e.scope&&Math.hypot(t.x-o.current.x,t.z-o.current.z)<r+o.r+.05))return 'Another prop is in that spot.';
+ if(extraObstacles.some(o=>o!==e.obstacle&&!layers.obstacles.has(o)&&Math.hypot(t.x-o.x,t.z-o.z)<r+o.r+.05))return 'Another object or fixture is in that spot.';
+ if(items.some(o=>o!==e&&o.scope===e.scope&&!layers.allowed.has(o)&&Math.hypot(t.x-o.current.x,t.z-o.current.z)<r+o.r+.05))return 'Another prop is in that spot.';
  return null;
 }
 async function setupDecorator(){let prior=null;

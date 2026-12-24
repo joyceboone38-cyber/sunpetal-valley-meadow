@@ -3,12 +3,13 @@
 // so the home lots and story garden match the surrounding turf.
 const TILE=3.7;
 export async function createPlazaGrass(T){
- const url=new URL('./layout-assets/meadow_grass.webp',import.meta.url).href;
+ // The matching Meadow hue/saturation/brightness grade is baked from the
+ // original texture, avoiding a runtime Canvas filter that can upload as
+ // black on some mobile/virtual GPUs.
+ const url=new URL('./layout-assets/plaza_meadow_grass.webp',import.meta.url).href;
  try{
-  const im=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url;});
-  const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');
-  ctx.filter='hue-rotate(21deg) saturate(.95) brightness(1.15)';ctx.drawImage(im,0,0,512,512);
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+  const map=await new T.TextureLoader().loadAsync(url);
+  map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
   const material=new T.MeshLambertMaterial({map,color:'#fff7df'});
   material.name='Canonical painted meadow lawn';return material;
  }catch(e){console.warn('Canonical plaza grass unavailable',e);return new T.MeshLambertMaterial({color:'#a4bd72'});}

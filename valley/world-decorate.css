@@ -150,3 +150,10 @@ body[data-build-mode=true] #stage canvas,body[data-build-mode=true] #view canvas
 .decor-ui[data-keyboard=true] .decor-bottom,.decor-ui[data-keyboard=true] .decor-camera{display:none}
 .decor-ui[data-keyboard=true] .decor-catalog{top:var(--panel-top);bottom:var(--edge);height:auto;max-height:none}
 .decor-ui[data-keyboard=true] .decor-catalog-foot,.decor-ui[data-keyboard=true] .decor-home-link{display:none}
+
+/* A surface layer toggle only appears for suitable small objects. It keeps a
+   full touch target and never shows controls for construction or giant props. */
+.decor-strip .decor-layer[hidden]{display:none!important}
+.decor-strip .decor-layer[aria-pressed=true]{background:#e5efdd;border-color:#a7bca0;color:#42694b}
+.decor-strip .decor-layer[aria-pressed=false]{background:#f8ebdb;color:#765e45}
+@media(max-width:600px),(max-height:500px){.decor-strip .decor-layer{min-width:44px}.decor-strip .decor-layer span{display:inline;font-size:10px;max-width:48px;line-height:1.04}}
