@@ -1,6 +1,6 @@
 // Existing Meshy Smart Rig GLBs; original mesh, materials and finger chains.
 import {SHARED_LOOKS} from "./player-look-data.mjs";
-export const NPC_RELEASE=new Set(["kesi","anwen","eira","sorrel","isolde","iona","willa","thorn","daisy","farah","ava","nyx","clara"]);
+export const NPC_RELEASE=new Set(["kesi","anwen","eira","sorrel","isolde","iona","willa","thorn","daisy","farah","ava","nyx","clara","sunny","workshop","penny"]);
 export const NPC_CAST=[
  {id:'kesi',name:'Kesi',role:'Village traveler',height:1.29,path:[[4,31],[4,24],[8,24],[8,31]],line:'Welcome to Sunpetal! The plaza is the perfect place to meet a friend and plan your next adventure.'},
  {id:'anwen',name:'Anwen',role:'Field healer',height:1.3,path:[[13,-8],[13,-6],[17,-6],[17,-8]],line:'The herbs along the forest trails are wonderful for teas and remedies. Bring a little nature back with you.'},

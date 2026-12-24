@@ -1,6 +1,6 @@
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
 import {createPlazaGrass,plazaGrassPatch} from './plaza-grass.mjs';
-import {mountNPCs} from './npc-runtime.mjs?v=smart-npcs-3';
+import {mountNPCs} from './npc-runtime.mjs?v=smart-npcs-4';
 import {mountPlayHud} from './play-hud.mjs?v=shared-wardrobe-1';
 import {createSeedlight} from './seedlight-guide.mjs';
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=shared-wardrobe-1';
