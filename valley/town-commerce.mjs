@@ -1,8 +1,10 @@
 import {tutorialAction} from './tutorial.mjs?v=together-1';
 import {CATALOG} from './town-shop-catalog.mjs';
+import {readTravelState} from './world-travel.mjs?v=roaming-kesi-1';
+import {KESI_ITEMS} from './kesi-merchant.mjs?v=1';
 export const HOURS={bakery:[7,19],cafe:[8,22],flower:[9,20],general:[8,22],boutique:[9,21],workshop:[10,20]};
 const KEY='sunpetal-plaza-commerce-preview-v1';
-const newState=()=>({version:1,shells:500,larder:{},dishes:{},seeds:{},stash:{},owned:{outfits:['plaza_joy_hibiscus']}});
+const newState=()=>({version:1,shells:500,larder:{},dishes:{},seeds:{},stash:{},owned:{outfits:['plaza_joy_hibiscus']},kesiPurchases:{}});
 const kinds=['larder','dishes','seeds','stash','outfits'];
 const groupNames={larder:'Ingredients',dishes:'Ready-made food',seeds:'Seeds',stash:'Home & decorations',outfits:'Wardrobe'};
 function restore(storage){
@@ -10,6 +12,7 @@ function restore(storage){
  if(Number.isSafeInteger(saved.shells)&&saved.shells>=0&&saved.shells<=999999999)state.shells=saved.shells;
  for(const k of kinds.filter(k=>k!=='outfits'))for(const [id,n]of Object.entries(saved[k]??{}))if(Number.isSafeInteger(n)&&n>0&&n<=9999)state[k][id]=n;
  if(Array.isArray(saved.owned?.outfits))state.owned.outfits=[...new Set(saved.owned.outfits.filter(i=>typeof i==='string'))];
+ for(const [k,v]of Object.entries(saved.kesiPurchases??{}))if(v===true&&/^(joy|taylor):\d+:(mooncap|clover|goldkoi|sunstone|frostcrystal)$/.test(k))state.kesiPurchases[k]=true;
  }catch{}return state;
 }
 export const itemCount=(state,item)=>item.type==='outfits'?(state.owned.outfits.includes(item.id)?1:0):(state[item.type]?.[item.type==='dishes'?item.id+':1':item.id]||0);
@@ -28,12 +31,13 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
  const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
  const updateWallet=()=>{wallet.textContent='🐚 '+state.shells.toLocaleString()+' shells';document.querySelector('#shopBalance').textContent=state.shells.toLocaleString()+' shells available';document.body.dataset.shopShells=state.shells;document.body.dataset.shopBag=JSON.stringify(state);};
  const save=()=>{try{storage?.setItem(KEY,JSON.stringify(state));return true}catch{return false}};
+ const refreshState=()=>{Object.assign(state,restore(storage));updateWallet()};
  const hoursText=id=>{const fmt=h=>(h%12||12)+(h<12?' AM':' PM');return HOURS[id]?fmt(HOURS[id][0])+' – '+fmt(HOURS[id][1]):'';};
  function announce(s){note.textContent=s;note.classList.toggle('error',/not enough|failed|first|full/i.test(s));}
  function reveal(){if(modal.hidden)previousFocus=document.activeElement;modal.hidden=false;updateWallet();}
  function close(){if(modal.hidden)return;modal.hidden=true;active=null;showBag=false;content.replaceChildren();filter.replaceChildren();if(previousFocus?.isConnected)previousFocus.focus();onClose?.();}
- function open(id){if(!canBrowse(id))return;active=id;showBag=false;tab='all';reveal();render();document.querySelector('#commerceClose').focus();}
- function openBag(){active=null;showBag=true;tab='all';reveal();render();document.querySelector('#commerceClose').focus();}
+ function open(id){if(!canBrowse(id))return;refreshState();active=id;showBag=false;tab='all';reveal();render();document.querySelector('#commerceClose').focus();}
+ function openBag(){refreshState();active=null;showBag=true;tab='all';reveal();render();document.querySelector('#commerceClose').focus();}
  function render(){
   content.replaceChildren();filter.replaceChildren();updateWallet();
   if(showBag){
@@ -41,7 +45,9 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
    const byKey=new Map();for(const list of Object.values(CATALOG))for(const item of list)byKey.set(item.type+'|'+item.id,item);
    const grouped={};for(const item of byKey.values()){const count=itemCount(state,item);if(count) (grouped[item.type]??=[]).push({item,count});}
    for(const k of kinds){if(!grouped[k]?.length)continue;content.append(el('h3',groupNames[k]));for(const {item,count}of grouped[k]){const row=el('div',undefined,'stockRow');row.append(el('span',item.icon+' '+item.name),el('strong','×'+count));content.append(row);}}
-   if(!Object.keys(grouped).length)content.append(el('p','Your bag is empty. Visit a shop to buy something.'));
+   const finds=Object.entries(readTravelState().bag??{}).filter(([,count])=>Number.isSafeInteger(count)&&count>0);
+   if(finds.length){content.append(el('h3','Foraged & rare finds'));for(const [id,count]of finds){const item=KESI_ITEMS[id],row=el('div',undefined,'stockRow');row.append(el('span',(item?.icon?item.icon+' ':'')+(item?.label??id.replace(/_/g,' ').replace(/^./,s=>s.toUpperCase()))),el('strong','×'+count));content.append(row)}}
+   if(!Object.keys(grouped).length&&!finds.length)content.append(el('p','Your bag is empty. Visit a shop to buy something.'));
    return;
   }
   if(!active)return;
@@ -52,7 +58,7 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
    const row=el('div',undefined,'stockRow'),ico=el('span',item.icon,'stockIcon'),info=el('div',undefined,'stockInfo');info.append(el('strong',item.name),el('small',groupNames[item.type]+' · Owned: '+itemCount(state,item)));
    const buying=el('button',item.type==='outfits'?'Free outfit':item.price+' shells','purchase');buying.type='button';buying.dataset.itemId=item.id;buying.dataset.itemType=item.type;buying.setAttribute('aria-label',(item.type==='outfits'?'Claim ':'Buy ')+item.name+(item.price?' for '+item.price+' shells':' for free'));buying.disabled=state.shells<item.price||(item.type==='outfits'&&itemCount(state,item)>0);
    buying.onclick=()=>{
-    const result=purchase(state,active,item.id,item.type,canBrowse(active));
+    refreshState();const result=purchase(state,active,item.id,item.type,canBrowse(active));
     if(result.ok){tutorialAction('buy');const persisted=save();render();announce('Added '+item.name+' to '+(item.type==='outfits'?'your wardrobe':'your bag')+(persisted?'.':' (saved for this session only).'));}
     else announce(result.reason);
    };row.append(ico,info,buying);content.append(row);
@@ -62,7 +68,8 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
  bag.onclick=openBag;document.querySelector('#commerceClose').onclick=close;
  modal.addEventListener('click',e=>{if(e.target===modal)close()});
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden){e.preventDefault();close();}});
- updateWallet();return {open,close,openBag,state,get visible(){return !modal.hidden;},updateContext(id,near){
+ addEventListener('sunpetal-economy-changed',()=>{refreshState();if(!modal.hidden)render()});addEventListener('storage',e=>{if(e.key===KEY){refreshState();if(!modal.hidden)render()}});
+ updateWallet();return {open,close,openBag,state,refreshState,get visible(){return !modal.hidden;},updateContext(id,near){
   browse.hidden=!id||!near; if(id&&near){browse.dataset.shop=id;const desired='Browse '+shopName(id);if(browse.textContent!==desired)browse.textContent=desired;}
   if(active&&(!near||active!==id))close();
  }};
