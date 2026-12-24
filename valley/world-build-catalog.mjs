@@ -1,33 +1,36 @@
+import {homeParts,makeHomePiece} from './home-parts-catalog.mjs';
+import {homeFixtures} from './home-fixtures-catalog.mjs';
 import {assets as starter,collections as starterCollections} from './starter-build-catalog.mjs';
 import {boutiqueAssets} from './boutique-build-catalog.mjs';
 import {shoreAssets} from './shore-build-catalog.mjs';
 import {sceneryAssets,sceneryCollections} from './scenery-build-catalog.mjs';
 import {currentAssets} from './current-build-catalog.mjs';
 let plazaNames=new Set(['kk-table_medium.glb','gc-bistro-table.glb','gc-cafe-chair-bentwood.glb','gc-cafe-counter.glb']);
-export const catalogAssets=[...starter,...boutiqueAssets.map(a=>{const f=a.url.split('/').at(-1);return {...a,url:plazaNames.has(f)?'./plaza-kit/'+f:'./build-world-assets/boutique-models/'+f,zones:['ground','interior']}}),...shoreAssets.map(a=>({...a,url:'./layout-assets/Sunpetal_Fishing_Pier.glb',zones:['water-edge']})),...sceneryAssets,...currentAssets];
+export const catalogAssets=[...starter,...boutiqueAssets.map(a=>{const f=a.url.split('/').at(-1);return {...a,url:plazaNames.has(f)?'./plaza-kit/'+f:'./build-world-assets/boutique-models/'+f,zones:['ground','interior']}}),...shoreAssets.map(a=>({...a,url:'./layout-assets/Sunpetal_Fishing_Pier.glb',zones:['water-edge']})),...sceneryAssets,...currentAssets,...homeFixtures,...homeParts];
 export const catalogCollections=[...starterCollections,...sceneryCollections];
 export const catalogById=new Map(catalogAssets.map(a=>[a.id,a]));
-export const catalogCategories=[['all','All'],['collections','Sets'],['furniture','Furniture'],['landscaping','Landscaping'],['decorations','Decor'],['lighting','Lighting'],['structures','Structures'],['paths','Paths & fences'],['seasonal','Seasonal'],['hobbies','Hobbies'],['transportation','Transport']];
+export const catalogCategories=[['all','All'],['construction','House parts'],['collections','Sets'],['furniture','Furniture'],['landscaping','Landscaping'],['decorations','Decor'],['lighting','Lighting'],['structures','Structures'],['paths','Paths & fences'],['seasonal','Seasonal'],['hobbies','Hobbies'],['transportation','Transport']];
 const STO='sunpetal-build-catalog-placements-v1';
 export function readCatalogSave(region,storage=globalThis.localStorage){try{const a=JSON.parse(storage.getItem(STO)||'{}')[region];return Array.isArray(a)?a.filter(x=>x&&typeof x.id==='string'&&catalogById.has(x.asset)&&[x.x,x.z,x.yaw,x.scale,x.offset].every(Number.isFinite)&&typeof x.scope==='string').slice(0,256):[]}catch{return []}}
 export function writeCatalogSave(region,items,storage=globalThis.localStorage){try{const data=JSON.parse(storage.getItem(STO)||'{}');data[region]=items;storage.setItem(STO,JSON.stringify(data));return true}catch{return false}}
 export function blockedReason(choice,scope){
- if(choice.items){if(['water','seabed','roadside'].includes(choice.zone))return 'Travel or water placement hooks pending';if(choice.zone==='interior'&&scope==='outdoors')return 'Choose a room to place this set';if(choice.zone==='ground'&&scope!=='outdoors')return 'Outdoor collection';if(choice.items.some(i=>!catalogById.has(i.asset)))return 'Model unavailable';return null;}
+ if(choice.part)return scope==='home-lot'?null:'Use a personal construction lot';
+ if(choice.items){if(['water','seabed','roadside'].includes(choice.zone))return 'Travel or water placement hooks pending';if(choice.zone==='interior'&&scope==='outdoors')return 'Choose a room to place this set';if(choice.zone==='ground'&&scope!=='outdoors'&&scope!=='home-lot')return 'Outdoor collection';if(choice.items.some(i=>!catalogById.has(i.asset)))return 'Model unavailable';return null;}
  if(choice.category==='transportation'||choice.zones?.some(z=>['water','seabed','water-edge'].includes(z)))return 'Travel or water placement hooks pending';
  if(choice.zones?.length===1&&choice.zones[0]==='interior'&&scope==='outdoors')return 'Choose a room to place this item';
- if(scope!=='outdoors'&&['structures','paths'].includes(choice.category))return 'Outdoor decoration';
+ if(scope!=='outdoors'&&scope!=='home-lot'&&['structures','paths'].includes(choice.category))return 'Outdoor decoration';
  return null;
 }
 const p2=(x,z,yaw)=>[x*Math.cos(yaw)+z*Math.sin(yaw),-x*Math.sin(yaw)+z*Math.cos(yaw)];
 export function transformedMember(p,t){const [x,z]=p2(p.x,p.z,t.yaw);return {x:t.x+x,z:t.z+z,yaw:t.yaw+(p.yaw||0)}}
 export function solidAsset(a,h){return h>.34&&!/flower|shrub|fern|grass|rug|pathway|straight_6m|blanket|cushion|pillow|tulip|lavender|lily|iris|rose_red|hibiscus|dish|cookie|bread|mug|pot_small/i.test(a.id)}
 function categoryLabel(a){return a.label.replace(/Meshy Ai /i,'').replace(/ 20\d{6}.*/,'').replace(/ Texture Optimized/i,'').replace(/ V2$/,'')}
-export function createCatalogRuntime({T,region,registry,scene,root,loader,ground,describe,bind,validate}){
+export function createCatalogRuntime({T,region,registry,scene,root,loader,ground,describe,bind,validate,placementOffset=()=>0,canRemove=()=>null}){
  const cache=new Map(),saved=readCatalogSave(region),records=new Map(),restored=[];
- async function source(id){const a=catalogById.get(id);if(!a)throw Error('Catalog item missing');if(!cache.has(id))cache.set(id,loader.loadAsync(a.url).then(g=>{const model=g.scene;model.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(model);const s=bb.getSize(new T.Vector3());if(!Number.isFinite(s.x)||Math.max(s.x,s.y,s.z)<.0001)throw Error('Invalid catalog model');return {model,bb,size:s,asset:a};}).catch(e=>{cache.delete(id);throw e}));return cache.get(id)}
- async function make(id,scale){const {model,bb,size,asset}=await source(id);const s=scale??(asset.targetSize?asset.targetSize/Math.max(size.x,size.y,size.z):asset.defaultScale||1);const node=new T.Group(),child=model.clone(true),mid=bb.getCenter(new T.Vector3());child.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent&&o.geometry?.attributes?.position?.count>12;o.receiveShadow=true}});child.scale.setScalar(s);child.position.set(-mid.x*s,-bb.min.y*s,-mid.z*s);node.add(child);node.name=asset.label;return {node,asset,scale:s,size:size.clone().multiplyScalar(s)}}
- function specFor(asset,size,scope){return {name:categoryLabel(asset),raw:asset.id,scope,r:Math.max(.12,Math.min(5,(Math.max(size.x,size.z)*(/tree|pine|far|palm/i.test(asset.id)?.20:.5)))),height:size.y,w:size.x,d:size.z,solid:solidAsset(asset,size.y)};}
- const floor=(scope,x,z)=>scope==='outdoors'?ground(x,z):.165;
+ async function source(id){const a=catalogById.get(id);if(!a)throw Error('Catalog item missing');if(!cache.has(id))cache.set(id,(a.part?Promise.resolve({scene:makeHomePiece(T,a)}):loader.loadAsync(a.url)).then(g=>{const model=g.scene;model.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(model);const s=bb.getSize(new T.Vector3());if(!Number.isFinite(s.x)||Math.max(s.x,s.y,s.z)<.0001)throw Error('Invalid catalog model');return {model,bb,size:s,asset:a};}).catch(e=>{cache.delete(id);throw e}));return cache.get(id)}
+ async function make(id,scale){const {model,bb,size,asset}=await source(id);const s=scale??(asset.targetSize?asset.targetSize/Math.max(size.x,size.y,size.z):asset.defaultScale||1);const node=new T.Group(),child=model.clone(true),mid=bb.getCenter(new T.Vector3());child.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent&&o.geometry?.attributes?.position?.count>12;o.receiveShadow=true}});child.scale.setScalar(s);child.position.set(asset.part?0:-mid.x*s,-bb.min.y*s,asset.part?0:-mid.z*s);node.add(child);node.name=asset.label;return {node,asset,scale:s,size:size.clone().multiplyScalar(s)}}
+ function specFor(asset,size,scope){return {name:categoryLabel(asset),raw:asset.id,asset,part:asset.part,scope,r:Math.max(.12,Math.min(5,(Math.max(size.x,size.z)*(/tree|pine|far|palm/i.test(asset.id)?.20:.5)))),height:size.y,w:size.x,d:size.z,solid:solidAsset(asset,size.y)};}
+ const floor=(scope,x,z)=>scope==='outdoors'||scope==='home-lot'?ground(x,z):.165;
  function makeTest(m,scope){const e=specFor(m.asset,m.size,scope);describe?.(e);return e}
  async function prepare(choice,scope,initial){
   const err=blockedReason(choice,scope);if(err)throw Error(err);
@@ -35,10 +38,11 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
   if(records.size+items.length>256)throw Error('This biome already has 256 added pieces. Move existing items instead.');
   const members=await Promise.all(items.map(p=>make(p.asset,p.scale)));
   const preview=new T.Group();preview.name='Catalog placement preview';scene.add(preview);for(const m of members)preview.add(m.node);
-  const floorAt=(x,z)=>floor(scope,x,z),tests=members.map(m=>makeTest(m,scope));
+  const offsets=members.map(m=>placementOffset(m.asset,scope));
+  const floorAt=(x,z)=>floor(scope,x,z),tests=members.map((m,i)=>({...makeTest(m,scope),offset:offsets[i]}));
   let r=.35,h=0;for(let i=0;i<items.length;i++){const p=items[i],m=members[i];r=Math.max(r,Math.hypot(p.x,p.z)+tests[i].r);h=Math.max(h,m.size.y+(p.y||0));}
-  function transforms(t){return items.map((p,i)=>({...transformedMember(p,t),base:0})).map((v,i,a)=>{const p=items[i];const parent=p.parentIndex;const g=parent!=null?floorAt(a[parent].x,a[parent].z):floorAt(v.x,v.z);return {...v,base:g+(p.y||0)}})}
-  const e={id:'pending|'+choice.id,raw:choice.id,name:categoryLabel(choice),scope,r,height:h,current:{...initial,yaw:0},isNew:true,floorAt,choice,members,items,tests,preview,
+  function transforms(t){return items.map((p,i)=>({...transformedMember(p,t),base:0})).map((v,i,a)=>{const p=items[i];const parent=p.parentIndex;const g=parent!=null?floorAt(a[parent].x,a[parent].z):floorAt(v.x,v.z);return {...v,base:g+offsets[i]+(p.y||0)}})}
+  const e={id:'pending|'+choice.id,raw:choice.id,name:categoryLabel(choice),scope,r,height:h,current:{...initial,yaw:0},isNew:true,part:choice.part,floorAt:(x,z)=>floorAt(x,z)+(offsets[0]||0),choice,members,items,tests,preview,
     apply(t){const f=transforms(t);members.forEach((m,i)=>{m.node.position.set(f[i].x,f[i].base,f[i].z);m.node.rotation.y=f[i].yaw});this.current={...t};preview.updateMatrixWorld(true)},
     validate(t){const f=transforms(t);for(let i=0;i<items.length;i++){const p=items[i];if(p.parentIndex!=null)continue;const v=f[i],err=validate(tests[i],v,registry.entries);if(err)return err;}return null;},
     cancel(){preview.removeFromParent()},
@@ -50,8 +54,8 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
  async function instantiate(record,prepared=null){
   const m=prepared??await make(record.asset,record.scale),node=m.node;node.position.set(record.x,floor(record.scope,record.x,record.z)+record.offset,record.z);node.rotation.y=record.yaw;root.add(node);
   for(const child of record.children??[]){const c=await make(child.asset,child.scale);c.node.position.set(child.dx,child.dy,child.dz);c.node.rotation.y=child.dyaw;node.add(c.node)}
-  const info=specFor(m.asset,m.size,record.scope);describe?.(info);const binding=bind?.(info)??{};
-  const e=registry.addObject(node,info.raw,{scope:record.scope,force:true,customId:record.id,floor:record.scope==='outdoors'?null:.165,onMove:(t,entry)=>binding.move?.(t,entry)});
+  const info={...specFor(m.asset,m.size,record.scope),offset:record.offset};describe?.(info);const binding=bind?.(info)??{};
+  const e=registry.addObject(node,info.raw,{scope:record.scope,force:true,customId:record.id,floor:record.scope==='outdoors'||record.scope==='home-lot'?null:.165,onMove:(t,entry)=>binding.move?.(t,entry)});
   Object.assign(e,info);e.name=info.name;e.customRecord=record;e.binding=binding;binding.attach?.(e);binding.move?.(e.current,e);records.set(record.id,{record,e,node});return {record,e,node};
  }
  async function restore(){for(const record of saved.slice()){try{await instantiate(record);restored.push(record.id)}catch(e){console.warn('Catalog item could not be restored',record.asset,e)}}}
@@ -66,5 +70,5 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
   try{for(const rec of byRoot.values()){const x=await instantiate(rec);group.push(x);model.register(x.e);}persist();model.recordAddition(group.map(q=>q.e),()=>deactivate(group),()=>reactivate(group));return null;
   }catch(err){deactivate(group);return 'Could not place the entire set: '+err.message;}
  }
- return {prepare,commit,restore,size:()=>records.size,thumbnail:async choice=>{const m=await make(choice.id);return {...m, name:categoryLabel(choice),thumb:()=>m.node.clone(true)}},removeAdded(e,model){const x=records.get(e.customRecord?.id);if(!x)return false;deactivate([x]);model.recordRemoval(e,()=>reactivate([x]),()=>deactivate([x]));return true;}};
+ return {prepare,commit,restore,size:()=>records.size,thumbnail:async choice=>{const m=await make(choice.id);return {...m, name:categoryLabel(choice),thumb:()=>m.node.clone(true)}},removeAdded(e,model){const x=records.get(e.customRecord?.id);if(!x)return false;const err=canRemove(e,registry.entries);if(err)return err;deactivate([x]);model.recordRemoval(e,()=>reactivate([x]),()=>deactivate([x]));return true;}};
 }
