@@ -13,7 +13,7 @@ import {mountTutorial,tutorialAction} from './tutorial.mjs?v=together-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=npc-homes-1';
 import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=placed-homes-1';
 import {createGateMagic} from './gate-magic.mjs';
-import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=roaming-kesi-1';
+import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=placed-homes-1';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
 import {buildBiomeLights} from './biome-lanterns.mjs';
 import * as T from './vendor/three.module.min.js';
