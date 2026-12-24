@@ -7,6 +7,7 @@ import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
 import {readTravelState} from './world-travel.mjs';
 import {restoreTravelSession} from './save-system.mjs?v=coop-1';
 import {mountMobileJoystick} from './mobile-joystick.mjs';
+import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 const $=s=>document.querySelector(s),stage=$('#stage'),loading=$('#loading');
 const params=new URL(location.href).searchParams,id=params.get('home'),home=NPC_HOME_BY_ID[id],owner=['joy','tay'].includes(params.get('owner'))?params.get('owner'):null;
 const outside=()=>owner?'./town-square.html?homeReturn='+owner+'&v=lot-layering-1':npcHomeReturnURL(home);
@@ -17,6 +18,16 @@ const ambient=new T.HemisphereLight('#fff3e0','#a8b4a0',2.2),sun=new T.Direction
 let floor=1,meta=null,room=null,avatar=null,actor=new T.Group(),ready=false,updating=false,showWalls=false,anim='Idle',last=performance.now(),lastSize='',moving=false;scene.add(actor);
 const keys=new Set(),keyMap={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
 const stick=mountMobileJoystick({stage,legacyControls:$('#keys'),enabled:()=>ready&&!updating});
+const cameraDir=new T.Vector3(.67,.88,.96).normalize(),cameraFocus=new T.Vector3();
+const zoomIn=$('#home-zoom-in'),zoomOut=$('#home-zoom-out');
+new ResizeObserver(()=>stage.style.setProperty('--home-header-height',Math.ceil($('header').getBoundingClientRect().height)+'px')).observe($('header'));
+let zoomDistance=null,previousOverview=null;
+function distanceLimits(){const aspect=Math.max(.1,camera.aspect||1),scale=meta?Math.max(meta.width+(meta.annex?.width??0),meta.depth)/6.7:1;const overview=Math.max(7,9.7*scale/Math.max(.65,Math.min(1.3,aspect)))*Math.hypot(.67,.88,.96);const close=Math.max(2.55,avatarZoomMin(camera.fov,aspect,1.62,1.3));return {close,overview,far:Math.max(overview*1.4,close+1)}}
+function constrainZoom(){const l=distanceLimits();if(zoomDistance===null||previousOverview!==null&&Math.abs(l.overview-previousOverview)>.05&&Math.abs(zoomDistance-previousOverview)<.05)zoomDistance=l.overview;zoomDistance=Math.max(l.close,Math.min(l.far,zoomDistance));previousOverview=l.overview;return l}
+const indoorZoom=createSmoothZoom({read:()=>zoomDistance??distanceLimits().overview,write:v=>{zoomDistance=v},limits:()=>{const l=distanceLimits();return [l.close,l.far]},enabled:()=>ready&&!updating});
+bindCameraGestures(renderer.domElement,{enabled:()=>ready&&!updating,zoom:f=>indoorZoom.scale(f),onReset:()=>indoorZoom.reset()});
+zoomIn.onclick=()=>indoorZoom.scale(.78);zoomOut.onclick=()=>indoorZoom.scale(1.28);
+
 addEventListener('keydown',e=>{const k=keyMap[e.key]??e.key.toLowerCase();if(['w','a','s','d'].includes(k)){e.preventDefault();keys.add(k)}});
 addEventListener('keyup',e=>keys.delete(keyMap[e.key]??e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();stick.reset()});
 for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.k)}
@@ -28,7 +39,7 @@ function findClear(x,z){if(roomWalkable(meta,floor,x,z))return [x,z];for(let r=.
 function discard(g){if(!g)return;g.removeFromParent();g.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){for(const k of Object.keys(m))if(m[k]?.isTexture)m[k].dispose();m.dispose()}}})}
 async function loadFloor(n,descending=false){if(updating)return;updating=true;keys.clear();stick.reset();loading.hidden=false;loading.textContent='Entering floor '+n+'…';const m=NPC_HOME_FLOORS[id+':'+n];if(!m){updating=false;loading.hidden=true;return}
  try{const g=await loader.loadAsync('./npc-homes-assets/'+id+'-floor-'+n+'.glb');const next=batchHomeMeshes(T,g.scene,{preserveCutaway:true});discard(room);scene.add(next);room=next;meta=m;floor=n;showWalls=false;showCutaway();let x=0,z=m.depth/2-.42,y=0;if(n===2&&m.stair){x=m.stair.x;z=m.stair.topZ-.29}else if(descending&&m.stair){x=m.stair.x;z=m.stair.topZ+.13;y=stairHeight(m,x,z)}
- [x,z]=findClear(x,z);actor.position.set(x,y+.025,z);actor.rotation.y=Math.PI;$('#subtitle').textContent='Floor '+n+' of '+home.floors+' · '+(owner?(owner==='joy'?'Joy':'Taylor'):home.resident)+'’s residence';document.body.dataset.npcHomeFloor=String(n);document.body.dataset.npcHome=id;ready=true;loading.hidden=true;
+ [x,z]=findClear(x,z);actor.position.set(x,y+.025,z);actor.rotation.y=Math.PI;$('#subtitle').textContent='Floor '+n+' of '+home.floors+' · '+(owner?(owner==='joy'?'Joy':'Taylor'):home.resident)+'’s residence';document.body.dataset.npcHomeFloor=String(n);document.body.dataset.npcHome=id;ready=true;constrainZoom();loading.hidden=true;zoomIn.disabled=zoomOut.disabled=false;
  }catch(e){console.error(e);loading.textContent='Could not open this floor. Return outside and try again.';ready=false}finally{updating=false}}
 $('#walls').onclick=()=>{showWalls=!showWalls;showCutaway()};$('#door').onclick=()=>location.href=outside();
 $('#stairs').onclick=()=>{if(floor===2&&meta.stair)loadFloor(1,true);else if(floor===1&&meta.stair){const s=meta.stair;const start=findClear(s.x,s.bottomZ+.10);actor.position.set(start[0],.025,start[1]);$('#hint').textContent='Walk up the stairs to the next floor.'}};
@@ -42,7 +53,14 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.06,(now-last
  const nearDoor=floor===1&&Math.abs(p.x)<1.1&&p.z>meta.depth/2-1.12;$('#door').hidden=!nearDoor;
  const s=meta.stair,nearStair=!!s&&Math.hypot(p.x-s.x,p.z-(floor===1?s.bottomZ:s.topZ))<.9;$('#stairs').hidden=!nearStair;$('#stairs').textContent=floor===2?'Go downstairs':'Stair approach';
  document.body.dataset.npcHomePosition=[p.x.toFixed(2),p.y.toFixed(2),p.z.toFixed(2)].join(',');
- const target=new T.Vector3(p.x*.24,Math.min(1.35,p.y*.46)+.34,p.z*.23);const aspect=Math.min(1.3,camera.aspect);const scale=Math.max(meta.width+(meta.annex?.width??0),meta.depth)/6.7;const dist=Math.max(7.0,9.7*scale/Math.max(.65,aspect));camera.position.set(target.x+dist*.67,target.y+dist*.88,target.z+dist*.96);camera.lookAt(target);
+ const {close,overview}=constrainZoom();
+ // At overview retain the room-wide composition; closer views center on the
+ // walking avatar instead of accidentally magnifying the room's center.
+ const blend=T.MathUtils.clamp((overview-zoomDistance)/Math.max(.1,overview-close),0,1);
+ cameraFocus.set(p.x*(.24+.76*blend),T.MathUtils.lerp(Math.min(1.35,p.y*.46)+.34,p.y+.79,blend),p.z*(.23+.77*blend));
+ camera.position.copy(cameraFocus).addScaledVector(cameraDir,zoomDistance);camera.lookAt(cameraFocus);
+ document.body.dataset.cameraDistance=zoomDistance.toFixed(2);
+ zoomIn.disabled=zoomDistance<=close+.025;zoomOut.disabled=zoomDistance>=distanceLimits().far-.025;
  }
  renderer.render(scene,camera);
 }

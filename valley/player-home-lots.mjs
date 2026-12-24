@@ -1,7 +1,7 @@
 // Player-owned home placement in the village. Existing NPC and shop buildings remain fixed.
 import {HOMES,loadPlayerHomeChoices,createPlayerHomeExteriorFactory} from './player-home-exteriors.mjs?v=1';
-import {homeLotPlayer,readyHomesURL,homeBuildURL,homeLotName} from './home-navigation.mjs?v=lot-layering-1';
-import {workshopRecords,mountWorkshopLayout,insideLotRect} from './player-workshop-lots.mjs?v=lot-layering-1';
+import {homeLotPlayer,readyHomesURL,homeBuildURL,homeLotName} from './home-navigation.mjs?v=indoor-zoom-1';
+import {workshopRecords,mountWorkshopLayout,insideLotRect} from './player-workshop-lots.mjs?v=indoor-zoom-1';
 export const PLAYER_HOME_LOTS=Object.freeze([
  {player:'joy',name:'Joy’s home lot',x:-16,z:-62,w:25,d:24},
  {player:'tay',name:'Taylor’s home lot',x:16,z:-62,w:25,d:24}
@@ -37,7 +37,7 @@ export async function mountPlayerHomeLots({T,root,loader,stage,position,isWalkin
  const style=document.createElement('style');style.textContent='.player-home-near[hidden]{display:none!important}.player-home-near button{font:700 13px system-ui;color:#355747;background:#fff8e9;border:1px solid #cdbb8b;border-radius:12px;padding:10px 13px;min-height:44px;touch-action:manipulation}.player-home-near button:first-of-type{color:#fff;background:#527c5b}.player-home-near strong{font:700 15px Georgia;color:#355747;padding:0 8px}';document.head.append(style);
  const title=document.createElement('strong'),enter=document.createElement('button'),build=document.createElement('button');enter.type=build.type='button';panel.append(title,enter,build);stage.append(panel);
  let nearest=null;
- function openHome(owner,h){onLeave();if(h?.prefab)location.assign('./npc-home-interior.html?home='+encodeURIComponent(h.home.id)+'&owner='+owner+'&v=lot-layering-1');else if(h)location.assign('./player-homes.html?player='+owner+'&home='+encodeURIComponent(h.q.id)+'&mode=walk&return=plaza&v=lot-layering-1');else location.assign(workshops.some(w=>w.lot.player===owner)?homeBuildURL(owner):readyHomesURL(owner));}
+ function openHome(owner,h){onLeave();if(h?.prefab)location.assign('./npc-home-interior.html?home='+encodeURIComponent(h.home.id)+'&owner='+owner+'&v=indoor-zoom-1');else if(h)location.assign('./player-homes.html?player='+owner+'&home='+encodeURIComponent(h.q.id)+'&mode=walk&return=plaza&v=indoor-zoom-1');else location.assign(workshops.some(w=>w.lot.player===owner)?homeBuildURL(owner):readyHomesURL(owner));}
  enter.onclick=()=>{if(nearest)openHome(nearest.lot.player,nearest.h)};
  build.onclick=()=>{if(nearest){onLeave();location.assign(homeBuildURL(nearest.lot.player));}};
  function update(){const p=position();if(!p||!isWalking()||isMenuOpen()){panel.hidden=true;return}nearest=null;for(const lot of PLAYER_HOME_LOTS){const homes=residences.filter(q=>q.lot.player===lot.player);for(const h of homes.length?homes:[null]){const e=h?.entry??{x:lot.x,z:lot.z+10};const distance=Math.hypot(p.x-e.x,p.z-e.z);if(distance<3.7&&(!nearest||distance<nearest.dist))nearest={lot,h,dist:distance}}}if(!nearest){panel.hidden=true;return}

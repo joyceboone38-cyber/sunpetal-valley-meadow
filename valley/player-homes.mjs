@@ -10,7 +10,7 @@ import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 class OrbitControls {
  constructor(camera,canvas){
   this.camera=camera;this.target=new T.Vector3();this.minDistance=4.5;this.maxDistance=65;this.maxPolarAngle=Math.PI*.49;this.following=false;
-  this.zoom=createSmoothZoom({read:()=>camera.position.distanceTo(this.target),write:r=>{const v=camera.position.clone().sub(this.target).normalize();camera.position.copy(this.target).addScaledVector(v,r);this.update()},limits:()=>[this.following?Math.max(3.2,avatarZoomMin(camera.fov,camera.aspect,1.62,1.3)):this.minDistance,this.maxDistance]});
+  this.zoom=createSmoothZoom({read:()=>camera.position.distanceTo(this.target),write:r=>{const v=camera.position.clone().sub(this.target).normalize();camera.position.copy(this.target).addScaledVector(v,r);this.update()},limits:()=>[this.following?Math.max(2.55,avatarZoomMin(camera.fov,camera.aspect,1.62,1.3)):this.minDistance,this.maxDistance]});
   this.gestures=bindCameraGestures(canvas,{orbit:(dx,dy)=>{const s=new T.Spherical().setFromVector3(camera.position.clone().sub(this.target));s.theta-=dx*.006;s.phi=Math.max(.15,Math.min(this.maxPolarAngle,s.phi+dy*.006));camera.position.copy(this.target).add(new T.Vector3().setFromSpherical(s));this.update()},zoom:f=>this.zoom.scale(f),onReset:()=>this.zoom.reset()});
  }
  update(){this.camera.lookAt(this.target)}
@@ -289,12 +289,13 @@ function frameHome(preserveWalk=false){if(!root)return;if(mode==='walk'&&preserv
 function renderHome(){if(root){root.traverse(o=>{if(o.isMesh&&!assetGeometries.has(o.geometry))o.geometry.dispose()});scene.remove(root)}root=group(scene);exterior=makeExterior(home);rooms=buildInside(home);batchStatic(exterior);for(const level of levelGroups)batchStatic(level);player=makePlayer();setMode(mode,true)}
 function setMode(m,reset=false){const preserveWalk=m==='walk'&&mode==='walk'&&!reset;if(m!==mode){playerStick.reset();keys={};}mode=m;document.body.dataset.homeMode=mode;exterior.visible=mode==='exterior';rooms.visible=!exterior.visible;player.visible=mode==='walk';el('keys').hidden=mode!=='walk';el('room').hidden=mode==='exterior';el('floor').hidden=mode==='exterior'||home.levels<2;el('floor').textContent=floor?'Ground floor':'Upper floor';for(const x of ['exterior','cutaway','walk'])el(x).classList.toggle('active',x===mode);
  for(let i=0;i<levelGroups.length;i++)levelGroups[i].visible=i===floor;
- el('info').innerHTML='<h2>'+home.name+'</h2><p>'+home.note+'</p><small>'+(mode==='exterior'?'Drag to rotate · scroll to zoom':mode==='cutaway'?'Floor '+(floor+1)+' · '+roomLayout(home,floor).length+' furnished rooms':'Walk through doorways and explore your home')+'</small>';
+ el('info').innerHTML='<h2>'+home.name+'</h2><p>'+home.note+'</p><small>'+(mode==='exterior'?'Drag to rotate · scroll to zoom':mode==='cutaway'?'Floor '+(floor+1)+' · '+roomLayout(home,floor).length+' furnished rooms':'Walk through doorways · pinch or use +/− to zoom')+'</small>';
  el('room').innerHTML=roomLayout(home,floor).map((r,i)=>'<button data-room="'+i+'">'+r.name+'</button>').join('');
  for(let b of el('room').querySelectorAll('button'))b.onclick=()=>{const r=roomLayout(home,floor)[Number(b.dataset.room)];const focus=new T.Vector3(r.x+r.w/2,.55,r.z+r.d/2);if(mode!=='walk'){controls.zoom.reset();controls.target.copy(focus);const dist=Math.max(4.7,Math.max(r.w,r.d)*1.52);camera.position.copy(focus).add(new T.Vector3(.72,1.4,1.05).normalize().multiplyScalar(dist));controls.update()}};
  if(reset||m==='walk'){position.set(0,.085,home.d/2+(floor===0?1.0:-.75));player.position.copy(position);}
  frameHome(preserveWalk);}
 for(const id of ['exterior','cutaway','walk'])el(id).onclick=()=>setMode(id);
+el('home-zoom-in').onclick=()=>controls.zoom.scale(.78);el('home-zoom-out').onclick=()=>controls.zoom.scale(1.28);
 el('floor').onclick=()=>{floor=(floor+1)%home.levels;setMode(mode,true)};
 el('styles').innerHTML=HOMES.map(q=>'<button data-home="'+q.id+'"><strong>'+q.name+'</strong><small>'+q.note+'</small></button>').join('');
 for(let b of el('styles').querySelectorAll('button'))b.onclick=()=>{home=HOMES.find(q=>q.id===b.dataset.home);floor=0;renderHome();update()};
@@ -311,7 +312,8 @@ function valid(x,z){const W=home.w/2,D=home.d/2;let inMain=x>=-W+.25&&x<=W-.25&&
  if(annex){const W=home.w/2;inAnnex=x>W-.28&&x<annex.x+annex.w-.18&&z>=annex.z+.18&&z<annex.z+annex.d-.18&&(x>=annex.x-.18||Math.abs(z)<.92);}
  if(!inMain&&!inPorch&&!inAnnex)return false;
  const s=stairPlan(home);if(s&&z>s.lo+.08&&z<s.hi-.08){let edge=Math.abs(x-s.x);if(edge>s.w/2-.07&&edge<s.w/2+.24)return false;}return !walls[floor].some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d)}
-function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(root){if(mode==='walk'&&controls.following){controls.zoom.reset();const v=camera.position.clone().sub(controls.target),d=Math.max(v.length(),3.2,avatarZoomMin(camera.fov,camera.aspect,1.62,1.3));camera.position.copy(controls.target).addScaledVector(v.normalize(),d);controls.update()}else frameHome()}}
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(root){if(mode==='walk'&&controls.following){controls.zoom.reset();const v=camera.position.clone().sub(controls.target),d=Math.max(v.length(),2.55,avatarZoomMin(camera.fov,camera.aspect,1.62,1.3));camera.position.copy(controls.target).addScaledVector(v.normalize(),d);controls.update()}else frameHome()}}
+new ResizeObserver(()=>document.body.style.setProperty('--home-header-height',Math.ceil(document.querySelector('header').getBoundingClientRect().height)+'px')).observe(document.querySelector('header'));
 new ResizeObserver(resize).observe(view);resize();renderHome();update();el('loading').hidden=true;
 function stairWalk(dt){const s=stairPlan(home);if(!s){position.y=.085;return}stairCooldown=Math.max(0,stairCooldown-dt);const cx=Math.abs(position.x-s.x)<s.w/2-.08,inside=cx&&position.z>=s.lo&&position.z<=s.hi;
  if(inside){const t=(s.hi-position.z)/(s.hi-s.lo);position.y=.085+s.rise*t-(floor? s.rise:0);}else{position.y=.085}
