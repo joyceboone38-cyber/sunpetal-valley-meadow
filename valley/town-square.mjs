@@ -10,7 +10,7 @@ import {restoreTravelSession,getResumeVisit,installAutosave} from './save-system
 import {createSeedlight} from './seedlight-guide.mjs?v=magic-1';
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=together-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=homeparts-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=together-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=polished-build-1';
 import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=roaming-kesi-1';
 import {createCommerce} from './town-commerce.mjs?v=roaming-kesi-1';

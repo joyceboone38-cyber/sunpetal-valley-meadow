@@ -10,7 +10,7 @@ import {mountNPCs} from './npc-runtime.mjs?v=roaming-kesi-1';
 let seedlight=null,npcs=null,coop=null;
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=together-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=homeparts-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=together-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=polished-build-1';
 import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=roaming-kesi-1';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=shared-wardrobe-1';

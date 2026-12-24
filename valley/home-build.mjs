@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=homeparts-1';
-import {createRegistry,mountDecorator} from './world-decorate.mjs?v=homeparts-1';
+import {createRegistry,mountDecorator} from './world-decorate.mjs?v=polished-build-1';
 import {pieceElevation} from './home-parts-catalog.mjs';
 import {validateHomeLot,canRemoveHomePiece} from './home-lot-rules.mjs';
 const params=new URLSearchParams(location.search),who=params.get('player')==='tay'?'tay':'joy',region='home-lot-'+who;
