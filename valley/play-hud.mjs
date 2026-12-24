@@ -1,9 +1,17 @@
+import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=1';
 // One in-world interface across desktop and touch devices. Keep game systems and
 // their controls intact; the HUD only reorganizes them.
 export function mountPlayHud({getVisit=()=>({})}={}){
  const body=document.body,header=document.querySelector('body>header'),aside=document.querySelector('main>aside'),nav=document.querySelector('#zones'),stage=document.querySelector('#view,#stage'),toolstrip=stage?.querySelector('.controls,.overlay');
  if(!header||!aside||!stage)return;
  body.classList.add('sunpetal-play');
+ function fitVisibleWorld(){
+  const vv=window.visualViewport,w=Math.max(window.innerWidth||1,(vv?.width||0)+(vv?.offsetLeft||0)),h=Math.max(window.innerHeight||1,(vv?.height||0)+(vv?.offsetTop||0));
+  body.style.setProperty('--hud-stage-width',Math.ceil(w)+'px');body.style.setProperty('--hud-stage-height',Math.ceil(h)+'px');
+  const phone=/iPhone|iPod/i.test(navigator.userAgent||''),landscape=window.innerWidth>window.innerHeight;
+  for(const [side,n] of Object.entries({top:phone?(landscape?20:59):0,bottom:phone?(landscape?22:34):0,left:phone&&landscape?59:0,right:phone&&landscape?59:0}))body.style.setProperty('--hud-fallback-'+side,n+'px');
+ }
+ fitVisibleWorld();window.addEventListener('resize',fitVisibleWorld);window.visualViewport?.addEventListener('resize',fitVisibleWorld);window.visualViewport?.addEventListener('scroll',fitVisibleWorld);window.addEventListener('pagehide',()=>{window.removeEventListener('resize',fitVisibleWorld);window.visualViewport?.removeEventListener('resize',fitVisibleWorld);window.visualViewport?.removeEventListener('scroll',fitVisibleWorld)},{once:true});
  const title=header.querySelector('h1'),isVillage=stage.id==='view',region=isVillage?'Sunpetal Village':(aside.querySelector('#title')?.textContent||'Sunpetal Valley');
  const brand=header.firstElementChild;brand.className='sunpetal-location';
  const crest=document.createElement('span');crest.className='sunpetal-seal';crest.textContent='✿';crest.setAttribute('aria-hidden','true');brand.prepend(crest);
@@ -22,7 +30,8 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  const wardrobe=button('Wardrobe','✿','Open shared wardrobe',quick);wardrobe.onclick=()=>{const page=new URL(location.href),biome=page.searchParams.get('biome');location.assign('../index.html?return='+(biome?'biome&biome='+encodeURIComponent(biome):'village')+'&v=compact-hud-1')};
  const save=button('Save','✓','Save your progress',quick);save.id='sunpetal-save';
  const together=button('Together','♡','Play together with your friend',quick);together.id='sunpetal-together';const syncTogether=()=>{const connected=body.dataset.coopStatus==='connected';together.querySelector('.hud-label').textContent=connected?'Together ✓':'Together';together.setAttribute('aria-label',connected?'Connected with your friend':'Play together with your friend')};new MutationObserver(syncTogether).observe(body,{attributes:true,attributeFilter:['data-coop-status']});syncTogether();together.onclick=()=>{setMenu(false);if(typeof window.sunpetalCoop?.open==='function')window.sunpetalCoop.open();else notify('Together is not available in this scene. Return to the valley.');};
- const home=button('Homes','⌂','Visit your home options',quick);home.onclick=()=>location.assign('./player-homes.html');if(!isVillage)home.hidden=true;
+ const home=button('Ready-made homes','⌂','Choose a ready-made player home',quick);home.id='sunpetal-ready-homes';home.onclick=()=>{setMenu(false);location.assign(readyHomesURL())};
+ const buildHome=button('Build a home','▧','Build a custom home on '+homeLotName()+'’s personal lot',quick);buildHome.id='sunpetal-build-home';buildHome.onclick=()=>{setMenu(false);location.assign(homeBuildURL())};
  const full=button('Full screen','⛶','Toggle browser full screen',quick);if(!document.documentElement.requestFullscreen)full.hidden=true;
  if(switcher){switcher.className='sunpetal-player-switch';quick.append(switcher)}
  const returnLink=document.createElement('a');returnLink.className='sunpetal-player-switch';returnLink.textContent='Title screen';returnLink.href='../index.html?v=compact-hud-1';quick.append(returnLink);
@@ -32,13 +41,28 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  const fullscreen=()=>{full.querySelector('.hud-label').textContent=document.fullscreenElement?'Exit full screen':'Full screen';full.setAttribute('aria-pressed',String(!!document.fullscreenElement))};full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){notify('Full screen is not available in this browser.')}fullscreen()};
  document.addEventListener('fullscreenchange',fullscreen);
  const guideAnchor=document.createElement('div');guideAnchor.className='sunpetal-guide-anchor';body.append(guideAnchor);
- const menuBackdrop=document.createElement('button');menuBackdrop.className='sunpetal-menu-backdrop';menuBackdrop.hidden=true;menuBackdrop.setAttribute('aria-label','Close menu or map');body.append(menuBackdrop);
+ const menuBackdrop=document.createElement('button');menuBackdrop.className='sunpetal-menu-backdrop';menuBackdrop.hidden=true;menuBackdrop.setAttribute('aria-label','Close menu or map');document.querySelector('main').append(menuBackdrop);
  let mapPanel=nav;if(!mapPanel){mapPanel=document.createElement('nav');mapPanel.id='zones';mapPanel.setAttribute('aria-label','Valley map');body.insertBefore(mapPanel,document.querySelector('main'));const label=document.createElement('div');label.className='sunpetal-map-note';label.innerHTML='<strong>Explore the Valley</strong><span>Travel by the waygate or catch a bus at the village stop.</span>';mapPanel.append(label);const go=button('Waygate','✧','Approach the waygate',mapPanel),bus=button('Bus stop','↝','Approach the bus stop',mapPanel);go.onclick=()=>{setMap(false);document.querySelector('.waygate-approach')?.click()};bus.onclick=()=>{setMap(false);document.querySelector('.bus-stops button')?.click()};}
  else{const note=document.createElement('div');note.className='sunpetal-map-note';note.innerHTML='<strong>Explore the Valley</strong><span>Choose a region.</span>';mapPanel.prepend(note)}
  const mapClose=button('Close','×','Close valley map',mapPanel);mapClose.classList.add('sunpetal-map-close');
- function setMenu(on){if(on){setMap(false);setCamera(false);setGuide(false)}body.dataset.hudMenu=String(on);menu.setAttribute('aria-expanded',String(on));menuBackdrop.hidden=!on&&body.dataset.hudMap!=='true';if(on)aside.scrollTop=0}
- function setMap(on){if(on){setMenu(false);setCamera(false);setGuide(false)}body.dataset.hudMap=String(on);map.setAttribute('aria-expanded',String(on));menuBackdrop.hidden=!on&&body.dataset.hudMenu!=='true'}
- menu.onclick=()=>setMenu(body.dataset.hudMenu!=='true');map.onclick=()=>setMap(body.dataset.hudMap!=='true');close.onclick=()=>setMenu(false);mapClose.onclick=()=>setMap(false);menuBackdrop.onclick=()=>{setMenu(false);setMap(false)};
+ // Keep both panels and the dimmer in a single, explicit hit-test state.
+ // The dimmer belongs inside main: a fixed main is its own stacking context,
+ // so a body-level dimmer would sit above a descendant drawer even at z-index 14.
+ let overlay=null;
+ function showOverlay(next){
+  overlay=next;
+  if(next){setCamera(false);setGuide(false)}
+  const journal=next==='menu',valleyMap=next==='map';
+  body.dataset.hudMenu=String(journal);body.dataset.hudMap=String(valleyMap);
+  menu.setAttribute('aria-expanded',String(journal));map.setAttribute('aria-expanded',String(valleyMap));
+  aside.inert=!journal;aside.setAttribute('aria-hidden',String(!journal));
+  mapPanel.inert=!valleyMap;mapPanel.setAttribute('aria-hidden',String(!valleyMap));
+  menuBackdrop.hidden=!next;menuBackdrop.inert=!next;
+  if(journal)aside.scrollTop=0;
+ }
+ function setMenu(on){if(on)showOverlay('menu');else if(overlay==='menu')showOverlay(null)}
+ function setMap(on){if(on)showOverlay('map');else if(overlay==='map')showOverlay(null)}
+ menu.onclick=()=>showOverlay(overlay==='menu'?null:'menu');map.onclick=()=>showOverlay(overlay==='map'?null:'map');close.onclick=()=>showOverlay(null);mapClose.onclick=()=>showOverlay(null);menuBackdrop.onclick=()=>showOverlay(null);
  const camera=button('Camera','◉','Show camera controls',toolstrip);camera.classList.add('sunpetal-camera-toggle');camera.setAttribute('aria-expanded','false');
  const cameraTray=document.createElement('section');cameraTray.className='sunpetal-camera-tray';cameraTray.id='sunpetal-camera-tray';cameraTray.hidden=true;cameraTray.setAttribute('aria-label','Camera and view controls');body.append(cameraTray);camera.setAttribute('aria-controls',cameraTray.id);
  const trayHead=document.createElement('div');trayHead.className='camera-tray-head';trayHead.innerHTML='<strong>Camera & view</strong>';cameraTray.append(trayHead);
@@ -64,6 +88,6 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  // shortcut is used or a shop/menu action takes the player back into the world.
  aside.addEventListener('click',e=>{if(e.target.closest('.waygate-approach,.bus-stops button,#shops button,#poi button,#arrival,#enterVillage,#homes,.reset-finds'))setMenu(false)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){setMenu(false);setMap(false);setCamera(false);setGuide(false)}});
- setMenu(false);setMap(false);fullscreen();setCamera(false);setGuide(false);body.dataset.hudReady='true';
+ showOverlay(null);fullscreen();setCamera(false);setGuide(false);body.dataset.hudReady='true';
  return{setMenu,setMap,notify};
 }

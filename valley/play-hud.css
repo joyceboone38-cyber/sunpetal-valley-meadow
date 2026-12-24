@@ -1,10 +1,10 @@
 /* Sunpetal's shared player-first HUD: floating glassy parchment, botanical sage,
    warm gold trim, full-screen world. No development readouts in normal play. */
 .desktop-hud-controls,.desktop-guide-anchor,.desktop-view-toggle{display:none}
-body.sunpetal-play{--hud-cream:#fff8e9f2;--hud-ink:#355747;--hud-gold:#cdbb8b;--hud-sage:#6f8b6a;--hud-shadow:0 4px 16px #233e2938;--hud-top:max(12px,env(safe-area-inset-top));--hud-left:max(12px,env(safe-area-inset-left));--hud-right:max(12px,env(safe-area-inset-right));--hud-bottom:max(12px,env(safe-area-inset-bottom));width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#b7d8ca}
-body.sunpetal-play>main{position:fixed;inset:0;display:block!important;max-width:none!important;width:100vw;height:100dvh;margin:0!important;padding:0!important}
+body.sunpetal-play{--hud-cream:#fff8e9f2;--hud-ink:#355747;--hud-gold:#cdbb8b;--hud-sage:#6f8b6a;--hud-shadow:0 4px 16px #233e2938;--hud-top:max(12px,env(safe-area-inset-top,0px),var(--hud-fallback-top,0px));--hud-left:max(12px,env(safe-area-inset-left,0px),var(--hud-fallback-left,0px));--hud-right:max(12px,env(safe-area-inset-right,0px),var(--hud-fallback-right,0px));--hud-bottom:max(12px,env(safe-area-inset-bottom,0px),var(--hud-fallback-bottom,0px));width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#b7d8ca}
+body.sunpetal-play>main{position:fixed;inset:0;z-index:0;display:block!important;max-width:none!important;width:var(--hud-stage-width,100vw);height:var(--hud-stage-height,100dvh);margin:0!important;padding:0!important}
 body.sunpetal-play>main>:is(#view,#stage){position:absolute!important;inset:0;width:100%;height:100%;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden}
-body.sunpetal-play>main>:is(#view,#stage) canvas{display:block;width:100%;height:100%}
+body.sunpetal-play>main>:is(#view,#stage) canvas{display:block!important;width:100%!important;height:100%!important;margin:0!important}
 body.sunpetal-play>header{position:fixed;z-index:12;top:var(--hud-top);left:var(--hud-left);right:var(--hud-right);padding:0;background:none;border:0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
 body.sunpetal-play>header>div{pointer-events:auto}
 .sunpetal-location{display:flex;align-items:center;gap:10px;background:var(--hud-cream);border:1px solid var(--hud-gold);border-radius:23px;padding:7px 14px 7px 7px;box-shadow:var(--hud-shadow);min-width:0}
@@ -19,14 +19,14 @@ body.sunpetal-play>header>div{pointer-events:auto}
 .hud-symbol{font:700 22px Georgia;line-height:1;color:#58795b}.hud-label{font-size:10px;line-height:1.15}
 .sunpetal-hud-button:focus-visible{outline:3px solid #f4b86a;outline-offset:2px}
 .sunpetal-hud-button:is([aria-expanded=true],[aria-pressed=true]){background:#dcebd7;box-shadow:inset 0 0 0 1px #8ba680,var(--hud-shadow)}
-body.sunpetal-play>main>aside.sunpetal-drawer{position:fixed;z-index:14;right:var(--hud-right);top:calc(var(--hud-top) + 67px);bottom:var(--hud-bottom);width:min(350px,calc(100vw - 24px));max-height:none;overflow:auto;overscroll-behavior:contain;margin:0;background:#fff9effb;border:1px solid var(--hud-gold);border-radius:22px;padding:14px;box-shadow:0 12px 35px #283e3565;transform:translateX(calc(100% + 25px));visibility:hidden;transition:transform .18s ease,visibility .18s}
-body[data-hud-menu=true]>main>aside.sunpetal-drawer{transform:none;visibility:visible}
+body.sunpetal-play>main>aside.sunpetal-drawer{position:fixed;z-index:16;pointer-events:none;touch-action:pan-y;right:var(--hud-right);top:calc(var(--hud-top) + 67px);bottom:var(--hud-bottom);width:min(350px,calc(100vw - 24px));max-height:none;overflow:auto;overscroll-behavior:contain;margin:0;background:#fff9effb;border:1px solid var(--hud-gold);border-radius:22px;padding:14px;box-shadow:0 12px 35px #283e3565;transform:translateX(calc(100% + 25px));visibility:hidden;transition:transform .18s ease,visibility .18s}
+body[data-hud-menu=true]>main>aside.sunpetal-drawer{transform:none;visibility:visible;pointer-events:auto}
 .sunpetal-drawer-head{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-bottom:12px}
 .sunpetal-drawer-head strong{font:700 25px Georgia;color:var(--hud-ink);display:block}.sunpetal-drawer-head .sunpetal-hud-button{box-shadow:none;min-width:44px}
 .sunpetal-quick-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 14px}
 .sunpetal-quick-menu .sunpetal-hud-button{box-shadow:none;background:#f3eddb}
 .sunpetal-player-switch{grid-column:1/-1;display:block;padding:9px;border:1px solid #d4c7a8;border-radius:12px;background:#f1ead7;color:var(--hud-ink);font-size:13px;font-weight:700;text-decoration:none;text-align:center}
-.sunpetal-menu-backdrop{position:fixed;inset:0;z-index:10;border:0;border-radius:0;background:#132c233e;padding:0;touch-action:manipulation}
+.sunpetal-menu-backdrop{position:fixed;inset:0;z-index:10;pointer-events:auto;border:0;border-radius:0;background:#132c233e;padding:0;touch-action:manipulation}
 .sunpetal-menu-backdrop[hidden]{display:none!important}
 body.sunpetal-play>nav#zones{display:none;position:fixed;left:var(--hud-left);right:auto;top:calc(var(--hud-top) + 67px);z-index:14;padding:13px;gap:7px;flex-wrap:wrap;align-content:start;width:min(375px,calc(100vw - 24px));max-height:calc(100dvh - 92px);overflow:auto;border:1px solid var(--hud-gold);border-radius:23px;box-shadow:0 12px 35px #283e3565;background:#fff9effb}
 body[data-hud-map=true]>nav#zones{display:flex}
@@ -52,7 +52,7 @@ body.sunpetal-play #loading:not([hidden])::before{content:'✿';position:absolut
 body[data-hud-menu=true] .sunpetal-guide-anchor,body[data-hud-map=true] .sunpetal-guide-anchor{visibility:hidden}
 .sunpetal-toast{position:absolute;z-index:24;left:50%;bottom:calc(var(--hud-bottom) + 150px);transform:translateX(-50%);background:#fff6db;color:#526849;border:1px solid #d0b773;border-radius:20px;padding:12px 19px;font:700 14px system-ui;text-align:center;max-width:85vw;box-shadow:var(--hud-shadow);pointer-events:none}
 .sunpetal-toast[hidden]{display:none}
-body[data-build-mode=true]>.sunpetal-guide-anchor,body[data-build-mode=true]>.sunpetal-menu-backdrop,body[data-build-mode=true]>header,body[data-build-mode=true]>nav,body[data-build-mode=true]>main>aside{display:none!important}
+body[data-build-mode=true]>.sunpetal-guide-anchor,body[data-build-mode=true] .sunpetal-menu-backdrop,body[data-build-mode=true]>header,body[data-build-mode=true]>nav,body[data-build-mode=true]>main>aside{display:none!important}
 body[data-build-mode=true] :is(#view>.controls,#stage>.overlay){display:none!important}
 body.sunpetal-play[data-build-mode=true] main{z-index:30}
 body.sunpetal-play .waygate-near{bottom:calc(var(--hud-bottom) + 24px);left:50%}
@@ -62,7 +62,7 @@ body.sunpetal-play .waygate-dialog{z-index:18}
 body.sunpetal-play #commerce{z-index:26}
 body.sunpetal-play :is(.pin,.label){background:#fff7deef;border-color:#d1c293;color:#47694d;border-radius:13px;font-weight:700}
 @media(max-width:780px),(pointer:coarse){
- body.sunpetal-play{--hud-top:max(9px,env(safe-area-inset-top));--hud-left:max(9px,env(safe-area-inset-left));--hud-right:max(9px,env(safe-area-inset-right));--hud-bottom:max(9px,env(safe-area-inset-bottom))}
+ body.sunpetal-play{--hud-top:max(9px,env(safe-area-inset-top,0px),var(--hud-fallback-top,0px));--hud-left:max(9px,env(safe-area-inset-left,0px),var(--hud-fallback-left,0px));--hud-right:max(9px,env(safe-area-inset-right,0px),var(--hud-fallback-right,0px));--hud-bottom:max(9px,env(safe-area-inset-bottom,0px),var(--hud-fallback-bottom,0px))}
  .sunpetal-location{padding:5px 8px 5px 5px;gap:5px;max-width:49vw;border-radius:18px}
  .sunpetal-seal{width:32px;height:32px;font-size:27px}
  .sunpetal-location h1{font-size:16px}.sunpetal-location small{font-size:8px;letter-spacing:.6px}
@@ -132,3 +132,10 @@ body[data-build-mode=true]>.sunpetal-camera-tray{display:none!important}
  .sunpetal-guide-chip .hud-label{font-size:10px}
 }
 @media(max-width:355px){.sunpetal-guide-chip .hud-label{display:none}.sunpetal-guide-chip{justify-content:center;min-width:44px}}
+
+/* Journal/map must be mutually exclusive, and the dimmer stays in main's context. */
+body.sunpetal-play>nav#zones{pointer-events:none}
+body.sunpetal-play[data-hud-map=true]>nav#zones{pointer-events:auto;z-index:16}
+body.sunpetal-play[data-hud-menu=true] .sunpetal-menu-backdrop,body.sunpetal-play[data-hud-map=true] .sunpetal-menu-backdrop{pointer-events:auto}
+#sunpetal-ready-homes,#sunpetal-build-home{white-space:normal;min-height:57px;line-height:1.12}
+#sunpetal-build-home{background:#e0ead6;border-color:#9fb68d}

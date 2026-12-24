@@ -1,3 +1,4 @@
+import {homeLotPlayer,homeLotName,homeBuildURL} from './home-navigation.mjs?v=1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import * as T from 'three';
@@ -101,7 +102,8 @@ function gableTimber(p,q,x,y,z,w,h){const tr=MAT(q.trim),g=group(p,x,y,z);for(le
 function gableLace(p,q,x,y,z,w,h){const tr=MAT(q.trim),g=group(p,x,y,z);for(let sign of [-1,1]){curvePipe(g,[[0,h-.12,0],[sign*w*.19,h*.62,0],[sign*w*.37,h*.27,0],[sign*w*.46,.08,0]],.052,tr);curvePipe(g,[[sign*w*.38,.08,.015],[sign*w*.23,.14,.015],[sign*w*.18,.34,.015],[sign*w*.25,.50,.015],[sign*w*.34,.45,.015]],.042,tr);curvePipe(g,[[0,.15,.015],[sign*w*.14,.57,.015],[sign*w*.10,.79,.015],[sign*w*.02,.70,.015]],.035,tr)}box(g,.10,h*.80,.10,0,h*.47,0,tr);for(let i=-4;i<=4;i++)box(g,.045,.23,.08,i*w*.10,.13,0,tr)}
 let stairCooldown=0;
 function stairPlan(q){return q.levels>1?{x:-.84,lo:1.48,hi:q.d/2-.52,w:.82,rise:2.8}:null}
-let home=HOMES[0],mode='exterior',floor=0,root,exterior,rooms,player,levelGroups=[],walls=[],position=new T.Vector3(),keys={};
+const homeParams=new URLSearchParams(location.search),homeOwner=homeLotPlayer(homeParams.get('player')??undefined),requestedHome=HOMES.find(q=>q.id===homeParams.get('home'));let previousHome=null;try{previousHome=JSON.parse(localStorage.getItem(HOME_KEY)||'{}')[homeOwner]}catch{}
+let home=requestedHome??HOMES.find(q=>q.id===previousHome)??HOMES[0],mode=homeParams.get('mode')==='walk'?'walk':'exterior',floor=0,root,exterior,rooms,player,levelGroups=[],walls=[],position=new T.Vector3(),keys={};
 const playerStick=mountMobileJoystick({stage:view,legacyControls:el('keys'),enabled:()=>mode==='walk'&&!!player});
 function makeExterior(q){const p=group(root),W=q.w/2,D=q.d/2,H=q.levels*2.8,tr=MAT(q.trim),body=MAT(q.body),base=.22;
 const plot=box(p,q.w+3.3,.06,q.d+4.9,0,-.015,1.0,MAT('#93a879'));plot.castShadow=false;
@@ -296,8 +298,9 @@ el('floor').onclick=()=>{floor=(floor+1)%home.levels;setMode(mode,true)};
 el('styles').innerHTML=HOMES.map(q=>'<button data-home="'+q.id+'"><strong>'+q.name+'</strong><small>'+q.note+'</small></button>').join('');
 for(let b of el('styles').querySelectorAll('button'))b.onclick=()=>{home=HOMES.find(q=>q.id===b.dataset.home);floor=0;renderHome();update()};
 const load=()=>{try{return JSON.parse(localStorage.getItem(HOME_KEY)||'{}')}catch{return {}}};
+const buildLink=el('build-own-home');buildLink.href=homeBuildURL(homeOwner);buildLink.textContent='⌂ Build on '+homeLotName(homeOwner)+'’s personal lot';el('home-choice-note').textContent='Tap a finished design below, then Choose for '+homeLotName(homeOwner)+'. Or open the personal construction lot to design one from parts.';const topBuild=el('header-build-home');if(topBuild){topBuild.href=homeBuildURL(homeOwner);topBuild.textContent='Build my home'}
 function update(){for(let b of el('styles').querySelectorAll('button'))b.classList.toggle('active',b.dataset.home===home.id);let s=load();el('chosen').textContent='Joy: '+(HOMES.find(q=>q.id===s.joy)?.name||'Not chosen')+' · Taylor: '+(HOMES.find(q=>q.id===s.tay)?.name||'Not chosen')}
-for(let who of ['joy','tay'])el(who).onclick=()=>{const s=load();s[who]=home.id;localStorage.setItem(HOME_KEY,JSON.stringify(s));update()};
+for(let who of ['joy','tay'])el(who).onclick=()=>{const s=load();s[who]=home.id;localStorage.setItem(HOME_KEY,JSON.stringify(s));update();el('chosen').textContent=home.name+' selected for '+homeLotName(who)+'. '+(who===homeOwner?'Your selection is saved.':'Their selection is saved.')};
 function key(e,on){const map={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};const k=map[e.key?.toLowerCase()]||e.key?.toLowerCase();if(mode==='walk'&&['w','a','s','d'].includes(k)){e.preventDefault();keys[k]=on}}
 addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));addEventListener('blur',()=>keys={});for(let b of el('keys').querySelectorAll('button')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onpointerup=b.onpointercancel=()=>keys[b.dataset.key]=false;}
 function valid(x,z){const W=home.w/2,D=home.d/2;let inMain=x>=-W+.25&&x<=W-.25&&z>=-D+.25&&z<=D+.12;

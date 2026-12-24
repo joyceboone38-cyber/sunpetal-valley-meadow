@@ -3,14 +3,14 @@ import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestur
 import {mountCoopScene} from './coop-scene.mjs?v=2';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
-import {mountPlayHud} from './play-hud.mjs?v=compact-hud-1';
+import {mountPlayHud} from './play-hud.mjs?v=home-entry-1';
 import {restoreTravelSession,getResumeVisit,installAutosave} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=magic-1';
 import {mountNPCs} from './npc-runtime.mjs?v=roaming-kesi-1';
 let seedlight=null,npcs=null,coop=null;
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=together-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=homeparts-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=polished-build-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=home-entry-1';
 import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=roaming-kesi-1';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=shared-wardrobe-1';

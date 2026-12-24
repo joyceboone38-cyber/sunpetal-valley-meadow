@@ -1,10 +1,12 @@
+import {homeLotPlayer,homeLotName,homeBuildURL,readyHomesURL} from './home-navigation.mjs?v=1';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=homeparts-1';
-import {createRegistry,mountDecorator} from './world-decorate.mjs?v=polished-build-1';
+import {createRegistry,mountDecorator} from './world-decorate.mjs?v=home-entry-1';
 import {pieceElevation} from './home-parts-catalog.mjs';
 import {validateHomeLot,canRemoveHomePiece} from './home-lot-rules.mjs';
-const params=new URLSearchParams(location.search),who=params.get('player')==='tay'?'tay':'joy',region='home-lot-'+who;
+const params=new URLSearchParams(location.search),who=homeLotPlayer(params.get('player')??undefined),region='home-lot-'+who;
+document.querySelector('header h1').textContent=homeLotName(who)+'’s Personal Home Lot';
 const stage=document.querySelector('#stage'),scene=new T.Scene();scene.background=new T.Color('#c9e1d6');const root=new T.Group();scene.add(root);
 const camera=new T.PerspectiveCamera(44,1,.1,130),renderer=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;stage.prepend(renderer.domElement);
 scene.add(new T.HemisphereLight('#fff3d9','#74866d',2.2));const light=new T.DirectionalLight('#fff4d9',3);light.position.set(-12,22,13);light.castShadow=true;light.shadow.mapSize.set(1024,1024);Object.assign(light.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:70});light.shadow.normalBias=.02;scene.add(light);
@@ -14,13 +16,14 @@ const grid=new T.GridHelper(24,24,'#79876d','#b9ad91');grid.position.y=.012;scen
 let level=0,angle=.68,elev=.85,dist=30,hideRoof=false,center=new T.Vector3(0,0,0);
 const ground=()=>0,registry=createRegistry(T,region,ground),loader=new GLTFLoader();
 const check=(e,t,items)=>validateHomeLot(e,t,items)||(e.id&&items.includes(e)?canRemoveHomePiece(e,items,t):null);
-const runtime=createCatalogRuntime({T,region,registry,scene,root,loader,ground,validate:check,canRemove:canRemoveHomePiece,placementOffset:(a,s)=>s==='home-lot'?(a.part?pieceElevation(a,level):level*3+.2):0});
+const runtime=createCatalogRuntime({T,region,registry,scene,root,loader,ground,validate:check,canRemove:canRemoveHomePiece,placementOffset:(a,s)=>s==='home-lot'?(a.homePrefab?0:a.part?pieceElevation(a,level):level*3+.2):0});
 await runtime.restore();
 function draw(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const size=renderer.getSize(new T.Vector2());if(size.x!==w||size.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}camera.position.set(center.x+dist*Math.sin(angle)*Math.cos(elev),center.y+dist*Math.sin(elev),center.z+dist*Math.cos(angle)*Math.cos(elev));camera.lookAt(center);renderer.render(scene,camera)}
 const decorator=mountDecorator({T,region,registry,scene,camera,canvas:renderer.domElement,stage,renderer,validate:check,redraw:draw,scope:()=> 'home-lot',catalogRuntime:runtime,cameraOps:{center:()=>center,pan:(dx,dy)=>{const k=dist*.9/stage.clientHeight,c=Math.cos(angle),s=Math.sin(angle);center.x=T.MathUtils.clamp(center.x-dx*k*c+dy*k*s,-12,12);center.z=T.MathUtils.clamp(center.z+dx*k*s+dy*k*c,-12,12);draw()},orbit:(dx,dy)=>{angle-=dx*.012;elev=T.MathUtils.clamp(elev+dy*.006,.25,1.52);draw()},zoom:f=>{dist=T.MathUtils.clamp(dist*f,4,55);draw()},top:on=>{elev=on?1.52:.85;draw()}},focusItem:e=>{center.x=e.current.x;center.z=e.current.z;center.y=(e.offset||level*3)+.8;dist=Math.max(12,Math.min(dist,24));draw()},onMode:on=>{if(!on)draw()}});
-const tools=document.createElement('div');tools.className='home-tools';tools.innerHTML='<label>Player <select aria-label="Choose home lot" id="lot-player"><option value="joy">Joy</option><option value="tay">Taylor</option></select></label><label>Floor <select aria-label="Building floor" id="lot-level"><option value="0">Ground floor</option><option value="1">Upper floor</option></select></label><button id="roof-toggle" aria-pressed="false" title="Hide roof pieces to view rooms">Hide roof</button><a href="./player-homes.html?v=cozy-interiors-4">Approved homes</a><a href="./town-square.html">Plaza</a>';
-stage.querySelector('.decor-top-actions').prepend(tools);
-const player=document.querySelector('#lot-player');player.value=who;player.onchange=()=>location.href='./home-build.html?player='+player.value;
+const tools=document.createElement('details');tools.className='home-tools';tools.innerHTML='<summary>⌂ Lot settings · '+homeLotName(who)+'</summary><div class="home-tools-row"><label>Player <select aria-label="Choose home lot" id="lot-player"><option value="joy">Joy</option><option value="tay">Taylor</option></select></label><label>Floor <select aria-label="Building floor" id="lot-level"><option value="0">Ground floor</option><option value="1">Upper floor</option></select></label></div><div class="home-tools-row"><button id="roof-toggle" aria-pressed="false" title="Hide roof pieces to view rooms">Hide roof</button><a id="lot-ready-homes">Ready-made homes</a><a href="./town-square.html">Plaza</a></div>';
+ stage.querySelector('.decor-catalog-head').after(tools);tools.querySelector('#lot-ready-homes').href=readyHomesURL(who);
+ document.querySelector('#ready-home-link')?.setAttribute('href',readyHomesURL(who));
+const player=document.querySelector('#lot-player');player.value=who;player.onchange=()=>location.assign(homeBuildURL(player.value));
 const floor=document.querySelector('#lot-level');floor.onchange=()=>{level=Number(floor.value);center.y=level*3;grid.position.y=level*3+.016;decorator.refreshScope();draw()};
 function applyRoof(){for(const node of root.children){const e=registry.rootMap.get(node);node.visible=!(hideRoof&&['roof','glassroof','chimney'].includes(e?.part));}draw()}
 document.querySelector('#roof-toggle').onclick=e=>{hideRoof=!hideRoof;e.target.textContent=hideRoof?'Show roof':'Hide roof';e.target.setAttribute('aria-pressed',hideRoof);applyRoof()};
