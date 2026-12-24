@@ -91,3 +91,44 @@ body.sunpetal-play:not([data-hud-ready=true])>header,body.sunpetal-play:not([dat
 body.sunpetal-play:not([data-hud-ready=true]) :is(#view>.controls,#stage>.overlay){visibility:hidden}
 
 body.sunpetal-play:not([data-hud-debug=true]) .reset-finds{display:none}
+
+/* Secondary controls never span the whole play surface. Zoom stays one tap away;
+   view settings and Seedlight occupy one right-hand popover, never both. */
+body.sunpetal-play{--hud-secondary:calc(var(--hud-top) + 67px)}
+body.sunpetal-play :is(#view>.controls,#stage>.overlay){top:var(--hud-secondary);width:max-content;max-width:calc(100% - 16px);flex-wrap:nowrap;gap:6px}
+body.sunpetal-play :is(#view>.controls,#stage>.overlay)>button.sunpetal-camera-toggle{order:0}
+body.sunpetal-play :is(#view>.controls,#stage>.overlay)>button.sunpetal-decorate-button{order:1}
+.sunpetal-zoom{order:2;display:flex;align-items:stretch;gap:0;background:var(--hud-cream);border:1px solid var(--hud-gold);border-radius:15px;overflow:hidden;box-shadow:var(--hud-shadow);pointer-events:auto;flex-shrink:0}
+.sunpetal-zoom button{width:43px;min-height:44px;padding:0!important;border:none!important;border-radius:0!important;background:transparent!important;color:var(--hud-ink);font:700 24px Georgia!important;line-height:1;box-shadow:none!important;touch-action:manipulation}
+.sunpetal-zoom button+button{border-left:1px solid #dbcfb5!important}
+.sunpetal-zoom button:active{background:#dcebd7!important}
+.sunpetal-camera-tray{position:fixed;z-index:11;right:var(--hud-right);top:var(--hud-secondary);width:min(282px,calc(100vw - var(--hud-left) - var(--hud-right)));max-height:min(300px,calc(100dvh - var(--hud-secondary) - var(--hud-bottom) - 76px));box-sizing:border-box;background:#fff8e9f7;color:var(--hud-ink);border:1px solid var(--hud-gold);border-radius:18px;padding:8px;box-shadow:0 8px 25px #233e2950;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.sunpetal-camera-tray[hidden],.sunpetal-guide-anchor[hidden],.sunpetal-guide-anchor .sunpetal-tutorial[hidden]{display:none!important}
+.camera-tray-head{position:sticky;top:-8px;z-index:1;background:#fff8e9;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 4px 6px}
+.camera-tray-head strong{font:700 16px Georgia}
+.camera-tray-close{border:1px solid #d4c6a6;border-radius:10px;color:var(--hud-ink);background:#fffaf0;min-width:40px;min-height:40px;font:700 22px Georgia;padding:0!important}
+.camera-tray-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.camera-tray-grid button{display:block;min-width:0;min-height:42px;padding:6px 3px!important;white-space:normal;color:var(--hud-ink);background:#fffdf4;border:1px solid #d9caac;border-radius:11px;font:700 11px/1.15 system-ui;touch-action:manipulation}
+.camera-tray-grid button[hidden]{display:none!important}
+.camera-tray-grid button[aria-pressed=true]{background:#dcebd7;color:#355747;border-color:#a9bc9d}
+.sunpetal-guide-anchor{z-index:9;top:var(--hud-secondary);width:max-content;max-width:min(240px,48vw);display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.sunpetal-guide-chip{min-height:44px!important;min-width:44px!important;display:flex;flex-direction:row;gap:5px;padding:7px 10px!important;border-radius:15px;white-space:nowrap}
+.sunpetal-guide-chip .hud-symbol{font-size:18px;color:#b68b46}
+.sunpetal-guide-chip .hud-label{font-size:11px;font-weight:800}
+.sunpetal-guide-anchor .sunpetal-tutorial{width:min(245px,calc(100vw - var(--hud-left) - var(--hud-right)));max-height:min(245px,calc(100dvh - var(--hud-secondary) - var(--hud-bottom) - 128px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.sunpetal-guide-anchor .tutorial-head strong{font-size:14px;line-height:1.25}
+.sunpetal-guide-anchor .tutorial-head span{white-space:nowrap}
+body[data-hud-tools=true] .sunpetal-guide-anchor,body[data-hud-menu=true] .sunpetal-camera-tray,body[data-hud-map=true] .sunpetal-camera-tray{visibility:hidden;pointer-events:none}
+body[data-build-mode=true]>.sunpetal-camera-tray{display:none!important}
+@media(max-width:780px),(pointer:coarse){body.sunpetal-play{--hud-secondary:calc(var(--hud-top) + 55px)}.sunpetal-zoom button{width:42px;min-height:44px}.sunpetal-camera-tray{width:min(276px,calc(100vw - var(--hud-left) - var(--hud-right)))}}
+@media(max-height:480px){body.sunpetal-play{--hud-secondary:calc(var(--hud-top) + 54px)}.sunpetal-guide-anchor{top:var(--hud-secondary);width:max-content}.sunpetal-guide-anchor .sunpetal-tutorial{max-height:max(76px,min(190px,calc(100dvh - var(--hud-secondary) - var(--hud-bottom) - 126px)))}.sunpetal-camera-tray{max-height:max(90px,min(260px,calc(100dvh - var(--hud-secondary) - var(--hud-bottom) - 76px)))}}
+@media(max-width:410px){
+ body.sunpetal-play .sunpetal-header-tools #wallet{display:block;position:static;flex-shrink:0;max-width:56px;padding:6px 5px}
+ body.sunpetal-play .sunpetal-location{max-width:calc(100vw - 218px)}
+ body.sunpetal-play :is(#view>.controls,#stage>.overlay){gap:4px}
+ body.sunpetal-play :is(#view>.controls,#stage>.overlay)>button.sunpetal-camera-toggle{min-width:44px;padding:5px 5px}
+ body.sunpetal-play :is(#view>.controls,#stage>.overlay)>button.sunpetal-decorate-button{padding:6px 8px;font-size:11px}
+ .sunpetal-guide-chip{padding:6px 7px!important}
+ .sunpetal-guide-chip .hud-label{font-size:10px}
+}
+@media(max-width:355px){.sunpetal-guide-chip .hud-label{display:none}.sunpetal-guide-chip{justify-content:center;min-width:44px}}

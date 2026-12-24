@@ -3,7 +3,7 @@
 import {NARRATION,LETTER} from '../story/prologue-text.js';
 import {runPetals} from './launch-petals.mjs';
 import {SHARED_LOOKS,BASE_LOOK} from './player-look-data.mjs';
-import {readTravelState,selectPlayer} from './world-travel.mjs?v=coop-1';
+import {readTravelState,selectPlayer} from './world-travel.mjs?v=compact-hud-1';
 import {restoreTravelSession,saveCurrentGame,getResumeVisit,hasConnectedProgress,isIntroSeen,markIntroSeen,mountSaveDialog,resumeURL,lastSaved,formatSaveTime,REGION_IDS} from './save-system.mjs?v=coop-1';
 restoreTravelSession();
 const $=s=>document.querySelector(s),title=$('#title-screen'),panel=$('#launch-panel'),opening=$('#opening-stage'),wardrobe=$('#wardrobe-screen'),cards=$('.wardrobe');
@@ -36,13 +36,14 @@ const OUTFIT_STYLES=Object.freeze({
 const styleLabel=x=>x[0].toUpperCase()+x.slice(1);
 const names={village:'Sunpetal Village',meadow:'Sunpetal Meadow',forest:'Forest Path',marsh:'Willowfen Marsh',hills:'East Hills',desert:'Sunstone Desert',mountain:'Snowy Mountain',festival:'Winter Festival',beach:'Beach & Sea'};
 const nameOf=p=>p==='taylor'?'Taylor':'Joy';
+const playerURL=p=>{const u=new URL(resumeURL(p));u.searchParams.set('v','compact-hud-1');return u.href};
 function returnURL(){
  const r=ret==='biome'&&REGION_IDS.includes(region)&&region!=='village'?region:'village';
  const u=new URL(r==='village'?'./town-square.html':'./biome-layout.html',import.meta.url);
- if(r!=='village')u.searchParams.set('biome',r);u.searchParams.set('resume','1');u.searchParams.set('v','coop-1');return u.href;
+ if(r!=='village')u.searchParams.set('biome',r);u.searchParams.set('resume','1');u.searchParams.set('v','compact-hud-1');return u.href;
 }
 function newURL(){
- const u=new URL('./town-square.html',import.meta.url);u.searchParams.set('start','1');u.searchParams.set('intro','1');u.searchParams.set('v','coop-1');return u.href;
+ const u=new URL('./town-square.html',import.meta.url);u.searchParams.set('start','1');u.searchParams.set('intro','1');u.searchParams.set('v','compact-hud-1');return u.href;
 }
 function hideTitle(){
  title.hidden=true;document.body.classList.remove('title-open');stopPetals?.();stopPetals=null;title.querySelector('canvas.petals')?.remove();
@@ -71,7 +72,7 @@ function commitSelection(){
 function continueGame(){
  // The previously selected look and player are independent. Never infer which
  // best friend is playing from the costume's collection when a profile exists.
- look=selectedLook();if(!commitSelection())return;location.assign(resumeURL(profile));
+ look=selectedLook();if(!commitSelection())return;location.assign(playerURL(profile));
 }
 function playMenu(){
  if(!hasConnectedProgress()){
@@ -127,7 +128,7 @@ for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=
 $('#wardrobe-back').onclick=()=>showTitle();
 function enterFirst(){if(!commitSelection())return;markIntroSeen(profile);location.assign(newURL());}
 function enterTogether(){
- const finish=()=>{if(!commitSelection())return;markIntroSeen(profile);const visit=new URL(resumeURL(profile));if(alreadyTogether){location.assign(visit.href);return}
+ const finish=()=>{if(!commitSelection())return;markIntroSeen(profile);const visit=new URL(playerURL(profile));if(alreadyTogether){location.assign(visit.href);return}
   const url=new URL('./coop-session.html',import.meta.url);url.searchParams.set('scene',visit.pathname.split('/').pop());url.searchParams.set('query',visit.searchParams.toString());url.searchParams.set('open','1');url.searchParams.set('v','2');location.assign(url.href)};
  if(launchMode!=='first'&&!getResumeVisit(profile)&&!isIntroSeen(profile)&&(!hasConnectedProgress()||profile!==originalProfile))beginOpening(finish);else finish();
 }
@@ -141,7 +142,7 @@ $('#play').onclick=()=>{
  if(!getResumeVisit(profile)&&!isIntroSeen(profile)&&(!hasConnectedProgress()||profile!==originalProfile)){
   beginOpening(enterFirst);return;
  }
- if(commitSelection())location.assign(resumeURL(profile));
+ if(commitSelection())location.assign(playerURL(profile));
 };
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 // Reuse the original narrative and invitation verbatim, including the
