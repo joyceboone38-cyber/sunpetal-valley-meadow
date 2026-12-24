@@ -1,9 +1,9 @@
 // Action-backed onboarding for the redesigned valley. No legacy character or save reset.
-import {readTravelState,PLAYER_LOOKS} from './world-travel.mjs?v=shared-wardrobe-1';
+import {readTravelState,PLAYER_LOOKS} from './world-travel.mjs?v=player-hud-2';
 import {BASE_LOOK} from './player-look-data.mjs';
 export const TUTORIAL_KEY='sunpetal-tutorial-v1';
 export const LESSONS=Object.freeze([
- {id:'walk',title:'Take your first steps',instructions:'Follow my glow! Use WASD, the arrow keys, or the on-screen arrows. Walk forward or to the side.'},
+ {id:'walk',title:'Take your first steps',instructions:'Follow my glow! Use the joystick on mobile, or WASD / arrow keys on a keyboard. Walk forward or to the side.'},
  {id:'tree',title:'Discover the Everlasting Bloom',instructions:'Come with me to the Everlasting Bloom! Walk into the village and find the dormant tree in the center of the square.'},
  {id:'buy',title:'Visit a shop',instructions:'Walk into a shop, approach the counter, and buy an item. Try the bakery or flower shop.'},
  {id:'decorate',title:'Make the valley your own',instructions:'Open Decorate, choose an item or set, find a clear space, and press Place.'},
@@ -37,7 +37,7 @@ function render(){
 }
 export function mountTutorial(){
  activePlayer=BASE_LOOK[readTravelState().player];sessionState=readTutorial(activePlayer);
- panel=document.createElement('section');panel.className='sunpetal-tutorial';panel.setAttribute('aria-label','Getting started');panel.innerHTML='<div class="tutorial-head"><strong>✦ Seedlight · Hello, '+PLAYER_LOOKS[activePlayer]+'</strong><span data-tutorial-progress></span></div><button class="tutorial-toggle" data-tutorial-hide type="button">Hide guide</button><div data-tutorial-body><h3 data-tutorial-title></h3><p data-tutorial-copy aria-live="polite"></p><details><summary>All lessons</summary><ol data-tutorial-list></ol></details><small>Cooking and expanded farming lessons will unlock when their gameplay is connected.</small></div>';
+ panel=document.createElement('section');panel.className='sunpetal-tutorial';panel.setAttribute('aria-label','Getting started');panel.innerHTML='<div class="tutorial-head"><strong>✦ Seedlight · Hello, '+PLAYER_LOOKS[activePlayer]+'</strong><span data-tutorial-progress></span></div><button class="tutorial-toggle" data-tutorial-hide type="button">Hide guide</button><div data-tutorial-body><h3 data-tutorial-title></h3><p data-tutorial-copy aria-live="polite"></p><details><summary>All lessons</summary><ol data-tutorial-list></ol></details></div>';
  document.querySelector('aside')?.prepend(panel);
  const css=document.createElement('style');css.textContent='.sunpetal-tutorial{background:#fff6e2;border:1px solid #d6bd93;border-radius:16px;padding:12px;margin-bottom:12px;color:#4a654d}.tutorial-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.tutorial-head strong{font:700 17px Georgia}.tutorial-head span{font-size:12px;color:#7f725d}.sunpetal-tutorial h3{font:700 19px Georgia;margin:9px 0 5px;color:#366449}.sunpetal-tutorial p{font-size:13px;line-height:1.45;margin:4px 0 10px}.sunpetal-tutorial ol{list-style:none;padding:0;font-size:12px}.sunpetal-tutorial li{margin:6px 0}.sunpetal-tutorial li.done{color:#467c53;font-weight:600}.sunpetal-tutorial small{display:block;margin-top:8px;color:#8c765b}.tutorial-toggle{margin-top:5px;padding:5px 9px!important;font-size:12px!important}';document.head.append(css);
  panel.querySelector('[data-tutorial-hide]').onclick=()=>{rememberHidden(!sessionState.hidden);render()};render();return panel;

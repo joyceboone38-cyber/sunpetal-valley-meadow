@@ -1,51 +1,93 @@
-/* The desktop play surface fills the viewport; menus sit above the world. */
+/* Sunpetal's shared player-first HUD: floating glassy parchment, botanical sage,
+   warm gold trim, full-screen world. No development readouts in normal play. */
 .desktop-hud-controls,.desktop-guide-anchor,.desktop-view-toggle{display:none}
-@media(min-width:781px){
- html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
- body{background:#b7d8ca}
- body>main{position:fixed;inset:0;display:block!important;width:100vw;height:100dvh;max-width:none!important;margin:0!important;padding:0!important}
- body>main>#view,body>main>#stage{position:absolute!important;inset:0;width:100vw;height:100dvh;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden}
- body>main>#view canvas,body>main>#stage canvas{width:100%;height:100%;display:block}
- body>header{position:fixed;z-index:12;top:12px;left:12px;right:12px;background:none;border:0;padding:0;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
- body>header>div{pointer-events:auto;background:rgba(255,249,237,.94);border:1px solid #d7c9a9;border-radius:17px;padding:10px 14px;box-shadow:0 4px 16px #294a3730;display:flex;align-items:center;gap:9px;min-width:0}
- body>header>div:first-child{display:block}
- body>header h1{font:700 22px Georgia;color:#426b50;white-space:nowrap}body>header p{font-size:11px;margin:2px 0 0;color:#6a7759}
- .desktop-hud-controls{display:flex;gap:6px;align-items:center}
- body>header a,body>header button{font-size:13px;white-space:nowrap}
- body>header a{padding:6px 5px;text-decoration:none;color:#4a6952}
- body>header a:hover{text-decoration:underline}
- .desktop-hud-controls button{padding:8px 11px;font-weight:700;white-space:nowrap;color:#49664e}
- .desktop-hud-controls button[aria-expanded=true],.desktop-hud-controls button[aria-pressed=true]{color:white;background:#5b8267}
- body>main>aside{position:fixed;z-index:11;right:12px;top:85px;bottom:12px;width:min(330px,30vw);max-height:calc(100dvh - 97px);overflow-y:auto;overscroll-behavior:contain;background:#fff9eff5;border:1px solid #d6c7aa;border-radius:17px;padding:13px;box-shadow:0 3px 18px #293f3638;transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .16s ease,visibility .16s}
- body[data-hud-menu=true]>main>aside{transform:none;visibility:visible}
- body>nav#zones{position:fixed;z-index:13;left:12px;top:82px;max-width:calc(100vw - 24px);width:max-content;display:none;background:#fff9eff5;border:1px solid #d7c9a9;border-radius:16px;box-shadow:0 4px 15px #294a3730;padding:8px;flex-wrap:wrap;overflow:auto}
- body[data-hud-map=true]>nav#zones{display:flex}
- #view>.controls,#stage>.overlay{top:85px;left:12px;right:auto;max-width:calc(100% - 365px);z-index:5;gap:5px;padding:6px;border:1px solid #dbcaa9;background:#fff8ebe5;border-radius:15px;box-shadow:0 3px 13px #26443335;display:flex;align-items:center;flex-wrap:wrap;pointer-events:auto}
- #view>.controls button,#stage>.overlay button{font-size:13px;padding:8px 10px;background:#fffaf2d9;pointer-events:auto}
- #view>.controls button[aria-pressed=true],#stage>.overlay button[aria-pressed=true]{background:#64826a;color:white}
- .desktop-view-toggle{display:inline-block!important}
- body:not([data-hud-tools=true]) #view>.controls :is(#overview,#exteriors,#interiors,#rotate,#treeView,#bloom),
- body:not([data-hud-tools=true]) #stage>.overlay :is(#overview,#focus,#top,#pins){display:none}
- #view>#keys,.region-keys{bottom:18px!important;left:14px!important}
- #status,#stats{bottom:13px;right:14px}
- .desktop-guide-anchor{display:block;position:fixed;z-index:10;right:12px;top:85px;width:min(300px,27vw);pointer-events:auto}
- .desktop-guide-anchor .sunpetal-tutorial{margin:0;background:#fff6e7ec;box-shadow:0 3px 16px #294a3738}
- .desktop-guide-anchor .sunpetal-tutorial small{display:none}
- body[data-hud-menu=true] .desktop-guide-anchor{display:none}
- body[data-hud-map=true] #view>.controls,body[data-hud-map=true] #stage>.overlay{visibility:hidden}
- body[data-build-mode=true]>.desktop-guide-anchor,body[data-build-mode=true]>header,body[data-build-mode=true]>nav,body[data-build-mode=true]>main>aside{display:none!important}
- body[data-build-mode=true] #view>.controls,body[data-build-mode=true] #stage>.overlay{display:none!important}
- body[data-build-mode=true] main{z-index:30}
- .waygate-dialog{z-index:15}
- body>main :is(#view,#stage) .waygate-arrive{top:148px}
+body.sunpetal-play{--hud-cream:#fff8e9f2;--hud-ink:#355747;--hud-gold:#cdbb8b;--hud-sage:#6f8b6a;--hud-shadow:0 4px 16px #233e2938;--hud-top:max(12px,env(safe-area-inset-top));--hud-left:max(12px,env(safe-area-inset-left));--hud-right:max(12px,env(safe-area-inset-right));--hud-bottom:max(12px,env(safe-area-inset-bottom));width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#b7d8ca}
+body.sunpetal-play>main{position:fixed;inset:0;display:block!important;max-width:none!important;width:100vw;height:100dvh;margin:0!important;padding:0!important}
+body.sunpetal-play>main>:is(#view,#stage){position:absolute!important;inset:0;width:100%;height:100%;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden}
+body.sunpetal-play>main>:is(#view,#stage) canvas{display:block;width:100%;height:100%}
+body.sunpetal-play>header{position:fixed;z-index:12;top:var(--hud-top);left:var(--hud-left);right:var(--hud-right);padding:0;background:none;border:0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+body.sunpetal-play>header>div{pointer-events:auto}
+.sunpetal-location{display:flex;align-items:center;gap:10px;background:var(--hud-cream);border:1px solid var(--hud-gold);border-radius:23px;padding:7px 14px 7px 7px;box-shadow:var(--hud-shadow);min-width:0}
+.sunpetal-seal{width:41px;height:41px;display:grid;place-items:center;flex-shrink:0;border-radius:50%;background:radial-gradient(#fff4c2,#f1d5a2 70%,#c1a671);color:#ae7540;font:34px Georgia;border:1px solid #dec48b;text-shadow:0 1px #fff3c5}
+.sunpetal-location-name{min-width:0}
+.sunpetal-location small,.sunpetal-drawer-head small{display:block;font:700 9px system-ui;letter-spacing:1.2px;color:#8f7950;line-height:1.3}
+.sunpetal-location h1{font:700 21px Georgia;color:var(--hud-ink);margin:1px 0 0;line-height:1.18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sunpetal-header-tools,.sunpetal-header-buttons{display:flex;align-items:center;gap:7px;flex-wrap:nowrap!important;justify-content:flex-end}
+.sunpetal-header-tools #wallet{background:var(--hud-cream);color:#806333;border:1px solid var(--hud-gold);border-radius:19px;padding:11px 13px;font-size:13px;font-weight:700;box-shadow:var(--hud-shadow)}
+.sunpetal-hud-button{box-sizing:border-box;min-height:46px;min-width:49px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid var(--hud-gold);border-radius:16px;background:var(--hud-cream);color:var(--hud-ink);font:700 10px system-ui;padding:5px 10px;cursor:pointer;box-shadow:var(--hud-shadow);touch-action:manipulation;white-space:nowrap}
+.sunpetal-hud-button[hidden]{display:none!important}
+.hud-symbol{font:700 22px Georgia;line-height:1;color:#58795b}.hud-label{font-size:10px;line-height:1.15}
+.sunpetal-hud-button:focus-visible{outline:3px solid #f4b86a;outline-offset:2px}
+.sunpetal-hud-button:is([aria-expanded=true],[aria-pressed=true]){background:#dcebd7;box-shadow:inset 0 0 0 1px #8ba680,var(--hud-shadow)}
+body.sunpetal-play>main>aside.sunpetal-drawer{position:fixed;z-index:14;right:var(--hud-right);top:calc(var(--hud-top) + 67px);bottom:var(--hud-bottom);width:min(350px,calc(100vw - 24px));max-height:none;overflow:auto;overscroll-behavior:contain;margin:0;background:#fff9effb;border:1px solid var(--hud-gold);border-radius:22px;padding:14px;box-shadow:0 12px 35px #283e3565;transform:translateX(calc(100% + 25px));visibility:hidden;transition:transform .18s ease,visibility .18s}
+body[data-hud-menu=true]>main>aside.sunpetal-drawer{transform:none;visibility:visible}
+.sunpetal-drawer-head{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-bottom:12px}
+.sunpetal-drawer-head strong{font:700 25px Georgia;color:var(--hud-ink);display:block}.sunpetal-drawer-head .sunpetal-hud-button{box-shadow:none;min-width:44px}
+.sunpetal-quick-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 14px}
+.sunpetal-quick-menu .sunpetal-hud-button{box-shadow:none;background:#f3eddb}
+.sunpetal-player-switch{grid-column:1/-1;display:block;padding:9px;border:1px solid #d4c7a8;border-radius:12px;background:#f1ead7;color:var(--hud-ink);font-size:13px;font-weight:700;text-decoration:none;text-align:center}
+.sunpetal-menu-backdrop{position:fixed;inset:0;z-index:10;border:0;border-radius:0;background:#132c233e;padding:0;touch-action:manipulation}
+.sunpetal-menu-backdrop[hidden]{display:none!important}
+body.sunpetal-play>nav#zones{display:none;position:fixed;left:var(--hud-left);right:auto;top:calc(var(--hud-top) + 67px);z-index:14;padding:13px;gap:7px;flex-wrap:wrap;align-content:start;width:min(375px,calc(100vw - 24px));max-height:calc(100dvh - 92px);overflow:auto;border:1px solid var(--hud-gold);border-radius:23px;box-shadow:0 12px 35px #283e3565;background:#fff9effb}
+body[data-hud-map=true]>nav#zones{display:flex}
+.sunpetal-map-note{width:100%;padding:1px 3px 7px;display:grid;gap:4px}.sunpetal-map-note strong{font:700 24px Georgia;color:var(--hud-ink)}.sunpetal-map-note span{font-size:12px;color:#786747;max-width:260px}
+.sunpetal-map-close{margin-left:auto;box-shadow:none}
+body.sunpetal-play :is(#view>.controls,#stage>.overlay){position:absolute;left:var(--hud-left);top:calc(var(--hud-top) + 67px);right:auto;max-width:min(440px,calc(100% - 24px));z-index:5;padding:0;background:none;border:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;pointer-events:none}
+body.sunpetal-play :is(#view>.controls,#stage>.overlay)>button{pointer-events:auto;border:1px solid var(--hud-gold);background:var(--hud-cream);box-shadow:var(--hud-shadow);min-height:42px;font-size:12px;color:var(--hud-ink);font-weight:750;border-radius:13px;padding:8px 11px}
+body.sunpetal-play :is(#view>.controls,#stage>.overlay)>button[aria-pressed=true]{background:#dcebd7}
+body.sunpetal-play:not([data-hud-tools=true]) :is(#view>.controls,#stage>.overlay)>button:not(.sunpetal-camera-toggle,.sunpetal-decorate-button){display:none}
+body.sunpetal-play :is(#view>.controls,#stage>.overlay)>button.sunpetal-camera-toggle{order:-2;min-width:49px;padding:5px 8px}
+body.sunpetal-play :is(#view>.controls,#stage>.overlay)>button.sunpetal-decorate-button{order:-1;background:#4f795b;color:#fff8e9;border:1px solid #dfc797;min-height:46px}
+body.sunpetal-play #bloom{display:none!important}
+body.sunpetal-play :is(#status,#stats){display:none!important}
+body.sunpetal-play #loading{z-index:20;font:700 22px Georgia;color:#50775b;background:radial-gradient(ellipse,#fffdf3,#f4ead3);padding:24px;text-align:center}
+body.sunpetal-play #loading:not([hidden])::before{content:'✿';position:absolute;left:50%;top:calc(50% - 65px);transform:translateX(-50%);font:46px Georgia;color:#c09d5b;animation:petal-loading 2.8s ease-in-out infinite}
+@keyframes petal-loading{50%{opacity:.45;transform:translateX(-50%) rotate(45deg) scale(.9)}}
+.sunpetal-guide-anchor{position:fixed;z-index:8;right:var(--hud-right);top:calc(var(--hud-top) + 70px);width:min(270px,34vw);pointer-events:auto}
+.sunpetal-guide-anchor .sunpetal-tutorial{background:var(--hud-cream);box-shadow:var(--hud-shadow);border-color:var(--hud-gold);border-radius:20px;margin:0;padding:10px}
+.sunpetal-guide-anchor .sunpetal-tutorial small,.sunpetal-guide-anchor .sunpetal-tutorial details{display:none}
+.sunpetal-guide-anchor .sunpetal-tutorial h3{font-size:17px;margin-top:6px}.sunpetal-guide-anchor .sunpetal-tutorial p{font-size:12px;line-height:1.35;margin:5px 0}
+.sunpetal-guide-anchor .tutorial-head strong{font-size:15px}.sunpetal-guide-anchor .tutorial-head span{font-size:11px}
+.sunpetal-guide-anchor .tutorial-toggle{border-radius:10px;min-height:35px;margin-top:4px}
+body[data-hud-menu=true] .sunpetal-guide-anchor,body[data-hud-map=true] .sunpetal-guide-anchor{visibility:hidden}
+.sunpetal-toast{position:absolute;z-index:24;left:50%;bottom:calc(var(--hud-bottom) + 150px);transform:translateX(-50%);background:#fff6db;color:#526849;border:1px solid #d0b773;border-radius:20px;padding:12px 19px;font:700 14px system-ui;text-align:center;max-width:85vw;box-shadow:var(--hud-shadow);pointer-events:none}
+.sunpetal-toast[hidden]{display:none}
+body[data-build-mode=true]>.sunpetal-guide-anchor,body[data-build-mode=true]>.sunpetal-menu-backdrop,body[data-build-mode=true]>header,body[data-build-mode=true]>nav,body[data-build-mode=true]>main>aside{display:none!important}
+body[data-build-mode=true] :is(#view>.controls,#stage>.overlay){display:none!important}
+body.sunpetal-play[data-build-mode=true] main{z-index:30}
+body.sunpetal-play .waygate-near{bottom:calc(var(--hud-bottom) + 24px);left:50%}
+body.sunpetal-play #browseCounter{bottom:calc(var(--hud-bottom) + 54px)}
+body.sunpetal-play .waygate-arrive{top:calc(var(--hud-top) + 126px)}
+body.sunpetal-play .waygate-dialog{z-index:18}
+body.sunpetal-play #commerce{z-index:26}
+body.sunpetal-play :is(.pin,.label){background:#fff7deef;border-color:#d1c293;color:#47694d;border-radius:13px;font-weight:700}
+@media(max-width:780px),(pointer:coarse){
+ body.sunpetal-play{--hud-top:max(9px,env(safe-area-inset-top));--hud-left:max(9px,env(safe-area-inset-left));--hud-right:max(9px,env(safe-area-inset-right));--hud-bottom:max(9px,env(safe-area-inset-bottom))}
+ .sunpetal-location{padding:5px 8px 5px 5px;gap:5px;max-width:49vw;border-radius:18px}
+ .sunpetal-seal{width:32px;height:32px;font-size:27px}
+ .sunpetal-location h1{font-size:16px}.sunpetal-location small{font-size:8px;letter-spacing:.6px}
+ .sunpetal-header-tools,.sunpetal-header-buttons{gap:4px}
+ .sunpetal-header-tools #wallet{font-size:0;padding:6px 7px;max-width:90px}.sunpetal-header-tools #wallet::after{content:attr(data-short);font-size:12px}
+ .sunpetal-hud-button{min-width:44px;min-height:44px;padding:4px 6px;border-radius:13px}.hud-symbol{font-size:20px}.hud-label{font-size:9px}
+ body.sunpetal-play :is(#view>.controls,#stage>.overlay){top:calc(var(--hud-top) + 55px);max-width:calc(100% - 18px)}
+ body.sunpetal-play :is(#view>.controls,#stage>.overlay)>button{font-size:12px}
+ body.sunpetal-play>main>aside.sunpetal-drawer{top:calc(var(--hud-top) + 54px);width:min(345px,calc(100vw - 18px))}
+ body.sunpetal-play>nav#zones{top:calc(var(--hud-top) + 54px)}
+ .sunpetal-guide-anchor{width:min(195px,49vw);top:calc(var(--hud-top) + 108px)}
+ .sunpetal-guide-anchor .sunpetal-tutorial{padding:8px;border-radius:16px}
+ .sunpetal-guide-anchor .sunpetal-tutorial h3{font-size:15px}.sunpetal-guide-anchor .sunpetal-tutorial p{font-size:11px}
+ .sunpetal-guide-anchor .tutorial-head strong{font-size:13px}
+ .sunpetal-guide-anchor .tutorial-toggle{min-height:32px;font-size:11px!important}
+ body.sunpetal-play .waygate-near{bottom:calc(var(--hud-bottom) + 19px);left:auto;right:var(--hud-right);transform:none;max-width:calc(100% - 145px);white-space:normal}
+ body.sunpetal-play #browseCounter{bottom:calc(var(--hud-bottom) + 52px);left:auto;right:var(--hud-right);transform:none;max-width:calc(100% - 145px);white-space:normal}
 }
-@media(min-width:781px) and (max-width:1100px){
- body>header>div{padding:7px 9px;gap:5px}
- body>header h1{font-size:18px}
- body>header p{display:none}
- body>header a,body>header button{font-size:12px}
- .desktop-hud-controls button{padding:7px 9px}
- body>main>aside{width:300px}
- .desktop-guide-anchor{width:260px}
- #view>.controls,#stage>.overlay{max-width:calc(100% - 285px)}
-}
+@media (max-width:410px){.sunpetal-location{max-width:44vw}.sunpetal-location h1{font-size:15px}.sunpetal-header-tools #wallet{display:none}.sunpetal-guide-anchor{width:175px}}
+@media (max-height:480px){.sunpetal-guide-anchor{top:calc(var(--hud-top) + 54px);width:180px}.sunpetal-guide-anchor .sunpetal-tutorial p{font-size:11px}.sunpetal-guide-anchor .sunpetal-tutorial h3{font-size:14px}.sunpetal-location h1{font-size:17px}}
+@media(prefers-reduced-motion:reduce){body.sunpetal-play #loading::before{animation:none}body.sunpetal-play>main>aside{transition:none}}
+
+@media(max-width:410px){body.sunpetal-play #wallet{display:block;position:fixed;right:var(--hud-right);top:calc(var(--hud-top) + 56px);border-radius:14px;padding:6px 9px}}
+
+body.sunpetal-play:not([data-hud-ready=true])>header,body.sunpetal-play:not([data-hud-ready=true])>nav,body.sunpetal-play:not([data-hud-ready=true])>main>aside{visibility:hidden}
+body.sunpetal-play:not([data-hud-ready=true]) :is(#view>.controls,#stage>.overlay){visibility:hidden}
+
+body.sunpetal-play:not([data-hud-debug=true]) .reset-finds{display:none}

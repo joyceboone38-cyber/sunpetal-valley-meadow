@@ -1,4 +1,4 @@
-import {tutorialAction} from './tutorial.mjs?v=shared-wardrobe-1';
+import {tutorialAction} from './tutorial.mjs?v=player-hud-2';
 import {CATALOG} from './town-shop-catalog.mjs';
 export const HOURS={bakery:[7,19],cafe:[8,22],flower:[9,20],general:[8,22],boutique:[9,21],workshop:[10,20]};
 const KEY='sunpetal-plaza-commerce-preview-v1';
@@ -37,7 +37,7 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
  function render(){
   content.replaceChildren();filter.replaceChildren();updateWallet();
   if(showBag){
-   title.textContent='Your bag';announce('Purchased items in this private preview. Live inventory is untouched.');
+   title.textContent='Your bag';announce('Your purchases and treasures.');
    const byKey=new Map();for(const list of Object.values(CATALOG))for(const item of list)byKey.set(item.type+'|'+item.id,item);
    const grouped={};for(const item of byKey.values()){const count=itemCount(state,item);if(count) (grouped[item.type]??=[]).push({item,count});}
    for(const k of kinds){if(!grouped[k]?.length)continue;content.append(el('h3',groupNames[k]));for(const {item,count}of grouped[k]){const row=el('div',undefined,'stockRow');row.append(el('span',item.icon+' '+item.name),el('strong','×'+count));content.append(row);}}
@@ -45,7 +45,7 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
    return;
   }
   if(!active)return;
-  title.textContent=shopName(active);announce('Private test counter · open for preview · normal hours '+hoursText(active));
+  title.textContent=shopName(active);announce('Welcome! · Shop hours '+hoursText(active));
   const items=CATALOG[active]??[];const available=['all',...new Set(items.map(i=>i.type))];
   for(const k of available){const b=el('button',k==='all'?'All':groupNames[k]);b.type='button';b.setAttribute('aria-pressed',String(tab===k));b.onclick=()=>{tab=k;render()};filter.append(b);}
   for(const item of items.filter(i=>tab==='all'||i.type===tab)){
