@@ -131,3 +131,5 @@ body.title-open{padding:0;overflow:hidden;background:#f6c6d6}
 /* Style labels are neutral and readable on both wardrobes. */
 .look small{font-size:11px;letter-spacing:.1px;color:#837044}
 .filters button{white-space:nowrap}
+
+.wardrobe-play-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}.wardrobe-play-actions #play-together{background:linear-gradient(#f7e8c5,#efe0ac);color:#4e7156;border:1px solid #c9b680;font-weight:750;border-radius:999px;padding:11px 18px}.wardrobe-play-actions #play-together[hidden]{display:none!important}@media(max-width:460px){.wardrobe-play-actions{justify-content:center;width:100%}.wardrobe-play-actions button{flex:1;white-space:nowrap}}

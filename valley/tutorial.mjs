@@ -1,5 +1,5 @@
 // Action-backed onboarding for the redesigned valley. No legacy character or save reset.
-import {readTravelState,PLAYER_LOOKS} from './world-travel.mjs?v=player-hud-2';
+import {readTravelState,PLAYER_LOOKS} from './world-travel.mjs?v=coop-1';
 import {BASE_LOOK} from './player-look-data.mjs';
 export const TUTORIAL_KEY='sunpetal-tutorial-v1';
 export const LESSONS=Object.freeze([

@@ -1,5 +1,5 @@
 import {snapHomePosition} from './home-parts-catalog.mjs';
-import {tutorialAction} from './tutorial.mjs?v=player-hud-2';
+import {tutorialAction} from './tutorial.mjs?v=together-1';
 import {catalogAssets,catalogCollections,catalogCategories,blockedReason} from './world-build-catalog.mjs?v=homeparts-1';
 // Edit only registered existing individual props; no cloning or new items.
 // Independent per-region saves. Scene keys are tied to authored asset + original position.

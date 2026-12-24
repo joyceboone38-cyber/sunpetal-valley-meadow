@@ -3,8 +3,8 @@
 import {NARRATION,LETTER} from '../story/prologue-text.js';
 import {runPetals} from './launch-petals.mjs';
 import {SHARED_LOOKS,BASE_LOOK} from './player-look-data.mjs';
-import {readTravelState,selectPlayer} from './world-travel.mjs?v=player-hud-2';
-import {restoreTravelSession,saveCurrentGame,getResumeVisit,hasConnectedProgress,isIntroSeen,markIntroSeen,mountSaveDialog,resumeURL,lastSaved,formatSaveTime,REGION_IDS} from './save-system.mjs?v=player-hud-2';
+import {readTravelState,selectPlayer} from './world-travel.mjs?v=coop-1';
+import {restoreTravelSession,saveCurrentGame,getResumeVisit,hasConnectedProgress,isIntroSeen,markIntroSeen,mountSaveDialog,resumeURL,lastSaved,formatSaveTime,REGION_IDS} from './save-system.mjs?v=coop-1';
 restoreTravelSession();
 const $=s=>document.querySelector(s),title=$('#title-screen'),panel=$('#launch-panel'),opening=$('#opening-stage'),wardrobe=$('#wardrobe-screen'),cards=$('.wardrobe');
 const current=readTravelState(),originalProfile=current.player;
@@ -14,6 +14,7 @@ if(!memory||typeof memory!=='object'||Array.isArray(memory))memory={};
 memory[profile]=look;
 const query=new URLSearchParams(location.search),ret=query.get('return'),region=query.get('biome');
 const returning=ret==='biome'||ret==='plaza'||ret==='village';
+const alreadyTogether=(()=>{try{return window.parent!==window&&!!window.parent.sunpetalCoopShell}catch{return false}})();
 // Outfit filters describe the look itself, never which best friend modeled it.
 const OUTFIT_STYLES=Object.freeze({
  plaza_joy_hibiscus:['cozy'],
@@ -38,10 +39,10 @@ const nameOf=p=>p==='taylor'?'Taylor':'Joy';
 function returnURL(){
  const r=ret==='biome'&&REGION_IDS.includes(region)&&region!=='village'?region:'village';
  const u=new URL(r==='village'?'./town-square.html':'./biome-layout.html',import.meta.url);
- if(r!=='village')u.searchParams.set('biome',r);u.searchParams.set('resume','1');u.searchParams.set('v','player-hud-2');return u.href;
+ if(r!=='village')u.searchParams.set('biome',r);u.searchParams.set('resume','1');u.searchParams.set('v','coop-1');return u.href;
 }
 function newURL(){
- const u=new URL('./town-square.html',import.meta.url);u.searchParams.set('start','1');u.searchParams.set('intro','1');u.searchParams.set('v','player-hud-2');return u.href;
+ const u=new URL('./town-square.html',import.meta.url);u.searchParams.set('start','1');u.searchParams.set('intro','1');u.searchParams.set('v','coop-1');return u.href;
 }
 function hideTitle(){
  title.hidden=true;document.body.classList.remove('title-open');stopPetals?.();stopPetals=null;title.querySelector('canvas.petals')?.remove();
@@ -81,6 +82,7 @@ function playMenu(){
  [
   ['Continue · '+nameOf(profile),continueGame,true],
   ['Choose player & outfit',()=>openWardrobe('select')],
+  ...(!alreadyTogether?[['Play together',()=>openWardrobe('coop')]]:[]),
   ['Watch the opening again',()=>beginOpening(()=>{showTitle();playMenu();})],
   ['Back',leaveMenu]
  ],'No saved progress is reset.');
@@ -105,7 +107,7 @@ panel.onclick=e=>{if(e.target===panel)leaveMenu();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){leaveMenu();e.stopPropagation();}});
 function openWardrobe(mode){
  launchMode=mode;leaveMenu();hideTitle();opening.hidden=true;wardrobe.hidden=false;
- $('#play').textContent=mode==='return'?'Wear & return ✿':mode==='first'?'Begin adventure ✿':'Enter valley ✿';refresh();
+ $('#play').textContent=mode==='return'?'Wear & return ✿':mode==='first'?'Begin adventure ✿':mode==='coop'?'Play together ♡':'Enter valley ✿';const together=$('#play-together');if(together)together.hidden=alreadyTogether||mode==='return'||mode==='coop';refresh();
 }
 for(const [id,d] of Object.entries(SHARED_LOOKS)){
  const b=document.createElement('button');b.className='look';b.dataset.look=id;const styles=OUTFIT_STYLES[id]??['cozy'];b.dataset.styles=styles.join(' ');
@@ -124,7 +126,14 @@ for(const b of document.querySelectorAll('[data-profile]'))b.onclick=()=>{memory
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=b.dataset.filter;refresh();};
 $('#wardrobe-back').onclick=()=>showTitle();
 function enterFirst(){if(!commitSelection())return;markIntroSeen(profile);location.assign(newURL());}
+function enterTogether(){
+ const finish=()=>{if(!commitSelection())return;markIntroSeen(profile);const visit=new URL(resumeURL(profile));if(alreadyTogether){location.assign(visit.href);return}
+  const url=new URL('./coop-session.html',import.meta.url);url.searchParams.set('scene',visit.pathname.split('/').pop());url.searchParams.set('query',visit.searchParams.toString());url.searchParams.set('open','1');location.assign(url.href)};
+ if(launchMode!=='first'&&!getResumeVisit(profile)&&!isIntroSeen(profile)&&(!hasConnectedProgress()||profile!==originalProfile))beginOpening(finish);else finish();
+}
+const togetherButton=$('#play-together');if(togetherButton)togetherButton.onclick=enterTogether;
 $('#play').onclick=()=>{
+ if(launchMode==='coop'){enterTogether();return;}
  if(launchMode==='return'){if(commitSelection())location.assign(returnURL());return;}
  if(launchMode==='first'){enterFirst();return;}
  // A second best friend who has not played yet can have the same original

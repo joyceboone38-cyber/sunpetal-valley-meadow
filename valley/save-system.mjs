@@ -16,7 +16,7 @@ const keyOK=k=>typeof k==='string'&&k.startsWith(PREFIX)&&!SKIP.test(k);
 const objectOK=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const parsed=(value,fallback=null)=>{try{const result=JSON.parse(value);return objectOK(result)?result:fallback;}catch{return fallback;}};
 function read(storage,key){try{return storage?.getItem(key)??null}catch{return null;}}
-export function getActiveProfile(storage=globalThis.localStorage){const p=read(storage,PROFILE_KEY);return profileOK(p)?p:(read(storage,LOOK_KEY)?.startsWith('plaza_taylor_')?'taylor':'joy');}
+export function getActiveProfile(storage=globalThis.localStorage){if(storage===globalThis.localStorage)try{const frozen=window.parent!==window?window.parent.sunpetalCoopShell?.identity.player:null;if(profileOK(frozen))return frozen}catch{}const p=read(storage,PROFILE_KEY);return profileOK(p)?p:(read(storage,LOOK_KEY)?.startsWith('plaza_taylor_')?'taylor':'joy');}
 function cleanPosition(p){
  if(!objectOK(p)||![p.x,p.z].every(Number.isFinite)||Math.abs(p.x)>500||Math.abs(p.z)>500)return null;
  const v={x:p.x,z:p.z};
@@ -145,7 +145,7 @@ export function installAutosave({getVisit=()=>({}),interval=20000}={}){
  return {save,dispose(){active=false;clearInterval(timer);document.removeEventListener('visibilitychange',hide);globalThis.removeEventListener('pagehide',save);}};
 }
 let mounted=null;
-export function resumeURL(profile=getActiveProfile(),storage=globalThis.localStorage){const visit=getResumeVisit(profile,storage),r=visit?.region??'village',url=new URL(r==='village'?'./town-square.html':'./biome-layout.html',import.meta.url);if(r!=='village')url.searchParams.set('biome',r);url.searchParams.set('resume','1');url.searchParams.set('v','player-hud-2');return url.href;}
+export function resumeURL(profile=getActiveProfile(),storage=globalThis.localStorage){const visit=getResumeVisit(profile,storage),r=visit?.region??'village',url=new URL(r==='village'?'./town-square.html':'./biome-layout.html',import.meta.url);if(r!=='village')url.searchParams.set('biome',r);url.searchParams.set('resume','1');url.searchParams.set('v','coop-1');return url.href;}
 export function mountSaveDialog({getVisit=()=>({}),onImported=()=>location.assign(resumeURL())}={}){
  if(mounted){mounted.setVisit(getVisit);return mounted;}
  const style=document.createElement('style');style.textContent=`

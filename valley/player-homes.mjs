@@ -1,6 +1,6 @@
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import * as T from 'three';
-import {readTravelState} from './world-travel.mjs?v=player-hud-2';
+import {readTravelState} from './world-travel.mjs?v=coop-1';
 import {SHARED_LOOKS} from './player-look-data.mjs';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 // Tiny orbit control uses existing Three.js only; no optional addon dependency.

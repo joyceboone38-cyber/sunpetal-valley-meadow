@@ -1,5 +1,5 @@
 import {PLAYER_LABELS,SHARED_LOOKS,BASE_LOOK} from './player-look-data.mjs';
-import {persistTravelSession} from './save-system.mjs?v=player-hud-2';
+import {persistTravelSession} from './save-system.mjs?v=coop-1';
 // Private interconnected-world preview. Layout and game saves remain separate.
 export const REGIONS=Object.freeze({
  village:{label:'Sunpetal Village',x:0,z:44,yaw:0,inside:-1},
@@ -26,7 +26,7 @@ export function urlFor(from,to,base=location.href){
  if(!canTravel(from,to))throw Error('Unconnected gate');
  const u=new URL(to==='village'?'town-square.html':'biome-layout.html',base);
  if(to!=='village')u.searchParams.set('biome',to);
- u.searchParams.set('travel','1');u.searchParams.set('from',from);return u.href;
+ u.searchParams.set('travel','1');u.searchParams.set('from',from);u.searchParams.set('v','coop-1');return u.href;
 }
 export const BUS_STOPS=Object.freeze({
  village:[{x:10,z:39.5,yaw:0,label:'Plaza bus stop'}],
@@ -42,7 +42,7 @@ export const BUS_STOPS=Object.freeze({
 export const busNeighbors=id=>BUS_STOPS[id]?Object.keys(BUS_STOPS).filter(k=>k!==id):[];
 export const busPoint=(id,i=0)=>{const s=BUS_STOPS[id][i];return {x:s.x+Math.sin(s.yaw)*2.75,z:s.z+Math.cos(s.yaw)*2.75,yaw:s.yaw}};
 export const busNear=(id,x,z)=>BUS_STOPS[id]?.findIndex(s=>Math.hypot(x-s.x,z-s.z)<=3.75)??-1;
-export function busUrl(from,to,base=location.href){if(!busNeighbors(from).includes(to))throw Error('Unknown bus route');const u=new URL(to==='village'?'town-square.html':'biome-layout.html',base);if(to!=='village')u.searchParams.set('biome',to);u.searchParams.set('bus','1');u.searchParams.set('from',from);return u.href;}
+export function busUrl(from,to,base=location.href){if(!busNeighbors(from).includes(to))throw Error('Unknown bus route');const u=new URL(to==='village'?'town-square.html':'biome-layout.html',base);if(to!=='village')u.searchParams.set('biome',to);u.searchParams.set('bus','1');u.searchParams.set('from',from);u.searchParams.set('v','coop-1');return u.href;}
 export function hasBusArrival(id,url=location.href){const p=new URL(url).searchParams;return p.get('bus')==='1'&&busNeighbors(p.get('from')).includes(id);}
 export const hasArrival=(id,url=location.href)=>{const p=new URL(url).searchParams;return p.get('travel')==='1'&&canTravel(p.get('from'),id)};
 const KEY='sunpetal-world-travel-test-state-v1';
@@ -50,13 +50,16 @@ export const PLAYER_KEY='sunpetal-selected-player-v1';
 export const PLAYER_LOOKS=PLAYER_LABELS;
 export const PROFILE_KEY='sunpetal-player-profile-v1';
 export const validPlayer=id=>Object.hasOwn(PLAYER_LOOKS,id)?id:'plaza_joy_hibiscus';
+function coopShell(){try{return window.parent!==window?window.parent.sunpetalCoopShell:null}catch{return null}}
 export function readTravelState(storage=globalThis.sessionStorage,preferences=globalThis.localStorage){
  let look=null,player=null,s={};try{look=preferences?.getItem(PLAYER_KEY);player=preferences?.getItem(PROFILE_KEY)}catch{}try{s=JSON.parse(storage?.getItem(KEY)||'{}')||{}}catch{}
+ const frozen=storage===globalThis.sessionStorage&&preferences===globalThis.localStorage?coopShell()?.identity:null;if(frozen){look=frozen.look;player=frozen.player}
  return {night:!!s.night,bag:s.bag&&typeof s.bag==='object'?s.bag:{},look:validPlayer(look||s.look),player:['joy','taylor'].includes(player)?player:(SHARED_LOOKS[validPlayer(look||s.look)].person)};
 }
 export function saveTravelState(patch,storage=globalThis.sessionStorage){const next={...readTravelState(storage),...patch};next.look=validPlayer(next.look);try{storage?.setItem(KEY,JSON.stringify(next));if(storage===globalThis.sessionStorage)persistTravelSession(globalThis.localStorage,storage)}catch{}return next}
 export function selectPlayer(look,preferences=globalThis.localStorage,session=globalThis.sessionStorage,profile=null){
- if(!Object.hasOwn(PLAYER_LOOKS,look))return false;try{preferences?.setItem(PLAYER_KEY,look);if(['joy','taylor'].includes(profile))preferences?.setItem(PROFILE_KEY,profile)}catch{}
+ if(!Object.hasOwn(PLAYER_LOOKS,look))return false;if(preferences===globalThis.localStorage&&session===globalThis.sessionStorage){const sh=coopShell();sh?.setIdentity({player:['joy','taylor'].includes(profile)?profile:sh.identity.player,look})}
+ try{preferences?.setItem(PLAYER_KEY,look);if(['joy','taylor'].includes(profile))preferences?.setItem(PROFILE_KEY,profile)}catch{}
  saveTravelState({look},session);return true;
 }
 export function mountTravel({id,stage,approachGate,walkGate,onOpen,onBlocked,onTravel,position,isWalking,approachBus,canInteract=()=>true}){
