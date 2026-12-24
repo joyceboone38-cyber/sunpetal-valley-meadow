@@ -6,3 +6,14 @@
 .cooking-card button{min-height:42px;font-weight:700;background:#dce9d6;border:1px solid #a8bb9c;color:#395946;border-radius:12px;padding:.45rem .9rem;touch-action:manipulation}.cooking-card button:disabled{background:#eee8d8;color:#837b70;border-color:#d8cdb8}
 .cooking-list{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.5rem}.cooking-recipe{border:1px solid #e2d2ab;border-radius:13px;background:#fffdf5;padding:.7rem;display:grid;align-content:start;gap:.4rem}.cooking-recipe h3{font-size:1rem}.cooking-recipe p{font-size:.82rem;line-height:1.35}.cooking-requirements{color:#6d5a41}.cooking-progress{display:flex;align-items:center;gap:.7rem;padding:.6rem}.cooking-progress progress{flex:1;accent-color:#839f70}.cooking-ready{display:flex;align-items:center;gap:.4rem}.cooking-ready input{width:20px;height:20px}
 @media(max-height:460px){.cooking-card{gap:.4rem;padding:10px}.cooking-card header small{display:none}.cooking-card h2{font-size:1.1rem}}
+
+/* Four-star recipe mastery: a compact row, readable without widening the cookbook. */
+.cooking-card .cooking-mastery-intro{font-size:.77rem;line-height:1.3;color:#756244}
+.cooking-card .cooking-message{font-size:.89rem;line-height:1.35}
+.cooking-mastery{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:.45rem;row-gap:.14rem;padding:.24rem .15rem .29rem;border-bottom:1px solid #eee2c3;min-width:0}
+.cooking-stars{white-space:nowrap;color:#9b681d;font:700 1.05rem Georgia,serif;letter-spacing:.075em;line-height:1.05}
+.cooking-mastery-caption{font-size:.73rem;line-height:1.2;font-weight:700;color:#69552d;text-align:right;white-space:nowrap}
+.cooking-mastery-meter{grid-column:1/-1;height:5px;border-radius:999px;background:#eae0c9;overflow:hidden}
+.cooking-mastery-fill{display:block;height:100%;border-radius:inherit;background:#b78837;min-width:0}
+@media(max-width:420px){.cooking-mastery-caption{font-size:.72rem}.cooking-stars{font-size:1rem}.cooking-card .cooking-mastery-intro{font-size:.75rem}}
+@media(max-height:460px){.cooking-card .cooking-mastery-intro{display:none}.cooking-mastery{row-gap:.1rem;padding:.17rem .1rem}}

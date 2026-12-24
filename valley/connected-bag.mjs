@@ -1,4 +1,4 @@
-import {readGateState,WAYGATE_QUESTS} from './waygate-quests.mjs?v=ancient-relics-1';
+import {readGateState,WAYGATE_QUESTS} from './waygate-quests.mjs?v=recipe-mastery-1';
 // The region bag reads the same saved purchases and collected items as the
 // village shop bag; it is a read-only inventory view, not a second inventory.
 import {readTravelState} from './world-travel.mjs';
