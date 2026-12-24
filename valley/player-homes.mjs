@@ -97,7 +97,7 @@ const plot=box(p,q.w+3.3,.06,q.d+4.9,0,-.015,1.0,MAT('#93a879'));plot.castShadow
 for(let story=0;story<q.levels;story++){const y=base+story*2.8;
  // Real openings are assembled from individual modular cells and infill, not a solid painted wall.
  const gothic=q.form==='gothic',tall=q.form==='victorian'&&story===1;
- for(let side of [-1,1]){const wins=[];for(let x of [-W*.68,0,W*.68]){if(story===0&&side===1&&x===0)wins.push({x:0,w:q.form==='stone'?1.90:1.36,h:2.24,bottom:0,door:true});else if(!(q.form==='victorian'&&story===1&&side===1&&x===0))wins.push({x,w:gothic?1.08:tall?1.20:1.10,h:gothic?1.43:tall?1.70:1.23,bottom:gothic?.45:tall?.53:.78,arch:gothic})}facadeWall(p,q,0,y,side*D,q.w,story,side===1?0:Math.PI,wins);
+ for(let side of [-1,1]){const wins=[];for(let x of [-W*.68,0,W*.68]){if(story===0&&side===1&&x===0)wins.push({x:0,w:q.form==='stone'?1.90:1.36,h:2.24,bottom:0,door:true});else if(q.form==='victorian'&&story===1&&side===1&&x===0)wins.push({x:0,w:2.48,h:2.28,bottom:.28,door:true});else wins.push({x,w:gothic?1.08:tall?1.20:1.10,h:gothic?1.43:tall?1.70:1.23,bottom:gothic?.45:tall?.53:.78,arch:gothic})}facadeWall(p,q,0,y,side*D,q.w,story,side===1?0:Math.PI,wins);
  const sides=[-D*.59,D*.59].map(x=>({x,w:gothic?1.02:1.08,h:gothic?1.40:1.25,bottom:gothic?.45:.75,arch:gothic}));facadeWall(p,q,side*W,y,0,q.d,story,side*Math.PI/2,sides);}
  for(let side of [-1,1]){box(p,q.w+.28,.13,.22,0,y+2.72,side*D,tr);box(p,.22,.13,q.d+.25,side*W,y+2.72,0,tr)}
  }
