@@ -1,4 +1,4 @@
-import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=2';
+import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=lot-return-1';
 // One in-world interface across desktop and touch devices. Keep game systems and
 // their controls intact; the HUD only reorganizes them.
 export function mountPlayHud({getVisit=()=>({})}={}){

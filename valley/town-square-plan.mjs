@@ -17,7 +17,7 @@ export const annexIds=new Set(['northwest','northeast','westlane01','westlane03'
 export const extraObstacles=[];
 export const gates={arrival:[0,44,0],homes:[0,-42,0]};
 export const boundaries={x:[-48,48],z:[-48,48]};
-export const homeLots=[{player:'joy',name:'Joy’s home lot',x:-16,z:-62,w:25,d:20},{player:'tay',name:'Taylor’s home lot',x:16,z:-62,w:25,d:20}];
+export const homeLots=[{player:'joy',name:'Joy’s home lot',x:-16,z:-62,w:25,d:24},{player:'tay',name:'Taylor’s home lot',x:16,z:-62,w:25,d:24}];
 let playerHomeObstacle=()=>false,residentHomes=[];
 export function setResidentHomes(homes=[]){residentHomes=homes.slice()}
 export function residentShellReplaced(id){return residentHomes.some(h=>h.shell===id)}

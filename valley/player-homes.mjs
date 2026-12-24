@@ -1,5 +1,5 @@
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
-import {homeLotPlayer,homeLotName,homeBuildURL} from './home-navigation.mjs?v=2';
+import {homeLotPlayer,homeLotName,homeBuildURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=lot-return-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import * as T from 'three';
@@ -299,10 +299,10 @@ el('floor').onclick=()=>{floor=(floor+1)%home.levels;setMode(mode,true)};
 el('styles').innerHTML=HOMES.map(q=>'<button data-home="'+q.id+'"><strong>'+q.name+'</strong><small>'+q.note+'</small></button>').join('');
 for(let b of el('styles').querySelectorAll('button'))b.onclick=()=>{home=HOMES.find(q=>q.id===b.dataset.home);floor=0;renderHome();update()};
 const load=()=>{try{return JSON.parse(localStorage.getItem(HOME_KEY)||'{}')}catch{return {}}};
-const returnVillage=document.querySelector('a[href^="./town-square.html"]');if(returnVillage)returnVillage.href='./town-square.html?homeReturn='+homeOwner+'&v=placed-homes-1';
+const returnVillage=document.querySelector('a[href^="./town-square.html"]');if(returnVillage)returnVillage.href=villageHomeURL(homeOwner);
 const buildLink=el('build-own-home');buildLink.href=homeBuildURL(homeOwner);buildLink.textContent='⌂ Build on '+homeLotName(homeOwner)+'’s personal lot';el('home-choice-note').textContent='Tap a finished design below, then Place for '+homeLotName(homeOwner)+'. Or open the personal construction lot to design one from parts.';const topBuild=el('header-build-home');if(topBuild){topBuild.href=homeBuildURL(homeOwner);topBuild.textContent='Build my home'}
 function update(){for(let b of el('styles').querySelectorAll('button'))b.classList.toggle('active',b.dataset.home===home.id);let s=load();el('chosen').textContent='Joy: '+(HOMES.find(q=>q.id===s.joy)?.name||'Not chosen')+' · Taylor: '+(HOMES.find(q=>q.id===s.tay)?.name||'Not chosen')}
-for(let who of ['joy','tay'])el(who).onclick=()=>{const s=load();s[who]=home.id;localStorage.setItem(HOME_KEY,JSON.stringify(s));update();el('chosen').textContent=home.name+' placed on '+homeLotName(who)+'’s village lot. Return to the village to visit it.'};
+for(let who of ['joy','tay'])el(who).onclick=()=>{const s=load();s[who]=home.id;localStorage.setItem(HOME_KEY,JSON.stringify(s));setLotSource(who,'ready');update();el('chosen').textContent=home.name+' placed on '+homeLotName(who)+'’s village lot. Return to the village to visit it.'};
 function key(e,on){const map={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};const k=map[e.key?.toLowerCase()]||e.key?.toLowerCase();if(mode==='walk'&&['w','a','s','d'].includes(k)){e.preventDefault();keys[k]=on}}
 addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));addEventListener('blur',()=>keys={});for(let b of el('keys').querySelectorAll('button')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onpointerup=b.onpointercancel=()=>keys[b.dataset.key]=false;}
 function valid(x,z){const W=home.w/2,D=home.d/2;let inMain=x>=-W+.25&&x<=W-.25&&z>=-D+.25&&z<=D+.12;

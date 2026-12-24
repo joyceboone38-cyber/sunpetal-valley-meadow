@@ -8,9 +8,10 @@ import {readTravelState} from './world-travel.mjs';
 import {restoreTravelSession} from './save-system.mjs?v=coop-1';
 import {mountMobileJoystick} from './mobile-joystick.mjs';
 const $=s=>document.querySelector(s),stage=$('#stage'),loading=$('#loading');
-const id=new URL(location.href).searchParams.get('home'),home=NPC_HOME_BY_ID[id];
+const params=new URL(location.href).searchParams,id=params.get('home'),home=NPC_HOME_BY_ID[id],owner=['joy','tay'].includes(params.get('owner'))?params.get('owner'):null;
+const outside=()=>owner?'./town-square.html?homeReturn='+owner+'&v=lot-return-1':npcHomeReturnURL(home);
 if(!home){loading.textContent='Unknown resident home. Return outside.';throw Error('Unknown NPC home')}
-restoreTravelSession();$('#title').textContent=home.name;$('#return').href=npcHomeReturnURL(home);
+restoreTravelSession();$('#title').textContent=owner?(owner==='joy'?'Joy':'Taylor')+'’s '+home.name:home.name;$('#return').href=outside();
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.05,60),renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;stage.prepend(renderer.domElement);scene.background=new T.Color('#d6d5c9');
 const ambient=new T.HemisphereLight('#fff3e0','#a8b4a0',2.2),sun=new T.DirectionalLight('#ffefd7',2.0);sun.position.set(-5,9,6);scene.add(ambient,sun);
 let floor=1,meta=null,room=null,avatar=null,actor=new T.Group(),ready=false,updating=false,showWalls=false,anim='Idle',last=performance.now(),lastSize='',moving=false;scene.add(actor);
@@ -27,9 +28,9 @@ function findClear(x,z){if(roomWalkable(meta,floor,x,z))return [x,z];for(let r=.
 function discard(g){if(!g)return;g.removeFromParent();g.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){for(const k of Object.keys(m))if(m[k]?.isTexture)m[k].dispose();m.dispose()}}})}
 async function loadFloor(n,descending=false){if(updating)return;updating=true;keys.clear();stick.reset();loading.hidden=false;loading.textContent='Entering floor '+n+'…';const m=NPC_HOME_FLOORS[id+':'+n];if(!m){updating=false;loading.hidden=true;return}
  try{const g=await loader.loadAsync('./npc-homes-assets/'+id+'-floor-'+n+'.glb');const next=batchHomeMeshes(T,g.scene,{preserveCutaway:true});discard(room);scene.add(next);room=next;meta=m;floor=n;showWalls=false;showCutaway();let x=0,z=m.depth/2-.42,y=0;if(n===2&&m.stair){x=m.stair.x;z=m.stair.topZ-.29}else if(descending&&m.stair){x=m.stair.x;z=m.stair.topZ+.13;y=stairHeight(m,x,z)}
- [x,z]=findClear(x,z);actor.position.set(x,y+.025,z);actor.rotation.y=Math.PI;$('#subtitle').textContent='Floor '+n+' of '+home.floors+' · '+home.resident+'’s residence';document.body.dataset.npcHomeFloor=String(n);document.body.dataset.npcHome=id;ready=true;loading.hidden=true;
+ [x,z]=findClear(x,z);actor.position.set(x,y+.025,z);actor.rotation.y=Math.PI;$('#subtitle').textContent='Floor '+n+' of '+home.floors+' · '+(owner?(owner==='joy'?'Joy':'Taylor'):home.resident)+'’s residence';document.body.dataset.npcHomeFloor=String(n);document.body.dataset.npcHome=id;ready=true;loading.hidden=true;
  }catch(e){console.error(e);loading.textContent='Could not open this floor. Return outside and try again.';ready=false}finally{updating=false}}
-$('#walls').onclick=()=>{showWalls=!showWalls;showCutaway()};$('#door').onclick=()=>location.href=npcHomeReturnURL(home);
+$('#walls').onclick=()=>{showWalls=!showWalls;showCutaway()};$('#door').onclick=()=>location.href=outside();
 $('#stairs').onclick=()=>{if(floor===2&&meta.stair)loadFloor(1,true);else if(floor===1&&meta.stair){const s=meta.stair;const start=findClear(s.x,s.bottomZ+.10);actor.position.set(start[0],.025,start[1]);$('#hint').textContent='Walk up the stairs to the next floor.'}};
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.06,(now-last)/1000);last=now;const w=stage.clientWidth,h=stage.clientHeight;
  if(lastSize!==w+'x'+h){lastSize=w+'x'+h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
