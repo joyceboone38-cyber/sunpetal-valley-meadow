@@ -50,3 +50,84 @@ body.title-open{padding:0;overflow:hidden;background:#f6c6d6}
 }
 @media(prefers-reduced-motion:reduce){.launch-title .glint{animation:none}}
 .launch-title .petals{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+
+/* Golden-flower invitation: a physical folded envelope and a full parchment
+   reading surface, in the warm gold and rose palette of the approved opening. */
+.opening-stage.invitation-stage{isolation:isolate;background:#a37264;color:#fff6e4;overflow:hidden}
+.opening-stage.invitation-stage::before{content:"";position:absolute;inset:-29px;z-index:-3;background:url('../assets/title-screen.webp') center/cover;filter:blur(17px) saturate(.82);transform:scale(1.04)}
+.opening-stage.invitation-stage::after{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 44%,#fff0ba39 0%,#70493665 60%,#43212eae 100%)}
+.opening-stage.invitation-stage>.skip{background:#fff8e7ed;color:#68513c;box-shadow:0 3px 10px #50362735;font:700 13px system-ui}
+.opening-stage .invitation-content{width:min(720px,calc(100vw - 28px));max-height:calc(100dvh - max(78px,env(safe-area-inset-top) + 66px));padding:13px 12px 10px;overflow:visible;gap:13px;box-sizing:border-box;min-height:0}
+.opening-stage .invitation-content.unopened{justify-content:center;align-items:center;gap:20px}
+.invitation-kicker,.open-instruction{font:600 clamp(12px,2vw,15px) Georgia;letter-spacing:1.8px;text-transform:uppercase;color:#fff3cb;text-shadow:0 2px 6px #502b2e}
+.opening-stage .invitation-content .invitation-message{margin:0;font:italic 600 clamp(18px,3vw,25px) Georgia;color:#fff6dc;text-shadow:0 2px 8px #5c372a;line-height:1.35}
+.open-instruction{text-transform:none;letter-spacing:.8px;font:600 14px system-ui;background:#49302b55;padding:8px 14px;border:1px solid #ffe3a955;border-radius:999px}
+.opening-stage .invitation-content .envelope{position:relative;display:block;isolation:isolate;padding:0;width:min(460px,78vw);aspect-ratio:1.56;border:0!important;border-radius:5px!important;overflow:visible;background:transparent;box-shadow:0 18px 36px #39201b86,0 3px 5px #653d2d80;cursor:pointer;perspective:900px;transform:rotate(-2deg);transition:transform .3s}
+.opening-stage .invitation-content .envelope:hover{transform:rotate(0) translateY(-4px)}
+.opening-stage .invitation-content .envelope:focus-visible{outline:3px solid #ffe097;outline-offset:8px}
+.envelope .env-paper,.envelope .env-left-fold,.envelope .env-right-fold,.envelope .env-bottom-fold,.envelope .env-top-fold{position:absolute;inset:0;pointer-events:none}
+.envelope .env-paper{z-index:0;border-radius:5px;background:repeating-linear-gradient(98deg,#9f7d4d05 0px,#9f7d4d05 1px,transparent 1px,transparent 4px),radial-gradient(ellipse at 48% 30%,#fff5d8,#f8e0b1 90%);border:1px solid #cfac74;box-shadow:inset 0 0 20px #aa7e4030}
+.envelope .env-left-fold{z-index:1;clip-path:polygon(0 0,56% 56%,0 100%);background:linear-gradient(100deg,#f2d4a0,#fff1d1 65%,#caa56d)}
+.envelope .env-right-fold{z-index:1;clip-path:polygon(100% 0,44% 56%,100% 100%);background:linear-gradient(260deg,#eed0a0,#fff2da 65%,#d2af79)}
+.envelope .env-bottom-fold{z-index:2;clip-path:polygon(0 100%,50% 41%,100% 100%);background:linear-gradient(180deg,#d1a870,#fae6bb 44%,#f8dfaf 72%,#e8c690)}
+.envelope .env-bottom-fold::after{content:"";position:absolute;inset:7px;border-right:1px solid #c3a16c86;border-bottom:1px solid #c3a16c86;border-left:1px solid #c3a16c86}
+.envelope .env-top-fold{z-index:3;clip-path:polygon(0 0,100% 0,50.18% 64%,49.82% 64%);background:linear-gradient(155deg,#fff6df 8%,#f8e6bf 62%,#d0a773 99%);transform-origin:top;transition:transform .58s cubic-bezier(.22,.67,.23,1),filter .58s;filter:drop-shadow(0 3px 2px #98764499)}
+.envelope .env-top-fold::after{content:"";position:absolute;inset:6px;clip-path:polygon(0 0,100% 0,50% 60%);background:transparent;border-top:1px solid #d7b57b}
+.opening-stage .invitation-content .seal{position:relative;left:auto;top:auto;transform:none;display:grid;place-items:center;border-radius:46% 53% 49% 48% / 52% 48% 54% 46%;width:57px;height:57px;margin:0;background:radial-gradient(ellipse at 35% 24%,#ffe7a1 0%,#e7c16b 27%,#bd882f 74%,#8e6128 99%);color:#fff1b3;box-shadow:inset 0 0 0 3px #e3b85b,inset 0 0 0 5px #9f702a66,inset 0 3px 7px #fff3c299,inset 0 -4px 5px #925c254d,0 3px 7px #7c4e2d59;flex:none}
+.opening-stage .invitation-content .seal::before{content:"";position:absolute;inset:9px;border:1px solid #875b2b6e;border-radius:50%;box-shadow:0 0 1px #fff6bb}
+.opening-stage .invitation-content .seal svg{position:relative;width:68%;height:68%;filter:drop-shadow(0 1px 0 #9a6926);color:#fff0a6}
+.opening-stage .invitation-content .envelope .seal{position:absolute;z-index:5;left:50%;top:57%;width:clamp(58px,14vw,94px);height:clamp(58px,14vw,94px);transform:translate(-50%,-50%) rotate(-6deg);transition:transform .38s ease,opacity .38s ease;animation:seal-glow 4s ease-in-out infinite}
+@keyframes seal-glow{0%,100%{filter:drop-shadow(0 0 7px #ffdb7e80)}50%{filter:drop-shadow(0 0 17px #ffdb7ed6)}}
+.envelope .env-inscription{position:absolute;z-index:4;left:0;right:0;bottom:10%;text-align:center;color:#92643b;text-shadow:0 1px #fff0cd;font:italic 600 clamp(13px,2.7vw,21px) Georgia;letter-spacing:1.1px}
+.envelope.unsealing{transform:rotate(0deg)!important;cursor:default}
+.envelope.unsealing .seal{animation:none!important;transform:translate(-50%,-120%) rotate(20deg)!important;opacity:0}
+.envelope.unsealing .env-top-fold{transform:rotateX(174deg);z-index:0;filter:drop-shadow(0 -3px 6px #7c58332f)}
+/* The paper can scroll separately on smaller phones. The action remains in
+   sight, rather than moving focus straight past the top of the invitation. */
+.opening-stage .invitation-content.opened{align-items:stretch;justify-content:flex-start;gap:10px}
+.letter-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-color:#c39e6b #eddfbc80;scrollbar-width:thin;padding:2px 3px 8px;scroll-padding:14px}
+.opening-stage .invitation-content .letter{position:relative;isolation:isolate;flex:none;width:100%;margin:0;border:1px solid #d1b27d;border-radius:3px 7px 5px 4px;padding:24px clamp(30px,5.5vw,52px) 31px;box-shadow:0 15px 28px #37231c60,0 2px 4px #5539275e,inset 0 0 42px #b4874532;color:#604536;text-align:left;background:repeating-linear-gradient(96deg,#7d563904 0px,#7d563904 1px,transparent 1px,transparent 4px),radial-gradient(ellipse at 50% 21%,#fffdf2 0%,#fff5dc 49%,#f4e3bd 91%,#ead0a0 100%);transform-origin:50% 95%;animation:invitation-unfold .57s cubic-bezier(.22,.68,.2,1) both}
+@keyframes invitation-unfold{from{opacity:0;transform:translateY(30px) scale(.93,.69) rotateX(-9deg)}to{opacity:1;transform:none}}
+.opening-stage .invitation-content .letter:focus{outline:none}
+.opening-stage .invitation-content .letter::before{content:"";position:absolute;inset:12px;pointer-events:none;border:1px solid #d4b16f;box-shadow:inset 0 0 0 3px #fff3d3,inset 0 0 0 4px #e8cb8a91;z-index:-1}
+.opening-stage .invitation-content .letter::after{content:"";position:absolute;z-index:-2;pointer-events:none;inset:0;background:linear-gradient(0deg,transparent 32%,#9c793815 32.1%,#fffdf173 32.35%,transparent 32.7%,transparent 65.8%,#bb985118 66%,#fffdf173 66.25%,transparent 66.7%);opacity:.65}
+.letter-corner{position:absolute;width:clamp(32px,6vw,52px);height:clamp(32px,6vw,52px);z-index:1;pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23ba914a' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 55V3h52M8 42C8 25 20 8 42 8M8 30c10-15 28-12 29-24M8 25C9 14 15 11 25 9M8 39c4-13 18-19 29-19M17 11c1 9 11 13 17 10M9 23c7 3 13 1 16-4'/%3E%3Cpath d='M16 30c-1 8-4 13-10 17 0-7 3-13 10-17ZM29 20c5-6 11-7 17-6-4 6-10 8-17 6ZM28 10c5-4 11-5 18-4-5 4-10 6-18 4Z' fill='%23d6b770' fill-opacity='.52'/%3E%3Ccircle cx='8' cy='8' r='2.3' fill='%23e1bf6e'/%3E%3C/g%3E%3C/svg%3E")}
+.letter-corner.top-left{top:12px;left:12px}.letter-corner.top-right{top:12px;right:12px;transform:scaleX(-1)}.letter-corner.bottom-left{bottom:12px;left:12px;transform:scaleY(-1)}.letter-corner.bottom-right{bottom:12px;right:12px;transform:scale(-1)}
+.letter-heading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 0 14px;margin-bottom:15px;border-bottom:1px solid #d0ae71;position:relative}
+.letter-heading::after{content:"✦";position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);padding:0 7px;color:#b9944f;background:#fff8df;font-size:13px}
+.opening-stage .invitation-content .letter-heading .seal{width:49px;height:49px}
+.letter-kicker{font:600 clamp(9px,1.7vw,11px) system-ui;letter-spacing:1.6px;text-transform:uppercase;color:#987239;text-align:center}
+.opening-stage .invitation-content .letter h2{font:italic 700 clamp(22px,3.6vw,34px) Georgia;line-height:1.12;text-align:center;margin:0;color:#8b6338;letter-spacing:-.3px}
+.opening-stage .invitation-content .letter p{font:400 clamp(15.5px,2vw,17.5px)/1.46 Georgia;letter-spacing:.04px;margin:0 0 10px;white-space:normal;color:#604536}
+.opening-stage .invitation-content .letter .greeting{font-style:italic;font-weight:700;color:#925e47;margin-top:1px;margin-bottom:13px}
+.letter-signature{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:3px 0 12px}
+.opening-stage .invitation-content .letter-signature .seal{width:42px;height:42px;transform:rotate(-7deg)}
+.opening-stage .invitation-content .letter .signoff{margin:0;color:#8b623d;font-style:italic;font-size:clamp(16px,2vw,20px);text-align:right}
+.opening-stage .invitation-content .letter .enclosed{font:italic 600 clamp(12.5px,1.8vw,14px)/1.45 Georgia;color:#8b6945;border-top:1px solid #cba96f75;padding-top:10px;margin:0}
+.letter-action{flex:0 0 auto;display:flex;justify-content:center;padding:2px 0 max(2px,env(safe-area-inset-bottom))}
+.opening-stage .invitation-content .letter-begin{font:700 17px Georgia;letter-spacing:.35px;min-height:48px;padding:11px 26px;color:#fff7e4;background:linear-gradient(#ca8390,#a75d70);border:2px solid #efd189;box-shadow:0 4px 0 #99616b,0 5px 16px #4d302766;text-shadow:0 1px 2px #5f3d48}
+.opening-stage .invitation-content .letter-begin:hover{background:linear-gradient(#d4939c,#b86b7d)}
+@media(max-width:600px){
+ .opening-stage.invitation-stage .invitation-content{width:calc(100vw - 12px);max-height:calc(100dvh - max(77px,env(safe-area-inset-top) + 66px));padding:11px 5px 8px;gap:8px}
+ .opening-stage .invitation-content.unopened{gap:18px}
+ .opening-stage .invitation-content .envelope{width:min(340px,86vw)}
+ .opening-stage .invitation-content .letter{padding:20px 27px 25px}
+ .opening-stage .invitation-content .letter::before{inset:9px}
+ .letter-corner.top-left{top:9px;left:9px}.letter-corner.top-right{top:9px;right:9px}.letter-corner.bottom-left{bottom:9px;left:9px}.letter-corner.bottom-right{bottom:9px;right:9px}
+ .letter-heading{gap:5px;padding-bottom:12px;margin-bottom:13px}
+ .opening-stage .invitation-content .letter-heading .seal{width:42px;height:42px}
+ .opening-stage .invitation-content .letter h2{font-size:clamp(21px,6vw,26px)}
+ .opening-stage .invitation-content .letter p{font-size:16px;line-height:1.49;margin-bottom:11px}
+ .letter-action{padding-bottom:max(3px,env(safe-area-inset-bottom))}
+ .opening-stage .invitation-content .letter-begin{font-size:16px}
+}
+@media(max-height:520px) and (min-width:601px){
+ .opening-stage .invitation-content{max-height:calc(100dvh - 62px);padding:5px;gap:6px}
+ .opening-stage .invitation-content .envelope{width:min(330px,53vh)}
+ .opening-stage .invitation-content.unopened{gap:10px}
+ .opening-stage .invitation-content .letter{padding-top:17px}
+}
+@media(prefers-reduced-motion:reduce){.envelope .env-top-fold,.envelope .seal,.opening-stage .invitation-content .envelope,.opening-stage .invitation-content .letter{animation:none!important;transition:none!important}}
+/* Style labels are neutral and readable on both wardrobes. */
+.look small{font-size:11px;letter-spacing:.1px;color:#837044}
+.filters button{white-space:nowrap}
