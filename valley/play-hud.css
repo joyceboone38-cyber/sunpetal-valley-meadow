@@ -1,0 +1,51 @@
+/* The desktop play surface fills the viewport; menus sit above the world. */
+.desktop-hud-controls,.desktop-guide-anchor,.desktop-view-toggle{display:none}
+@media(min-width:781px){
+ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+ body{background:#b7d8ca}
+ body>main{position:fixed;inset:0;display:block!important;width:100vw;height:100dvh;max-width:none!important;margin:0!important;padding:0!important}
+ body>main>#view,body>main>#stage{position:absolute!important;inset:0;width:100vw;height:100dvh;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden}
+ body>main>#view canvas,body>main>#stage canvas{width:100%;height:100%;display:block}
+ body>header{position:fixed;z-index:12;top:12px;left:12px;right:12px;background:none;border:0;padding:0;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+ body>header>div{pointer-events:auto;background:rgba(255,249,237,.94);border:1px solid #d7c9a9;border-radius:17px;padding:10px 14px;box-shadow:0 4px 16px #294a3730;display:flex;align-items:center;gap:9px;min-width:0}
+ body>header>div:first-child{display:block}
+ body>header h1{font:700 22px Georgia;color:#426b50;white-space:nowrap}body>header p{font-size:11px;margin:2px 0 0;color:#6a7759}
+ .desktop-hud-controls{display:flex;gap:6px;align-items:center}
+ body>header a,body>header button{font-size:13px;white-space:nowrap}
+ body>header a{padding:6px 5px;text-decoration:none;color:#4a6952}
+ body>header a:hover{text-decoration:underline}
+ .desktop-hud-controls button{padding:8px 11px;font-weight:700;white-space:nowrap;color:#49664e}
+ .desktop-hud-controls button[aria-expanded=true],.desktop-hud-controls button[aria-pressed=true]{color:white;background:#5b8267}
+ body>main>aside{position:fixed;z-index:11;right:12px;top:85px;bottom:12px;width:min(330px,30vw);max-height:calc(100dvh - 97px);overflow-y:auto;overscroll-behavior:contain;background:#fff9eff5;border:1px solid #d6c7aa;border-radius:17px;padding:13px;box-shadow:0 3px 18px #293f3638;transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .16s ease,visibility .16s}
+ body[data-hud-menu=true]>main>aside{transform:none;visibility:visible}
+ body>nav#zones{position:fixed;z-index:13;left:12px;top:82px;max-width:calc(100vw - 24px);width:max-content;display:none;background:#fff9eff5;border:1px solid #d7c9a9;border-radius:16px;box-shadow:0 4px 15px #294a3730;padding:8px;flex-wrap:wrap;overflow:auto}
+ body[data-hud-map=true]>nav#zones{display:flex}
+ #view>.controls,#stage>.overlay{top:85px;left:12px;right:auto;max-width:calc(100% - 365px);z-index:5;gap:5px;padding:6px;border:1px solid #dbcaa9;background:#fff8ebe5;border-radius:15px;box-shadow:0 3px 13px #26443335;display:flex;align-items:center;flex-wrap:wrap;pointer-events:auto}
+ #view>.controls button,#stage>.overlay button{font-size:13px;padding:8px 10px;background:#fffaf2d9;pointer-events:auto}
+ #view>.controls button[aria-pressed=true],#stage>.overlay button[aria-pressed=true]{background:#64826a;color:white}
+ .desktop-view-toggle{display:inline-block!important}
+ body:not([data-hud-tools=true]) #view>.controls :is(#overview,#exteriors,#interiors,#rotate,#treeView,#bloom),
+ body:not([data-hud-tools=true]) #stage>.overlay :is(#overview,#focus,#top,#pins){display:none}
+ #view>#keys,.region-keys{bottom:18px!important;left:14px!important}
+ #status,#stats{bottom:13px;right:14px}
+ .desktop-guide-anchor{display:block;position:fixed;z-index:10;right:12px;top:85px;width:min(300px,27vw);pointer-events:auto}
+ .desktop-guide-anchor .sunpetal-tutorial{margin:0;background:#fff6e7ec;box-shadow:0 3px 16px #294a3738}
+ .desktop-guide-anchor .sunpetal-tutorial small{display:none}
+ body[data-hud-menu=true] .desktop-guide-anchor{display:none}
+ body[data-hud-map=true] #view>.controls,body[data-hud-map=true] #stage>.overlay{visibility:hidden}
+ body[data-build-mode=true]>.desktop-guide-anchor,body[data-build-mode=true]>header,body[data-build-mode=true]>nav,body[data-build-mode=true]>main>aside{display:none!important}
+ body[data-build-mode=true] #view>.controls,body[data-build-mode=true] #stage>.overlay{display:none!important}
+ body[data-build-mode=true] main{z-index:30}
+ .waygate-dialog{z-index:15}
+ body>main :is(#view,#stage) .waygate-arrive{top:148px}
+}
+@media(min-width:781px) and (max-width:1100px){
+ body>header>div{padding:7px 9px;gap:5px}
+ body>header h1{font-size:18px}
+ body>header p{display:none}
+ body>header a,body>header button{font-size:12px}
+ .desktop-hud-controls button{padding:7px 9px}
+ body>main>aside{width:300px}
+ .desktop-guide-anchor{width:260px}
+ #view>.controls,#stage>.overlay{max-width:calc(100% - 285px)}
+}
