@@ -1,3 +1,4 @@
+import {mountNPCQuestDialogue,npcNeedsQuest} from './waygate-ui.mjs?v=waygates-1';
 // Existing Meshy Smart Rig GLBs; original mesh, materials and finger chains.
 import {SHARED_LOOKS} from "./player-look-data.mjs";
 import {makeRelaxedIdle,idleStyleFor,idlePhaseFor} from './relaxed-idles.mjs';
@@ -49,6 +50,7 @@ export function readNPCFriendship(storage,profile,id){
  return merged;
 }
 export async function mountNPCs({T,scene,loader,stage,region='village',canMove=()=>true,ground=()=>.13,playerKey=()=> 'joy',merchantBag=null}){
+ const questTex=(()=>{const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const c=canvas.getContext('2d');c.clearRect(0,0,128,128);c.shadowColor='#ffe49d';c.shadowBlur=15;c.fillStyle='#fff4b9';c.strokeStyle='#b28631';c.lineWidth=5;c.beginPath();c.moveTo(64,8);c.lineTo(106,64);c.lineTo(64,120);c.lineTo(22,64);c.closePath();c.fill();c.stroke();c.shadowBlur=0;c.fillStyle='#8a662b';c.font='bold 75px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('!',64,66);return new T.CanvasTexture(canvas)})();
  const cast=[], panel=document.createElement('section'), button=document.createElement('button');
  button.textContent='Talk';button.hidden=true;button.style.cssText='position:absolute;bottom:122px;left:50%;transform:translateX(-50%);z-index:22;border:1px solid #c4a78b;border-radius:24px;padding:10px 22px;background:#fff4df;color:#574631;font-weight:750;box-shadow:0 4px 15px #493a2c44';
  panel.hidden=true;panel.style.cssText='position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:32;width:min(440px,90%);padding:17px;background:#fff9ed;color:#564739;border:2px solid #d2b99c;border-radius:20px;box-shadow:0 8px 30px #42392a55;max-height:min(62dvh,410px);overflow:auto;box-sizing:border-box';
@@ -66,7 +68,7 @@ export async function mountNPCs({T,scene,loader,stage,region='village',canMove=(
  const renderTrade=()=>{const wallet=readKesiWallet(),bag=merchantBag?.get?.();balance.textContent='🐚 '+(wallet?wallet.shells.toLocaleString():'Unavailable')+' shells';items.replaceChildren();for(const item of stockForSlot(npc.kesiSlot)){const row=document.createElement('div'),name=document.createElement('span'),buy=document.createElement('button'),sold=ownedThisSlot(wallet,playerKey(),npc.kesiSlot,item.id);row.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center';name.textContent=item.icon+' '+item.label+(bag?.[item.id]?' · Owned '+bag[item.id]:'');name.style.fontSize='13px';buy.textContent=sold?'Sold out':item.price+' shells';buy.disabled=!wallet||sold||wallet.shells<item.price;buy.style.cssText='font-size:12px;padding:6px 9px;white-space:nowrap';buy.onclick=()=>{if(talking!==npc)return;const r=buyKesiRare({id:item.id,slot:npc.kesiSlot,profile:playerKey(),bag:merchantBag?.get?.(),heldConversation:true});if(r.ok){merchantBag?.changed?.(r);globalThis.dispatchEvent?.(new Event('sunpetal-economy-changed'));receipt.textContent='Added '+r.item.label+' to your foraging satchel.'}else receipt.textContent=r.reason;renderTrade()};row.append(name,buy);items.append(row)}};
  panel.append(balance,items,receipt);renderTrade();
  }
- panel.append(done);panel.hidden=false;
+ mountNPCQuestDialogue(panel,talking.id,region,playerKey(),message=>{friend.textContent=message});panel.append(done);panel.hidden=false;
  };
  const specs=NPC_CAST.filter(n=>n.id!=='kesi'&&NPC_RELEASE.has(n.id)&&(n.region??'village')===region).map(n=>({...n,path:RESIDENT_PATHS[n.id]??n.path}));
  const report=()=>{document.body.dataset.smartNpcs=String(cast.length);document.body.dataset.smartNpcIds=cast.map(n=>n.id).join(',');document.body.dataset.smartNpcRoutes=JSON.stringify(cast.map(n=>[n.id,n.path]));};
@@ -77,7 +79,7 @@ export async function mountNPCs({T,scene,loader,stage,region='village',canMove=(
   const variant=makeRelaxedIdle(g.scene,idle,walk,{name:'Idle',style:idleStyleFor(spec.id),seed:spec.id,gesture:g.animations.find(c=>c.name==='Talking')});
   const actions=new Map(g.animations.map(c=>[c.name,mixer.clipAction(c.name==='Idle'&&variant?variant:c)]));
   if(!actions.has('Idle')||!actions.has('Walking'))throw Error('Missing NPC motion');if(spec.id==='kesi'&&kesiSchedule().slot!==spec.kesiSlot)return;
- scene.add(root);const n={...spec,path,root,mixer,actions,anim:null,from:0,to:path.length>1?1:0,direction:1,blocked:0,visits:0,speed:residentPace[spec.id]??.9,wait:1.2+(cast.length*1.37)%5,greeting:false,waveLeft:0};actions.get('Walking')?.setEffectiveTimeScale(Math.max(.74,Math.min(1.17,n.speed/.93)));action(n,'Idle');mixer.update(.001);root.visible=false;cast.push(n);report();
+ const questMark=new T.Sprite(new T.SpriteMaterial({map:questTex,transparent:true,depthTest:false,depthWrite:false}));questMark.position.set(0,(spec.height+.34)/(spec.height/height),0);questMark.scale.set(.40/(spec.height/height),.40/(spec.height/height),1);questMark.visible=false;root.add(questMark);scene.add(root);const n={...spec,path,root,mixer,actions,questMark,anim:null,from:0,to:path.length>1?1:0,direction:1,blocked:0,visits:0,speed:residentPace[spec.id]??.9,wait:1.2+(cast.length*1.37)%5,greeting:false,waveLeft:0};actions.get('Walking')?.setEffectiveTimeScale(Math.max(.74,Math.min(1.17,n.speed/.93)));action(n,'Idle');mixer.update(.001);root.visible=false;cast.push(n);report();
   }catch(e){console.warn('NPC import failed',spec.id,e)}
  }
  // Show existing/imported NPCs as each one finishes loading. A missing optional
@@ -95,10 +97,10 @@ export async function mountNPCs({T,scene,loader,stage,region='village',canMove=(
  report();let index=0;const initialKesi=syncKesi(true);
  const worker=async()=>{while(index<specs.length)await loadNPC(specs[index++]);};
  Promise.all([...Array.from({length:Math.min(initialKesi?2:3,specs.length)},worker),initialKesi]).then(()=>{document.body.dataset.smartNpcLoading='done'});document.body.dataset.smartNpcLoading='pending';
- return {get visible(){return Boolean(talking)},close,update(dt,actor,allowed){if(!actor)return;
-  if(!allowed&&talking)close();syncKesi();near=null;let best=2.8;
+ let questPoll=0,questFlags=new Map();return {get visible(){return Boolean(talking)},close,update(dt,actor,allowed){if(!actor)return;
+  if(!allowed&&talking)close();syncKesi();near=null;let best=2.8;questPoll-=dt;if(questPoll<=0){questPoll=.65;questFlags=new Map(cast.map(n=>[n.id,npcNeedsQuest(n.id,region,playerKey())]));}
   for(const n of cast){const p=n.root.position,dist=Math.hypot(p.x-actor.position.x,p.z-actor.position.z);
-   n.root.visible=dist<40;if(dist>4.5)n.greeting=false;if(!n.root.visible)continue;
+   n.root.visible=dist<40;if(n.questMark)n.questMark.visible=!!questFlags.get(n.id)&&dist<30;if(dist>4.5)n.greeting=false;if(!n.root.visible)continue;
    if(allowed&&dist<best){best=dist;near=n}
    const turn=yaw=>{const d=Math.atan2(Math.sin(yaw-n.root.rotation.y),Math.cos(yaw-n.root.rotation.y));n.root.rotation.y+=d*Math.min(1,dt*6)};
    if(n===talking){turn(Math.atan2(actor.position.x-p.x,actor.position.z-p.z))}

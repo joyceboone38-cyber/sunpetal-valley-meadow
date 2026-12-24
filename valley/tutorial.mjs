@@ -7,7 +7,7 @@ export const LESSONS=Object.freeze([
  {id:'tree',title:'Discover the Everlasting Bloom',instructions:'Come with me to the Everlasting Bloom! Walk into the village and find the dormant tree in the center of the square.'},
  {id:'buy',title:'Visit a shop',instructions:'Walk into a shop, approach the counter, and buy an item. Try the bakery or flower shop.'},
  {id:'decorate',title:'Make the valley your own',instructions:'Open Decorate, choose an item or set, find a clear space, and press Place.'},
- {id:'travel',title:'Explore another biome',instructions:'There’s a whole valley beyond the plaza! Approach a magical gate or bus stop, choose Forest Path or another destination, and travel there.'},
+ {id:'travel',title:'Explore another biome',instructions:'There’s a whole valley beyond the plaza! Approach a magical gate or bus stop, awaken a relic to open a waygate, or ride the bus to any awakened destination.'},
  {id:'gather',title:'Gather something useful',instructions:'Walk near a berry, herb, mushroom or other find and tap the nearby Gather or Catch action in any biome.'},
  {id:'plant',title:'Plant something new',instructions:'Find a clear patch of soil in the Meadow or on your personal lot. Open Garden, dig a small hole, and plant a starter seed.'},
  {id:'water',title:'Water your seed',instructions:'Stand near the planted seed and water it. Crops grow while you explore; some need a second watering.'},
@@ -31,7 +31,7 @@ export function tutorialAction(id){
 function rememberHidden(hidden){sessionState.hidden=hidden;try{const all=JSON.parse(localStorage.getItem(TUTORIAL_KEY)||'{}');all[activePlayer]={...readTutorial(activePlayer),hidden};localStorage.setItem(TUTORIAL_KEY,JSON.stringify(all))}catch{}}
 function render(){
  if(!panel)return;
- const done=sessionState.done,step=LESSONS.find(x=>!done.includes(x.id));panel.querySelector('[data-tutorial-progress]').textContent=done.length+' / '+LESSONS.length;panel.querySelector('[data-tutorial-title]').textContent=step?.title??'Ready to explore!';
+ const done=sessionState.done,step=LESSONS.find(x=>!done.includes(x.id));panel.querySelector('[data-tutorial-progress]').textContent='Tips';panel.querySelector('[data-tutorial-title]').textContent=step?.title??'Ready to explore!';
  panel.querySelector('[data-tutorial-copy]').textContent=step?.instructions??'Wonderful! You learned the basics. Keep exploring and make Sunpetal yours.';
  const list=panel.querySelector('[data-tutorial-list]');list.replaceChildren();
  for(const lesson of LESSONS){const li=document.createElement('li');li.textContent=(done.includes(lesson.id)?'✓ ':'○ ')+lesson.title;li.classList.toggle('done',done.includes(lesson.id));list.append(li)}

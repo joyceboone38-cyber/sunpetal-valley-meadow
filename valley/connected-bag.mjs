@@ -1,3 +1,4 @@
+import {readGateState,WAYGATE_QUESTS} from './waygate-quests.mjs?v=waygates-1';
 // The region bag reads the same saved purchases and collected items as the
 // village shop bag; it is a read-only inventory view, not a second inventory.
 import {readTravelState} from './world-travel.mjs';
@@ -17,7 +18,7 @@ export function connectedInventory(storage=globalThis.localStorage,travel=readTr
  }
  const starter=starterSeedRows(storage,travel.player);if(starter.length)groups.push({title:'Starter seeds',rows:starter});
  const rows=Object.entries(travel.bag||{}).filter(([,n])=>Number.isSafeInteger(n)&&n>0).map(([id,n])=>({id,name:label(id),n}));if(rows.length)groups.push({title:'Gathered, grown & caught',rows});
- const journey=readJourney(travel.player,storage);if(journey.story.seed&&!journey.story.bloom)groups.push({title:'Story keepsakes',rows:[{name:'Golden Seed · keepsake',n:1}]});
+ const journey=readJourney(travel.player,storage);const keepsakes=[];if(journey.story.seed&&!journey.story.bloom)keepsakes.push({name:'Golden Seed · keepsake',n:1});const gate=readGateState(travel.player,storage);for(const q of WAYGATE_QUESTS)if(gate.keepsakes.includes(q.relicId))keepsakes.push({name:q.relic+' · '+(gate.unlocked.includes(q.id)?'awakened':'discovered'),n:1});if(keepsakes.length)groups.push({title:'Story keepsakes',rows:keepsakes});
  return {shells:Number.isSafeInteger(c.shells)?c.shells:500,groups};
 }
 export function mountConnectedBag(aside){
