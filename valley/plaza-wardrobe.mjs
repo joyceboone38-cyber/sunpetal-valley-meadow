@@ -1,12 +1,9 @@
+import {SHARED_LOOKS} from './player-look-data.mjs';
 import * as T from './vendor/three.module.min.js';
 import {makeCookingClip,makeFishingClips,makeHuntClips} from './character-gait.js';
 export const PLAZA_DEFAULT_LOOK='plaza_joy_hibiscus';
 const baseFor={joy:PLAZA_DEFAULT_LOOK,taylor:'plaza_taylor_lilybell'};
-const look=(person,name,file,sit='shorts')=>Object.freeze({name,file:'./characters/plaza-wardrobe/'+file+'.glb',person,sit});
-export const PLAZA_LOOKS=Object.freeze({
- plaza_joy_hibiscus:look('joy','Joy','joy_hibiscus'),
- plaza_taylor_lilybell:look('taylor','Taylor','taylor_lilybell','dress'),
-});
+export const PLAZA_LOOKS=SHARED_LOOKS;
 const key='sunpetal-private-plaza-look-v1';
 export function readPlazaLook(storage=globalThis.localStorage){
  try{const id=storage?.getItem(key);return Object.hasOwn(PLAZA_LOOKS,id)?id:null;}catch{return null;}
@@ -101,28 +98,29 @@ export async function preparePlazaAvatar(load,id){
  const def=PLAZA_LOOKS[id];
  if(!def)throw Error('Unknown plaza wardrobe look');
  const base=baseFor[def.person],model=await load(def.file);
- if(model.animations?.length&&!donorClips.has(base))donorClips.set(base,Promise.resolve(model.animations));
- if(!donorClips.has(base))donorClips.set(base,load(PLAZA_LOOKS[base].file).then(x=>x.animations).catch(err=>{donorClips.delete(base);throw err;}));
- actionLibrary??=load('./characters/Sunpetal_Animation_Library.glb').catch(e=>{actionLibrary=null;throw e;});
- const [motion,library]=await Promise.all([donorClips.get(base),actionLibrary]);
+ if(!def.smart&&model.animations?.length&&!donorClips.has(base))donorClips.set(base,Promise.resolve(model.animations));
+ if(!def.smart&&!donorClips.has(base))donorClips.set(base,load(PLAZA_LOOKS[base].file).then(x=>x.animations).catch(err=>{donorClips.delete(base);throw err;}));
+ if(!def.smart)actionLibrary??=load('./characters/Sunpetal_Animation_Library.glb').catch(e=>{actionLibrary=null;throw e;});
+ const [motion,library]=def.smart?[model.animations,null]:await Promise.all([donorClips.get(base),actionLibrary]);
  const scene=model.scene,bones=new Map();
  scene.traverse(o=>{if(o.isBone)bones.set(o.name,o);});
  const hips=bones.get('Hips'),skin=scene.getObjectByProperty('isSkinnedMesh',true);
- if(!hips||bones.size!==52||skin?.skeleton.bones.length!==52)throw Error('Invalid plaza wardrobe skeleton');
+ if(!hips||!skin||(!def.smart&&(bones.size!==52||skin.skeleton.bones.length!==52))||(def.smart&&['LeftHand','RightHand','LeftFoot','RightFoot','LeftHandIndex1','RightHandIndex1'].some(k=>!bones.has(k))))throw Error('Invalid plaza wardrobe skeleton');
  scene.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(scene,true),mid=bounds.getCenter(new T.Vector3());
  const height=bounds.max.y-bounds.min.y;
- if(!Number.isFinite(height)||height<1.5||height>2.2)throw Error('Invalid plaza wardrobe bounds');
- const walk=motion.find(c=>c.name==='Walking')?.clone(),run=motion.find(c=>c.name==='Running')?.clone();
+ if(!Number.isFinite(height)||height<(def.smart?1.38:1.5)||height>2.25)throw Error('Invalid plaza wardrobe bounds');
+ const walk=motion.find(c=>c.name===(def.smart?'Walk':'Walking'))?.clone(),run=motion.find(c=>c.name===(def.smart?'Run':'Running'))?.clone();
  if(!walk||!run)throw Error('Missing authored walk or run');
  walk.name='Walk';run.name='Run';
- const idle=calmPose(walk,bones);
+ const idle=def.smart?(motion.find(c=>c.name==='Idle')?.clone()||calmPose(walk,bones)):calmPose(walk,bones);
  const clips=new Map([['Idle',idle],['Walk',pinRoot(walk,hips)],['Run',pinRoot(run,hips)]]);
- if(def.sit==='dress'){
+ if(def.sit==='dress'&&!def.smart){
   // Less stride lets skirts and coat hems clear the knees while they are reviewed.
   restNudge(walk,.80,bones,idle);restNudge(run,.69,bones,idle);
  }
- for(const [name,sourceName] of Object.entries(names)){
+ if(def.smart){for(const c of motion)if(!clips.has(c.name))clips.set(c.name,c.clone());}
+ else for(const [name,sourceName] of Object.entries(names)){
   const source=library.animations.find(c=>c.name===sourceName);
   if(!source)continue;
   const fitted=retarget(source,bones,library.scene,name);
@@ -140,7 +138,7 @@ export async function preparePlazaAvatar(load,id){
  }
  for(const c of [...makeFishingClips(scene),...makeHuntClips(scene)])clips.set(c.name,retainSolves(c,idle,c.name));
  scene.position.set(-mid.x,-bounds.min.y,-mid.z);
- const pivot=new T.Group();pivot.name='Plaza wardrobe '+def.name;pivot.add(scene);pivot.scale.setScalar(boundsScale/height);
+ const pivot=new T.Group();pivot.name='Plaza wardrobe '+def.name+' '+def.title;pivot.add(scene);pivot.scale.setScalar(boundsScale/height);
  scene.traverse(o=>{if(o.isSkinnedMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
  // Sample actual sole vertices in the final local coordinates. Foot planting
  // already runs in the game; only the selected model's small sample is updated.

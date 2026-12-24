@@ -1,5 +1,6 @@
 // Action-backed onboarding for the redesigned valley. No legacy character or save reset.
-import {readTravelState,PLAYER_LOOKS} from './world-travel.mjs';
+import {readTravelState,PLAYER_LOOKS} from './world-travel.mjs?v=shared-wardrobe-1';
+import {BASE_LOOK} from './player-look-data.mjs';
 export const TUTORIAL_KEY='sunpetal-tutorial-v1';
 export const LESSONS=Object.freeze([
  {id:'walk',title:'Take your first steps',instructions:'Follow my glow! Use WASD, the arrow keys, or the on-screen arrows. Walk forward or to the side.'},
@@ -12,7 +13,7 @@ export const LESSONS=Object.freeze([
 ]);
 const ids=new Set(LESSONS.map(x=>x.id));
 let panel=null,visible=true,activePlayer=null,sessionState={done:[],hidden:false};
-export function readTutorial(player=readTravelState().look,storage=globalThis.localStorage){
+export function readTutorial(player=BASE_LOOK[readTravelState().player],storage=globalThis.localStorage){
  try{let row=JSON.parse(storage?.getItem(TUTORIAL_KEY)||'{}')?.[player];return {done:Array.isArray(row?.done)?[...new Set(row.done.filter(x=>ids.has(x)))]:[],hidden:!!row?.hidden}}catch{return {done:[],hidden:false}}
 }
 export function recordTutorial(player,id,storage=globalThis.localStorage){
@@ -20,7 +21,7 @@ export function recordTutorial(player,id,storage=globalThis.localStorage){
 }
 export function tutorialAction(id){
  if(!ids.has(id))return;
- const player=activePlayer??readTravelState().look;if(sessionState.done.includes(id)&&activePlayer===player)return;
+ const player=activePlayer??BASE_LOOK[readTravelState().player];if(sessionState.done.includes(id)&&activePlayer===player)return;
  recordTutorial(player,id);if(activePlayer===player){if(!sessionState.done.includes(id))sessionState.done.push(id);render()}
 }
 function rememberHidden(hidden){sessionState.hidden=hidden;try{const all=JSON.parse(localStorage.getItem(TUTORIAL_KEY)||'{}');all[activePlayer]={...readTutorial(activePlayer),hidden};localStorage.setItem(TUTORIAL_KEY,JSON.stringify(all))}catch{}}
@@ -35,7 +36,7 @@ function render(){
  document.body.dataset.tutorialProgress=String(done.length);
 }
 export function mountTutorial(){
- activePlayer=readTravelState().look;sessionState=readTutorial(activePlayer);
+ activePlayer=BASE_LOOK[readTravelState().player];sessionState=readTutorial(activePlayer);
  panel=document.createElement('section');panel.className='sunpetal-tutorial';panel.setAttribute('aria-label','Getting started');panel.innerHTML='<div class="tutorial-head"><strong>✦ Seedlight · Hello, '+PLAYER_LOOKS[activePlayer]+'</strong><span data-tutorial-progress></span></div><button class="tutorial-toggle" data-tutorial-hide type="button">Hide guide</button><div data-tutorial-body><h3 data-tutorial-title></h3><p data-tutorial-copy aria-live="polite"></p><details><summary>All lessons</summary><ol data-tutorial-list></ol></details><small>Cooking and expanded farming lessons will unlock when their gameplay is connected.</small></div>';
  document.querySelector('aside')?.prepend(panel);
  const css=document.createElement('style');css.textContent='.sunpetal-tutorial{background:#fff6e2;border:1px solid #d6bd93;border-radius:16px;padding:12px;margin-bottom:12px;color:#4a654d}.tutorial-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.tutorial-head strong{font:700 17px Georgia}.tutorial-head span{font-size:12px;color:#7f725d}.sunpetal-tutorial h3{font:700 19px Georgia;margin:9px 0 5px;color:#366449}.sunpetal-tutorial p{font-size:13px;line-height:1.45;margin:4px 0 10px}.sunpetal-tutorial ol{list-style:none;padding:0;font-size:12px}.sunpetal-tutorial li{margin:6px 0}.sunpetal-tutorial li.done{color:#467c53;font-weight:600}.sunpetal-tutorial small{display:block;margin-top:8px;color:#8c765b}.tutorial-toggle{margin-top:5px;padding:5px 9px!important;font-size:12px!important}';document.head.append(css);

@@ -2,6 +2,7 @@
 export function mountPlayHud(){
  const body=document.body,header=document.querySelector('body>header'),aside=document.querySelector('main>aside'),nav=document.querySelector('#zones'),stage=document.querySelector('#view,#stage'),toolstrip=stage?.querySelector('.controls,.overlay');
  if(!header||!aside||!stage)return;
+ const wardrobe=document.createElement('button');wardrobe.type='button';wardrobe.textContent='✿ Wardrobe · choose any outfit';wardrobe.setAttribute('aria-label','Open shared wardrobe');wardrobe.style.cssText='width:100%;margin:5px 0;padding:10px';wardrobe.onclick=()=>{const page=new URL(location.href),biome=page.searchParams.get('biome');location.assign('../index.html?return='+(biome?'biome&biome='+encodeURIComponent(biome):'village'))};aside.prepend(wardrobe);
  const media=matchMedia('(min-width:781px)'),tools=document.createElement('span');tools.className='desktop-hud-controls';header.lastElementChild.append(tools);
  const btn=(label,aria)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(aria)b.setAttribute('aria-label',aria);tools.append(b);return b};
  const menu=btn('Menu','Toggle game menu'),map=nav?btn('Map','Toggle biome map'):null,fullscreen=btn('⛶ Full screen','Enter browser full screen');

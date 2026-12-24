@@ -1,3 +1,4 @@
+import {PLAYER_LABELS,SHARED_LOOKS,BASE_LOOK} from './player-look-data.mjs';
 // Private interconnected-world preview. Layout and game saves remain separate.
 export const REGIONS=Object.freeze({
  village:{label:'Sunpetal Village',x:0,z:44,yaw:0,inside:-1},
@@ -45,15 +46,16 @@ export function hasBusArrival(id,url=location.href){const p=new URL(url).searchP
 export const hasArrival=(id,url=location.href)=>{const p=new URL(url).searchParams;return p.get('travel')==='1'&&canTravel(p.get('from'),id)};
 const KEY='sunpetal-world-travel-test-state-v1';
 export const PLAYER_KEY='sunpetal-selected-player-v1';
-export const PLAYER_LOOKS=Object.freeze({plaza_joy_hibiscus:'Joy',plaza_taylor_lilybell:'Taylor'});
+export const PLAYER_LOOKS=PLAYER_LABELS;
+export const PROFILE_KEY='sunpetal-player-profile-v1';
 export const validPlayer=id=>Object.hasOwn(PLAYER_LOOKS,id)?id:'plaza_joy_hibiscus';
 export function readTravelState(storage=globalThis.sessionStorage,preferences=globalThis.localStorage){
- let look=null,s={};try{look=preferences?.getItem(PLAYER_KEY)}catch{}try{s=JSON.parse(storage?.getItem(KEY)||'{}')||{}}catch{}
- return {night:!!s.night,bag:s.bag&&typeof s.bag==='object'?s.bag:{},look:validPlayer(look||s.look)};
+ let look=null,player=null,s={};try{look=preferences?.getItem(PLAYER_KEY);player=preferences?.getItem(PROFILE_KEY)}catch{}try{s=JSON.parse(storage?.getItem(KEY)||'{}')||{}}catch{}
+ return {night:!!s.night,bag:s.bag&&typeof s.bag==='object'?s.bag:{},look:validPlayer(look||s.look),player:['joy','taylor'].includes(player)?player:(SHARED_LOOKS[validPlayer(look||s.look)].person)};
 }
 export function saveTravelState(patch,storage=globalThis.sessionStorage){const next={...readTravelState(storage),...patch};next.look=validPlayer(next.look);try{storage?.setItem(KEY,JSON.stringify(next))}catch{}return next}
-export function selectPlayer(look,preferences=globalThis.localStorage,session=globalThis.sessionStorage){
- if(!Object.hasOwn(PLAYER_LOOKS,look))return false;try{preferences?.setItem(PLAYER_KEY,look)}catch{}
+export function selectPlayer(look,preferences=globalThis.localStorage,session=globalThis.sessionStorage,profile=null){
+ if(!Object.hasOwn(PLAYER_LOOKS,look))return false;try{preferences?.setItem(PLAYER_KEY,look);if(['joy','taylor'].includes(profile))preferences?.setItem(PROFILE_KEY,profile)}catch{}
  saveTravelState({look},session);return true;
 }
 export function mountTravel({id,stage,approachGate,walkGate,onOpen,onBlocked,onTravel,position,isWalking,approachBus,canInteract=()=>true}){

@@ -1,4 +1,4 @@
-import {tutorialAction} from './tutorial.mjs';
+import {tutorialAction} from './tutorial.mjs?v=shared-wardrobe-1';
 import {CATALOG} from './town-shop-catalog.mjs';
 export const HOURS={bakery:[7,19],cafe:[8,22],flower:[9,20],general:[8,22],boutique:[9,21],workshop:[10,20]};
 const KEY='sunpetal-plaza-commerce-preview-v1';
