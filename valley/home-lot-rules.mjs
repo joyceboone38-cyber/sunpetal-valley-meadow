@@ -1,6 +1,7 @@
 import {storyHeight} from './home-parts-catalog.mjs';
 const FLOOR=new Set(['floor','stonefloor','porch']),EDGE=new Set(['wall','window','door','glasswall','partition','arch','rail','beam']),STRUCT=new Set(['wall','window','door','glasswall','partition','arch','post']),ROOF=new Set(['roof','glassroof']);
 const abs=Math.abs;
+const prefab=e=>e?.homePrefab===true||e?.asset?.homePrefab===true||String(e?.raw||"").startsWith("npchome_");
 function rect(e,t=e.current){
  const c=abs(Math.cos(t.yaw)),s=abs(Math.sin(t.yaw));let w=e.w,d=e.d;
  if(EDGE.has(e.part)){w=2;d=e.part==='arch'?.34:.26}
@@ -12,6 +13,16 @@ function sameCell(a,b){return abs(a.x-b.x)<.3&&abs(a.z-b.z)<.3}
 export function validateHomeLot(e,t,entries){
  const a=rect(e,t),list=entries.filter(q=>q!==e&&q.id!==e.id),level=Math.floor((a.y+.02)/storyHeight),p=e.part;
  if(abs(a.x)+a.hx>12.01||abs(a.z)+a.hz>12.01)return 'Keep the piece within your 24 × 24m lot.';
+ if(![a.x,a.z,a.hx,a.hz,a.y,a.top].every(Number.isFinite)||a.hx<=0||a.hz<=0)return 'Invalid placement dimensions.';
+ // Complete prefabs sit on bare ground, not on a modular floor tile. Reserve
+ // the entire building including its porch and landscaped entry at all heights.
+ if(prefab(e)){
+  if(Math.abs(a.y)>.05)return 'A complete house belongs on the ground floor.';
+  if(list.some(q=>overlaps(a,rect(q),-.16)))return 'Keep the whole house and its approach clear of other pieces.';
+  return null;
+ }
+ if(list.some(q=>prefab(q)&&overlaps(a,rect(q),-.12)))return 'This area is occupied by a complete house. Move it before placing other pieces.';
+
  const floors=list.filter(q=>FLOOR.has(q.part)),supports=list.filter(q=>STRUCT.has(q.part));
  const sameFloor=floors.filter(q=>abs((q.offset||0)-Math.floor((a.y+.02)/3)*3)<.05);
  const beneath=(q)=>{const b=rect(q);return overlaps(a,b,-.03)};

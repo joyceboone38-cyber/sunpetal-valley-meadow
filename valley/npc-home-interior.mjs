@@ -1,0 +1,49 @@
+import * as T from './vendor/three.module.min.js';
+import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from './vendor/three-addons/libs/meshopt_decoder.module.js';
+import {NPC_HOME_BY_ID,NPC_HOME_FLOORS,roomWalkable,stairHeight} from './npc-homes-data.mjs';
+import {batchHomeMeshes,npcHomeReturnURL} from './npc-homes-runtime.mjs';
+import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
+import {readTravelState} from './world-travel.mjs';
+import {restoreTravelSession} from './save-system.mjs?v=coop-1';
+import {mountMobileJoystick} from './mobile-joystick.mjs';
+const $=s=>document.querySelector(s),stage=$('#stage'),loading=$('#loading');
+const id=new URL(location.href).searchParams.get('home'),home=NPC_HOME_BY_ID[id];
+if(!home){loading.textContent='Unknown resident home. Return outside.';throw Error('Unknown NPC home')}
+restoreTravelSession();$('#title').textContent=home.name;$('#return').href=npcHomeReturnURL(home);
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.05,60),renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;stage.prepend(renderer.domElement);scene.background=new T.Color('#d6d5c9');
+const ambient=new T.HemisphereLight('#fff3e0','#a8b4a0',2.2),sun=new T.DirectionalLight('#ffefd7',2.0);sun.position.set(-5,9,6);scene.add(ambient,sun);
+let floor=1,meta=null,room=null,avatar=null,actor=new T.Group(),ready=false,updating=false,showWalls=false,anim='Idle',last=performance.now(),lastSize='',moving=false;scene.add(actor);
+const keys=new Set(),keyMap={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
+const stick=mountMobileJoystick({stage,legacyControls:$('#keys'),enabled:()=>ready&&!updating});
+addEventListener('keydown',e=>{const k=keyMap[e.key]??e.key.toLowerCase();if(['w','a','s','d'].includes(k)){e.preventDefault();keys.add(k)}});
+addEventListener('keyup',e=>keys.delete(keyMap[e.key]??e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();stick.reset()});
+for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.k)}
+const R=.20;
+function validStep(x,z,px,pz){if(!roomWalkable(meta,floor,x,z))return false;if(floor!==1||!meta.stair)return true;const y=stairHeight(meta,x,z),p=stairHeight(meta,px,pz);return Math.abs(y-p)<.24}
+function action(name){if(!avatar||name===anim)return;const old=avatar.mixer.clipAction(avatar.clips.get(anim)),next=avatar.mixer.clipAction(avatar.clips.get(name));next.reset().fadeIn(.15).play();old.fadeOut(.15);anim=name}
+function showCutaway(){if(!room)return;room.traverse(o=>{if(o.isMesh&&o.userData.npcCutaway)o.visible=showWalls});$('#walls').textContent=showWalls?'Cutaway view':'Show walls'}
+function findClear(x,z){if(roomWalkable(meta,floor,x,z))return [x,z];for(let r=.10;r<=2;r+=.10)for(let j=0;j<24;j++){const a=j*Math.PI/12,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;if(roomWalkable(meta,floor,xx,zz))return [xx,zz]}throw Error('No clear room entry')}
+function discard(g){if(!g)return;g.removeFromParent();g.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){for(const k of Object.keys(m))if(m[k]?.isTexture)m[k].dispose();m.dispose()}}})}
+async function loadFloor(n,descending=false){if(updating)return;updating=true;keys.clear();stick.reset();loading.hidden=false;loading.textContent='Entering floor '+n+'…';const m=NPC_HOME_FLOORS[id+':'+n];if(!m){updating=false;loading.hidden=true;return}
+ try{const g=await loader.loadAsync('./npc-homes-assets/'+id+'-floor-'+n+'.glb');const next=batchHomeMeshes(T,g.scene,{preserveCutaway:true});discard(room);scene.add(next);room=next;meta=m;floor=n;showWalls=false;showCutaway();let x=0,z=m.depth/2-.42,y=0;if(n===2&&m.stair){x=m.stair.x;z=m.stair.topZ-.29}else if(descending&&m.stair){x=m.stair.x;z=m.stair.topZ+.13;y=stairHeight(m,x,z)}
+ [x,z]=findClear(x,z);actor.position.set(x,y+.025,z);actor.rotation.y=Math.PI;$('#subtitle').textContent='Floor '+n+' of '+home.floors+' · '+home.resident+'’s residence';document.body.dataset.npcHomeFloor=String(n);document.body.dataset.npcHome=id;ready=true;loading.hidden=true;
+ }catch(e){console.error(e);loading.textContent='Could not open this floor. Return outside and try again.';ready=false}finally{updating=false}}
+$('#walls').onclick=()=>{showWalls=!showWalls;showCutaway()};$('#door').onclick=()=>location.href=npcHomeReturnURL(home);
+$('#stairs').onclick=()=>{if(floor===2&&meta.stair)loadFloor(1,true);else if(floor===1&&meta.stair){const s=meta.stair;const start=findClear(s.x,s.bottomZ+.10);actor.position.set(start[0],.025,start[1]);$('#hint').textContent='Walk up the stairs to the next floor.'}};
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.06,(now-last)/1000);last=now;const w=stage.clientWidth,h=stage.clientHeight;
+ if(lastSize!==w+'x'+h){lastSize=w+'x'+h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ if(ready&&!updating&&meta){const sample=stick.sample(),x=sample.x+Number(keys.has('d'))-Number(keys.has('a')),z=sample.z+Number(keys.has('s'))-Number(keys.has('w'));const v=new T.Vector2(x,z);if(v.length()>1)v.normalize();
+ // Camera points down the house's +Z front; keys move in room axes, same as the exterior.
+ const p=actor.position;moving=false;const len=v.length();if(len>.02){const dx=v.x*dt*1.48,dz=v.y*dt*1.48;let xx=p.x+dx,zz=p.z+dz;if(validStep(xx,zz,p.x,p.z)){p.x=xx;p.z=zz;moving=true}else if(validStep(xx,p.z,p.x,p.z)){p.x=xx;moving=true}else if(validStep(p.x,zz,p.x,p.z)){p.z=zz;moving=true}if(moving)actor.rotation.y=Math.atan2(v.x,v.y)}
+ const sy=floor===1?stairHeight(meta,p.x,p.z):0;p.y=sy+.025;action(moving?'Walk':'Idle');avatar?.mixer.update(dt);
+ if(floor===1&&meta.stair&&Math.abs(p.x-meta.stair.x)<.35&&p.z<=meta.stair.topZ+.12&&sy>meta.stair.rise-.22&&!updating)loadFloor(2);
+ const nearDoor=floor===1&&Math.abs(p.x)<1.1&&p.z>meta.depth/2-1.12;$('#door').hidden=!nearDoor;
+ const s=meta.stair,nearStair=!!s&&Math.hypot(p.x-s.x,p.z-(floor===1?s.bottomZ:s.topZ))<.9;$('#stairs').hidden=!nearStair;$('#stairs').textContent=floor===2?'Go downstairs':'Stair approach';
+ document.body.dataset.npcHomePosition=[p.x.toFixed(2),p.y.toFixed(2),p.z.toFixed(2)].join(',');
+ const target=new T.Vector3(p.x*.24,Math.min(1.35,p.y*.46)+.34,p.z*.23);const aspect=Math.min(1.3,camera.aspect);const scale=Math.max(meta.width+(meta.annex?.width??0),meta.depth)/6.7;const dist=Math.max(7.0,9.7*scale/Math.max(.65,aspect));camera.position.set(target.x+dist*.67,target.y+dist*.88,target.z+dist*.96);camera.lookAt(target);
+ }
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(frame);
+try{avatar=await preparePlazaAvatar(url=>loader.loadAsync(url),readTravelState().look);actor.add(avatar.pivot);avatar.mixer.clipAction(avatar.clips.get('Idle')).play();await loadFloor(1);document.body.dataset.loaded='true'}catch(e){console.error(e);loading.textContent='Could not load player or room. Return outside and try again.'}

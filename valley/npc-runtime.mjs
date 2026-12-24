@@ -1,5 +1,6 @@
 // Existing Meshy Smart Rig GLBs; original mesh, materials and finger chains.
 import {SHARED_LOOKS} from "./player-look-data.mjs";
+import {makeRelaxedIdle,idleStyleFor,idlePhaseFor} from './relaxed-idles.mjs';
 import {RESIDENT_PATHS,kesiSchedule,KESI_REGION_NAMES,residentPace} from './npc-roam-paths.mjs?v=1';
 import {stockForSlot,readKesiWallet,ownedThisSlot,buyKesiRare} from './kesi-merchant.mjs?v=1';
 export const NPC_RELEASE=new Set(["kesi","anwen","eira","sorrel","isolde","iona","willa","thorn","daisy","farah","ava","nyx","clara","sunny","workshop","penny"]);
@@ -56,7 +57,7 @@ export async function mountNPCs({T,scene,loader,stage,region='village',canMove=(
  const hintTitle=document.createElement('strong'),hintBody=document.createElement('div');hintTitle.textContent='Kesi · Traveling merchant';hint.append(hintTitle,hintBody);const aside=document.querySelector('main>aside');if(aside){const quick=aside.querySelector('.sunpetal-quick-menu');if(quick)quick.after(hint);else aside.prepend(hint)}
 
  let near=null,talking=null;const read=(npc)=>{try{return readNPCFriendship(localStorage,playerKey(),npc.id)}catch{return {}}};
- function action(npc,name){if(npc.anim===name)return;const next=npc.actions.get(name);if(!next)return;const before=npc.actions.get(npc.anim);next.reset();if(name==='Wave'){next.setLoop(T.LoopOnce,1);next.clampWhenFinished=true;}next.fadeIn(.19).play();before?.fadeOut(.19);npc.anim=name}
+ function action(npc,name){if(npc.anim===name)return;const next=npc.actions.get(name);if(!next)return;const before=npc.actions.get(npc.anim);next.reset();if(name==='Idle'){next.time=idlePhaseFor(npc.id)*next.getClip().duration;next.setEffectiveTimeScale(.94+idlePhaseFor(npc.id)*.12);}if(name==='Wave'){next.setLoop(T.LoopOnce,1);next.clampWhenFinished=true;}next.fadeIn(.19).play();before?.fadeOut(.19);npc.anim=name}
  function close(){if(talking){action(talking,'Idle');talking.greeting=true;talking.waveLeft=0;talking.wait=2;talking=null}panel.hidden=true;panel.replaceChildren()}
  button.onclick=()=>{if(!near||talking)return;talking=near;button.hidden=true;action(talking,'Talking');const saved=read(talking),today=new Date().toLocaleDateString('en-CA'),gained=saved.day!==today;let points=(saved.points||0)+(gained?1:0);try{localStorage.setItem('sunpetal-npc:'+playerKey()+':'+talking.id,JSON.stringify({points,day:today}))}catch{}
  const title=document.createElement('strong'),role=document.createElement('div'),body=document.createElement('p'),friend=document.createElement('div'),done=document.createElement('button');
@@ -72,7 +73,9 @@ export async function mountNPCs({T,scene,loader,stage,region='village',canMove=(
  async function loadNPC(spec){
   try{const path=selectNPCRoute(spec.path,canMove);if(!path)throw Error('No clear NPC station');let g=await loader.loadAsync('./characters/npcs/'+spec.id+'.glb');const bounds=new T.Box3().setFromObject(g.scene),height=bounds.max.y-bounds.min.y;if(!Number.isFinite(height)||height<1)throw Error('Bad NPC scale');const root=new T.Group();root.name='NPC: '+spec.name;root.scale.setScalar(spec.height/height);root.add(g.scene);g.scene.position.y-=bounds.min.y;const [x,z]=path[0];root.position.set(x,ground(x,z)+.018,z);root.rotation.y=Math.PI;
   g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
-  const mixer=new T.AnimationMixer(g.scene),actions=new Map(g.animations.map(c=>[c.name,mixer.clipAction(c)]));
+  const mixer=new T.AnimationMixer(g.scene),idle=g.animations.find(c=>c.name==='Idle'),walk=g.animations.find(c=>c.name==='Walking');
+  const variant=makeRelaxedIdle(g.scene,idle,walk,{name:'Idle',style:idleStyleFor(spec.id),seed:spec.id,gesture:g.animations.find(c=>c.name==='Talking')});
+  const actions=new Map(g.animations.map(c=>[c.name,mixer.clipAction(c.name==='Idle'&&variant?variant:c)]));
   if(!actions.has('Idle')||!actions.has('Walking'))throw Error('Missing NPC motion');if(spec.id==='kesi'&&kesiSchedule().slot!==spec.kesiSlot)return;
  scene.add(root);const n={...spec,path,root,mixer,actions,anim:null,from:0,to:path.length>1?1:0,direction:1,blocked:0,visits:0,speed:residentPace[spec.id]??.9,wait:1.2+(cast.length*1.37)%5,greeting:false,waveLeft:0};actions.get('Walking')?.setEffectiveTimeScale(Math.max(.74,Math.min(1.17,n.speed/.93)));action(n,'Idle');mixer.update(.001);root.visible=false;cast.push(n);report();
   }catch(e){console.warn('NPC import failed',spec.id,e)}

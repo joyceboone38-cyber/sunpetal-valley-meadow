@@ -1,7 +1,7 @@
-import {homeBuildURL,homeLotName} from './home-navigation.mjs?v=1';
+import {homeBuildURL,homeLotName} from './home-navigation.mjs?v=2';
 import {snapHomePosition} from './home-parts-catalog.mjs';
 import {tutorialAction} from './tutorial.mjs?v=together-1';
-import {catalogAssets,catalogCollections,catalogCategories,blockedReason} from './world-build-catalog.mjs?v=homeparts-1';
+import {catalogAssets,catalogCollections,catalogCategories,blockedReason} from './world-build-catalog.mjs?v=npc-homes-1';
 // Edit only registered existing individual props; no cloning or new items.
 // Independent per-region saves. Scene keys are tied to authored asset + original position.
 export const STORE='sunpetal-connected-decor-v1';
@@ -47,7 +47,7 @@ export function makeEditModel(registry,region,validate,storage=globalThis.localS
 // Dreamy decorating mode: an unobstructed 3D world, actual asset previews,
 // direct manipulation, contextual footprint grid, and a separate camera hand.
 const CATS=[['all','All items'],['homes','Homes'],['construction','House parts'],['furniture','Furniture'],['plants','Flowers & plants'],['trees','Trees'],['rocks','Rocks'],['lights','Lighting'],['extras','Extras']];
-export function itemCategory(n){if(n.startsWith('homeprefab_'))return 'homes';if(n.startsWith('homepart_'))return 'construction';n=n.toLowerCase();if(/lantern|lamp|light/.test(n))return 'lights';if(/tree|pine|fir|palm|_far|blossom-v2/.test(n))return 'trees';if(/rock|sandstone|stone_cluster/.test(n))return 'rocks';if(/flower|shrub|bush|fern|agave|cactus|plant|pothos|monstera|blossom/.test(n))return 'plants';if(/bench|chair|table|shelf|armchair|desk|rug/.test(n))return 'furniture';return 'extras'}
+export function itemCategory(n){if(n.startsWith('homeprefab_')||n.startsWith('npchome_'))return 'homes';if(n.startsWith('homepart_'))return 'construction';n=n.toLowerCase();if(/lantern|lamp|light/.test(n))return 'lights';if(/tree|pine|fir|palm|_far|blossom-v2/.test(n))return 'trees';if(/rock|sandstone|stone_cluster/.test(n))return 'rocks';if(/flower|shrub|bush|fern|agave|cactus|plant|pothos|monstera|blossom/.test(n))return 'plants';if(/bench|chair|table|shelf|armchair|desk|rug/.test(n))return 'furniture';return 'extras'}
 export function snapPosition(n,enabled=true){return enabled?Math.round(n*4)/4:n}
 const ICON={all:'✿',homes:'⌂',furniture:'▤',plants:'❀',trees:'♧',rocks:'◇',lights:'☼',extras:'□'};
 function thumbnailer(T,renderer){

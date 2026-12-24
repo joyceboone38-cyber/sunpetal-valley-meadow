@@ -17,15 +17,20 @@ export const annexIds=new Set(['northwest','northeast','westlane01','westlane03'
 export const extraObstacles=[];
 export const gates={arrival:[0,44,0],homes:[0,-42,0]};
 export const boundaries={x:[-48,48],z:[-48,48]};
-export const homeLots=[{name:'Joy’s home lot',x:-14,z:-57},{name:'Taylor’s home lot',x:14,z:-57}];
+export const homeLots=[{player:'joy',name:'Joy’s home lot',x:-16,z:-62,w:25,d:20},{player:'tay',name:'Taylor’s home lot',x:16,z:-62,w:25,d:20}];
+let playerHomeObstacle=()=>false,residentHomes=[];
+export function setResidentHomes(homes=[]){residentHomes=homes.slice()}
+export function residentShellReplaced(id){return residentHomes.some(h=>h.shell===id)}
+function residentObstacle(x,z,r){return residentHomes.some(h=>{const [a,b]=local(h,x,z),[[x0,z0],[x1,z1]]=h.collision;return a>x0-r&&a<x1+r&&b>z0-r&&b<z1+r})}
+export function setPlayerHomeObstacle(fn){playerHomeObstacle=typeof fn==='function'?fn:()=>false;}
 export const OPEN_W=1.05,AVATAR_R=.20,WALL_H=2.75;
 export function local(b,x,z){const dx=x-b.x,dz=z-b.z,c=Math.cos(b.yaw),s=Math.sin(b.yaw);return [dx*c-dz*s,dx*s+dz*c]}
 export function world(b,x,z){const c=Math.cos(b.yaw),s=Math.sin(b.yaw);return [b.x+x*c+z*s,b.z-x*s+z*c]}
 export function doorPoint(b,out=0){return world(b,0,b.d/2+out)}
 // A real opening in the front wall. Decorative shells have closed collision footprints.
-export function walkable(x,z){if(x<-48+.24||x>48-.24||z>48-.24||z<-64+.24)return false;if(Math.hypot(x,z)<4.8)return false;
+export function walkable(x,z){if(x<-48+.24||x>48-.24||z>48-.24||z<-74+.24)return false;if(Math.hypot(x,z)<4.8)return false;if(playerHomeObstacle(x,z,AVATAR_R)||residentObstacle(x,z,AVATAR_R))return false;
  for(const o of extraObstacles)if(Math.hypot(x-o.x,z-o.z)<o.r+AVATAR_R)return false;
- for(const b of buildings){const [a,c]=local(b,x,z),hw=b.w/2,hd=b.d/2,r=AVATAR_R;if(annexIds.has(b.id)&&Math.abs(a-(b.x<0?-1:1))<1.65+r&&Math.abs(c+hd+1.35)<1.45+r)return false;
+ for(const b of buildings){if(residentShellReplaced(b.id))continue;const [a,c]=local(b,x,z),hw=b.w/2,hd=b.d/2,r=AVATAR_R;if(annexIds.has(b.id)&&Math.abs(a-(b.x<0?-1:1))<1.65+r&&Math.abs(c+hd+1.35)<1.45+r)return false;
   if(Math.abs(a)>hw+r+.15||Math.abs(c)>hd+r+.15)continue;
   if(!b.shop)return false;
   if(Math.abs(a)>hw-r-.18||c<-hd+r+.18)return false;

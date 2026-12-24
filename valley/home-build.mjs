@@ -1,10 +1,10 @@
-import {homeLotPlayer,homeLotName,homeBuildURL,readyHomesURL} from './home-navigation.mjs?v=1';
+import {homeLotPlayer,homeLotName,homeBuildURL,readyHomesURL} from './home-navigation.mjs?v=2';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
-import {createCatalogRuntime} from './world-build-catalog.mjs?v=homeparts-1';
-import {createRegistry,mountDecorator} from './world-decorate.mjs?v=home-entry-1';
+import {createCatalogRuntime} from './world-build-catalog.mjs?v=npc-homes-1';
+import {createRegistry,mountDecorator} from './world-decorate.mjs?v=placed-homes-1';
 import {pieceElevation} from './home-parts-catalog.mjs';
-import {validateHomeLot,canRemoveHomePiece} from './home-lot-rules.mjs';
+import {validateHomeLot,canRemoveHomePiece} from './home-lot-rules.mjs?v=npc-homes-1';
 const params=new URLSearchParams(location.search),who=homeLotPlayer(params.get('player')??undefined),region='home-lot-'+who;
 document.querySelector('header h1').textContent=homeLotName(who)+'’s Personal Home Lot';
 const stage=document.querySelector('#stage'),scene=new T.Scene();scene.background=new T.Color('#c9e1d6');const root=new T.Group();scene.add(root);

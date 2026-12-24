@@ -1,6 +1,7 @@
 import {SHARED_LOOKS} from './player-look-data.mjs';
 import * as T from './vendor/three.module.min.js';
 import {makeCookingClip,makeFishingClips,makeHuntClips} from './character-gait.js';
+import {makeRelaxedIdle} from './relaxed-idles.mjs';
 export const PLAZA_DEFAULT_LOOK='plaza_joy_hibiscus';
 const baseFor={joy:PLAZA_DEFAULT_LOOK,taylor:'plaza_taylor_lilybell'};
 export const PLAZA_LOOKS=SHARED_LOOKS;
@@ -114,7 +115,8 @@ export async function preparePlazaAvatar(load,id){
  if(!walk||!run)throw Error('Missing authored walk or run');
  walk.name='Walk';run.name='Run';
  const idle=def.smart?(motion.find(c=>c.name==='Idle')?.clone()||calmPose(walk,bones)):calmPose(walk,bones);
- const clips=new Map([['Idle',idle],['Walk',pinRoot(walk,hips)],['Run',pinRoot(run,hips)]]);
+ const standingIdle=makeRelaxedIdle(scene,idle,walk,{name:'Idle',player:true,seed:def.person});
+ const clips=new Map([['Idle',standingIdle],['Walk',pinRoot(walk,hips)],['Run',pinRoot(run,hips)]]);
  if(def.sit==='dress'&&!def.smart){
   // Less stride lets skirts and coat hems clear the knees while they are reviewed.
   restNudge(walk,.80,bones,idle);restNudge(run,.69,bones,idle);
@@ -143,16 +145,22 @@ export async function preparePlazaAvatar(load,id){
  // Sample actual sole vertices in the final local coordinates. Foot planting
  // already runs in the game; only the selected model's small sample is updated.
  pivot.updateMatrixWorld(true);
- const soleSamples=[],v=new T.Vector3();
+ const soleSamples=[],groundIds=[],v=new T.Vector3();
  scene.traverse(o=>{
   if(!o.isSkinnedMesh)return;
   const ids=[],positions=o.geometry.attributes.position;
   for(let i=0;i<positions.count;i++){
    o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld);if(v.y<.058)ids.push(i);
   }
-  const step=Math.max(1,Math.ceil(ids.length/54));if(ids.length)soleSamples.push({mesh:o,indices:ids.filter((_,i)=>i%step===0)});
+  const step=Math.max(1,Math.ceil(ids.length/54));if(ids.length){soleSamples.push({mesh:o,indices:ids.filter((_,i)=>i%step===0)});groundIds.push({mesh:o,indices:ids});}
  });
- return {fabric:null,soleSamples,pivot,clips,height:boundsScale,mixer:new T.AnimationMixer(pivot),expression:{update(){}},
+ // Idle has static lower-body joints. Align its exact sole vertices once, without shifting future walking, running or tool poses.
+ const mixer=new T.AnimationMixer(pivot),groundAction=mixer.clipAction(standingIdle);groundAction.play();mixer.setTime(0);pivot.updateMatrixWorld(true);let idleFloor=Infinity;
+ for(const {mesh,indices} of groundIds)for(const i of indices){mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld);idleFloor=Math.min(idleFloor,v.y)}
+ const hipTrack=standingIdle.tracks.find(t=>t.name==='Hips.position');mixer.stopAllAction();mixer.uncacheAction(standingIdle);
+ if(hipTrack&&Number.isFinite(idleFloor)&&Math.abs(idleFloor)<.08)for(let i=1;i<hipTrack.values.length;i+=3)hipTrack.values[i]-=idleFloor/pivot.scale.y;
+ pivot.updateMatrixWorld(true);
+ return {fabric:null,soleSamples,pivot,clips,height:boundsScale,mixer,expression:{update(){}},
   authoredRig:true,hasOwnRun:true,grounded:false,review:['JumpStart','JumpAir','JumpLand','Dig','Plant','Water','Harvest'].every(n=>clips.has(n)),
   clipCount:clips.size,wrist:bones.get('LeftHand'),rodHand:bones.get('RightHand'),forward:'+Z',outfitSit:def.sit};
 }

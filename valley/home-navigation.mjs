@@ -7,5 +7,5 @@ export function homeLotPlayer(value=readTravelState().player){
  const active=readTravelState().player;return active==='taylor'?'tay':'joy';
 }
 export const homeLotName=value=>homeLotPlayer(value)==='tay'?'Taylor':'Joy';
-export const homeBuildURL=value=>'./home-build.html?player='+homeLotPlayer(value)+'&v=home-entry-1';
-export const readyHomesURL=value=>'./player-homes.html?player='+homeLotPlayer(value)+'&v=home-entry-1';
+export const homeBuildURL=value=>'./home-build.html?player='+homeLotPlayer(value)+'&v=placed-homes-1';
+export const readyHomesURL=value=>'./player-homes.html?player='+homeLotPlayer(value)+'&v=placed-homes-1';
