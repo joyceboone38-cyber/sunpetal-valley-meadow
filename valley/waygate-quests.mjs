@@ -37,6 +37,7 @@ export function readGateState(who,storage=globalThis.localStorage){
   if(!stage)stage=state.unlocked.includes(q.prerequisite)?'available':'locked';
   if(stage==='accepted'||stage==='return'){
    if(q.id==='meadow'&&homeVisited(who,storage))progress.home=1;
+   if(q.id==='forest'){const rows=parse(storage,'sunpetal-connected-farming-v1').profiles?.[who]?.regions?.meadow;if(Array.isArray(rows)){if(rows.some(h=>crops.includes(h?.crop)))progress.plant=1;if(rows.some(h=>crops.includes(h?.crop)&&Number(h.watered)>0))progress.water=1;}}
    stage=q.objectives.every(o=>progress[o.id]>=o.count)?'return':'accepted';
   }
   state.quests[q.id]={stage,progress};
@@ -83,6 +84,9 @@ export function recordGateEvent(details,who,storage=globalThis.localStorage){
  if(eventId&&state.seen.includes(eventId))return failure('Activity already credited.',state);
  let changed=false;
  for(const q of WAYGATE_QUESTS){const row=state.quests[q.id];if(row.stage!=='accepted')continue;
+  // A real harvest from an already-planted Meadow crop proves both earlier steps.
+  // This also avoids a quest dead end when a plant was grown before speaking to Sunny.
+  if(q.id==='forest'&&d.action==='harvest'&&d.region==='meadow'&&crops.includes(d.item)){if(!row.progress.plant||!row.progress.water)changed=true;row.progress.plant=row.progress.water=1;}
   for(const goal of q.objectives){if(d.action!==goal.action||!(Array.isArray(goal.region)?goal.region.includes(d.region):goal.region===d.region)||(goal.items&&!goal.items.includes(d.item))||row.progress[goal.id]>=goal.count)continue;
    row.progress[goal.id]=Math.min(goal.count,row.progress[goal.id]+(d.count??1));changed=true;
   }
@@ -103,7 +107,7 @@ export function turnInQuest(id,npc,region,who,storage=globalThis.localStorage){
  if(!validProfile(who)||!q||q.npc!==npc||q.npcRegion!==region||state.quests[id].stage!=='return'||!state.unlocked.includes(region))return failure('Finish the request and return to its villager.',state);
  const key=friendshipKey(who,npc),f=friendship(storage,who,npc);let old;try{old=storage.getItem(key)}catch{return failure('Could not read your friendship reward.',state)}
  state.quests[id].stage='clue';
- try{storage.setItem(key,JSON.stringify({...f,points:f.points+3}));if(!write(who,state,storage))throw Error('Save failed');return {...success(id,who,storage),friendshipGained:3};}
+ try{storage.setItem(key,JSON.stringify({...parse(storage,key),...f,points:f.points+3}));if(!write(who,state,storage))throw Error('Save failed');return {...success(id,who,storage),friendshipGained:3};}
  catch{try{old==null?storage.removeItem(key):storage.setItem(key,old)}catch{}return failure('Could not save your friendship reward.',readGateState(who,storage));}
 }
 export function collectRelic(id,region,who,storage=globalThis.localStorage){

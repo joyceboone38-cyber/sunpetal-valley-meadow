@@ -1,9 +1,10 @@
-import {readGateState,allRelicsAwakened,completeWaygateFinale,finaleRewardsUnlocked,isRegionUnlocked} from './waygate-quests.mjs?v=recipe-mastery-1';
+import {readGateState,allRelicsAwakened,completeWaygateFinale,finaleRewardsUnlocked,isRegionUnlocked} from './waygate-quests.mjs?v=friendship-wings-1';
 // Connected adventure journal. Reuses Chapter One's original milestones and
 // rewards, mapped to the actions and residents in the redesigned valley.
+import {readNPCFriendship,FRIENDSHIP_NPCS} from './npc-friendship.mjs?v=friendship-wings-1';
 import {readTravelState} from './world-travel.mjs';
 import {CHAPTER_ONE} from '../story/quest-data.js';
-import {tutorialAction} from './tutorial.mjs?v=recipe-mastery-1';
+import {tutorialAction} from './tutorial.mjs?v=friendship-wings-1';
 export const JOURNEY_KEY='sunpetal-connected-journey-v1', COMMERCE_KEY='sunpetal-plaza-commerce-preview-v1';
 const original=id=>CHAPTER_ONE.find(q=>q.id===id);
 const goal=(id,label,action,count=1,distinct=false)=>({id,label,action,count,distinct});
@@ -24,6 +25,14 @@ const blank=()=>({v:1,xp:0,progress:{},seen:{},claimed:{},story:{seed:false,bloo
 function parse(storage,key,fallback){try{return JSON.parse(storage.getItem(key)||'null')||fallback}catch{return fallback}}
 export function readJourney(who=profile(),storage=globalThis.localStorage){
  const row=parse(storage,JOURNEY_KEY,{})[who];return {...blank(),...(row||{}),progress:row?.progress??{},seen:row?.seen??{},claimed:row?.claimed??{},story:{...blank().story,...row?.story}};
+}
+export function reconcileNeighborGreetings(who=profile(),storage=globalThis.localStorage){
+ const state=readJourney(who,storage);let changed=false;
+ for(const id of FRIENDSHIP_NPCS){const f=readNPCFriendship(storage,who,id);if(f.day&&f.points>0&&!state.seen['talk:'+id]){state.seen['talk:'+id]=true;changed=true;}}
+ const actual=FRIENDSHIP_NPCS.filter(id=>state.seen['talk:'+id]).length,talk=Math.max(Math.min(3,Number(state.progress.talk)||0),Math.min(3,actual));
+ if(talk!==(state.progress.talk||0)){state.progress.talk=talk;changed=true;}
+ if(changed)try{writeJourney(who,state,storage)}catch{}
+ return state;
 }
 function writeJourney(who,state,storage){const all=parse(storage,JOURNEY_KEY,{});all[who]=state;storage.setItem(JOURNEY_KEY,JSON.stringify(all));}
 export const complete=(state,q)=>q.objectives.every(o=>(state.progress[o.id]||0)>=o.count);
@@ -56,6 +65,7 @@ export function claimJourney(id,who=profile(),storage=globalThis.localStorage){
 }
 export function gameplayEvent(action,item,region,count=1){document.dispatchEvent(new CustomEvent('sunpetal-gameplay',{detail:{action,item,region,count}}))}
 export function mountJourney({aside,stage,notify=()=>{},region}){
+ reconcileNeighborGreetings();
  const doc=aside.ownerDocument,section=doc.createElement('section');section.className='journey-card';section.setAttribute('aria-label','Adventure quests');
  let open=false,signature='';
  const title=doc.createElement('h3'),summary=doc.createElement('p'),track=doc.createElement('button'),list=doc.createElement('div');title.textContent='Learning the Valley';track.type='button';track.className='journey-toggle';track.textContent='View hobby milestones';list.className='journey-list';list.hidden=true;section.append(title,summary,track,list);aside.querySelector('.sunpetal-quick-menu')?.after(section);

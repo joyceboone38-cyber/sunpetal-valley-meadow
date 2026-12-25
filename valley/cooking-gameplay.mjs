@@ -1,6 +1,6 @@
 import {ING,RECIPES,RECIPE_BY_ID,GROUPS,isGroup,groupMembers} from '../reef-cook-data.js';
 import {COOKOUTS,standFor} from './biome-cookout-data.mjs';
-import {readTravelState,saveTravelState} from './world-travel.mjs?v=recipe-mastery-1';
+import {readTravelState,saveTravelState} from './world-travel.mjs?v=friendship-wings-1';
 import {CATALOG} from './town-shop-catalog.mjs';
 
 export const COMMERCE_KEY='sunpetal-plaza-commerce-preview-v1';
@@ -113,7 +113,7 @@ export function stationAnimation(T,object,clips,station){
 }
 export function mountCooking({stage,region,position,isWalking,canInteract=()=>true,space=()=> 'outdoor',stations=[],onBagChanged,onCooking}){
  const doc=stage.ownerDocument??document,win=doc.defaultView??window;
- const link=doc.createElement('link');link.rel='stylesheet';link.href='./cooking-gameplay.css?v=recipe-mastery-1';doc.head.append(link);
+ const link=doc.createElement('link');link.rel='stylesheet';link.href='./cooking-gameplay.css?v=friendship-wings-1';doc.head.append(link);
  const button=doc.createElement('button');button.className='cooking-near';button.textContent='Cook';button.hidden=true;stage.append(button);
  const modal=doc.createElement('div');modal.className='cooking-modal';modal.hidden=true;
  modal.innerHTML='<section class="cooking-card" role="dialog" aria-modal="true" aria-label="Cookbook"><header><div><small>Sunpetal Kitchen</small><h2>Cookbook</h2></div><button class="cooking-close" aria-label="Close cookbook">Close</button></header><p class="cooking-message" role="status" aria-live="polite">Choose a recipe.</p><label class="cooking-ready"><input type="checkbox"> Only recipes I can make</label><p class="cooking-mastery-intro">Practice each recipe to earn up to four stars.</p><div class="cooking-list"></div><div class="cooking-progress" hidden><progress max="1" value="0"></progress><button class="cooking-cancel">Cancel cooking</button></div></section>';
