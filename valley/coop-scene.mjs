@@ -1,3 +1,4 @@
+import {mountRideVehicles} from './ride-vehicles.mjs?v=vehicles-1';
 // Scene adapter: the transport belongs to the same-origin persistent frame
 // shell; each region renders the friend's actual equipped player GLB.
 const label=p=>p==='joy'?'Joy':'Taylor';
@@ -5,7 +6,7 @@ const prettyRegion={village:'Village square',meadow:'Sunpetal Meadow',forest:'Fo
 function shell(){try{return parent!==window&&parent.sunpetalCoopShell?.transport?parent.sunpetalCoopShell:null}catch{return null}}
 function wrap(){
  const here=new URL(location.href),url=new URL('./coop-session.html',here);
- url.searchParams.set('scene',here.pathname.split('/').pop());url.searchParams.set('open','1');url.searchParams.set('v','2');
+ url.searchParams.set('scene',here.pathname.split('/').pop());url.searchParams.set('open','1');url.searchParams.set('v','vehicles-1');
  const query=new URLSearchParams();for(const [k,v] of here.searchParams)if(['biome','mine','v'].includes(k))query.set(k,v);url.searchParams.set('query',query.toString());
  location.replace(url.href)
 }
@@ -47,28 +48,29 @@ export function makeCoopPanel(transport,{onHide=()=>{}}={}){
 export function mountCoopScene({T,scene,loader,prepareAvatar,region,onError=console.warn}){
  const host=shell();
  if(!host){const api={open:wrap,update(){},dispose(){},get visible(){return false}};window.sunpetalCoop=api;return api}
- const transport=host.transport,panel=makeCoopPanel(transport);let avatar=null,root=null,look=null,loadedLook=null,loading=false,attempted=null,anim=null,generation=0,disposed=false;
- function discard(){generation++;loading=false;attempted=null;look=null;loadedLook=null;anim=null;if(avatar){avatar.mixer.stopAllAction();avatar.mixer.uncacheRoot(avatar.pivot);avatar.pivot.removeFromParent();avatar.pivot.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m){for(const k of Object.keys(m))if(m[k]?.isTexture)m[k].dispose();m.dispose?.()}}}})}root?.removeFromParent();avatar=root=null;}
+ const transport=host.transport,panel=makeCoopPanel(transport);let remoteRide=null,avatar=null,root=null,look=null,loadedLook=null,loading=false,attempted=null,anim=null,generation=0,disposed=false;
+ function discard(){remoteRide?.dispose();remoteRide=null;generation++;loading=false;attempted=null;look=null;loadedLook=null;anim=null;if(avatar){avatar.mixer.stopAllAction();avatar.mixer.uncacheRoot(avatar.pivot);avatar.pivot.removeFromParent();avatar.pivot.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m){for(const k of Object.keys(m))if(m[k]?.isTexture)m[k].dispose();m.dispose?.()}}}})}root?.removeFromParent();avatar=root=null;}
  function loadAvatar(p){
    if(loading||attempted===p.look)return;discard();look=attempted=p.look;loading=true;const g=generation;
    prepareAvatar(url=>loader.loadAsync(url),p.look).then(actual=>{
      if(disposed||g!==generation||transport.state.partner?.pose?.look!==p.look){actual.mixer.stopAllAction();return}
-     avatar=actual;root=new T.Group();root.name='Co-op '+transport.state.partner.name;root.add(actual.pivot);root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;root.visible=false;scene.add(root);loadedLook=p.look;document.body.dataset.coopPeerLook=p.look;document.body.dataset.coopAvatarLoaded='true'
+     avatar=actual;root=new T.Group();root.name='Co-op '+transport.state.partner.name;root.add(actual.pivot);root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;root.visible=false;scene.add(root);remoteRide=mountRideVehicles({T,scene,loader,region,stage:document.body,actor:()=>root,getAvatar:()=>avatar,ground:()=>root.position.y-.025,land:()=>true,water:()=>root.position.y-.025,enabled:()=>false,remote:true});loadedLook=p.look;document.body.dataset.coopPeerLook=p.look;document.body.dataset.coopAvatarLoaded='true'
    }).catch(e=>{onError('Could not display friend’s actual outfit',e);document.body.dataset.coopAvatarLoaded='false'}).finally(()=>{if(g===generation)loading=false});
  }
- function update(dt,{actor,active,space='outdoor',moving=false,pose=null}={}){
+ function update(dt,{actor,active,space='outdoor',moving=false,pose=null,ride=null}={}){
    if(disposed)return;panel.tick();const p=actor?.position;
-   if(p)transport.updatePose({region,space,visible:!!active&&!panel.visible,x:p.x,y:p.y,z:p.z,yaw:actor.rotation.y,pose:pose||(moving?'Walk':'Idle')});
+   if(p)transport.updatePose({region,space,visible:!!active&&!panel.visible,x:p.x,y:p.y,z:p.z,yaw:actor.rotation.y,pose:pose||(ride?'Chair_Sit_Idle_F':moving?'Walk':'Idle'),ride});
    if(document.body.dataset.coopStatus!==transport.state.status)document.body.dataset.coopStatus=transport.state.status;
    const partner=transport.state.partner,remote=partner?.pose;
    const show=transport.state.status==='connected'&&remote?.visible&&active&&p&&Date.now()-partner.seen<6000&&remote.region===region&&remote.space===space&&Math.hypot(remote.x-p.x,remote.z-p.z)<55;
-   if(!show){if(root)root.visible=false;document.body.dataset.coopPeerVisible='false';if(transport.state.status!=='connected'&&(avatar||loading))discard();return}
+   if(!show){remoteRide?.syncRemote(null);if(root)root.visible=false;document.body.dataset.coopPeerVisible='false';if(transport.state.status!=='connected'&&(avatar||loading))discard();return}
    if(look!==remote.look){discard();look=remote.look}
    if(!avatar||loadedLook!==remote.look){loadAvatar(remote);return}
    root.visible=true;document.body.dataset.coopPeerVisible='true';document.body.dataset.coopPeerProfile=partner.profile;
-   const k=Math.min(1,Math.max(0,dt)*11),gap=Math.hypot(remote.x-root.position.x,remote.z-root.position.z);
+   const beforeX=root.position.x,beforeZ=root.position.z,k=Math.min(1,Math.max(0,dt)*11),gap=Math.hypot(remote.x-root.position.x,remote.z-root.position.z);
    if(gap>8)root.position.set(remote.x,remote.y,remote.z);else{root.position.x+=(remote.x-root.position.x)*k;root.position.y+=(remote.y-root.position.y)*k;root.position.z+=(remote.z-root.position.z)*k}
    const turn=Math.atan2(Math.sin(remote.yaw-root.rotation.y),Math.cos(remote.yaw-root.rotation.y));root.rotation.y+=turn*k;
+   if(remoteRide?.syncRemote(remote.ride,dt,Math.hypot(root.position.x-beforeX,root.position.z-beforeZ))){anim=null;return;}
    const next=avatar.clips.has(remote.pose)?remote.pose:'Idle';
    if(next!==anim){if(anim)avatar.mixer.clipAction(avatar.clips.get(anim)).fadeOut(.12);avatar.mixer.clipAction(avatar.clips.get(next)).reset().fadeIn(.12).play();anim=next}
    avatar.mixer.update(dt);

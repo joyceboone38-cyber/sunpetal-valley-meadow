@@ -33,7 +33,7 @@ export async function decodePairingCode(code,type){
 export function validatePose(p){
  if(!p||p.t!=='pose'||!REGIONS.has(p.region)||!validLook(p.look)||typeof p.visible!=='boolean'||!POSES.has(p.pose)||!safeNumber(p.x,500)||!safeNumber(p.y,150)||!safeNumber(p.z,500)||!safeNumber(p.yaw,10000))return null;
  if(typeof p.space!=='string'||!/^outdoor$|^(boutique|general|workshop|bakery|flower|cafe)$/.test(p.space)||p.region!=='village'&&p.space!=='outdoor')return null;
- return {t:'pose',region:p.region,space:p.space,look:p.look,visible:p.visible,pose:p.pose,x:p.x,y:p.y,z:p.z,yaw:Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw))}
+ return {t:'pose',region:p.region,space:p.space,look:p.look,visible:p.visible,pose:p.pose,ride:p.space==='outdoor'&&['scooter','buggy','boat'].includes(p.ride)?p.ride:null,x:p.x,y:p.y,z:p.z,yaw:Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw))}
 }
 export const hasIceRoute=sdp=>typeof sdp==='string'&&/^a=candidate:/m.test(sdp);
 const noRoute='No direct network route was found. Try another browser or Wi-Fi; some networks need a relay that Sunpetal does not currently have.';
