@@ -1,7 +1,7 @@
 // This same-origin shell keeps the private peer connection alive while the
 // actual game navigates its normal gate, bus and wardrobe URLs inside the frame.
-import {createCoopTransport} from './coop-transport.mjs?v=vehicles-2';
-import {makeCoopPanel} from './coop-scene.mjs?v=vehicles-2';
+import {createCoopTransport} from './coop-transport.mjs?v=vehicles-3';
+import {makeCoopPanel} from './coop-scene.mjs?v=vehicles-3';
 import {readTravelState} from './world-travel.mjs?v=coop-1';
 const q=new URL(location.href).searchParams;
 const frame=document.getElementById('world'),wait=document.getElementById('wait');

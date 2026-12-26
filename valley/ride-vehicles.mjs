@@ -133,22 +133,33 @@ export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,g
   const local=a.worldToLocal(seat.clone()),hip=a.worldToLocal(b.hip.getWorldPosition(new T.Vector3()));
   av.pivot.position.add(local.sub(hip));a.updateMatrixWorld(true);
   for(let i=0;i<2;i++){
-   const side=i===0?-1:1;
+   // Avatars face +Z; anatomical left is +X, opposite the asset anchor labels.
+   const side=i===0?1:-1;
    let end;
-   if(key==='scooter'){end=parts[i===0?'Foot_L':'Foot_R'].getWorldPosition(new T.Vector3()).addScaledVector(fwd,-.065);end.y+=.035;}
+   if(key==='scooter'){end=parts[i===0?'Foot_R':'Foot_L'].getWorldPosition(new T.Vector3()).addScaledVector(fwd,-.065);end.y+=.035;}
    else{end=seat.clone().addScaledVector(right,side*.10).addScaledVector(fwd,key==='buggy'?.30:.27);end.y-=key==='buggy'?.32:.33;}
-   const leg=b.legs[i];solveChain(leg,end,fwd.clone().addScaledVector(right,side*.27));
+   const leg=b.legs[i];solveChain(leg,end,fwd.clone().addScaledVector(right,side*(key==='scooter'?.27:.07)));
    if(leg[2]&&leg[3]){const toe=leg[2].getWorldPosition(new T.Vector3()).addScaledVector(fwd,.14);toe.y-=.03;turnBone(leg[2],leg[3],toe);}
    if(key==='scooter'){
-    const target=parts[i===0?'Grip_L':'Grip_R'].getWorldPosition(new T.Vector3()).addScaledVector(fwd,-.025);
+    const target=parts[i===0?'Grip_R':'Grip_L'].getWorldPosition(new T.Vector3()).addScaledVector(fwd,-.025);
     solveChain(b.arms[i],target,right.clone().multiplyScalar(side).add(new T.Vector3(0,-.65,0)));
    }else if(key==='buggy'){const target=pivotGrip(parts.Steering_Wheel_Pivot,side);solveChain(b.arms[i],target,right.clone().multiplyScalar(side).add(new T.Vector3(0,-.65,0)));
    }else if(key==='boat'){
     // Rest each hand on its own thigh, preserving the relaxed seated silhouette.
-    const arm=b.arms[i];
-    if(arm[0]&&arm[1]&&arm[2]){const target=seat.clone().addScaledVector(right,side*.14).addScaledVector(fwd,.20);target.y+=.035;
-     solveChain(arm,target,right.clone().multiplyScalar(side).add(new T.Vector3(0,-.65,0)));
-     if(arm[2]&&arm[3]){const fingerAim=arm[2].getWorldPosition(new T.Vector3()).addScaledVector(fwd,.095);fingerAim.y-=.018;turnBone(arm[2],arm[3],fingerAim);}
+    const arm=b.arms[i],knee=leg[1]?.getWorldPosition(new T.Vector3()),thigh=leg[0]?.getWorldPosition(new T.Vector3());
+    if(arm[0]&&arm[1]&&arm[2]&&knee&&thigh){const target=thigh.clone().lerp(knee,.56).addScaledVector(right,side*.012);target.y+=.105;
+     solveChain(arm,target,right.clone().multiplyScalar(side*.48).add(new T.Vector3(0,-1,0)));
+     const hand=arm[2],middle=hand.getObjectByName(hand.name+'Middle1'),pinky=hand.getObjectByName(hand.name+'Pinky1'),index=arm[3];
+     const fingerAim=hand.getWorldPosition(new T.Vector3()).addScaledVector(fwd,.10);fingerAim.y-=.018;
+     turnBone(hand,middle||index,fingerAim);
+     // Roll the palm down onto the thigh; keep the little-finger edge outward.
+     if(middle&&pinky&&index){const axis=middle.getWorldPosition(new T.Vector3()).sub(hand.getWorldPosition(new T.Vector3())).normalize();
+      const across=pinky.getWorldPosition(new T.Vector3()).sub(index.getWorldPosition(new T.Vector3()));
+      across.addScaledVector(axis,-across.dot(axis)).normalize();
+      const desired=right.clone().multiplyScalar(side);desired.addScaledVector(axis,-desired.dot(axis)).normalize();
+      const angle=Math.atan2(axis.dot(across.clone().cross(desired)),across.dot(desired)),parent=hand.parent.getWorldQuaternion(new T.Quaternion());
+      hand.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis,angle).premultiply(parent.clone().invert()).multiply(parent));hand.updateMatrixWorld(true);
+     }
     }
    }
   }

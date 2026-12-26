@@ -1,4 +1,4 @@
-import {mountRideVehicles} from './ride-vehicles.mjs?v=vehicles-2';
+import {mountRideVehicles} from './ride-vehicles.mjs?v=vehicles-3';
 import {mountHomeGateCourtyard} from './home-gate-courtyard.mjs?v=courtyard-fairy-1';
 import {mountResidentialBackdrop} from './residential-backdrop.mjs?v=enchanted-homes-1';
 import {mountHomeNeighborhood,pathStrip} from './home-neighborhood-landscaping.mjs?v=enchanted-homes-1';
@@ -14,7 +14,7 @@ import {mountNPCHomes,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-run
 import {mountPlayerHomeLots} from './player-home-lots.mjs?v=friendship-wings-1';
 import {mountBiomeMusic} from './biome-music.mjs?v=private-soundtrack-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
-import {mountCoopScene} from './coop-scene.mjs?v=vehicles-2';
+import {mountCoopScene} from './coop-scene.mjs?v=vehicles-3';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
 import {createPlazaGrass,plazaGrassPatch} from './plaza-grass.mjs?v=lot-layering-1';
@@ -27,7 +27,7 @@ import {mountTutorial,tutorialAction} from './tutorial.mjs?v=friendship-wings-1'
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-layering-1';
 import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=friendship-wings-1';
 import {createGateMagic} from './gate-magic.mjs';
-import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=vehicles-2';
+import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=vehicles-3';
 import {createCommerce} from './town-commerce.mjs?v=friendship-wings-1';
 import {INTERIOR_KIT,ROOM_STYLES,furnish} from './town-interiors.mjs';
 import {SHAPES,EXTRA_KIT,buildShape,lowerShoulders} from './town-architecture.mjs';

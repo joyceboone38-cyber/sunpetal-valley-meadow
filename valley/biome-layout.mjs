@@ -1,4 +1,4 @@
-import {mountRideVehicles,boatWaterLevel} from './ride-vehicles.mjs?v=vehicles-2';
+import {mountRideVehicles,boatWaterLevel} from './ride-vehicles.mjs?v=vehicles-3';
 import {mountPlayerMagic} from './player-magic.mjs?v=friendship-wings-1';
 import {mountRelics} from './waygate-world.mjs?v=friendship-wings-1';
 import {isRegionUnlocked} from './waygate-quests.mjs?v=friendship-wings-1';
@@ -9,7 +9,7 @@ import {createResourceCooldowns,uniqueFinds,canGather,fishingDeckTop,fishingSpot
 import {mountNPCHomes,npcHomesBlocked,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-runtime.mjs?v=friendship-wings-1';
 import {mountBiomeMusic} from './biome-music.mjs?v=private-soundtrack-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
-import {mountCoopScene} from './coop-scene.mjs?v=vehicles-2';
+import {mountCoopScene} from './coop-scene.mjs?v=vehicles-3';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
 import {mountPlayHud} from './play-hud.mjs?v=friendship-wings-1';
@@ -22,7 +22,7 @@ import {mountTutorial,tutorialAction} from './tutorial.mjs?v=friendship-wings-1'
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-layering-1';
 import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=friendship-wings-1';
 import {createGateMagic} from './gate-magic.mjs';
-import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=vehicles-2';
+import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=vehicles-3';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
 import {buildBiomeLights} from './biome-lanterns.mjs';
 import * as T from './vendor/three.module.min.js';
