@@ -12,7 +12,7 @@ function haloTexture(T){
  const tex=new T.DataTexture(data,side,side,T.RGBAFormat);
  tex.colorSpace=T.SRGBColorSpace;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;return tex;
 }
-function sparkField(T,anchor){
+function sparkField(T,anchor,scale=1){
  const orbitCount=9,trailCount=7,count=orbitCount+trailCount;
  const positions=new Float32Array(count*4*3),corners=new Float32Array(count*4*2),appearance=new Float32Array(count*4*4),indices=[];
  for(let i=0;i<count;i++){
@@ -50,7 +50,7 @@ function sparkField(T,anchor){
  const clear=()=>{for(const p of trail)p.age=100;emit=0;cursor=0;};
  function put(i,x,y,z,size,alpha,kind,rot){
   // Keep the cheek/eye/mouth silhouette clear when sparkles pass the front.
-  if(z>.015&&y>.13&&y<.46)alpha*=Math.max(0,Math.min(1,(Math.abs(x)-.13)/.10));
+  if(z>.015*scale&&y>.13*scale&&y<.46*scale)alpha*=Math.max(0,Math.min(1,(Math.abs(x)-.13*scale)/(.10*scale)));
   for(let k=0;k<4;k++){const p=(i*4+k)*3,a=(i*4+k)*4;positions[p]=x;positions[p+1]=y;positions[p+2]=z;appearance[a]=size;appearance[a+1]=alpha;appearance[a+2]=kind;appearance[a+3]=rot;}
  }
  function update(t,dt,velocity,reset,hover){
@@ -58,13 +58,13 @@ function sparkField(T,anchor){
   const yaw=anchor.rotation.y,cos=Math.cos(yaw),sin=Math.sin(yaw);
   for(let i=0;i<orbitCount;i++){
    const p=(i*.61803399+t*(.11+(i%3)*.012))%1,a=t*(.60+i%3*.16)+i*2.39996;
-   const radius=.24+.18*Math.sin(p*Math.PI)+.034*Math.sin(t*1.4+i),height=.04+p*.69+hover;
+   const radius=(.24+.18*Math.sin(p*Math.PI)+.034*Math.sin(t*1.4+i))*scale,height=(.04+p*.69)*scale+hover;
    const visible=Math.sin(p*Math.PI)**.7,twinkle=.58+.42*Math.sin(t*3.3+i*1.5)**2;
-   put(i,Math.cos(a)*radius,height,Math.sin(a)*radius,.025+(i%3)*.008,visible*twinkle*(i%4===0?.78:.91),i%4===0?1:0,a*.6);
+   put(i,Math.cos(a)*radius,height,Math.sin(a)*radius,(.025+(i%3)*.008)*scale,visible*twinkle*(i%4===0?.78:.91),i%4===0?1:0,a*.6);
   }
   emit+=dt;
   if(emit>=.13){emit%=.13;const p=trail[cursor++%trailCount];
-   p.x=anchor.position.x-velocity.x*.10;p.y=anchor.position.y+.20+hover;p.z=anchor.position.z-velocity.z*.10;
+   p.x=anchor.position.x-velocity.x*.10;p.y=anchor.position.y+.20*scale+hover;p.z=anchor.position.z-velocity.z*.10;
    p.age=0;p.phase=cursor*2.39996;
   }
   for(let i=0;i<trailCount;i++){
@@ -72,7 +72,7 @@ function sparkField(T,anchor){
    if(p.age>=life){put(orbitCount+i,0,0,0,0,0,0,0);continue;}
    const u=p.age/life,dx=p.x-anchor.position.x+.12*Math.sin(p.phase+u*2)*u,dz=p.z-anchor.position.z+.12*Math.cos(p.phase+u*2)*u;
    const a=Math.sin(u*Math.PI)*(.7+.3*Math.sin(p.phase+u*5)**2)*(1-Math.min(1,Math.max(0,(Math.hypot(dx,dz)-.9)/.6)));
-   put(orbitCount+i,cos*dx-sin*dz,p.y-anchor.position.y+.18*u, sin*dx+cos*dz,.024+.016*(1-u),a,i%3===0?1:0,p.phase+u*3);
+   put(orbitCount+i,cos*dx-sin*dz,p.y-anchor.position.y+.18*u*scale, sin*dx+cos*dz,(.024+.016*(1-u))*Math.sqrt(scale),a,i%3===0?1:0,p.phase+u*3);
   }
   g.attributes.position.needsUpdate=true;g.attributes.appearance.needsUpdate=true;
  }
@@ -106,8 +106,8 @@ export async function createSeedlight({T,scene,loader,stage=null,goalProvider=nu
  model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),height=bounds.max.y-bounds.min.y,center=bounds.getCenter(new T.Vector3());
  if(!Number.isFinite(height)||height<.1)throw Error('Seedlight model bounds invalid');
- const pivot=new T.Group();pivot.name='Seedlight • tutorial guide';
- model.position.set(-center.x,-bounds.min.y,-center.z);pivot.add(model);pivot.scale.setScalar(.60/height);
+ const sizeFactor=redesigned?.70:1;const pivot=new T.Group();pivot.name='Seedlight • tutorial guide';
+ model.position.set(-center.x,-bounds.min.y,-center.z);pivot.add(model);pivot.scale.setScalar(.60*sizeFactor/height);
  const anchor=new T.Group();anchor.name='Seedlight companion';anchor.add(pivot);scene.add(anchor);anchor.visible=false;
  const mixer=new T.AnimationMixer(model);const clip=gltf.animations[0];if(clip)mixer.clipAction(clip).play();
  // Keep the eyes, face, and terracotta husk untouched; existing luminous seed details
@@ -123,10 +123,10 @@ export async function createSeedlight({T,scene,loader,stage=null,goalProvider=nu
   s.name=name;s.scale.set(size,size,1);anchor.add(s);return s;
  }
  const coreHalo=halo('Seedlight • golden aura',.96,.27),sproutHalo=halo('Seedlight • sprout gleam',.31,.17);
- const glow=new T.PointLight('#ffd487',1.0,2.2,2);glow.position.y=.36;anchor.add(glow);
+ const glow=new T.PointLight('#ffd487',1.0*sizeFactor,2.2*sizeFactor,2);glow.position.y=.36*sizeFactor;anchor.add(glow);
  const wings=redesigned?[]:petalWings(T,anchor),trail=guideTrail(T,scene,texture);
  let bubble=null;if(stage){bubble=stage.ownerDocument.createElement('div');bubble.setAttribute('aria-hidden','true');bubble.style.cssText='position:absolute;left:0;top:0;transform:translate(-50%,-100%);z-index:5;pointer-events:none;max-width:175px;text-align:center;padding:5px 9px;border:1px solid #dbbc82;border-radius:13px;background:#fff9e9ed;box-shadow:0 2px 8px #684a2e30;color:#634d29;font:600 12px/1.25 system-ui,sans-serif;white-space:normal;';bubble.hidden=true;stage.append(bubble)}
- const sparks=sparkField(T,anchor),target=new T.Vector3(),old=new T.Vector3(),velocity=new T.Vector3(),view=new T.Vector3(),invYaw=new T.Quaternion();
+ const sparks=sparkField(T,anchor,sizeFactor),target=new T.Vector3(),old=new T.Vector3(),velocity=new T.Vector3(),view=new T.Vector3(),invYaw=new T.Quaternion();
  let previous=false,time=0,lastPoll=-100,lastActor=null,lastGoal=null,reportedGuideError=false,status={mode:'companion',route:[]};
  const projected=new T.Vector3();
  function refresh(actor){
@@ -140,7 +140,7 @@ export async function createSeedlight({T,scene,loader,stage=null,goalProvider=nu
  function label(camera,goal,blocked){
   if(!bubble)return;const mode=status.mode;
   if(!camera||blocked||!goal||mode==='companion'){bubble.hidden=true;return}
-  projected.copy(anchor.position);projected.y+=.79;projected.project(camera);
+  projected.copy(anchor.position);projected.y+=.79*sizeFactor;projected.project(camera);
   const x=(projected.x*.5+.5)*stage.clientWidth,y=(.5-projected.y*.5)*stage.clientHeight;
   if(projected.z>1||projected.z< -1||x<68||x>stage.clientWidth-68||y<100||y>stage.clientHeight-58){bubble.hidden=true;return}
   const message=mode==='leading'?'✧ Follow me · '+goal.label:mode==='arrived'?'✧ '+goal.arrive:'✧ '+goal.label;
@@ -176,16 +176,16 @@ export async function createSeedlight({T,scene,loader,stage=null,goalProvider=nu
   label(camera,lastGoal,blocked);
   const pulse=.5+.5*Math.sin(time*2.65);
   for(const mat of glowMaterials){mat.emissiveIntensity=redesigned?glowBase.get(mat)*(.84+.32*pulse):/husk engraving/i.test(mat.name)?.11+.09*pulse:/freckles|ridges/i.test(mat.name)?.40+.27*pulse:.21+.17*pulse;}
-  glow.intensity=.98+.5*pulse;
+  glow.intensity=(.98+.5*pulse)*sizeFactor;
   // Place the glows behind the silhouette relative to the viewer so the face stays crisp.
   if(camera){view.copy(camera.position).sub(anchor.position).normalize();view.applyQuaternion(invYaw.copy(anchor.quaternion).invert());}else view.set(0,0,1);
-  coreHalo.position.set(0,.30+hover,0).addScaledVector(view,-.24);
-  coreHalo.material.opacity=.27+.15*pulse;coreHalo.scale.setScalar(.93+.12*pulse);
-  sproutHalo.position.set(0,.57+hover,0).addScaledVector(view,-.13);
-  sproutHalo.material.opacity=.17+.12*pulse;sproutHalo.scale.setScalar(.31+.08*pulse);
-  glow.position.y=.36+hover;
+  coreHalo.position.set(0,.30*sizeFactor+hover,0).addScaledVector(view,-.24*sizeFactor);
+  coreHalo.material.opacity=.27+.15*pulse;coreHalo.scale.setScalar((.93+.12*pulse)*sizeFactor);
+  sproutHalo.position.set(0,.57*sizeFactor+hover,0).addScaledVector(view,-.13*sizeFactor);
+  sproutHalo.material.opacity=.17+.12*pulse;sproutHalo.scale.setScalar((.31+.08*pulse)*sizeFactor);
+  glow.position.y=.36*sizeFactor+hover;
   sparks.update(time,dt,velocity,reset,hover);
   mixer.update(dt);
  }
- return {anchor,update,redesigned,get status(){return status},clipDuration:clip?.duration??0};
+ return {anchor,update,redesigned,visualHeight:.60*sizeFactor,get status(){return status},clipDuration:clip?.duration??0};
 }

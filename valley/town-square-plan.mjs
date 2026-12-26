@@ -18,12 +18,16 @@ export const extraObstacles=[];
 export const gates={arrival:[0,44,0],homes:[0,-42,0]};
 export const boundaries={x:[-48,48],z:[-48,48]};
 // Residential arch footprints are supplied by the loaded actual replacement model.
-let residentialGateFootprints=null,rearNeighborhoodFootprints=[],rearBoundary=-74;
+let residentialGateFootprints=null,residentialFenceSegments=[],rearNeighborhoodFootprints=[],rearBoundary=-74;
 export function setRearNeighborhood(rects,minZ=-108){rearNeighborhoodFootprints=Array.isArray(rects)?rects.map(r=>({...r})):[];rearBoundary=Number.isFinite(minZ)?Math.max(-108,Math.min(-74,minZ)):-74;}
 export const residentialWorldMinZ=()=>rearBoundary;
 export function rearNeighborhoodBlocked(x,z,r=.20){return rearNeighborhoodFootprints.some(b=>x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r);}
-export function setResidentialGateFootprints(rects){residentialGateFootprints=Array.isArray(rects)?rects.map(r=>({...r})):null;}
-export function residentialGateBlocked(x,z,r=.20){return residentialGateFootprints?.some(b=>x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r)??false;}
+export function setResidentialGateFootprints(rects){residentialGateFootprints=Array.isArray(rects)?rects.map(r=>({...r})):null;if(!residentialGateFootprints)residentialFenceSegments=[];}
+export const HOME_FENCE_LINES=Object.freeze([-1,1].map(side=>[[3.43,0],[5.45,0],[7.48,0],[9.50,0],[11.52,0],[13.50,0],[15.42,-.65],[17.02,-1.95],[18.22,-3.80],[19,-6]].map(([x,z])=>[side*x,z-42])));
+export function setResidentialFenceEnabled(on){residentialFenceSegments=on?HOME_FENCE_LINES.flatMap(line=>line.slice(1).map((p,i)=>({a:line[i],b:p}))):[];}
+function fenceDistance(x,z,{a,b}){const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);}
+
+export function residentialGateBlocked(x,z,r=.20){return (residentialGateFootprints?.some(b=>x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r)??false)||residentialFenceSegments.some(s=>fenceDistance(x,z,s)<r+.17);}
 export const homeLots=[{player:'joy',name:'Joy’s home lot',x:-16,z:-62,w:25,d:24},{player:'tay',name:'Taylor’s home lot',x:16,z:-62,w:25,d:24}];
 let playerHomeObstacle=()=>false,residentHomes=[];
 export function setResidentHomes(homes=[]){residentHomes=homes.slice()}

@@ -27,7 +27,7 @@ export function urlFor(from,to,base=location.href){
  if(!canTravel(from,to))throw Error('Unconnected gate');
  const u=new URL(to==='village'?'town-square.html':'biome-layout.html',base);
  if(to!=='village')u.searchParams.set('biome',to);
- u.searchParams.set('travel','1');u.searchParams.set('from',from);u.searchParams.set('v','enchanted-homes-1');return u.href;
+ u.searchParams.set('travel','1');u.searchParams.set('from',from);u.searchParams.set('v','courtyard-fairy-1');return u.href;
 }
 export const BUS_STOPS=Object.freeze({
  village:[{x:10,z:39.5,yaw:0,label:'Plaza bus stop'}],
@@ -43,7 +43,7 @@ export const BUS_STOPS=Object.freeze({
 export const busNeighbors=id=>BUS_STOPS[id]?Object.keys(BUS_STOPS).filter(k=>k!==id):[];
 export const busPoint=(id,i=0)=>{const s=BUS_STOPS[id][i];return {x:s.x+Math.sin(s.yaw)*2.75,z:s.z+Math.cos(s.yaw)*2.75,yaw:s.yaw}};
 export const busNear=(id,x,z)=>BUS_STOPS[id]?.findIndex(s=>Math.hypot(x-s.x,z-s.z)<=3.75)??-1;
-export function busUrl(from,to,base=location.href){if(!busNeighbors(from).includes(to))throw Error('Unknown bus route');const u=new URL(to==='village'?'town-square.html':'biome-layout.html',base);if(to!=='village')u.searchParams.set('biome',to);u.searchParams.set('bus','1');u.searchParams.set('from',from);u.searchParams.set('v','enchanted-homes-1');return u.href;}
+export function busUrl(from,to,base=location.href){if(!busNeighbors(from).includes(to))throw Error('Unknown bus route');const u=new URL(to==='village'?'town-square.html':'biome-layout.html',base);if(to!=='village')u.searchParams.set('biome',to);u.searchParams.set('bus','1');u.searchParams.set('from',from);u.searchParams.set('v','courtyard-fairy-1');return u.href;}
 export function hasBusArrival(id,url=location.href){const p=new URL(url).searchParams;return p.get('bus')==='1'&&busNeighbors(p.get('from')).includes(id);}
 export const hasArrival=(id,url=location.href)=>{const p=new URL(url).searchParams;return p.get('travel')==='1'&&canTravel(p.get('from'),id)};
 const KEY='sunpetal-world-travel-test-state-v1';
