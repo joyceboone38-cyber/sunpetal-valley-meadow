@@ -1,3 +1,4 @@
+import {guideStatus,guidePointAlong,clearGuideLeg} from './seedlight-navigation.mjs?v=seedlight-guide-1';
 // User-approved Seedlight GLB: authored hover/blink/wave/sprout loop, not the old Luma fox.
 // The extra magic is deliberately local: two small soft glows, one batched mote/petal
 // mesh, and the existing single light. No textures downloaded or postprocessing.
@@ -77,7 +78,30 @@ function sparkField(T,anchor){
  }
  return {update,clear};
 }
-export async function createSeedlight({T,scene,loader}){
+// Small luminous swept petals make the seed spirit's silhouette read as magical,
+// without regenerating the approved face, sprout, husk or animation.
+function petalWings(T,parent){
+ const wings=[];
+ for(const side of [-1,1])for(const lower of [false,true]){
+  const hinge=new T.Group();hinge.position.set(side*(lower?.090:.075),lower?.20:.275,-.065);parent.add(hinge);
+  const g=new T.BufferGeometry(),positions=[],colors=[],indices=[],length=lower?.18:.225,width=lower?.048:.060;
+  const cream=new T.Color('#fff0bb'),mint=new T.Color(lower?'#ceefcf':'#ffd58a');
+  for(let i=0;i<=16;i++){const u=i/16,span=width*Math.sin(Math.PI*u)**.9;for(let j=0;j<=6;j++){const v=j/3-1;positions.push(side*(length*u+.014),u*(lower?-.09:.11)+v*span,-.035*Math.sin(Math.PI*u)+.016*v*v);const c=cream.clone().lerp(mint,u*.65+Math.abs(v)*.22);colors.push(c.r,c.g,c.b);if(i<16&&j<6){const k=i*7+j;indices.push(k,k+1,k+7,k+1,k+8,k+7)}}}
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
+  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.75,depthWrite:false,roughness:.38,metalness:.12,emissive:'#e9bd71',emissiveIntensity:.18});
+  const leaf=new T.Mesh(g,m);leaf.name='Seedlight • luminous petal wing';hinge.add(leaf);
+  const vein=[];for(let i=0;i<=12;i++){const u=i/12;vein.push(new T.Vector3(side*(length*u+.014),u*(lower?-.09:.11),-.035*Math.sin(Math.PI*u)+.008))}
+  const line=new T.Line(new T.BufferGeometry().setFromPoints(vein),new T.LineBasicMaterial({color:'#fff3c2',transparent:true,opacity:.8,depthWrite:false}));hinge.add(line);
+  wings.push({hinge,side,lower,m});
+ }
+ return wings;
+}
+function guideTrail(T,scene,texture){
+ const group=new T.Group();group.name='Seedlight • golden trail';scene.add(group);const hints=[];
+ for(let i=0;i<5;i++){const s=new T.Sprite(new T.SpriteMaterial({map:texture,color:'#ffe6a0',transparent:true,opacity:.65,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false}));s.scale.set(.25,.25,1);group.add(s);hints.push(s)}
+ return{update(route,ground,time){group.visible=route.length>1;for(let i=0;i<hints.length;i++){const t=.73+i*.47,p=guidePointAlong(route,t),last=route.at(-1),s=hints[i];s.visible=!!p&&Math.hypot(p.x-route[0].x,p.z-route[0].z)>.4&&(i===0||Math.hypot(last.x-p.x,last.z-p.z)>.08);if(!s.visible)continue;s.position.set(p.x,ground(p.x,p.z)+.13+.035*Math.sin(time*4-i*.6),p.z);s.material.opacity=.45+.35*(.5+.5*Math.sin(time*4-i*.8));s.scale.setScalar(.22+.055*Math.sin(time*4-i*.6));}},hide(){group.visible=false}};
+}
+export async function createSeedlight({T,scene,loader,stage=null,goalProvider=null,walk=()=>true,ground=()=>.13,paused=()=>false}){
  const gltf=await loader.loadAsync('./characters/guide/Seedlight.glb'),model=gltf.scene;
  model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),height=bounds.max.y-bounds.min.y,center=bounds.getCenter(new T.Vector3());
@@ -100,32 +124,68 @@ export async function createSeedlight({T,scene,loader}){
  }
  const coreHalo=halo('Seedlight • golden aura',.96,.27),sproutHalo=halo('Seedlight • sprout gleam',.31,.17);
  const glow=new T.PointLight('#ffd487',1.0,2.2,2);glow.position.y=.36;anchor.add(glow);
+ const wings=petalWings(T,anchor),trail=guideTrail(T,scene,texture);
+ let bubble=null;if(stage){bubble=stage.ownerDocument.createElement('div');bubble.setAttribute('aria-hidden','true');bubble.style.cssText='position:absolute;left:0;top:0;transform:translate(-50%,-100%);z-index:5;pointer-events:none;max-width:175px;text-align:center;padding:5px 9px;border:1px solid #dbbc82;border-radius:13px;background:#fff9e9ed;box-shadow:0 2px 8px #684a2e30;color:#634d29;font:600 12px/1.25 system-ui,sans-serif;white-space:normal;';bubble.hidden=true;stage.append(bubble)}
  const sparks=sparkField(T,anchor),target=new T.Vector3(),old=new T.Vector3(),velocity=new T.Vector3(),view=new T.Vector3(),invYaw=new T.Quaternion();
- let previous=false,time=0;
+ let previous=false,time=0,lastPoll=-100,lastActor=null,lastGoal=null,reportedGuideError=false,status={mode:'companion',route:[]};
+ const projected=new T.Vector3();
+ function refresh(actor){
+  const pos=actor.position,goal=goalProvider?.(pos)??null;
+  const moved=!lastActor||Math.hypot(pos.x-lastActor.x,pos.z-lastActor.z)>.82;
+  const changed=goal?.key!==lastGoal?.key||goal?.label!==lastGoal?.label||goal?.arrive!==lastGoal?.arrive||!!goal?.point!==!!lastGoal?.point||(goal?.point&&lastGoal?.point&&Math.hypot(goal.point.x-lastGoal.point.x,goal.point.z-lastGoal.point.z)>.65);
+  if(moved||changed||lastPoll<0||status.mode==='waiting'){status=guideStatus(goal,pos,walk,{budget:500,maxDistance:28});lastActor={x:pos.x,z:pos.z};}
+  lastGoal=goal;lastPoll=time;
+  if(stage){stage.dataset.seedlightMode=status.mode;stage.dataset.seedlightObjective=status.label||'';stage.dataset.seedlightRoute=JSON.stringify(status.route.map(p=>[p.x,p.z]));const tip=stage.ownerDocument.querySelector('.sunpetal-tutorial [data-tutorial-copy]');if(tip){let note=tip.parentElement.querySelector('.seedlight-destination');if(!note){note=stage.ownerDocument.createElement('p');note.className='seedlight-destination';note.style.cssText='color:#765b31;background:#fbeac6;border-radius:10px;padding:8px;font-size:12px;line-height:1.35;margin:8px 0';tip.before(note)}note.hidden=!goal;if(goal&&note.textContent!==goal.label+' · '+(status.hint||goal.arrive))note.textContent=goal.label+' · '+(status.hint||goal.arrive);}}
+ }
+ function label(camera,goal,blocked){
+  if(!bubble)return;const mode=status.mode;
+  if(!camera||blocked||!goal||mode==='companion'){bubble.hidden=true;return}
+  projected.copy(anchor.position);projected.y+=.79;projected.project(camera);
+  const x=(projected.x*.5+.5)*stage.clientWidth,y=(.5-projected.y*.5)*stage.clientHeight;
+  if(projected.z>1||projected.z< -1||x<68||x>stage.clientWidth-68||y<100||y>stage.clientHeight-58){bubble.hidden=true;return}
+  const message=mode==='leading'?'✧ Follow me · '+goal.label:mode==='arrived'?'✧ '+goal.arrive:'✧ '+goal.label;
+  if(bubble.textContent!==message)bubble.textContent=message;bubble.style.left=x+'px';bubble.style.top=y+'px';bubble.hidden=false;
+ }
  function update(dt,actor,camera,show){
-  anchor.visible=!!actor&&!!show;if(!anchor.visible){previous=false;sparks.clear();return;}
+  anchor.visible=!!actor&&!!show;if(!anchor.visible){previous=false;sparks.clear();trail.hide();if(bubble)bubble.hidden=true;lastPoll=-100;return;}
   dt=Math.min(.08,Math.max(0,Number.isFinite(dt)?dt:0));time+=dt;
   // Soft figure-eight and breathing motion supplement the original authored hover.
   const hover=.035*Math.sin(time*2.25),sway=.06*Math.sin(time*1.2),lift=.05*Math.sin(time*1.7+.5);
   const heading=actor.rotation.y,dx=Math.cos(heading)*(.95+sway)+Math.sin(heading)*1.05,dz=-Math.sin(heading)*(.95+sway)+Math.cos(heading)*1.05;
-  target.set(actor.position.x+dx,actor.position.y+.50+lift,actor.position.z+dz);
+  const blocked=paused();
+  if(!blocked&&(time-lastPoll>.85||!lastActor||Math.hypot(actor.position.x-lastActor.x,actor.position.z-lastActor.z)>1.25)){try{refresh(actor)}catch(e){if(!reportedGuideError){console.warn('Seedlight route unavailable',e);reportedGuideError=true}status={mode:'companion',route:[]};lastGoal=null;lastActor={x:actor.position.x,z:actor.position.z};lastPoll=time}}
+  if(blocked){status={mode:'companion',route:[]};lastPoll=-100}
+  const lead=!blocked&&status.mode==='leading'?guidePointAlong(status.route,2.65):null;
+  const sidePoint={x:actor.position.x+dx,z:actor.position.z+dz};
+  const safeSide=walk(sidePoint.x,sidePoint.z,actor.position.x,actor.position.z)&&clearGuideLeg(actor.position,sidePoint,walk);
+  if(lead&&clearGuideLeg(actor.position,guidePointAlong(status.route,.6)||lead,walk))target.set(lead.x,ground(lead.x,lead.z)+.66+lift,lead.z);
+  else if(safeSide)target.set(sidePoint.x,ground(sidePoint.x,sidePoint.z)+.61+lift,sidePoint.z);
+  else target.set(actor.position.x,actor.position.y+.82+lift,actor.position.z);
+  trail.update(!blocked&&status.mode==='leading'?status.route:[],ground,time);
   old.copy(anchor.position);const reset=!previous||anchor.position.distanceTo(target)>5;
-  if(reset)anchor.position.copy(target);else anchor.position.lerp(target,1-Math.exp(-Math.max(.001,dt)*7.5));
+  if(reset)anchor.position.copy(target);else {
+   const next=anchor.position.clone().lerp(target,1-Math.exp(-Math.max(.001,dt)*5.4));
+   if(clearGuideLeg(anchor.position,next,walk))anchor.position.copy(next);
+   else if(clearGuideLeg(actor.position,target,walk)){anchor.position.copy(target);sparks.clear();}
+  }
   if(reset||dt===0)velocity.set(0,0,0);else velocity.copy(anchor.position).sub(old).multiplyScalar(1/Math.max(.001,dt)).clampLength(0,3.5);
   previous=true;if(camera)anchor.rotation.y=Math.atan2(camera.position.x-anchor.position.x,camera.position.z-anchor.position.z);
   pivot.position.y=hover;
+  pivot.rotation.z=lead?Math.sin(time*3)*.045:Math.sin(time*1.7)*.025;
+  for(const {hinge,side,lower,m} of wings){hinge.rotation.y=side*(.28+Math.sin(time*(lead?11:7)+(lower?.55:0))*.31);hinge.rotation.z=side*(lower?-.15:.11);m.opacity=.65+.12*Math.sin(time*2.4+(lower?.5:0));}
+  label(camera,lastGoal,blocked);
   const pulse=.5+.5*Math.sin(time*2.65);
   for(const mat of glowMaterials){mat.emissiveIntensity=/husk engraving/i.test(mat.name)?.11+.09*pulse:/freckles|ridges/i.test(mat.name)?.40+.27*pulse:.21+.17*pulse;}
-  glow.intensity=.88+.43*pulse;
+  glow.intensity=.98+.5*pulse;
   // Place the glows behind the silhouette relative to the viewer so the face stays crisp.
   if(camera){view.copy(camera.position).sub(anchor.position).normalize();view.applyQuaternion(invYaw.copy(anchor.quaternion).invert());}else view.set(0,0,1);
   coreHalo.position.set(0,.30+hover,0).addScaledVector(view,-.24);
-  coreHalo.material.opacity=.22+.13*pulse;coreHalo.scale.setScalar(.86+.12*pulse);
+  coreHalo.material.opacity=.27+.15*pulse;coreHalo.scale.setScalar(.93+.12*pulse);
   sproutHalo.position.set(0,.57+hover,0).addScaledVector(view,-.13);
-  sproutHalo.material.opacity=.12+.11*pulse;sproutHalo.scale.setScalar(.26+.07*pulse);
+  sproutHalo.material.opacity=.17+.12*pulse;sproutHalo.scale.setScalar(.31+.08*pulse);
   glow.position.y=.36+hover;
   sparks.update(time,dt,velocity,reset,hover);
   mixer.update(dt);
  }
- return {anchor,update,clipDuration:clip?.duration??0};
+ return {anchor,update,get status(){return status},clipDuration:clip?.duration??0};
 }
