@@ -102,7 +102,7 @@ function guideTrail(T,scene,texture){
  return{update(route,ground,time){group.visible=route.length>1;for(let i=0;i<hints.length;i++){const t=.73+i*.47,p=guidePointAlong(route,t),last=route.at(-1),s=hints[i];s.visible=!!p&&Math.hypot(p.x-route[0].x,p.z-route[0].z)>.4&&(i===0||Math.hypot(last.x-p.x,last.z-p.z)>.08);if(!s.visible)continue;s.position.set(p.x,ground(p.x,p.z)+.13+.035*Math.sin(time*4-i*.6),p.z);s.material.opacity=.45+.35*(.5+.5*Math.sin(time*4-i*.8));s.scale.setScalar(.22+.055*Math.sin(time*4-i*.6));}},hide(){group.visible=false}};
 }
 export async function createSeedlight({T,scene,loader,stage=null,goalProvider=null,walk=()=>true,ground=()=>.13,paused=()=>false}){
- const gltf=await loader.loadAsync('./characters/guide/Seedlight.glb'),model=gltf.scene;
+ let redesigned=true,gltf;try{gltf=await loader.loadAsync('./characters/guide/Seedlight_Blossom_V2.glb?v=enchanted-homes-1')}catch(e){redesigned=false;gltf=await loader.loadAsync('./characters/guide/Seedlight.glb')}const model=gltf.scene;
  model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),height=bounds.max.y-bounds.min.y,center=bounds.getCenter(new T.Vector3());
  if(!Number.isFinite(height)||height<.1)throw Error('Seedlight model bounds invalid');
@@ -114,9 +114,9 @@ export async function createSeedlight({T,scene,loader,stage=null,goalProvider=nu
  // receive a warm breathing glow (rather than changing the character's base color).
  const glowMaterials=new Set();
  model.traverse(o=>{if(!o.isMesh)return;for(const mat of Array.isArray(o.material)?o.material:[o.material]){
-  if(mat?.emissive&&/Amber seed|Subtle seed ridges|Tiny seed freckles|husk engraving/i.test(mat.name))glowMaterials.add(mat);
+  if(mat?.emissive&&(redesigned?/Glow|Luminous|Golden freckles|Inner light/i.test(mat.name):/Amber seed|Subtle seed ridges|Tiny seed freckles|husk engraving/i.test(mat.name)))glowMaterials.add(mat);
  }});
- for(const mat of glowMaterials){mat.emissive.set('#ffca6a');}
+ const glowBase=new Map([...glowMaterials].map(mat=>[mat,Number(mat.emissiveIntensity)||.25]));if(!redesigned)for(const mat of glowMaterials){mat.emissive.set('#ffca6a');}
  const texture=haloTexture(T);
  function halo(name,size,opacity){
   const s=new T.Sprite(new T.SpriteMaterial({map:texture,color:'#ffdb91',opacity,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false}));
@@ -124,7 +124,7 @@ export async function createSeedlight({T,scene,loader,stage=null,goalProvider=nu
  }
  const coreHalo=halo('Seedlight • golden aura',.96,.27),sproutHalo=halo('Seedlight • sprout gleam',.31,.17);
  const glow=new T.PointLight('#ffd487',1.0,2.2,2);glow.position.y=.36;anchor.add(glow);
- const wings=petalWings(T,anchor),trail=guideTrail(T,scene,texture);
+ const wings=redesigned?[]:petalWings(T,anchor),trail=guideTrail(T,scene,texture);
  let bubble=null;if(stage){bubble=stage.ownerDocument.createElement('div');bubble.setAttribute('aria-hidden','true');bubble.style.cssText='position:absolute;left:0;top:0;transform:translate(-50%,-100%);z-index:5;pointer-events:none;max-width:175px;text-align:center;padding:5px 9px;border:1px solid #dbbc82;border-radius:13px;background:#fff9e9ed;box-shadow:0 2px 8px #684a2e30;color:#634d29;font:600 12px/1.25 system-ui,sans-serif;white-space:normal;';bubble.hidden=true;stage.append(bubble)}
  const sparks=sparkField(T,anchor),target=new T.Vector3(),old=new T.Vector3(),velocity=new T.Vector3(),view=new T.Vector3(),invYaw=new T.Quaternion();
  let previous=false,time=0,lastPoll=-100,lastActor=null,lastGoal=null,reportedGuideError=false,status={mode:'companion',route:[]};
@@ -175,7 +175,7 @@ export async function createSeedlight({T,scene,loader,stage=null,goalProvider=nu
   for(const {hinge,side,lower,m} of wings){hinge.rotation.y=side*(.28+Math.sin(time*(lead?11:7)+(lower?.55:0))*.31);hinge.rotation.z=side*(lower?-.15:.11);m.opacity=.65+.12*Math.sin(time*2.4+(lower?.5:0));}
   label(camera,lastGoal,blocked);
   const pulse=.5+.5*Math.sin(time*2.65);
-  for(const mat of glowMaterials){mat.emissiveIntensity=/husk engraving/i.test(mat.name)?.11+.09*pulse:/freckles|ridges/i.test(mat.name)?.40+.27*pulse:.21+.17*pulse;}
+  for(const mat of glowMaterials){mat.emissiveIntensity=redesigned?glowBase.get(mat)*(.84+.32*pulse):/husk engraving/i.test(mat.name)?.11+.09*pulse:/freckles|ridges/i.test(mat.name)?.40+.27*pulse:.21+.17*pulse;}
   glow.intensity=.98+.5*pulse;
   // Place the glows behind the silhouette relative to the viewer so the face stays crisp.
   if(camera){view.copy(camera.position).sub(anchor.position).normalize();view.applyQuaternion(invYaw.copy(anchor.quaternion).invert());}else view.set(0,0,1);
@@ -187,5 +187,5 @@ export async function createSeedlight({T,scene,loader,stage=null,goalProvider=nu
   sparks.update(time,dt,velocity,reset,hover);
   mixer.update(dt);
  }
- return {anchor,update,get status(){return status},clipDuration:clip?.duration??0};
+ return {anchor,update,redesigned,get status(){return status},clipDuration:clip?.duration??0};
 }

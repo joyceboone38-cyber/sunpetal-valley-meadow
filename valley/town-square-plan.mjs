@@ -17,6 +17,13 @@ export const annexIds=new Set(['northwest','northeast','westlane01','westlane03'
 export const extraObstacles=[];
 export const gates={arrival:[0,44,0],homes:[0,-42,0]};
 export const boundaries={x:[-48,48],z:[-48,48]};
+// Residential arch footprints are supplied by the loaded actual replacement model.
+let residentialGateFootprints=null,rearNeighborhoodFootprints=[],rearBoundary=-74;
+export function setRearNeighborhood(rects,minZ=-108){rearNeighborhoodFootprints=Array.isArray(rects)?rects.map(r=>({...r})):[];rearBoundary=Number.isFinite(minZ)?Math.max(-108,Math.min(-74,minZ)):-74;}
+export const residentialWorldMinZ=()=>rearBoundary;
+export function rearNeighborhoodBlocked(x,z,r=.20){return rearNeighborhoodFootprints.some(b=>x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r);}
+export function setResidentialGateFootprints(rects){residentialGateFootprints=Array.isArray(rects)?rects.map(r=>({...r})):null;}
+export function residentialGateBlocked(x,z,r=.20){return residentialGateFootprints?.some(b=>x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r)??false;}
 export const homeLots=[{player:'joy',name:'Joy’s home lot',x:-16,z:-62,w:25,d:24},{player:'tay',name:'Taylor’s home lot',x:16,z:-62,w:25,d:24}];
 let playerHomeObstacle=()=>false,residentHomes=[];
 export function setResidentHomes(homes=[]){residentHomes=homes.slice()}
@@ -28,7 +35,7 @@ export function local(b,x,z){const dx=x-b.x,dz=z-b.z,c=Math.cos(b.yaw),s=Math.si
 export function world(b,x,z){const c=Math.cos(b.yaw),s=Math.sin(b.yaw);return [b.x+x*c+z*s,b.z-x*s+z*c]}
 export function doorPoint(b,out=0){return world(b,0,b.d/2+out)}
 // A real opening in the front wall. Decorative shells have closed collision footprints.
-export function walkable(x,z){if(x<-48+.24||x>48-.24||z>48-.24||z<-74+.24)return false;if(Math.hypot(x,z)<4.8)return false;if(playerHomeObstacle(x,z,AVATAR_R)||residentObstacle(x,z,AVATAR_R))return false;
+export function walkable(x,z){if(x<-48+.24||x>48-.24||z>48-.24||z<rearBoundary+.24)return false;if(Math.hypot(x,z)<4.8)return false;if(playerHomeObstacle(x,z,AVATAR_R)||residentObstacle(x,z,AVATAR_R)||rearNeighborhoodBlocked(x,z,AVATAR_R))return false;
  for(const o of extraObstacles)if(Math.hypot(x-o.x,z-o.z)<o.r+AVATAR_R)return false;
  for(const b of buildings){if(residentShellReplaced(b.id))continue;const [a,c]=local(b,x,z),hw=b.w/2,hd=b.d/2,r=AVATAR_R;if(annexIds.has(b.id)&&Math.abs(a-(b.x<0?-1:1))<1.65+r&&Math.abs(c+hd+1.35)<1.45+r)return false;
   if(Math.abs(a)>hw+r+.15||Math.abs(c)>hd+r+.15)continue;
@@ -39,7 +46,7 @@ export function walkable(x,z){if(x<-48+.24||x>48-.24||z>48-.24||z<-74+.24)return
  }
  if(Math.abs(z+48)<.30&&Math.abs(x)>4&&Math.abs(x)<36)return false;
  // gates have side pillars, open central lane. Wall boundaries are outdoors and stay clear.
- for(const [gx,gz] of Object.values(gates))if(Math.abs(z-gz)<1.4&&Math.abs(x-gx)>1.1&&Math.abs(x-gx)<3.5)return false;
+ for(const [key,[gx,gz]] of Object.entries(gates)){if(key==='homes'&&residentialGateFootprints){if(residentialGateBlocked(x,z,AVATAR_R))return false;continue;}if(Math.abs(z-gz)<1.4&&Math.abs(x-gx)>1.1&&Math.abs(x-gx)<3.5)return false;}
  return true;
 }
 export function insideShop(x,z){return buildings.find(b=>b.shop&&(()=>{const [a,c]=local(b,x,z);return Math.abs(a)<b.w/2-.25&&Math.abs(c)<b.d/2-.15})())??null;}
