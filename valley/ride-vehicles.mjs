@@ -91,7 +91,7 @@ export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,g
  function bones(pivot){
   if(pivot.userData.rideBones)return pivot.userData.rideBones;
   const by={};pivot.traverse(o=>{if(o.isBone)by[o.name]=o;});
-  return pivot.userData.rideBones={hip:by.Hips,legs:[[by.LeftUpLeg,by.LeftLeg,by.LeftFoot,by.LeftToeBase],[by.RightUpLeg,by.RightLeg,by.RightFoot,by.RightToeBase]],arms:[[by.LeftArm,by.LeftForeArm,by.LeftHand],[by.RightArm,by.RightForeArm,by.RightHand]]};
+  return pivot.userData.rideBones={hip:by.Hips,legs:[[by.LeftUpLeg,by.LeftLeg,by.LeftFoot,by.LeftToeBase],[by.RightUpLeg,by.RightLeg,by.RightFoot,by.RightToeBase]],arms:[[by.LeftArm,by.LeftForeArm,by.LeftHand,by.LeftHandIndex1],[by.RightArm,by.RightForeArm,by.RightHand,by.RightHandIndex1]]};
  }
  function turnBone(bone,child,target){
   if(!bone?.parent||!child)return;
@@ -142,7 +142,15 @@ export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,g
    if(key==='scooter'){
     const target=parts[i===0?'Grip_L':'Grip_R'].getWorldPosition(new T.Vector3()).addScaledVector(fwd,-.025);
     solveChain(b.arms[i],target,right.clone().multiplyScalar(side).add(new T.Vector3(0,-.65,0)));
-   }else if(key==='buggy'){const target=pivotGrip(parts.Steering_Wheel_Pivot,side);solveChain(b.arms[i],target,right.clone().multiplyScalar(side).add(new T.Vector3(0,-.65,0)));}
+   }else if(key==='buggy'){const target=pivotGrip(parts.Steering_Wheel_Pivot,side);solveChain(b.arms[i],target,right.clone().multiplyScalar(side).add(new T.Vector3(0,-.65,0)));
+   }else if(key==='boat'){
+    // Rest each hand on its own thigh, preserving the relaxed seated silhouette.
+    const arm=b.arms[i];
+    if(arm[0]&&arm[1]&&arm[2]){const target=seat.clone().addScaledVector(right,side*.14).addScaledVector(fwd,.20);target.y+=.035;
+     solveChain(arm,target,right.clone().multiplyScalar(side).add(new T.Vector3(0,-.65,0)));
+     if(arm[2]&&arm[3]){const fingerAim=arm[2].getWorldPosition(new T.Vector3()).addScaledVector(fwd,.095);fingerAim.y-=.018;turnBone(arm[2],arm[3],fingerAim);}
+    }
+   }
   }
   a.updateMatrixWorld(true);
  }
