@@ -54,6 +54,7 @@ export function buildShape(ctx,b,top,roofG,upper,front){
  const rr=group(roofG,0,top,0),key=b.roof;
  const orientation=b.frontGable?Math.PI/2:0;
  function oriented(form){let a=group(rr,0,0,0,orientation),w=b.frontGable?b.d:b.w,d=b.frontGable?b.w:b.d;switch(form){case 'hip':hip(a,w,d,q.rise,key);break;case 'mansard':mansard(a,w,d,q.rise,key);break;case 'gambrel':ridge(a,w,d,q.rise,key,{breakpoint:{height:q.rise*.70,t:.30}});break;case 'saltbox':ridge(a,w,d,q.rise,key,{offset:d*.19});break;case 'concave':case 'convex':curved(a,w,d,q.rise,key,form);break;default:ridge(a,w,d,q.rise,key);}}
+ if(!ctx.modularRoof){
  if(q.form==='cross'){ridge(rr,b.w,b.d,q.rise,key);const cross=group(rr,0,.14,hd*.48,Math.PI/2);ridge(cross,b.d*.54+.28,b.w*.48,q.rise*.86,key);}
  else if(q.form==='dutch'){const a=group(rr,0,0,0,Math.PI/2);ridge(a,b.d,b.w,q.rise,key);dutchFacade(rr,b.w,b.d,q.rise);}
  else oriented(q.form);
@@ -61,6 +62,7 @@ export function buildShape(ctx,b,top,roofG,upper,front){
  // A fitted modular chimney is reused, but each silhouette receives a different height/position.
  if(q.chimney==='tall')fitted(rr,'Roof_Prop_Chimney_Stone',-hw*.64,q.rise*.30,-hd*.18,1.03,3.7,1.03,0);
  else if(b.stories>1||b.shop)fitted(rr,'Roof_Prop_Chimney_Stone',hw*.62,q.rise*.28,-hd*.25,.78,1.72,.78,0);
+ }
  if(q.bay){const x=q.bay*2.65,z=hd+.29,base=b.id==='boutique'?2.85:.09,h=b.id==='boutique'?2.1:2.45;tower(b.id==='boutique'?upper:front,x,z,base,h,.86,key,{bay:true});if(base<.15)registerBay(b,x,z,.88);}
  if(q.conservatory){const x=q.conservatory*2.66,z=hd+.29;tower(front,x,z,.09,2.38,1.00,'sage',{glass:true});registerBay(b,x,z,1.02);}
  if(q.tower){const x=q.tower*2.55,z=hd+.22;tower(front,x,z,.09,5.95,1.18,'slate');registerBay(b,x,z,1.2);}
