@@ -30,9 +30,7 @@ import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=vehicles-3';
 import {createCommerce} from './town-commerce.mjs?v=friendship-wings-1';
 import {INTERIOR_KIT,ROOM_STYLES,furnish} from './town-interiors.mjs';
-import {SHAPES,EXTRA_KIT,buildShape,lowerShoulders} from './town-architecture.mjs?v=blossom-plaza-pack2-1';
-import {loadPlazaUpgrades,attachPlazaUpgrade} from './plaza-building-upgrades.mjs?v=blossom-plaza-pack2-1';
-let plazaUpgrades=new Map();
+import {SHAPES,EXTRA_KIT,buildShape,lowerShoulders} from './town-architecture.mjs';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/three-addons/libs/meshopt_decoder.module.js';
@@ -88,8 +86,8 @@ function windowPane(parent,x,y,z,yaw,w,h,seeThrough=false){const g=new T.Group()
 }
 function panel(parent,type,startX,y,startZ,yaw,length,h){return modular(parent,'wall_'+type,startX,y,startZ,yaw,[length/2,h/2.4,1])}
 function windowPanel(parent,startX,y,startZ,yaw,length,h,flower=false,seeThrough=false){panel(parent,'window',startX,y,startZ,yaw,length,h);const d=length/2;const cx=startX+Math.cos(yaw)*d,cz=startZ-Math.sin(yaw)*d,fx=Math.sin(yaw),fz=Math.cos(yaw),wh=.76*length/2,hh=.82*h/2.4;windowPane(parent,cx+fx*.015,y+1.425*h/2.4,cz+fz*.015,yaw,wh,hh,seeThrough);if(flower)modular(parent,'window_box',cx+fx*.13,y+.96*h/2.4,cz+fz*.13,yaw,[Math.min(1.15,d),.85,.85]);}
-function wallRing(parent,b,y,h,frontType,frontGroup,upgraded=false){const hw=b.w/2,hd=b.d/2,cell=b.w/3,front=frontGroup??parent;
- for(let i=0;i<3;i++){const x=-hw+i*cell;if(i===1&&frontType==='door'){panel(front,'door',x,y,hd,0,cell,h);const sx=cell/2;modular(front,'door_plank',-.39*sx,y,hd+.025,b.shop?Math.PI/2:0,[sx,h/2.4,1]);}else windowPanel(front,x,y,hd,0,cell,h,i!==1&&!upgraded,b.shop&&y<.15);}
+function wallRing(parent,b,y,h,frontType,frontGroup){const hw=b.w/2,hd=b.d/2,cell=b.w/3,front=frontGroup??parent;
+ for(let i=0;i<3;i++){const x=-hw+i*cell;if(i===1&&frontType==='door'){panel(front,'door',x,y,hd,0,cell,h);const sx=cell/2;modular(front,'door_plank',-.39*sx,y,hd+.025,b.shop?Math.PI/2:0,[sx,h/2.4,1]);}else windowPanel(front,x,y,hd,0,cell,h,i!==1,b.shop&&y<.15);}
  for(let i=0;i<3;i++){const x=hw-i*cell;if(i===1)windowPanel(parent,x,y,-hd,Math.PI,cell,h,false,b.shop&&y<.15);else panel(parent,'plain',x,y,-hd,Math.PI,cell,h);}
  for(const side of [-1,1]){const yaw=side*Math.PI/2;for(let i=0;i<3;i++){const z=side*(hd-i*b.d/3);if(i===1)windowPanel(parent,side*hw,y,z,yaw,b.d/3,h,false,b.shop&&y<.15);else panel(parent,'plain',side*hw,y,z,yaw,b.d/3,h)}}
 }
@@ -108,13 +106,13 @@ function roof(parent,b,top){const hw=b.w/2,hd=b.d/2,rise=b.stories===1?2.6:2.25;
 }
 function wallLamp(parent,x,y,z){const o=fitted(parent,'Wall_Prop_Lamp',x,y,z,.52,.72,.44,Math.PI/2);lampGlows.push({parent,x,y:y+.38,z,kind:'wall'});return o}
 function decorateInterior(parent,b){furnish({T,box,fitted,assets,material,wood,trim,sign},parent,b);}
-function buildHouse(b){const upgrade=b.shop?plazaUpgrades.get(b.id):null;const g=new T.Group();g.name=b.name;g.position.set(b.x,.025,b.z);g.rotation.y=b.yaw;root.add(g);const main=new T.Group(),front=new T.Group(),upper=new T.Group(),roofG=new T.Group(),insideG=new T.Group();g.add(main,front,upper,roofG,insideG);const hw=b.w/2,hd=b.d/2;
+function buildHouse(b){const g=new T.Group();g.name=b.name;g.position.set(b.x,.025,b.z);g.rotation.y=b.yaw;root.add(g);const main=new T.Group(),front=new T.Group(),upper=new T.Group(),roofG=new T.Group(),insideG=new T.Group();g.add(main,front,upper,roofG,insideG);const hw=b.w/2,hd=b.d/2;
  // Stone threshold and a real modular wood floor under the shop interior.
  box(main,b.w+.07,.14,b.d+.07,0,.03,0,stone);
  if(b.shop){const nx=7,nz=6;for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)modular(insideG,'floor_wood',-hw+i*b.w/nx,.105,hd-j*b.d/nz,0,[b.w/nx,1,b.d/nz]);}
- wallRing(main,b,.10,WALL_H,'door',front,!!upgrade);
+ wallRing(main,b,.10,WALL_H,'door',front);
  const shape=SHAPES[b.styleId??b.id]??{form:'gable'},registerBay=(building,x,z,r)=>{const [X,Z]=world(building,x,z);extraObstacles.push({x:X,z:Z,r});};
- const archCtx={T,box,material,wood,trim,stone,tileRoofMat,fitted,part,roofMaterial,windowPane,windowMat,registerBay,modularRoof:!!upgrade};
+ const archCtx={T,box,material,wood,trim,stone,tileRoofMat,fitted,part,roofMaterial,windowPane,windowMat,registerBay};
  const us=shape.setback?{w:b.w*shape.setback[0],d:b.d,x:shape.setback[1]}:{w:b.w,d:b.d,x:0};
  for(let level=1;level<b.stories;level++){const y=.10+WALL_H+(level-1)*2.35;const floor=new T.Group();floor.position.x=us.x;upper.add(floor);const ub={...b,w:us.w,d:us.d,shop:false};wallRing(floor,ub,y,2.35,'window');for(const z of [-hd,hd])box(floor,us.w+.15,.17,.23,0,y,z,wood);for(const x of [-us.w/2,us.w/2])box(floor,.23,.17,b.d+.13,x,y,0,wood);}
  if(shape.setback)lowerShoulders(archCtx,upper,b,us,.10+WALL_H);
@@ -122,13 +120,13 @@ function buildHouse(b){const upgrade=b.shop?plazaUpgrades.get(b.id):null;const g
  if(annexIds.has(b.id)){const ext=new T.Group();ext.position.set(b.x<0?-1:1,.03,-hd-1.35);g.add(ext);const eb={w:3.3,d:2.85,stories:1,roof:b.roof,frontGable:!b.frontGable,shop:false};box(ext,eb.w,.12,eb.d,0,.04,0,stone);wallRing(ext,eb,.1,2.4,'door');roof(ext,eb,2.5);batch(ext);}
  if(b.shop){sign(front,b.name,0,2.52,hd+.25,3.6);wallLamp(front,-1.55,1.78,hd+.19);wallLamp(front,1.55,1.78,hd+.19);decorateInterior(insideG,b);
  // Shop-specific shallow striped awning over its front two display windows, not across alley.
- if(!upgrade){const canopyMat=material(roofColors[b.roof][0]);for(const sx of [-1,1]){const awn=box(front,1.65,.09,.84,sx*2.8,2.28,hd+.42,canopyMat);awn.rotation.x=-.16;for(let j=0;j<4;j++)box(front,.15,.075,.83,sx*2.8-.52+j*.34,2.29,hd+.43,trim);}}const [dx,dz]=doorPoint(b,1.15);shopSigns.push({name:b.name,x:dx,z:dz,y:2.7,id:b.id});}
+ const canopyMat=material(roofColors[b.roof][0]);for(const sx of [-1,1]){const awn=box(front,1.65,.09,.84,sx*2.8,2.28,hd+.42,canopyMat);awn.rotation.x=-.16;for(let j=0;j<4;j++)box(front,.15,.075,.83,sx*2.8-.52+j*.34,2.29,hd+.43,trim);}const [dx,dz]=doorPoint(b,1.15);shopSigns.push({name:b.name,x:dx,z:dz,y:2.7,id:b.id});}
  else {wallLamp(front,-.95,1.8,hd+.18);shells.push(g);}
  b.groups={g,main,front,upper,roofG,insideG};if(b.rearNeighborhood){
   g.updateWorldMatrix(true,true);root.updateWorldMatrix(true,false);
   for(const l of lampGlows){let belongs=false;for(let n=l.parent;n;n=n.parent)if(n===g){belongs=true;break;}if(!belongs)continue;const w=l.parent.localToWorld(new T.Vector3(l.x,l.y,l.z));const q=root.worldToLocal(w);Object.assign(l,{parent:root,x:q.x,y:q.y,z:q.z});}
   batch(g);
- }else for(const gr of [main,front,upper,roofG,insideG])batch(gr);if(upgrade)attachPlazaUpgrade(upgrade,{main,front,upper,roofG},T);return g;
+ }else for(const gr of [main,front,upper,roofG,insideG])batch(gr);return g;
 }
 function placeGroundModel(name,x,z,w=2.2,h=1.5,d=2.2,yaw=0){const o=fitted(root,name,x,.03,z,w,h,d,yaw);let obstacle=null;if(h>.18){o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),s=b.getSize(new T.Vector3());obstacle={x,z,r:Math.min(2,Math.max(.28,(name==='blossom'?.32:.45)*Math.max(s.x,s.z)))};extraObstacles.push(obstacle);}if(editableName(name)&&name!=='flowerShrub'){const e=decorRegistry.addObject(o,name,{onMove:(t)=>{if(obstacle){obstacle.x=t.x;obstacle.z=t.z;}}});if(e)e.obstacle=obstacle;}return o}
 async function addCenterAndGates(){
@@ -256,7 +254,7 @@ const normalCamera=()=>!closed&&!decorator?.active&&!commerce?.visible&&!travel?
 const cameraZoom=createSmoothZoom({read:()=>radius,write:v=>radius=v,limits:()=>walking?[Math.max(inside?2.9:0,avatarZoomMin(camera.fov,camera.aspect)),25]:[4.5,220],redraw:draw,enabled:normalCamera});
 const cameraGestures=bindCameraGestures(renderer.domElement,{enabled:normalCamera,orbit:(dx,dy)=>{theta-=dx*.007;phi=T.MathUtils.clamp(phi+dy*.004,.25,1.52);draw()},zoom:f=>cameraZoom.scale(f),onReset:()=>cameraZoom.reset()});
 const lightSprites=[];function lampSprites(){const c=document.createElement('canvas');c.width=c.height=96;const q=c.getContext('2d'),g=q.createRadialGradient(48,48,1,48,48,48);g.addColorStop(0,'#fff6c6ee');g.addColorStop(.3,'#ffda8766');g.addColorStop(1,'#ffca6500');q.fillStyle=g;q.fillRect(0,0,96,96);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;for(const l of lampGlows){const o=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));const v=l.parent.localToWorld(new T.Vector3(l.x,l.y,l.z));o.position.copy(v);o.scale.setScalar(1.1);scene.add(o);o.visible=false;lightSprites.push(o)}}
-try{const upgradePromise=loadPlazaUpgrades(loader);const all=[...files,...raw,...EXTRA_KIT,...INTERIOR_KIT,'Sunpetal_Glass_Pastry_Display'];await Promise.all(all.map(async n=>assets.set(n,await loadAsset(n))));for(const n of ['tg-bread_roll','tg-cookie','Flower_3_Group','Flower_4_Group','Chamomile_Ready','Lavender_Ready','Forest_Blooming_Shrub'])assets.set(n,await loadAsset(n,'./layout-assets/'+n+'.glb'));const shared=assets.get(pack+'wall_plain_01').children[0]?.material;for(const n of files)assets.get(n).traverse(o=>{if(o.isMesh&&shared&&!Array.isArray(o.material))o.material=shared});grass=await createPlazaGrass(T);ground();plazaUpgrades=await upgradePromise;document.body.dataset.plazaArchitecturePass='blossom-pack2-1';document.body.dataset.plazaUpgradedShops=String(plazaUpgrades.size);
+try{const all=[...files,...raw,...EXTRA_KIT,...INTERIOR_KIT,'Sunpetal_Glass_Pastry_Display'];await Promise.all(all.map(async n=>assets.set(n,await loadAsset(n))));for(const n of ['tg-bread_roll','tg-cookie','Flower_3_Group','Flower_4_Group','Chamomile_Ready','Lavender_Ready','Forest_Blooming_Shrub'])assets.set(n,await loadAsset(n,'./layout-assets/'+n+'.glb'));const shared=assets.get(pack+'wall_plain_01').children[0]?.material;for(const n of files)assets.get(n).traverse(o=>{if(o.isMesh&&shared&&!Array.isArray(o.material))o.material=shared});grass=await createPlazaGrass(T);ground();
  try{residentHomes=await mountNPCHomes({T,scene,loader,stage:view,region:'village',ground:()=>.025,position:()=>actor.position,isWalking:()=>walking,canInteract:()=>!rides?.active&&!(farming?.visible||cooking?.visible||decorator?.active||commerce?.visible||npcs?.visible||travel?.active||coop?.visible||document.body.dataset.hudMenu==='true'||document.body.dataset.hudMap==='true'),onEnter:()=>{saveCurrentGame({region:'village',position:{x:actor.position.x,y:actor.position.y,z:actor.position.z,yaw:actor.rotation.y},profile:readTravelState().player})}});setResidentHomes(residentHomes.homes)}catch(e){console.warn('Resident houses unavailable',e)}
  for(const b of buildings){if(residentShellReplaced(b.id))continue;buildHouse(b);if(b.shop)button(b.name,()=>visit(b));}for(const b of buildings.filter(b=>b.shop)){for(const o of b.groups.insideG.children){const tag=o.userData.decor;if(!tag)continue;const entry=decorRegistry.addObject(o,tag.name,{scope:b.id,force:true,floor:.165,block:tag.block,onMove:(t)=>{const [x,z]=local(b,t.x,t.z),yaw=t.yaw-b.yaw,c=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw));tag.block.splice(0,4,x,z,(tag.w*c+tag.d*si)/2,(tag.w*si+tag.d*c)/2);}});entry.room=b;entry.w=tag.w;entry.d=tag.d;}}
  await addCenterAndGates();
