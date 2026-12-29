@@ -4,7 +4,7 @@ import {readGateState,questView} from './waygate-quests.mjs?v=friendship-wings-1
 import {mountWaygateJournal,mountSeedlightWelcome} from './waygate-ui.mjs?v=friendship-wings-1';
 import {mountJourney} from './adventure-journey.mjs?v=friendship-wings-1';
 import {mountConnectedBag,connectedInventory} from './connected-bag.mjs?v=friendship-wings-1';
-import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=unified-homes-1';
+import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=room-tools-1';
 // One in-world interface across desktop and touch devices. Keep game systems and
 // their controls intact; the HUD only reorganizes them.
 export function mountPlayHud({getVisit=()=>({})}={}){

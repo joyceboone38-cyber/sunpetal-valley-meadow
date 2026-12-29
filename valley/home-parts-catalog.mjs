@@ -1,6 +1,7 @@
 // Modular construction pieces based on the seven approved home palettes.
 // All pieces are centered in X/Z and grounded in Y. Base cell: 2m, story: 3m.
 export const homeThemes=[
+ ['blossom','Blossom Cottage','#f4e8d1','#cf995e','#a0ad70','blossom'],
  ['rose','Rose Victorian','#cc797a','#f5dfbf','#67736b','siding'],
  ['gothic','Gothic Orangery','#9a8274','#dbcab3','#415975','stone'],
  ['tudor','Tudor Storybook','#ded0b1','#6d4237','#814939','timber'],
@@ -30,6 +31,7 @@ export function makeHomePiece(T,asset){
  const beam=(a,b,length,m)=>{const u=new T.Vector3(...a),v=new T.Vector3(...b),d=v.clone().sub(u);const o=box(length,d.length(),length,0,0,0,m);o.position.copy(u.add(v).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o};
  const pad=(x,y,z,w,h,d,m)=>box(w,h,d,x,y+h/2,z,m);
  function wallBlock(x,y,w,h,front=.12){if(w<=.01||h<=.01)return;pad(x,y,0,w,h,.24,B);
+  if(style==='blossom'){const lo=Math.max(0,y),hi=Math.min(y+h,.78);if(hi>lo){const blush=mat('#d9a69d');for(const side of [-1,1]){box(w-.018,hi-lo,.025,x,(lo+hi)/2,side*.127,blush);if(hi>=.77)box(w-.004,.06,.055,x,.79,side*.14,TR);}}}
   if(style==='siding'){for(let yy=Math.ceil(y/.175)*.175+.05;yy<y+h-.02;yy+=.175)for(const s of [-1,1])box(w,.022,.025,x,yy,s*(front+.009),B)}
   if(style==='stone'){for(let yy=y+.15;yy<y+h-.12;yy+=.29){for(let xx=x-w/2+.20;xx<x+w/2-.10;xx+=.40){const ww=Math.min(.35,x+w/2-xx);for(let s of [-1,1])box(ww,.24,.035,xx,yy,s*front,mat(yy%0.6>.3?'#ad9a87':'#8e8271'))}}}
   if(style==='timber'){for(const s of [-1,1]){box(.10,h,.045,x-w/2+.05,y+h/2,s*.14,TR);box(.10,h,.045,x+w/2-.05,y+h/2,s*.14,TR)}}

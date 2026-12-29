@@ -1,4 +1,4 @@
-import {storyHeight} from './home-parts-catalog.mjs';
+import {storyHeight} from './home-parts-catalog.mjs?v=room-tools-1';
 import {NPC_HOME_PLACEMENT_SHAPES} from './npc-home-placement-shapes.mjs';
 import {bareGroundAllowed,layerAllowsOverlap,validateLayer} from './build-layering.mjs';
 const FLOOR=new Set(['floor','stonefloor','porch']),EDGE=new Set(['wall','window','door','glasswall','partition','arch','rail','beam']),STRUCT=new Set(['wall','window','door','glasswall','partition','arch','post']),ROOF=new Set(['roof','glassroof']);

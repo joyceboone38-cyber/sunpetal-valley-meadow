@@ -1,7 +1,7 @@
 import {homeBuildURL,homeLotName,readyHomesURL} from './home-navigation.mjs?v=unified-homes-1';
-import {snapHomePosition} from './home-parts-catalog.mjs';
+import {snapHomePosition} from './home-parts-catalog.mjs?v=room-tools-1';
 import {tutorialAction} from './tutorial.mjs?v=gameplay-2';
-import {catalogAssets,catalogCollections,catalogCategories,blockedReason} from './world-build-catalog.mjs?v=lot-layering-1';
+import {catalogAssets,catalogCollections,catalogCategories,blockedReason} from './world-build-catalog.mjs?v=room-tools-1';
 import {layerProfile,canLayer,resolveLayer,validateLayer,attachedTransform,dependentEntries,layerRayPoint} from './build-layering.mjs';
 // Edit only registered existing individual props; no cloning or new items.
 // Independent per-region saves. Scene keys are tied to authored asset + original position.
@@ -218,5 +218,9 @@ export function mountDecorator({T,region,registry,scene,camera,canvas,stage,rend
  ui.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act)});
  addEventListener('keydown',e=>{if(!active||busy||document.activeElement?.matches('input,textarea,select,button,a,[contenteditable=true]'))return;const k=e.key.toLowerCase();if(['escape','enter','r','q','e','w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','z','y'].includes(k)){e.preventDefault();e.stopImmediatePropagation();}else return;
  if(k==='escape'){if(cameraOpen){cameraOpen=false;refresh()}else selected?release():toggle(false)}else if(k==='enter')place();else if(k==='r')act('rotate');else if(k==='q'||k==='e')act(k==='q'?'orbitLeft':'orbitRight');else if(k==='z'||k==='y')act(k==='z'?'undo':'redo');else if(selected&&k.startsWith('arrow'))preview({...target,x:target.x+(k==='arrowright'?1:k==='arrowleft'?-1:0)*(selected.part&&snap?2:canLayer(selected)&&layerMode==='auto'?.05:.25),z:target.z+(k==='arrowdown'?1:k==='arrowup'?-1:0)*(selected.part&&snap?2:canLayer(selected)&&layerMode==='auto'?.05:.25)});else act(({w:'camNorth',a:'camWest',s:'camSouth',d:'camEast',arrowup:'camNorth',arrowleft:'camWest',arrowdown:'camSouth',arrowright:'camEast'})[k]);},true);
- refresh();return {get active(){return active},refreshScope(){if(active){if(selected)release();fill();refresh()}},close:()=>toggle(false)};
+ refresh();return {get active(){return active},
+  activateBrush(){if(!active||busy)return false;if(selected)release();showCatalog=false;cameraOpen=false;overhead=true;cameraOps?.top?.(true);refresh();redraw();return true;},
+  async commitPlan(plan){if(!active||busy||!catalogRuntime?.placePlan)return 'Build tools are busy.';busy=true;refresh();let result;try{result=await catalogRuntime.placePlan(plan,model)}catch(e){result=e.message}busy=false;status.textContent=result||'Construction saved. Undo reverses the whole stroke.';if(sourceTab==='existing')fill();refresh();redraw();return result;},
+  async replaceWall(entry,assetId){if(!active||busy||!catalogRuntime?.replaceWall)return 'Build tools are busy.';busy=true;refresh();let result;try{result=await catalogRuntime.replaceWall(entry,assetId,model)}catch(e){result=e.message}busy=false;status.textContent=result||'Wall opening saved. Undo restores the old wall.';if(sourceTab==='existing')fill();refresh();redraw();return result;},
+  refreshScope(){if(active){if(selected)release();fill();refresh()}},close:()=>toggle(false)};
 }

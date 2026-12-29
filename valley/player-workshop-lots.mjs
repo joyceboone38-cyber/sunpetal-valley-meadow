@@ -1,7 +1,7 @@
 // Import the workshop's already-saved design into the village without modifying the
 // workshop data or creating another copy in the regular world decoration store.
-import {catalogById,readCatalogSave,solidAsset} from './world-build-catalog.mjs?v=lot-layering-1';
-import {makeHomePiece} from './home-parts-catalog.mjs';
+import {catalogById,readCatalogSave,solidAsset} from './world-build-catalog.mjs?v=room-tools-1';
+import {makeHomePiece} from './home-parts-catalog.mjs?v=room-tools-1';
 import {NPC_HOME_BY_ID} from './npc-homes-data.mjs';
 import {NPC_HOME_PLACEMENT_SHAPES} from './npc-home-placement-shapes.mjs';
 import {readLotSource} from './home-navigation.mjs?v=lot-layering-1';

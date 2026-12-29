@@ -1,5 +1,6 @@
 import {canLayer,resolveLayer,validateLayer,dependentEntries} from './build-layering.mjs';
-import {homeParts,makeHomePiece} from './home-parts-catalog.mjs';
+import {homeParts,makeHomePiece} from './home-parts-catalog.mjs?v=room-tools-1';
+import {samePlanPiece} from './home-room-plan.mjs?v=room-tools-1';
 import {homeFixtures} from './home-fixtures-catalog.mjs';
 import {npcHomeAssets} from './npc-homes-catalog.mjs';
 import {assets as starter,collections as starterCollections} from './starter-build-catalog.mjs';
@@ -84,9 +85,9 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
     console.warn('Catalog item could not be restored',record.asset,e)}
   }
  }
- function persist(){writeCatalogSave(region,[...records.values()].map(x=>x.record))}
- function deactivate(group){for(const x of group){x.node.removeFromParent();x.e.binding?.detach?.(x.e);registry.removeObject(x.e);records.delete(x.record.id)}persist()}
- function reactivate(group){for(const x of group){root.add(x.node);registry.restoreObject(x.e,x.node);x.e.binding?.attach?.(x.e);x.e.binding?.move?.(x.e.current,x.e);records.set(x.record.id,x)}persist()}
+ function persist(){return writeCatalogSave(region,[...records.values()].map(x=>x.record))}
+ function deactivate(group,save=true){for(const x of group){x.node.removeFromParent();x.e.binding?.detach?.(x.e);registry.removeObject(x.e);records.delete(x.record.id)}if(save)persist()}
+ function reactivate(group,save=true){for(const x of group){root.add(x.node);registry.restoreObject(x.e,x.node);x.e.binding?.attach?.(x.e);x.e.binding?.move?.(x.e.current,x.e);records.set(x.record.id,x)}if(save)persist()}
  async function commit(e,t,model){const err=e.validate(t);if(err)return err;e.apply(t);
   const items=e.items,group=[],byRoot=new Map(),id=()=>('custom|'+crypto.randomUUID());function top(i){const seen=new Set();while(items[i].parentIndex!=null&&!seen.has(i)){seen.add(i);i=items[i].parentIndex;}return i}
   for(let i=0;i<items.length;i++){if(items[i].parentIndex!=null)continue;const m=e.members[i],p=m.node.position,rec={id:id(),asset:m.asset.id,scale:m.scale,scope:e.scope,x:p.x,z:p.z,yaw:m.node.rotation.y,offset:p.y-floor(e.scope,p.x,p.z),groundOffset:e.tests[i].groundOffset,children:[]};if(items.length===1&&e.current.supportId){Object.assign(rec,{supportId:e.current.supportId,relX:e.current.relX,relZ:e.current.relZ,relYaw:e.current.relYaw});}byRoot.set(i,rec)}
@@ -95,5 +96,43 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
   try{for(const rec of byRoot.values()){const x=await instantiate(rec);group.push(x);model.register(x.e);}persist();model.recordAddition(group.map(q=>q.e),()=>deactivate(group),()=>reactivate(group));return null;
   }catch(err){deactivate(group);return 'Could not place the entire set: '+err.message;}
  }
- return {prepare,commit,restore,size:()=>records.size,thumbnail:async choice=>{const m=await make(choice.id);return {...m, name:categoryLabel(choice),thumb:()=>m.node.clone(true)}},removeAdded(e,model){const x=records.get(e.customRecord?.id);if(!x)return false;if(dependentEntries(registry,e).length)return 'Move the items resting on this surface first.';const err=canRemove(e,registry.entries);if(err)return err;deactivate([x]);model.recordRemoval(e,()=>reactivate([x]),()=>deactivate([x]));return true;}};
+
+ // A brush stroke is a single transaction. Validate each piece against the
+ // already placed pieces (including the floor created earlier in this stroke).
+ // Do not persist partial rooms or overwrite pre-existing wall openings.
+ async function placePlan(plan,model){
+  if(!/^home-lot-(joy|tay)$/.test(region))return 'Use these tools on a home lot.';
+  const fresh=plan.items.filter(item=>!registry.entries.some(e=>samePlanPiece(item,e)));
+  if(!fresh.length)return 'Those cells are already built.';
+  if(records.size+fresh.length>256)return 'This lot has a 256-piece limit. Draw a smaller room.';
+  const group=[],roomId='room|'+crypto.randomUUID();
+  try{
+   for(const item of fresh){
+    const a=catalogById.get(item.asset);if(!a?.part)throw Error('Missing construction piece.');
+    const m=await make(item.asset,1);
+    const rec={id:'custom|'+crypto.randomUUID(),asset:a.id,scale:1,scope:'home-lot',x:item.x,z:item.z,yaw:item.yaw,offset:item.offset,groundOffset:item.offset,children:[],roomId};
+    const e={...specFor(a,m.size,rec.scope),id:rec.id,offset:rec.offset,groundOffset:rec.offset,current:rec};
+    const reason=validate(e,rec,registry.entries);if(reason)throw Error(reason);
+    const x=await instantiate(rec,m);group.push(x);model.register(x.e);
+   }
+   if(!persist())throw Error('Could not save this build. The lot was unchanged.');
+  }catch(e){deactivate(group,false);return e.message||'Could not build this room.'}
+  model.recordAddition(group.map(x=>x.e),()=>deactivate(group),()=>reactivate(group));return null;
+ }
+ async function replaceWall(entry,assetId,model){
+  if(!/^home-lot-(joy|tay)$/.test(region))return 'Use this tool on a home lot.';
+  const old=records.get(entry?.customRecord?.id),a=catalogById.get(assetId);
+  if(!old||!['wall','window','door','partition','glasswall','arch'].includes(entry.part)||!a?.part)return 'Choose a placed wall first.';
+  if(dependentEntries(registry,entry).length)return 'Move attached decorations before replacing this wall.';
+  let replacement=null;
+  try{
+   const m=await make(assetId,1),t=entry.current,rec={...old.record,asset:assetId,id:'custom|'+crypto.randomUUID(),x:t.x,z:t.z,yaw:t.yaw,offset:entry.offset,groundOffset:entry.offset,children:[]};
+   const test={...specFor(a,m.size,rec.scope),id:rec.id,offset:rec.offset,current:rec};
+   const other=registry.entries.filter(e=>e!==entry);const reason=validate(test,rec,other);if(reason)return reason;
+   deactivate([old],false);replacement=await instantiate(rec,m);model.register(replacement.e);
+   if(!persist())throw Error('Could not save the opening.');
+  }catch(err){if(replacement)deactivate([replacement],false);if(!records.has(old.record.id))reactivate([old],false);return err.message||'Could not replace this wall.'}
+  model.recordAddition([replacement.e],()=>{deactivate([replacement],false);reactivate([old]);},()=>{deactivate([old],false);reactivate([replacement]);});return null;
+ }
+ return {placePlan,replaceWall,prepare,commit,restore,size:()=>records.size,thumbnail:async choice=>{const m=await make(choice.id);return {...m, name:categoryLabel(choice),thumb:()=>m.node.clone(true)}},removeAdded(e,model){const x=records.get(e.customRecord?.id);if(!x)return false;if(dependentEntries(registry,e).length)return 'Move the items resting on this surface first.';const err=canRemove(e,registry.entries);if(err)return err;deactivate([x]);model.recordRemoval(e,()=>reactivate([x]),()=>deactivate([x]));return true;}};
 }
