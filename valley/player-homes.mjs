@@ -2,7 +2,7 @@ import {mountPlayerMagic} from './player-magic.mjs?v=friendship-wings-1';
 import {mountCooking} from './cooking-gameplay.mjs?v=friendship-wings-1';
 import {recordJourney} from './adventure-journey.mjs?v=friendship-wings-1';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
-import {homeLotPlayer,homeLotName,homeBuildURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=friendship-wings-1';
+import {homeLotPlayer,homeLotName,homeBuildURL,readyHomesURL,villageHomeURL} from './home-navigation.mjs?v=unified-homes-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import * as T from 'three';
@@ -304,13 +304,11 @@ function setMode(m,reset=false){const preserveWalk=m==='walk'&&mode==='walk'&&!r
 for(const id of ['exterior','cutaway','walk'])el(id).onclick=()=>setMode(id);
 el('home-zoom-in').onclick=()=>controls.zoom.scale(.78);el('home-zoom-out').onclick=()=>controls.zoom.scale(1.28);
 el('floor').onclick=()=>{floor=(floor+1)%home.levels;setMode(mode,true)};
-el('styles').innerHTML=HOMES.map(q=>'<button data-home="'+q.id+'"><strong>'+q.name+'</strong><small>'+q.note+'</small></button>').join('');
-for(let b of el('styles').querySelectorAll('button'))b.onclick=()=>{home=HOMES.find(q=>q.id===b.dataset.home);floor=0;renderHome();update()};
-const load=()=>{try{return JSON.parse(localStorage.getItem(HOME_KEY)||'{}')}catch{return {}}};
 const returnVillage=document.querySelector('a[href^="./town-square.html"]');if(returnVillage)returnVillage.href=villageHomeURL(homeOwner);
-const buildLink=el('build-own-home');buildLink.href=homeBuildURL(homeOwner);buildLink.textContent='⌂ Build on '+homeLotName(homeOwner)+'’s personal lot';el('home-choice-note').textContent='Tap a finished design below, then Place for '+homeLotName(homeOwner)+'. Or open the personal construction lot to design one from parts.';const topBuild=el('header-build-home');if(topBuild){topBuild.href=homeBuildURL(homeOwner);topBuild.textContent='Build my home'}
-function update(){for(let b of el('styles').querySelectorAll('button'))b.classList.toggle('active',b.dataset.home===home.id);let s=load();el('chosen').textContent='Joy: '+(HOMES.find(q=>q.id===s.joy)?.name||'Not chosen')+' · Taylor: '+(HOMES.find(q=>q.id===s.tay)?.name||'Not chosen')}
-for(let who of ['joy','tay'])el(who).onclick=()=>{const s=load();s[who]=home.id;localStorage.setItem(HOME_KEY,JSON.stringify(s));setLotSource(who,'ready');update();el('chosen').textContent=home.name+' placed on '+homeLotName(who)+'’s village lot. Return to the village to visit it.'};
+const catalogLink=el('build-own-home');catalogLink.href=readyHomesURL(homeOwner);catalogLink.textContent='← All premade homes';
+el('home-choice-note').textContent='Preview this house in 3D. Return to the premade home catalog to change your lot.';
+el('picker').hidden=true;el('picker').style.display='none';el('styles').hidden=true;const topBuild=el('header-build-home');if(topBuild){topBuild.href=readyHomesURL(homeOwner);topBuild.textContent='Change house'}
+function update(){el('chosen').textContent=home.name;}
 function key(e,on){const map={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};const k=map[e.key?.toLowerCase()]||e.key?.toLowerCase();if(mode==='walk'&&['w','a','s','d'].includes(k)){e.preventDefault();keys[k]=on}}
 addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));addEventListener('blur',()=>keys={});for(let b of el('keys').querySelectorAll('button')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onpointerup=b.onpointercancel=()=>keys[b.dataset.key]=false;}
 function valid(x,z){const W=home.w/2,D=home.d/2;let inMain=x>=-W+.25&&x<=W-.25&&z>=-D+.25&&z<=D+.12;

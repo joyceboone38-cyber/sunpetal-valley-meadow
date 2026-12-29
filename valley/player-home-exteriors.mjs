@@ -1,3 +1,4 @@
+import {NPC_HOME_BY_ID} from './npc-homes-data.mjs';
 // Approved player-house exterior builder extracted from the existing Home Atelier.
 // Only chosen homes are built; no geometry is created for an empty lot.
 export const HOME_KEY='sunpetal-home-designs-v1';
@@ -11,7 +12,7 @@ export const HOMES=[
 {id:'berry-bay',name:'Berry Bay Cottage',note:'Mauve siding, floral bay and a little covered veranda',w:9,d:7,levels:1,body:'#b68c9c',trim:'#f8e1c4',roof:'#97634d',form:'berry',rooms:['Living room','Bedroom','Kitchen','Bathroom']},
 ];
 
-export function loadPlayerHomeChoices(storage=globalThis.localStorage){try{const v=JSON.parse(storage.getItem(HOME_KEY)||'{}');return {joy:HOMES.some(h=>h.id===v.joy)?v.joy:null,tay:HOMES.some(h=>h.id===v.tay)?v.tay:null}}catch{return {joy:null,tay:null}}}
+export function loadPlayerHomeChoices(storage=globalThis.localStorage){try{const v=JSON.parse(storage.getItem(HOME_KEY)||'{}');const valid=id=>HOMES.some(h=>h.id===id)||(typeof id==='string'&&id.startsWith('npchome_')&&Object.hasOwn(NPC_HOME_BY_ID,id.slice(8)));return {joy:valid(v.joy)?v.joy:null,tay:valid(v.tay)?v.tay:null}}catch{return {joy:null,tay:null}}}
 export async function createPlayerHomeExteriorFactory(T,loader){
 const A={};
 const mats=new Map(),MAT=(color,opts={})=>{const k=color+JSON.stringify(opts);if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color,roughness:.78,...opts}));return mats.get(k)};

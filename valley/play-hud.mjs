@@ -4,7 +4,7 @@ import {readGateState,questView} from './waygate-quests.mjs?v=friendship-wings-1
 import {mountWaygateJournal,mountSeedlightWelcome} from './waygate-ui.mjs?v=friendship-wings-1';
 import {mountJourney} from './adventure-journey.mjs?v=friendship-wings-1';
 import {mountConnectedBag,connectedInventory} from './connected-bag.mjs?v=friendship-wings-1';
-import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=friendship-wings-1';
+import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=unified-homes-1';
 // One in-world interface across desktop and touch devices. Keep game systems and
 // their controls intact; the HUD only reorganizes them.
 export function mountPlayHud({getVisit=()=>({})}={}){
@@ -37,8 +37,8 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  const wardrobe=button('Wardrobe','✿','Open shared wardrobe',quick);wardrobe.onclick=()=>{const page=new URL(location.href),biome=page.searchParams.get('biome');location.assign('../index.html?return='+(biome?'biome&biome='+encodeURIComponent(biome):'village')+'&v=friendship-wings-1')};
  const quests=button('Quests','✦','Open adventure quests',quick);const magic=button('Magic','✧','Open mystic gifts',quick);const save=button('Save','✓','Save your progress',quick);save.id='sunpetal-save';
  const together=button('Together','♡','Play together with your friend',quick);together.id='sunpetal-together';const syncTogether=()=>{const connected=body.dataset.coopStatus==='connected';together.querySelector('.hud-label').textContent=connected?'Together ✓':'Together';together.setAttribute('aria-label',connected?'Connected with your friend':'Play together with your friend')};new MutationObserver(syncTogether).observe(body,{attributes:true,attributeFilter:['data-coop-status']});syncTogether();together.onclick=()=>{setMenu(false);if(typeof window.sunpetalCoop?.open==='function')window.sunpetalCoop.open();else notify('Together is not available in this scene. Return to the valley.');};
- const home=button('Ready-made homes','⌂','Choose a ready-made player home',quick);home.id='sunpetal-ready-homes';home.onclick=()=>{setMenu(false);location.assign(readyHomesURL())};
- const buildHome=button('Build a home','▧','Build a custom home on '+homeLotName()+'’s personal lot',quick);buildHome.id='sunpetal-build-home';buildHome.onclick=()=>{setMenu(false);location.assign(homeBuildURL())};
+ const home=button('Premade homes','⌂','Choose a ready-made player home',quick);home.id='sunpetal-ready-homes';home.onclick=()=>{setMenu(false);location.assign(readyHomesURL())};
+ const buildHome=button('Custom workshop','▧','Build a custom home on '+homeLotName()+'’s personal lot',quick);buildHome.id='sunpetal-build-home';buildHome.onclick=()=>{setMenu(false);location.assign(homeBuildURL())};
  const full=button('Full screen','⛶','Toggle browser full screen',quick);if(!document.documentElement.requestFullscreen)full.hidden=true;
  if(switcher){switcher.className='sunpetal-player-switch';quick.append(switcher)}
  const returnLink=document.createElement('a');returnLink.className='sunpetal-player-switch';returnLink.textContent='Title screen';returnLink.href='../index.html?v=friendship-wings-1';quick.append(returnLink);
