@@ -2,7 +2,7 @@ import {ProductionStore} from "./production-state.mjs";
 export {ProductionStore};
 const ownerKey=v=>v==="taylor"||v==="tay"?"tay":"joy";
 export class BlueprintCatalog {
- constructor(fetcher=fetch,base='./'){this.fetcher=fetcher;this.base=base;this.index=null;this.assets=null;this.manifestRequests=[];this.loaded=new Map()}
+ constructor(fetcher=globalThis.fetch,base='./'){this.fetcher=fetcher===globalThis.fetch?fetcher.bind(globalThis):(...args)=>fetcher(...args);this.base=base;this.index=null;this.assets=null;this.manifestRequests=[];this.loaded=new Map()}
  async json(path){const r=await this.fetcher(this.base+path);if(!r.ok)throw Error('Could not load '+path+': '+r.status);return r.json()}
  async start(){[this.index,this.assets]=await Promise.all([this.json('catalog/index.json'),this.json('catalog/assets.json')]);return this.index}
  async select(id){if(!this.index)await this.start();const q=this.index.find(x=>x.id===id);if(!q)throw Error('Unknown staged home '+id);if(!this.loaded.has(id)){this.manifestRequests.push(id);this.loaded.set(id,this.json(q.manifestUrl).catch(e=>{this.loaded.delete(id);throw e}))}const m=await this.loaded.get(id);if(m.version!==q.version||m.schema!=='sunpetal.blueprint.v1'||m.placements.length!==q.placementsResolved)throw Error('Manifest mismatch');if(new Set(m.placements.map(p=>p.id)).size!==m.placements.length)throw Error('Duplicate root IDs');return m}
