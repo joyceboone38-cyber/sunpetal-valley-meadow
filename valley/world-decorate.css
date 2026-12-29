@@ -157,3 +157,9 @@ body[data-build-mode=true] #stage canvas,body[data-build-mode=true] #view canvas
 .decor-strip .decor-layer[aria-pressed=true]{background:#e5efdd;border-color:#a7bca0;color:#42694b}
 .decor-strip .decor-layer[aria-pressed=false]{background:#f8ebdb;color:#765e45}
 @media(max-width:600px),(max-height:500px){.decor-strip .decor-layer{min-width:44px}.decor-strip .decor-layer span{display:inline;font-size:10px;max-width:48px;line-height:1.04}}
+
+/* Multi-select is a separate editing mode; outlines and drag box never intercept clicks. */
+.decor-selection-box{position:absolute;border:2px solid #3eb77f;background:#78d69b38;z-index:1;pointer-events:none;border-radius:3px}
+.decor-strip [data-act=multi][aria-pressed=true]{background:#517f5c;color:#fff}
+.decor-strip [data-act=multi][hidden]{display:none!important}
+@media(max-width:600px),(max-height:500px){.decor-strip [data-act=multi] span{display:inline;font-size:10px;max-width:58px;line-height:1.04}}

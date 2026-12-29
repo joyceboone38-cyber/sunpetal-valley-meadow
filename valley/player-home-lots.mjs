@@ -1,8 +1,8 @@
 // Player-owned home placement in the village. Existing NPC and shop buildings remain fixed.
 import {HOMES,loadPlayerHomeChoices,createPlayerHomeExteriorFactory} from './player-home-exteriors.mjs?v=unified-homes-1';
-import {homeLotPlayer,readyHomesURL,homeBuildURL,homeLotName} from './home-navigation.mjs?v=room-tools-1';
+import {homeLotPlayer,readyHomesURL,homeBuildURL,homeLotName} from './home-navigation.mjs?v=build-v3';
 import {readyPrefabRecord} from './home-selection.mjs?v=unified-homes-1';
-import {workshopRecords,mountWorkshopLayout,insideLotRect} from './player-workshop-lots.mjs?v=room-tools-1';
+import {workshopRecords,mountWorkshopLayout,insideLotRect} from './player-workshop-lots.mjs?v=build-v3';
 export const PLAYER_HOME_LOTS=Object.freeze([
  {player:'joy',name:'Joy’s home lot',x:-16,z:-62,w:25,d:24},
  {player:'tay',name:'Taylor’s home lot',x:16,z:-62,w:25,d:24}

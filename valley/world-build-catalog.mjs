@@ -1,6 +1,6 @@
 import {canLayer,resolveLayer,validateLayer,dependentEntries} from './build-layering.mjs';
 import {homeParts,makeHomePiece} from './home-parts-catalog.mjs?v=room-tools-1';
-import {samePlanPiece} from './home-room-plan.mjs?v=room-tools-1';
+import {samePlanPiece,planConstruction} from './home-room-plan.mjs?v=build-v3';
 import {homeFixtures} from './home-fixtures-catalog.mjs';
 import {npcHomeAssets} from './npc-homes-catalog.mjs';
 import {assets as starter,collections as starterCollections} from './starter-build-catalog.mjs';
@@ -110,14 +110,14 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
    for(const item of fresh){
     const a=catalogById.get(item.asset);if(!a?.part)throw Error('Missing construction piece.');
     const m=await make(item.asset,1);
-    const rec={id:'custom|'+crypto.randomUUID(),asset:a.id,scale:1,scope:'home-lot',x:item.x,z:item.z,yaw:item.yaw,offset:item.offset,groundOffset:item.offset,children:[],roomId};
+    const rec={id:'custom|'+crypto.randomUUID(),asset:a.id,scale:1,scope:'home-lot',x:item.x,z:item.z,yaw:item.yaw,offset:item.offset,groundOffset:item.offset,children:[],roomId,roomKind:plan.kind||'brush'};
     const e={...specFor(a,m.size,rec.scope),id:rec.id,offset:rec.offset,groundOffset:rec.offset,current:rec};
     const reason=validate(e,rec,registry.entries);if(reason)throw Error(reason);
     const x=await instantiate(rec,m);group.push(x);model.register(x.e);
    }
    if(!persist())throw Error('Could not save this build. The lot was unchanged.');
   }catch(e){deactivate(group,false);return e.message||'Could not build this room.'}
-  model.recordAddition(group.map(x=>x.e),()=>deactivate(group),()=>reactivate(group));return null;
+  model.recordAddition(group.map(x=>x.e),()=>deactivate(group),()=>reactivate(group),plan.width+' × '+plan.depth+' m build');return null;
  }
  async function replaceWall(entry,assetId,model){
   if(!/^home-lot-(joy|tay)$/.test(region))return 'Use this tool on a home lot.';
@@ -134,5 +134,87 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
   }catch(err){if(replacement)deactivate([replacement],false);if(!records.has(old.record.id))reactivate([old],false);return err.message||'Could not replace this wall.'}
   model.recordAddition([replacement.e],()=>{deactivate([replacement],false);reactivate([old]);},()=>{deactivate([old],false);reactivate([replacement]);});return null;
  }
- return {placePlan,replaceWall,prepare,commit,restore,size:()=>records.size,thumbnail:async choice=>{const m=await make(choice.id);return {...m, name:categoryLabel(choice),thumb:()=>m.node.clone(true)}},removeAdded(e,model){const x=records.get(e.customRecord?.id);if(!x)return false;if(dependentEntries(registry,e).length)return 'Move the items resting on this surface first.';const err=canRemove(e,registry.entries);if(err)return err;deactivate([x]);model.recordRemoval(e,()=>reactivate([x]),()=>deactivate([x]));return true;}};
+
+ const wallTypes=new Set(['wall','window','door','partition','glasswall','arch']);
+ const floorTypes=new Set(['floor','stonefloor','porch']);
+ function roomAt(point,level){
+  const off=level*3,hit=registry.entries.find(e=>e.customRecord?.roomId&&floorTypes.has(e.part)&&Math.abs(e.offset-off)<.05&&Math.abs(e.current.x-point.x)<1.02&&Math.abs(e.current.z-point.z)<1.02);
+  if(!hit)return {error:'Tap the floor of a room created with the Room tool.'};
+  const id=hit.customRecord.roomId,group=registry.entries.filter(e=>e.customRecord?.roomId===id),floors=group.filter(e=>floorTypes.has(e.part)),walls=group.filter(e=>wallTypes.has(e.part));
+  if(!floors.length||!walls.length)return {error:'This is a floor stroke, not a complete room.'};
+  const bounds={x0:Math.min(...floors.map(e=>e.current.x))-1,x1:Math.max(...floors.map(e=>e.current.x))+1,z0:Math.min(...floors.map(e=>e.current.z))-1,z1:Math.max(...floors.map(e=>e.current.z))+1};
+  const theme=walls.find(e=>e.asset?.theme)?.asset.theme||'blossom',plan=planConstruction('room',{x:bounds.x0,z:bounds.z0},{x:bounds.x1,z:bounds.z1},{theme,level});
+  if(plan.items.filter(i=>i.kind==='floor').length!==floors.length||!plan.items.every(i=>group.some(e=>samePlanPiece(i,e))))return {error:'That room shares or has missing pieces. Finish its walls and floor before moving or resizing it.'};
+  const near=registry.entries.some(e=>!group.includes(e)&&floorTypes.has(e.part)&&Math.abs(e.offset-off)<.05&&(
+    (Math.abs(e.current.x-bounds.x0+1)<.04||Math.abs(e.current.x-bounds.x1-1)<.04)&&e.current.z>bounds.z0&&e.current.z<bounds.z1||
+    (Math.abs(e.current.z-bounds.z0+1)<.04||Math.abs(e.current.z-bounds.z1-1)<.04)&&e.current.x>bounds.x0&&e.current.x<bounds.x1));
+  if(near)return {error:'This room shares a wall with another room. Shared-wall room editing is not ready yet.'};
+  return {id,level,theme,bounds,width:bounds.x1-bounds.x0,depth:bounds.z1-bounds.z0,members:group};
+ }
+ function roomContents(room){
+  const b=room.bounds,level=room.level;
+  return registry.entries.filter(e=>e.customRecord&&e.current.x>b.x0+.02&&e.current.x<b.x1-.02&&e.current.z>b.z0+.02&&e.current.z<b.z1-.02&&(
+   (!e.part||['stairs','post','windowbox','beam','rail'].includes(e.part))&&e.offset>=level*3-.04&&e.offset<(level+1)*3-.02||
+   ['roof','glassroof','chimney'].includes(e.part)&&e.offset>=(level+1)*3-.05&&e.offset<(level+2)*3));
+ }
+ function currentRecord(e){const r=records.get(e.customRecord.id)?.record,t=e.current;return {...r,x:t.x,z:t.z,yaw:t.yaw,offset:t.offset??e.offset,groundOffset:e.groundOffset??r.offset,supportId:t.supportId??null,relX:t.relX,relZ:t.relZ,relYaw:t.relYaw};}
+ async function replaceRoomGroup(oldEntries,newRecords,model,label){
+  const original=[...new Set(oldEntries)].map(e=>records.get(e.customRecord?.id));if(original.some(x=>!x))return 'Some room pieces are not editable.';
+  if(records.size-original.length+newRecords.length>256)return 'The new room would exceed the lot piece limit.';
+  const oldSet=new Set(oldEntries),prior=registry.entries.filter(e=>!oldSet.has(e)&&!validate(e,e.current,registry.entries));
+  const newIds=new Map(newRecords.map(r=>[r.id,'custom|'+crypto.randomUUID()]));
+  const next=newRecords.map(r=>({...r,id:newIds.get(r.id),supportId:newIds.get(r.supportId)??r.supportId??null}));
+  const priority=r=>{const p=catalogById.get(r.asset)?.part;return floorTypes.has(p)?0:wallTypes.has(p)?1:r.supportId?4:['roof','glassroof','chimney'].includes(p)?3:2};
+  next.sort((a,b)=>priority(a)-priority(b));const placed=[];
+  try{
+   deactivate(original,false);
+   for(const rec of next){const a=catalogById.get(rec.asset);if(!a)throw Error('Room piece no longer exists.');const m=await make(rec.asset,rec.scale),test={...specFor(a,m.size,rec.scope),id:rec.id,offset:rec.offset,groundOffset:rec.groundOffset,current:rec};
+    const reason=validate(test,rec,registry.entries);if(reason)throw Error(reason);
+    const x=await instantiate(rec,m);placed.push(x);model.register(x.e);
+   }
+   for(const q of prior){const reason=validate(q,q.current,registry.entries);if(reason)throw Error('This edit would leave an existing piece unsupported. '+reason);}
+   if(!persist())throw Error('Could not save the edit.');
+  }catch(e){deactivate(placed,false);reactivate(original,false);return e.message||'Room edit could not be completed.'}
+  model.recordAddition(placed.map(x=>x.e),()=>{deactivate(placed,false);reactivate(original);},()=>{deactivate(original,false);reactivate(placed);},label);return null;
+ }
+ async function editRoom(room,action,value,model){
+  const b=room.bounds,check=roomAt({x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2},room.level);
+  if(check.error||check.id!==room.id)return check.error||'Room changed. Please select it again.';
+  room=check;const contents=roomContents(room),old=[...new Set([...room.members,...contents])],source=old.map(currentRecord);
+  if(action==='move'){const dx=value.dx,dz=value.dz;if(!dx&&!dz)return 'Drag to a new position.';if(!Number.isFinite(dx)||!Number.isFinite(dz)||dx%2||dz%2)return 'Move the room on the 2m grid.';
+   return replaceRoomGroup(old,source.map(r=>({...r,x:r.x+dx,z:r.z+dz})),model,'room move');
+  }
+  if(action==='rotate'){
+   return replaceRoomGroup(old,source.map(r=>({...r,x:b.x0+room.depth-(r.z-b.z0),z:b.z0+(r.x-b.x0),yaw:r.yaw-Math.PI/2})),model,'room rotation');
+  }
+  if(action!=='resize')return 'Unknown room action.';
+  const x1=value.x1,z1=value.z1;if(x1===b.x1&&z1===b.z1)return 'Drag to a new room size.';
+  if(!Number.isFinite(x1)||!Number.isFinite(z1)||x1%2||z1%2||x1<b.x0+2||z1<b.z0+2||x1>10||z1>10)return 'Keep the resized room inside the build grid.';
+  if(contents.some(e=>['roof','glassroof','chimney','stairs'].includes(e.part)))return 'Remove the roof or stairs before resizing this room.';
+  for(const e of contents){const t=e.current,hx=Math.min((e.w||0)/2,5),hz=Math.min((e.d||0)/2,5);if(t.x-hx<b.x0-.04||t.x+hx>x1+.04||t.z-hz<b.z0-.04||t.z+hz>z1+.04)return 'Move furniture out of the area being removed first.';}
+  const plan=planConstruction('room',{x:b.x0,z:b.z0},{x:x1,z:z1},{level:room.level,theme:room.theme});
+  const openings=room.members.filter(e=>['door','window'].includes(e.part));
+  const movedOpenings=openings.map(e=>{const t=e.current;return {e,x:Math.abs(t.x-b.x1)<.06?x1:t.x,z:Math.abs(t.z-b.z1)<.06?z1:t.z,yaw:t.yaw}});
+  if(movedOpenings.some(o=>!plan.items.some(i=>wallTypes.has(i.kind)&&Math.hypot(i.x-o.x,i.z-o.z)<.06&&Math.abs(Math.sin(i.yaw-o.yaw))<.05)))return 'Resizing would remove a window or door. Move the opening first.';
+  const built=plan.items.map(i=>{const prior=room.members.find(e=>samePlanPiece(i,e)),opening=movedOpenings.find(o=>Math.hypot(i.x-o.x,i.z-o.z)<.06&&Math.abs(Math.sin(i.yaw-o.yaw))<.05&&wallTypes.has(i.kind));
+   const asset=opening?opening.e.customRecord.asset:i.kind==='door'&&openings.length?'homepart_'+room.theme+'_wall':prior&&!['door','window'].includes(prior.part)?prior.customRecord.asset:i.asset;
+   return {id:prior?.customRecord.id||'new|'+crypto.randomUUID(),asset,scale:1,scope:'home-lot',x:i.x,z:i.z,yaw:i.yaw,offset:i.offset,groundOffset:i.offset,children:[],roomId:room.id,roomKind:'room'};
+  });
+  return replaceRoomGroup(old,[...built,...contents.filter(e=>!room.members.includes(e)).map(currentRecord)],model,'room resize');
+ }
+ // Multi-selection deletion is atomic; original scenery never enters this path.
+ function removeAddedGroup(selection,model){
+  const chosen=[...new Set(selection)],group=chosen.map(e=>records.get(e?.customRecord?.id));
+  if(!group.length)return 'Select at least one placed item.';
+  if(group.some((x,i)=>!x||x.e!==chosen[i]||chosen[i].isNew))return 'Only player-placed catalog pieces can be deleted.';
+  const selected=new Set(chosen);
+  for(const e of chosen)if(dependentEntries(registry,e).some(c=>!selected.has(c)))return 'Select the objects on top of that surface as well, or move them first.';
+  if(/^home-lot-(joy|tay)$/.test(region)&&chosen.some(e=>['floor','stonefloor','porch','wall','window','door','glasswall','partition','arch','post'].includes(e.part))){
+   const remaining=registry.entries.filter(e=>!selected.has(e));
+   for(const q of remaining){if(validate(q,q.current,registry.entries))continue;const reason=validate(q,q.current,remaining);if(reason)return 'Select the supported pieces too. '+reason;}
+  }
+  deactivate(group,false);if(!persist()){reactivate(group,false);return 'Could not save the deletion. Nothing was removed.'}
+  model.recordRemoval({...group[0].e,name:group.length+' selected items'},()=>reactivate(group),()=>deactivate(group));return true;
+ }
+ return {roomAt,editRoom,removeAddedGroup,placePlan,replaceWall,prepare,commit,restore,size:()=>records.size,thumbnail:async choice=>{const m=await make(choice.id);return {...m, name:categoryLabel(choice),thumb:()=>m.node.clone(true)}},removeAdded(e,model){const x=records.get(e.customRecord?.id);if(!x)return false;if(dependentEntries(registry,e).length)return 'Move the items resting on this surface first.';const err=canRemove(e,registry.entries);if(err)return err;deactivate([x]);model.recordRemoval(e,()=>reactivate([x]),()=>deactivate([x]));return true;}};
 }

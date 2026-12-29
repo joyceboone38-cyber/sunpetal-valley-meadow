@@ -17,7 +17,7 @@ export function planConstruction(type,a,b,{level=0,theme='blossom'}={}){
   for(let x=x0+1;x<x1;x+=GRID){items.push(edge('wall',x,z0,0,level,theme));items.push(edge(x===doorX?'door':'wall',x,z1,0,level,theme))}
   for(let z=z0+1;z<z1;z+=GRID){items.push(edge('wall',x0,z,Math.PI/2,level,theme));items.push(edge('wall',x1,z,Math.PI/2,level,theme))}
  }
- return {width:x1-x0,depth:z1-z0,items};
+ return {kind:type,level,theme,bounds:{x0,x1,z0,z1},width:x1-x0,depth:z1-z0,items};
 }
 export function samePlanPiece(item,e){
  if(!e.current||Math.abs((e.offset||0)-item.offset)>.035||Math.hypot(e.current.x-item.x,e.current.z-item.z)>.035)return false;

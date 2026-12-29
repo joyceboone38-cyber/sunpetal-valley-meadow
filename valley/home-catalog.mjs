@@ -1,5 +1,5 @@
 import {HOME_OPTIONS,currentHome,selectReadyHome} from './home-selection.mjs?v=unified-homes-1';
-import {homeLotPlayer,homeLotName,homeBuildURL,villageHomeURL} from './home-navigation.mjs?v=room-tools-1';
+import {homeLotPlayer,homeLotName,homeBuildURL,villageHomeURL} from './home-navigation.mjs?v=build-v3';
 const $=id=>document.getElementById(id);
 let owner=homeLotPlayer(new URLSearchParams(location.search).get('player')??undefined),pending=null;
 $('owner').value=owner;
