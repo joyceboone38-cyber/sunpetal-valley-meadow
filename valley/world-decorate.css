@@ -75,10 +75,10 @@ body[data-build-mode=true] #stage canvas,body[data-build-mode=true] #view canvas
 .decor-strip{pointer-events:auto;display:flex;gap:5px;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--panel);border-radius:17px;padding:5px;box-shadow:var(--shadow);max-width:100%;min-width:0;flex-wrap:wrap}
 .decor-strip button{min-width:44px;min-height:44px;padding:7px 9px;font-size:14px;font-weight:740;display:flex;align-items:center;justify-content:center;gap:4px}
 .decor-strip .decor-place{background:#4d8057;color:#fff;border-color:#a7b883}
-.decor-strip [data-act=cancel]{background:#f7e4d5;color:#8f594c}.decor-strip [data-act=remove]{background:#f6dfd4;color:#ae5744}
+.decor-strip [data-act=cancel]{background:#f7e4d5;color:#8f594c}.decor-strip [data-act=remove]{background:#f6dfd4;color:#913f31}.decor-strip [data-act=remove]:hover:not(:disabled){background:#f0cdbd;color:#803425;border-color:#c97761}.decor-strip [data-act=remove] svg{flex-shrink:0}
 .decor-item-nav{display:flex;align-items:center;gap:4px;font-size:12px;color:#796746;flex-shrink:0}
 .decor-item-nav button{font-size:23px;padding:6px;min-width:44px;min-height:44px}
-.decor-ui:not(.has-selection) .decor-strip :is([data-act=rotate],[data-act=cancel],[data-act=place],[data-act=remove],.decor-item-nav){display:none}
+.decor-ui:not(.has-selection) .decor-strip :is([data-act=rotate],[data-act=cancel],[data-act=place],.decor-item-nav){display:none}
 .decor-ui.has-selection .decor-strip :is([data-act=undo],[data-act=redo]){display:none}
 .decor-ui.has-selection{--bottom-reserve:116px}
 .decor-hint{display:none}
@@ -115,7 +115,7 @@ body[data-build-mode=true] #stage canvas,body[data-build-mode=true] #view canvas
  .decor-catalog-foot{display:none}.decor-home-link{font-size:11px!important;padding:5px 8px}
  .decor-camera-panel{max-height:calc(var(--decor-vv-height,100dvh) - var(--panel-top) - var(--bottom) - 56px - var(--toolbar-reserve));min-height:86px}
  .decor-camera-dock{gap:3px;padding:3px}.decor-camera-dock button{min-height:42px;min-width:42px}
- .decor-strip button span{display:none}.decor-strip button{font-size:19px}.decor-strip :is([data-act=place],[data-act=cancel]) span{display:inline;font-size:11px}
+ .decor-strip button span{display:none}.decor-strip button{font-size:19px}.decor-strip :is([data-act=place],[data-act=cancel],[data-act=remove]) span{display:inline;font-size:11px}
  .decor-tooltip{min-height:30px;padding:5px 8px}
 }
 /* Portrait: a compact bottom-sheet catalog rather than an oversized panel
@@ -137,7 +137,7 @@ body[data-build-mode=true] #stage canvas,body[data-build-mode=true] #view canvas
  .decor-strip{width:auto;max-width:100%;justify-content:center;gap:4px}
  .decor-strip button{min-height:44px;min-width:44px;font-size:19px;padding:7px 8px}
  .decor-strip button span{display:none}
- .decor-strip :is([data-act=place],[data-act=cancel]) span{display:inline;font-size:11px}
+ .decor-strip :is([data-act=place],[data-act=cancel],[data-act=remove]) span{display:inline;font-size:11px}
  .decor-item-nav{flex-basis:100%;justify-content:center;gap:6px}
  .decor-item-nav button{min-height:34px;min-width:44px;font-size:20px;padding:4px 8px}
  .decor-camera-dock{gap:3px;padding:3px}.decor-camera-dock button{min-height:44px;min-width:44px}

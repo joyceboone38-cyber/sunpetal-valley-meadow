@@ -25,7 +25,7 @@ import {createSeedlight} from './seedlight-guide.mjs?v=courtyard-fairy-1';
 import {makeStoryGuide} from './seedlight-story.mjs?v=seedlight-guide-1';
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=friendship-wings-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-layering-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=friendship-wings-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=delete-1';
 import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=vehicles-3';
 import {createCommerce} from './town-commerce.mjs?v=friendship-wings-1';

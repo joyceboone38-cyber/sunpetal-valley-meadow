@@ -20,7 +20,7 @@ import {mountNPCs} from './npc-runtime.mjs?v=friendship-wings-1';
 let seedlight=null,npcs=null,coop=null;
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=friendship-wings-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=lot-layering-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=friendship-wings-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=delete-1';
 import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=vehicles-3';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
