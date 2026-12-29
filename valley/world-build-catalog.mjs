@@ -1,4 +1,4 @@
-import {canLayer,resolveLayer,validateLayer,dependentEntries} from './build-layering.mjs';
+import {canLayer,resolveLayer,validateLayer,dependentEntries,canAdjustHeight,manualHeightBase,manualHeightLimit} from './build-layering.mjs?v=build-v4';
 import {homeParts,makeHomePiece} from './home-parts-catalog.mjs?v=room-tools-1';
 import {samePlanPiece,planConstruction} from './home-room-plan.mjs?v=build-v3';
 import {homeFixtures} from './home-fixtures-catalog.mjs';
@@ -48,12 +48,22 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
   const offsets=members.map(m=>placementOffset(m.asset,scope));
   const floorAt=(x,z)=>floor(scope,x,z),tests=members.map((m,i)=>({...makeTest(m,scope),id:'pending|'+choice.id,offset:offsets[i],groundOffset:offsets[i],floorAt,layerFloorAt:floorAt}));
   const single=!choice.items&&members.length===1;
-  function resolve(t){return single?resolveLayer(tests[0],t,registry.entries,t.layerMode??'auto'):{...t,offset:offsets[0],supportId:null};}
+  function resolve(t){
+   if(single)return resolveLayer(tests[0],t,registry.entries,t.layerMode??'auto');
+   if(t.layerMode==='manual')return {...t,offset:manualHeightBase(e,t,registry.entries)+(Number.isFinite(t.manualHeight)?t.manualHeight:NaN),supportId:null};
+   return {...t,offset:offsets[0],manualHeight:undefined,layerMode:t.layerMode??'auto',supportId:null};
+  }
   let r=.35,h=0;for(let i=0;i<items.length;i++){const p=items[i],m=members[i];r=Math.max(r,Math.hypot(p.x,p.z)+tests[i].r);h=Math.max(h,m.size.y+(p.y||0));}
-  function transforms(t){t=resolve(t);return items.map((p,i)=>({...transformedMember(p,t),base:0})).map((v,i,a)=>{const p=items[i];const parent=p.parentIndex;const g=parent!=null?floorAt(a[parent].x,a[parent].z):floorAt(v.x,v.z);return {...v,base:g+(single?t.offset:offsets[i])+(p.y||0),supportId:single?t.supportId:null,offset:single?t.offset:offsets[i]}})}
+  function transforms(t){t=resolve(t);return items.map((p,i)=>({...transformedMember(p,t),base:0})).map((v,i,a)=>{
+   const p=items[i],parent=p.parentIndex,manual=t.layerMode==='manual',rootIndex=parent!=null?parent:i,rv=a[rootIndex]||v;
+   const g=parent!=null?floorAt(rv.x,rv.z):floorAt(v.x,v.z);
+   const baseOffset=single?t.offset:manual?manualHeightBase(tests[rootIndex],rv,registry.entries)+t.manualHeight:offsets[i];
+   const offset=baseOffset+(p.y||0);
+   return {...v,base:g+offset,supportId:single?t.supportId:null,offset:single?t.offset:manual?offset:offsets[i],layerMode:manual?'manual':t.layerMode??'auto',manualHeight:manual?(single?t.manualHeight:offset-manualHeightBase(tests[i],v,registry.entries)):undefined}
+  })}
   const e={...(single?tests[0]:{}),id:'pending|'+choice.id,raw:choice.id,name:categoryLabel(choice),scope,r,height:h,current:{...initial,yaw:0,offset:offsets[0]},isNew:true,part:choice.part,homePrefab:choice.homePrefab===true,groundOffset:offsets[0],layerFloorAt:floorAt,floorAt:(x,z)=>floorAt(x,z)+(offsets[0]||0),choice,members,items,tests,preview,resolve,
     apply(t){t=resolve(t);const f=transforms(t);members.forEach((m,i)=>{m.node.position.set(f[i].x,f[i].base,f[i].z);m.node.rotation.y=f[i].yaw});this.current={...t};preview.updateMatrixWorld(true)},
-    validate(t){t=resolve(t);const f=transforms(t);for(let i=0;i<items.length;i++){const p=items[i];if(p.parentIndex!=null)continue;const v=single?{...f[i],...t}:f[i],test={...tests[i],offset:v.offset};const err=validateLayer(test,v,registry.entries)||validate(test,v,registry.entries);if(err)return err;}return null;},
+    validate(t){t=resolve(t);if(t.layerMode==='manual'&&(!canAdjustHeight(e)||!Number.isFinite(t.manualHeight)||t.manualHeight<0||t.manualHeight>manualHeightLimit(e,t,registry.entries)+.001))return 'Keep manual height within the current floor and eligible items.';const f=transforms(t);for(let i=0;i<items.length;i++){const p=items[i];if(p.parentIndex!=null)continue;const v=single?{...f[i],...t}:f[i],test={...tests[i],offset:v.offset};const err=validateLayer(test,v,registry.entries)||validate(test,v,registry.entries);if(err)return err;}return null;},
     cancel(){preview.removeFromParent()},
     thumb:()=>preview.clone(true)};
   let initialSpot=e.current;if(e.validate(initialSpot)||(region==='village'&&scope==='outdoors'&&Math.hypot(initialSpot.x,initialSpot.z)<9+e.r)){const steps=choice.homePrefab?[2,4,6,8,10]:scope==='outdoors'?[3,6,10,16,22]:[.75,1.5,2.5,3.5];outer:for(const d of steps){for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const v={x:initial.x+dx*d,z:initial.z+dz*d,yaw:0};if(!e.validate(v)){initialSpot=v;break outer;}}}}e.apply(initialSpot);return e;
@@ -64,12 +74,12 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
   const m=prepared??await make(record.asset,record.scale),node=m.node;
   if(!permittedHomePrefab(m.asset,region,record.scope))throw Error('Build on your personal home lot');
   const info={...specFor(m.asset,m.size,record.scope),id:record.id,offset:record.offset,groundOffset:Number.isFinite(record.groundOffset)?record.groundOffset:record.supportId?(record.scope==='home-lot'?Math.floor(record.offset/3)*3+.2:0):record.offset,floorAt:(x,z)=>floor(record.scope,x,z)};describe?.(info);
-  if(m.asset.homePrefab||strictRestore&&!record.supportId){const reason=validate(info,record,registry.entries);if(reason)throw Error(reason);}
+  if(m.asset.homePrefab||record.layerMode==='manual'||strictRestore&&!record.supportId){const reason=validateLayer(info,record,registry.entries)||validate(info,record,registry.entries);if(reason)throw Error(reason);}
   node.position.set(record.x,floor(record.scope,record.x,record.z)+record.offset,record.z);node.rotation.y=record.yaw;root.add(node);
   for(const child of record.children??[]){const c=await make(child.asset,child.scale);c.node.position.set(child.dx,child.dy,child.dz);c.node.rotation.y=child.dyaw;node.add(c.node)}
   const binding=bind?.(info)??{};
   const e=registry.addObject(node,info.raw,{scope:record.scope,force:true,customId:record.id,floor:record.scope==='outdoors'||record.scope==='home-lot'?null:.165,onMove:(t,entry)=>binding.move?.(t,entry)});
-  Object.assign(e,info);e.name=info.name;const layer={offset:record.offset,supportId:record.supportId??null,relX:record.relX,relZ:record.relZ,relYaw:record.relYaw};Object.assign(e.original,layer);Object.assign(e.current,layer);e.customRecord=record;e.binding=binding;binding.attach?.(e);binding.move?.(e.current,e);records.set(record.id,{record,e,node});return {record,e,node};
+  Object.assign(e,info);e.name=info.name;const layer={offset:record.offset,supportId:record.supportId??null,relX:record.relX,relZ:record.relZ,relYaw:record.relYaw,layerMode:record.layerMode??'auto',manualHeight:record.manualHeight};Object.assign(e.original,layer);Object.assign(e.current,layer);e.customRecord=record;e.binding=binding;binding.attach?.(e);binding.move?.(e.current,e);records.set(record.id,{record,e,node});return {record,e,node};
  }
  async function restore(){
   // Existing move edits and catalog creation records are separate stores. For
@@ -90,11 +100,13 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
  function reactivate(group,save=true){for(const x of group){root.add(x.node);registry.restoreObject(x.e,x.node);x.e.binding?.attach?.(x.e);x.e.binding?.move?.(x.e.current,x.e);records.set(x.record.id,x)}if(save)persist()}
  async function commit(e,t,model){const err=e.validate(t);if(err)return err;e.apply(t);
   const items=e.items,group=[],byRoot=new Map(),id=()=>('custom|'+crypto.randomUUID());function top(i){const seen=new Set();while(items[i].parentIndex!=null&&!seen.has(i)){seen.add(i);i=items[i].parentIndex;}return i}
-  for(let i=0;i<items.length;i++){if(items[i].parentIndex!=null)continue;const m=e.members[i],p=m.node.position,rec={id:id(),asset:m.asset.id,scale:m.scale,scope:e.scope,x:p.x,z:p.z,yaw:m.node.rotation.y,offset:p.y-floor(e.scope,p.x,p.z),groundOffset:e.tests[i].groundOffset,children:[]};if(items.length===1&&e.current.supportId){Object.assign(rec,{supportId:e.current.supportId,relX:e.current.relX,relZ:e.current.relZ,relYaw:e.current.relYaw});}byRoot.set(i,rec)}
+  for(let i=0;i<items.length;i++){if(items[i].parentIndex!=null)continue;const m=e.members[i],p=m.node.position,rec={id:id(),asset:m.asset.id,scale:m.scale,scope:e.scope,x:p.x,z:p.z,yaw:m.node.rotation.y,offset:p.y-floor(e.scope,p.x,p.z),groundOffset:e.tests[i].groundOffset,children:[]};if(items.length===1&&e.current.supportId){Object.assign(rec,{supportId:e.current.supportId,relX:e.current.relX,relZ:e.current.relZ,relYaw:e.current.relYaw});}
+   if(e.current.layerMode==='manual'){rec.layerMode='manual';rec.manualHeight=rec.offset-manualHeightBase(e.tests[i],rec,registry.entries);}
+   byRoot.set(i,rec)}
   for(let i=0;i<items.length;i++){if(items[i].parentIndex==null)continue;const m=e.members[i],rec=byRoot.get(top(i));if(!rec)continue;const [dx,dz]=p2(m.node.position.x-rec.x,m.node.position.z-rec.z,-rec.yaw);rec.children.push({asset:m.asset.id,scale:m.scale,dx,dz,dy:m.node.position.y-(floor(rec.scope,rec.x,rec.z)+rec.offset),dyaw:m.node.rotation.y-rec.yaw});}
   e.cancel();
-  try{for(const rec of byRoot.values()){const x=await instantiate(rec);group.push(x);model.register(x.e);}persist();model.recordAddition(group.map(q=>q.e),()=>deactivate(group),()=>reactivate(group));return null;
-  }catch(err){deactivate(group);return 'Could not place the entire set: '+err.message;}
+  try{for(const rec of byRoot.values()){const x=await instantiate(rec);group.push(x);model.register(x.e);}if(!persist())throw Error('Could not save the placement. Nothing was added.');model.recordAddition(group.map(q=>q.e),()=>deactivate(group),()=>reactivate(group));return null;
+  }catch(err){deactivate(group,false);return 'Could not place the entire set: '+err.message;}
  }
 
  // A brush stroke is a single transaction. Validate each piece against the
@@ -157,7 +169,7 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
    (!e.part||['stairs','post','windowbox','beam','rail'].includes(e.part))&&e.offset>=level*3-.04&&e.offset<(level+1)*3-.02||
    ['roof','glassroof','chimney'].includes(e.part)&&e.offset>=(level+1)*3-.05&&e.offset<(level+2)*3));
  }
- function currentRecord(e){const r=records.get(e.customRecord.id)?.record,t=e.current;return {...r,x:t.x,z:t.z,yaw:t.yaw,offset:t.offset??e.offset,groundOffset:e.groundOffset??r.offset,supportId:t.supportId??null,relX:t.relX,relZ:t.relZ,relYaw:t.relYaw};}
+ function currentRecord(e){const r=records.get(e.customRecord.id)?.record,t=e.current;return {...r,x:t.x,z:t.z,yaw:t.yaw,offset:t.offset??e.offset,groundOffset:e.groundOffset??r.offset,supportId:t.supportId??null,relX:t.relX,relZ:t.relZ,relYaw:t.relYaw,layerMode:t.layerMode,manualHeight:t.manualHeight};}
  async function replaceRoomGroup(oldEntries,newRecords,model,label){
   const original=[...new Set(oldEntries)].map(e=>records.get(e.customRecord?.id));if(original.some(x=>!x))return 'Some room pieces are not editable.';
   if(records.size-original.length+newRecords.length>256)return 'The new room would exceed the lot piece limit.';
@@ -218,3 +230,4 @@ export function createCatalogRuntime({T,region,registry,scene,root,loader,ground
  }
  return {roomAt,editRoom,removeAddedGroup,placePlan,replaceWall,prepare,commit,restore,size:()=>records.size,thumbnail:async choice=>{const m=await make(choice.id);return {...m, name:categoryLabel(choice),thumb:()=>m.node.clone(true)}},removeAdded(e,model){const x=records.get(e.customRecord?.id);if(!x)return false;if(dependentEntries(registry,e).length)return 'Move the items resting on this surface first.';const err=canRemove(e,registry.entries);if(err)return err;deactivate([x]);model.recordRemoval(e,()=>reactivate([x]),()=>deactivate([x]));return true;}};
 }
+

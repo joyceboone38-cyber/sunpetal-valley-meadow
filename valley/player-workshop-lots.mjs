@@ -1,10 +1,11 @@
 // Import the workshop's already-saved design into the village without modifying the
 // workshop data or creating another copy in the regular world decoration store.
-import {catalogById,readCatalogSave,solidAsset} from './world-build-catalog.mjs?v=build-v3';
+import {catalogById,readCatalogSave,solidAsset} from './world-build-catalog.mjs?v=build-v4';
 import {makeHomePiece} from './home-parts-catalog.mjs?v=room-tools-1';
 import {NPC_HOME_BY_ID} from './npc-homes-data.mjs';
 import {NPC_HOME_PLACEMENT_SHAPES} from './npc-home-placement-shapes.mjs';
-import {readLotSource} from './home-navigation.mjs?v=lot-layering-1';
+import {readLotSource} from './home-navigation.mjs?v=build-v4';
+import {terrainHeight} from './terrain-model.mjs?v=terrain-1';
 export function workshopRecords(owner,storage=globalThis.localStorage){
  if(readLotSource(owner,storage)==='ready')return null;
  const region='home-lot-'+owner,records=readCatalogSave(region,storage);
@@ -27,7 +28,7 @@ export function prefabLayout(home,x,z,yaw){
  const [dx,dz]=transform(approach?(approach[1]+approach[3])/2:-mid[0],approach?approach[4]+.38:Math.max(z1,home.bounds.max[2])+0.75-mid[2],yaw);
  return {rects,decorRects,entry:{x:x+dx,z:z+dz},home,yaw};
 }
-export async function mountWorkshopLayout({T,loader,root,lot,records,batch=null}){
+export async function mountWorkshopLayout({T,loader,root,lot,records,batch=null,terrainState=null}){
  const group=new T.Group();group.name=lot.name+' · workshop design';root.add(group);
  const rects=[],houses=[],cache=new Map(),failures=[];
  async function make(asset,scale){
@@ -40,7 +41,7 @@ export async function mountWorkshopLayout({T,loader,root,lot,records,batch=null}
  let cursor=0;async function worker(){while(cursor<records.length){const r=records[cursor++];const asset=catalogById.get(r.asset);if(!asset||r.scope!=='home-lot'||!Number.isFinite(r.scale)||r.scale<=0)continue;
   try{const {node,size}=await make(asset,r.scale),x=lot.x+r.x,z=lot.z+r.z;
    if(Math.abs(r.x)>12.01||Math.abs(r.z)>12.01)continue;
-   node.position.set(x,.025+r.offset,z);node.rotation.y=r.yaw;node.name=asset.label;
+   node.position.set(x,.025+(terrainState?terrainHeight(terrainState,r.x,r.z):0)+r.offset,z);node.rotation.y=r.yaw;node.name=asset.label;
    for(const c of r.children||[]){const a=catalogById.get(c.asset);if(!a)continue;const child=await make(a,c.scale);child.node.position.set(c.dx,c.dy,c.dz);child.node.rotation.y=c.dyaw;node.add(child.node)}
    group.add(node);if(batch&&asset.homePrefab)batch(node);
    if(asset.homePrefab){const home=NPC_HOME_BY_ID[asset.npcHomeId];if(home){const h=prefabLayout(home,x,z,r.yaw);houses.push({...h,lot,node,id:r.id,q:{id:home.id,name:home.name},prefab:true});rects.push(...h.rects)}}
@@ -53,3 +54,4 @@ export async function mountWorkshopLayout({T,loader,root,lot,records,batch=null}
  await Promise.all([worker(),worker()]);
  return {group,rects,decorRects:[...rects,...houses.flatMap(h=>h.decorRects)],houses,failures};
 }
+

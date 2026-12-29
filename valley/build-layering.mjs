@@ -1,6 +1,6 @@
 // Physical, opt-in layered decorating: floor coverings beneath furnishings,
-// small props on measured tops, and safe parent/child movement. No arbitrary
-// height slider or bypass of world/door/path protections.
+// small props on measured tops, safe parent/child movement, and explicit
+// manual vertical offsets for player-placed decorative items only.
 const text=e=>[e?.raw,e?.asset?.id,e?.asset?.label,e?.name].filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ').toLowerCase();
 const size=e=>({w:Number(e?.w)||Math.max(.1,Number(e?.r)*2||.1),d:Number(e?.d)||Math.max(.1,Number(e?.r)*2||.1),h:Number(e?.height)||0});
 const rules=e=>{const n=text(e),s=size(e),blocked=!!(e?.part||e?.homePrefab||e?.asset?.homePrefab||['structures','paths','transportation','construction','homes'].includes(e?.asset?.category));
@@ -38,10 +38,71 @@ export function supportFits(child,t,parent,{measure=true}={}){
  return !measure||measuredTop(child,t,parent)!==null;
 }
 function usableParent(child,p,entries){let current=p;const seen=new Set([child.id]);let depth=0;while(current){if(seen.has(current.id)||depth++>2)return false;seen.add(current.id);current=entries.find(e=>e.id===current.current?.supportId)}return true}
-export function resolveLayer(child,t,entries,mode=t.layerMode??'auto'){
+// Manual height is metres above the legitimate floor/terrain surface, not an
+// unrestricted world Y. Keep the level anchored and disallow structural pieces.
+function groundHeight(child,t,entries){
  let offset=layerGroundOffset(child);
  if(child.scope==='home-lot'&&offset<.25&&bareGroundAllowed(child)){const floor=entries.some(p=>['floor','stonefloor','porch'].includes(p.part)&&Math.abs(p.offset||0)<.05&&Math.abs(p.current.x-t.x)<1.01&&Math.abs(p.current.z-t.z)<1.01);offset=floor?.2:0;}
- const base={...t,offset,supportId:null,relX:undefined,relZ:undefined,relYaw:undefined,layerMode:mode};
+ return offset;
+}
+export const heightStep=snap=>snap?.25:.05;
+const isPlayerPiece=e=>!!(e?.isNew||e?.customRecord||/^custom\||^pending\|/.test(String(e?.id||'')));
+function editableHeightAsset(e){
+ const p=rules(e),n=text(e);
+ return isPlayerPiece(e)&&!p.blocked&&!p.flat&&!e?.protected&&!e?.authoredLocked&&Number.isFinite(e?.height)&&e.height>0&&!/gate|bus stop|bridge|pier|stairs|road|pathway|fence|wall panel|foundation|roof|building shell|tree trunk|large tree/.test(n);
+}
+export function canAdjustHeight(e){
+ if(!e)return false;
+ if(e.choice?.items)return !!e.isNew&&e.tests?.length>0&&e.tests.every(editableHeightAsset);
+ return editableHeightAsset(e);
+}
+export function manualHeightBase(e,t,entries){
+ return e?.choice?.items&&e.tests?.length?groundHeight(e.tests[0],t,entries):groundHeight(e,t,entries);
+}
+export function manualHeightLimit(e,t,entries){
+ const one=(a,v)=>{
+  const base=groundHeight(a,v,entries);
+  if(a.scope==='home-lot'){
+   const story=Math.floor((layerGroundOffset(a)+.03)/3)*3;
+   return Math.max(0,Math.min(3,story+3-.03-base-(Number(a.height)||0)));
+  }
+  return 3;
+ };
+ if(e?.choice?.items&&e.tests?.length){
+  const limits=e.tests.map((a,i)=>{
+   const p=e.items[i], [dx,dz]=p2(p.x||0,p.z||0,t.yaw||0);
+   return Math.max(0,one(a,{...t,x:t.x+dx,z:t.z+dz})-(p.y||0));
+  });return Math.min(...limits);
+ }
+ return one(e,t);
+}
+export function manualHeightValue(e,t,entries){
+ return Math.max(0,Number.isFinite(t?.manualHeight)&&t.layerMode==='manual'?t.manualHeight:(Number(t?.offset)||0)-manualHeightBase(e,t,entries));
+}
+export function heightTarget(e,t,entries,requested,{snap=false}={}){
+ if(!canAdjustHeight(e))return null;
+ if(!Number.isFinite(requested))return null;
+ const limit=manualHeightLimit(e,t,entries),h=Math.round(Math.max(0,Math.min(limit,snap?Math.round(requested/.25)*.25:requested))*1000)/1000;
+ return {...t,manualHeight:h,offset:manualHeightBase(e,t,entries)+h,supportId:null,relX:undefined,relZ:undefined,relYaw:undefined,layerMode:'manual'};
+}
+export function validateManualHeight(e,t,entries){
+ if(t.layerMode!=='manual'){
+  // Preserve authored intrinsic levels and ordinary surface snapping, but
+  // never let a direct transform bypass the explicit protected-height lock.
+  const restricted=!isPlayerPiece(e)||rules(e).blocked||rules(e).flat||e?.protected||e?.authoredLocked;
+  const intrinsic=Number.isFinite(e?.original?.offset)?e.original.offset:Number.isFinite(e?.offset)?e.offset:groundHeight(e,t,entries);
+  if(restricted&&!t.supportId&&Number.isFinite(t.offset)&&Math.abs(t.offset-groundHeight(e,t,entries))>.065&&Math.abs(t.offset-intrinsic)>.065)return 'This structural or authored piece has a fixed height.';
+  return null;
+ }
+ if(!canAdjustHeight(e))return 'Only player-placed decorative objects can be raised or lowered.';
+ const h=t.manualHeight,base=manualHeightBase(e,t,entries),lim=manualHeightLimit(e,t,entries);
+ if(!Number.isFinite(h)||h<-.001||h>lim+.001||!Number.isFinite(t.offset)||Math.abs(t.offset-(base+h))>.012||t.supportId)return 'Keep height above this floor and within the current story.';
+ return null;
+}
+export function resolveLayer(child,t,entries,mode=t.layerMode??'auto'){
+ const offset=groundHeight(child,t,entries);
+ if(mode==='manual')return {...t,supportId:null,relX:undefined,relZ:undefined,relYaw:undefined,layerMode:'manual',offset:offset+(Number.isFinite(t.manualHeight)?t.manualHeight:NaN)};
+ const base={...t,offset,supportId:null,relX:undefined,relZ:undefined,relYaw:undefined,manualHeight:undefined,layerMode:mode};
  if(!canLayer(child)||mode==='ground')return base;
  const parents=entries.filter(p=>usableParent(child,p,entries)&&supportFits(child,t,p,{measure:false})).sort((a,b)=>supportY(b)-supportY(a));
  for(const p of parents){if(!supportFits(child,t,p))continue;const y=measuredTop(child,t,p),floor=floorOf(child,t.x,t.z);if(y-floor>3.2+layerGroundOffset(child))continue;
@@ -50,9 +111,9 @@ export function resolveLayer(child,t,entries,mode=t.layerMode??'auto'){
 }
 export function attachedTransform(child,parent,rel=child.current){
  const p=parent.current,[dx,dz]=p2(rel.relX,rel.relZ,p.yaw),x=p.x+dx,z=p.z+dz,yaw=p.yaw+rel.relYaw;
- return {...rel,x,z,yaw,offset:(measuredTop(child,{x,z,yaw},parent)??supportY(parent))-floorOf(child,x,z)+.002,supportId:parent.id,layerMode:'auto'};
+ return {...rel,x,z,yaw,offset:(measuredTop(child,{x,z,yaw},parent)??supportY(parent))-floorOf(child,x,z)+.002,supportId:parent.id,manualHeight:undefined,layerMode:'auto'};
 }
-export function validateLayer(child,t,entries){if(!t.supportId)return null;const p=entries.find(o=>o.id===t.supportId);if(!p||!usableParent(child,p,entries)||!supportFits(child,t,p))return 'Place it fully on a clear, stable tabletop.';const expected=measuredTop(child,t,p)-floorOf(child,t.x,t.z)+.002;return Math.abs(expected-t.offset)>.065?'Keep the item touching its supporting surface.':null;}
+export function validateLayer(child,t,entries){const manual=validateManualHeight(child,t,entries);if(manual)return manual;if(!t.supportId)return null;const p=entries.find(o=>o.id===t.supportId);if(!p||!usableParent(child,p,entries)||!supportFits(child,t,p))return 'Place it fully on a clear, stable tabletop.';const expected=measuredTop(child,t,p)-floorOf(child,t.x,t.z)+.002;return Math.abs(expected-t.offset)>.065?'Keep the item touching its supporting surface.':null;}
 export function layerRayPoint(child,ray,entries){if(!canLayer(child)||Math.abs(ray.direction.y)<1e-5)return null;let best=null;for(const p of entries){if(!rules(p).surface||p.scope!==child.scope||!usableParent(child,p,entries))continue;const y=supportY(p),d=(y-ray.origin.y)/ray.direction.y;if(d<=0||best&&d>=best.d)continue;const x=ray.origin.x+ray.direction.x*d,z=ray.origin.z+ray.direction.z*d;if(supportFits(child,{x,z,yaw:child.current?.yaw||0},p,{measure:false}))best={d,x,y,z};}return best;}
 function sameHeightOverlap(a,t,b){const d=size(a),f=size(b),p=b.current;const ax=Math.cos(t.yaw||0),az=-Math.sin(t.yaw||0),bx=Math.cos(p.yaw||0),bz=-Math.sin(p.yaw||0);
  const axes=[[ax,az],[-az,ax],[bx,bz],[-bz,bx]],dx=p.x-t.x,dz=p.z-t.z;
@@ -62,6 +123,7 @@ export function layerAllowsOverlap(e,t,o){
  if(!o||o===e||e.scope!==o.scope||!o.current)return false;
  const a=rules(e),b=rules(o);if(a.blocked||b.blocked)return false;
  if(t.supportId===o.id||o.current.supportId===e.id)return true;
+ if((t.layerMode==='manual'||o.current.layerMode==='manual')&&canAdjustHeight(e)&&canAdjustHeight(o)){const y=floorOf(e,t.x,t.z)+(Number(t.offset)||0),oy=floorOf(o,o.current.x,o.current.z)+(Number(o.current.offset)||0);if(y>=oy+b.h+.012||oy>=y+a.h+.012)return true;}
  // Separate props on one surface can sit side by side without the old circular
  // ground collision radius falsely reserving the entire tabletop.
  if(t.supportId&&t.supportId===o.current.supportId)return !sameHeightOverlap(e,t,o);
@@ -71,5 +133,5 @@ export function layerAllowsOverlap(e,t,o){
  if(a.soft&&(b.soft||b.lowGarden)||b.soft&&a.lowGarden)return true;
  return false;
 }
-export function layerExemptions(e,t,entries){const a=rules(e),canOverlap=a.flat||a.furniture||a.small||a.soft||a.lowGarden||a.surface||t.supportId;const allowed=canOverlap?entries.filter(o=>o.current&&o.scope===e.scope&&(t.supportId===o.id||o.current.supportId===e.id||Math.hypot(t.x-o.current.x,t.z-o.current.z)<(e.r||1)+(o.r||1)+2)&&layerAllowsOverlap(e,t,o)):[];return {allowed:new Set(allowed),obstacles:new Set(allowed.map(o=>o.obstacle).filter(Boolean)),blocks:new Set(allowed.map(o=>o.block).filter(Boolean))};}
+export function layerExemptions(e,t,entries){const a=rules(e),canOverlap=a.flat||a.furniture||a.small||a.soft||a.lowGarden||a.surface||t.supportId||t.layerMode==='manual'||entries.some(o=>o.current?.layerMode==='manual');const allowed=canOverlap?entries.filter(o=>o.current&&o.scope===e.scope&&(t.supportId===o.id||o.current.supportId===e.id||Math.hypot(t.x-o.current.x,t.z-o.current.z)<(e.r||1)+(o.r||1)+2)&&layerAllowsOverlap(e,t,o)):[];return {allowed:new Set(allowed),obstacles:new Set(allowed.map(o=>o.obstacle).filter(Boolean)),blocks:new Set(allowed.map(o=>o.block).filter(Boolean))};}
 export function dependentEntries(registry,parent){return registry.entries.filter(e=>e.current?.supportId===parent.id)}
