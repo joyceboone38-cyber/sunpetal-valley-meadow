@@ -1,7 +1,7 @@
-import {mountQuickTools,initWorldLabels,setWorldLabels} from './gameplay-tools.mjs?v=life-1';
+import {mountQuickTools,initWorldLabels,setWorldLabels} from './gameplay-tools.mjs?v=hobbies-1';
 import {mountCafeAwardBook,awardArt} from './cafe-awards.mjs?v=awards-1';
 import {installStorybookTheme,storyArt,navigationArt} from './storybook-ui.mjs?v=storybook-1';
-import {mountFieldJournal} from './storybook-discoveries.mjs?v=storybook-1';
+import {mountFieldJournal} from './storybook-discoveries.mjs?v=hobbies-1';
 import {mountMysticGifts} from './player-magic.mjs?v=friendship-wings-1';
 import {readTravelState,REGIONS} from './world-travel.mjs?v=friendship-wings-1';
 import {readGateState,questView} from './waygate-quests.mjs?v=friendship-wings-1';
@@ -71,7 +71,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  for(const [group,nodes] of Object.entries(groups))for(const el of nodes)if(el)el.dataset.menuGroup=group;
  const decorateShortcut=button('Decorate world','✿','Open world build mode',quick);decorateShortcut.dataset.menuGroup='home';decorateShortcut.onclick=()=>{showOverlay(null);document.getElementById('buildMode')?.click()};
  const toolLinks=new Map();
- for(const [id,label] of [['garden','Garden'],['dig','Shovel'],['water','Watering can'],['gather','Gather nearby'],['fish','Fishing rod'],['harvest','Harvest crop']]){
+ for(const [id,label] of [['garden','Garden'],['dig','Shovel'],['water','Watering can'],['gather','Gather nearby'],['net','Butterfly net'],['fish','Fishing rod'],['harvest','Harvest crop']]){
   const b=button(label,'✿','Use '+label,quick);b.dataset.menuGroup='tools';b.querySelector('.hud-symbol').replaceChildren(storyArt(document,'icon-'+(id==='fish'?'fish':id==='garden'||id==='harvest'?'crop':'forage')));b.hidden=true;b.onclick=()=>{showOverlay(null);toolbelt.use(id)};toolLinks.set(id,b);
  }
  const labelToggle=button('Floating labels','✧','Toggle floating world labels',quick);labelToggle.dataset.menuGroup='settings';

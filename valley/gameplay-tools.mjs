@@ -1,11 +1,12 @@
 // One-tap tool shortcuts never grant resources. The walking scene supplies its own
 // existing validated actions; unsupported actions are absent rather than fake.
-const ids=['garden','dig','water','gather','fish','harvest'];
+const ids=['garden','dig','water','gather','net','fish','harvest'];
 const info={
  garden:['Garden','Open garden and choose seeds','M11 19V10M11 13Q5 13 4 7Q10 5 12 12M12 11Q15 5 20 6Q20 12 12 13'],
  dig:['Shovel','Dig a planting hole','M14 4l6 6M16 2l6 6-2 2-6-6zM15 8L8 15m-3-2 8 8-4 2-7-7 3-3z'],
  water:['Water','Water a thirsty crop','M6 10h11v10H6zM17 12l5-6 2 2-7 9M6 12Q1 10 1 15t5 4M9 10V6h5v4'],
- gather:['Gather','Gather or catch a nearby resource','M3 11h18l-3 10H6zm4 0 5-7 5 7M9 15v3m6-3v3'],
+ gather:['Gather','Gather a nearby plant or ground critter','M3 11h18l-3 10H6zm4 0 5-7 5 7M9 15v3m6-3v3'],
+ net:['Net','Catch a nearby flying insect','M5 21l6-10M11 11l4 7 6-7M11 11a6 5 0 1 1 10 0a6 5 0 0 1-10 0M13 12l5 4M20 12l-6 4'],
  fish:['Fish','Cast or reel in your fishing rod','M4 21Q5 2 18 3l1 10m-1-10 2 1M19 13v3q0 3 3 2'],
  harvest:['Harvest','Pick a ripe garden crop','M12 21V7M12 16Q4 16 4 10Q10 9 12 16M12 12Q13 5 20 5Q20 12 12 12M12 19Q16 13 20 15Q20 20 12 19']
 };

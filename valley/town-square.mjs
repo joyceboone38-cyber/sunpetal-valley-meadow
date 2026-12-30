@@ -27,7 +27,7 @@ import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
 import {createPlazaGrass,plazaGrassPatch} from './plaza-grass.mjs?v=lot-layering-1';
 import {mountNPCs} from './npc-runtime.mjs?v=life-1';
-import {mountPlayHud} from './play-hud.mjs?v=life-1';
+import {mountPlayHud} from './play-hud.mjs?v=hobbies-1';
 import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=life-1';
 import {makeStoryGuide} from './seedlight-story.mjs?v=seedlight-guide-1';
