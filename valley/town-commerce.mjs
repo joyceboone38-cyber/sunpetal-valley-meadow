@@ -1,5 +1,7 @@
+import {storyArt} from './storybook-ui.mjs?v=storybook-1';
+import {ING,RECIPE_BY_ID} from '../reef-cook-data.js';
 import {readGateState,WAYGATE_QUESTS} from './waygate-quests.mjs?v=friendship-wings-1';
-import {starterSeedRows} from './connected-bag.mjs?v=friendship-wings-1';
+import {starterSeedRows} from './connected-bag.mjs?v=storybook-1';
 import {readJourney} from './adventure-journey.mjs?v=friendship-wings-1';
 import {tutorialAction} from './tutorial.mjs?v=friendship-wings-1';
 import {CATALOG} from './town-shop-catalog.mjs';
@@ -32,6 +34,7 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
  const state=restore(storage),wallet=document.querySelector('#wallet'),modal=document.querySelector('#commerce'),content=document.querySelector('#commerceContent'),title=document.querySelector('#commerceTitle'),note=document.querySelector('#commerceNote'),filter=document.querySelector('#commerceFilter'),bag=document.querySelector('#bag'),browse=document.querySelector('#browseCounter');
  let active=null,showBag=false,tab='all',previousFocus=null;
  const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
+ const illustrated=id=>storyArt(document,RECIPE_BY_ID[id]?'dish-'+id:ING[id]?'item-'+id:'icon-bag','storybook-stock-art');
  const updateWallet=()=>{wallet.textContent='🐚 '+state.shells.toLocaleString()+' shells';document.querySelector('#shopBalance').textContent=state.shells.toLocaleString()+' shells available';document.body.dataset.shopShells=state.shells;document.body.dataset.shopBag=JSON.stringify(state);};
  const save=()=>{try{storage?.setItem(KEY,JSON.stringify(state));return true}catch{return false}};
  const refreshState=()=>{Object.assign(state,restore(storage));updateWallet()};
@@ -47,9 +50,9 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
    title.textContent='Your bag';announce('Your purchases and treasures.');
    const byKey=new Map();for(const list of Object.values(CATALOG))for(const item of list)byKey.set(item.type+'|'+item.id,item);
    const grouped={};for(const item of byKey.values()){const count=itemCount(state,item);if(count) (grouped[item.type]??=[]).push({item,count});}
-   for(const k of kinds){if(!grouped[k]?.length)continue;content.append(el('h3',groupNames[k]));for(const {item,count}of grouped[k]){const row=el('div',undefined,'stockRow');row.append(el('span',item.icon+' '+item.name),el('strong','×'+count));content.append(row);}}
+   for(const k of kinds){if(!grouped[k]?.length)continue;content.append(el('h3',groupNames[k]));for(const {item,count}of grouped[k]){const row=el('div',undefined,'stockRow');row.append(illustrated(item.id),el('span',item.name),el('strong','×'+count));content.append(row);}}
    const finds=Object.entries(readTravelState().bag??{}).filter(([,count])=>Number.isSafeInteger(count)&&count>0);
-   if(finds.length){content.append(el('h3','Foraged & rare finds'));for(const [id,count]of finds){const item=KESI_ITEMS[id],row=el('div',undefined,'stockRow');row.append(el('span',(item?.icon?item.icon+' ':'')+(item?.label??id.replace(/_/g,' ').replace(/^./,s=>s.toUpperCase()))),el('strong','×'+count));content.append(row)}}
+   if(finds.length){content.append(el('h3','Foraged & rare finds'));for(const [id,count]of finds){const item=KESI_ITEMS[id],row=el('div',undefined,'stockRow');row.append(illustrated(id),el('span',(item?.label??ING[id]?.name??RECIPE_BY_ID[id]?.name??id.replace(/_/g,' ').replace(/^./,s=>s.toUpperCase()))),el('strong','×'+count));content.append(row)}}
    const starter=starterSeedRows(storage,readTravelState().player);if(starter.length){content.append(el('h3','Starter seeds'));for(const {name,n}of starter){const row=el('div',undefined,'stockRow');row.append(el('span',name),el('strong','×'+n));content.append(row)}}const seed=readJourney().story,gate=readGateState(readTravelState().player,storage); if((seed.seed&&!seed.bloom)||gate.keepsakes.length){content.append(el('h3','Story keepsakes'));if(seed.seed&&!seed.bloom){const r=el('div',undefined,'stockRow');r.append(el('span','✦ Golden Seed'),el('strong','×1'));content.append(r)}for(const q of WAYGATE_QUESTS)if(gate.keepsakes.includes(q.relicId)){const row=el('div',undefined,'stockRow');row.append(el('span','✦ '+q.relic),el('strong',gate.unlocked.includes(q.id)?'Awakened':'Found'));content.append(row)}}
    if(!Object.keys(grouped).length&&!finds.length&&!starter.length&&!(seed.seed&&!seed.bloom))content.append(el('p','Your bag is empty. Visit a shop to buy something.'));
    return;
@@ -59,7 +62,7 @@ export function createCommerce({canBrowse,shopName,storage=globalThis.localStora
   const items=CATALOG[active]??[];const available=['all',...new Set(items.map(i=>i.type))];
   for(const k of available){const b=el('button',k==='all'?'All':groupNames[k]);b.type='button';b.setAttribute('aria-pressed',String(tab===k));b.onclick=()=>{tab=k;render()};filter.append(b);}
   for(const item of items.filter(i=>tab==='all'||i.type===tab)){
-   const row=el('div',undefined,'stockRow'),ico=el('span',item.icon,'stockIcon'),info=el('div',undefined,'stockInfo');info.append(el('strong',item.name),el('small',groupNames[item.type]+' · Owned: '+itemCount(state,item)));
+   const row=el('div',undefined,'stockRow'),ico=el('span',ING[item.id]||RECIPE_BY_ID[item.id]?'':item.icon,'stockIcon'),info=el('div',undefined,'stockInfo');if(ING[item.id]||RECIPE_BY_ID[item.id])ico.append(illustrated(item.id));info.append(el('strong',item.name),el('small',groupNames[item.type]+' · Owned: '+itemCount(state,item)));
    const buying=el('button',item.type==='outfits'?'Free outfit':item.price+' shells','purchase');buying.type='button';buying.dataset.itemId=item.id;buying.dataset.itemType=item.type;buying.setAttribute('aria-label',(item.type==='outfits'?'Claim ':'Buy ')+item.name+(item.price?' for '+item.price+' shells':' for free'));buying.disabled=state.shells<item.price||(item.type==='outfits'&&itemCount(state,item)>0);
    buying.onclick=()=>{
     refreshState();const result=purchase(state,active,item.id,item.type,canBrowse(active));

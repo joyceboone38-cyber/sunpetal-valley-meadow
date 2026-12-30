@@ -1,4 +1,5 @@
-import {ING,RECIPES,RECIPE_BY_ID,GROUPS,isGroup,groupMembers} from '../reef-cook-data.js';
+import {installStorybookTheme,storyArt,ingredientArt} from './storybook-ui.mjs?v=storybook-1';
+import {ING,RECIPES,RECIPE_BY_ID,GROUPS,isGroup,groupMembers,CATEGORIES} from '../reef-cook-data.js';
 import {COOKOUTS,standFor} from './biome-cookout-data.mjs';
 import {readTravelState,saveTravelState} from './world-travel.mjs?v=friendship-wings-1';
 import {CATALOG} from './town-shop-catalog.mjs';
@@ -112,14 +113,15 @@ export function stationAnimation(T,object,clips,station){
  return {start(method){if(method==='oven'&&oven){oven.setLoop(T.LoopOnce,1);oven.clampWhenFinished=true;oven.reset().play()}else if(method!=='board'){if(flame)flame.visible=true;burner?.reset().play()}if(embers){embers.visible=true;hearth?.reset().play()}},stop(){mixer.stopAllAction();if(flame)flame.visible=false;if(embers)embers.visible=false},update(dt){mixer.update(dt)}};
 }
 export function mountCooking({stage,region,position,isWalking,canInteract=()=>true,space=()=> 'outdoor',stations=[],onBagChanged,onCooking}){
- const doc=stage.ownerDocument??document,win=doc.defaultView??window;
+ const doc=stage.ownerDocument??document,win=doc.defaultView??window;installStorybookTheme(doc);
  const link=doc.createElement('link');link.rel='stylesheet';link.href='./cooking-gameplay.css?v=friendship-wings-1';doc.head.append(link);
  const button=doc.createElement('button');button.className='cooking-near';button.textContent='Cook';button.hidden=true;stage.append(button);
  const modal=doc.createElement('div');modal.className='cooking-modal';modal.hidden=true;
- modal.innerHTML='<section class="cooking-card" role="dialog" aria-modal="true" aria-label="Cookbook"><header><div><small>Sunpetal Kitchen</small><h2>Cookbook</h2></div><button class="cooking-close" aria-label="Close cookbook">Close</button></header><p class="cooking-message" role="status" aria-live="polite">Choose a recipe.</p><label class="cooking-ready"><input type="checkbox"> Only recipes I can make</label><p class="cooking-mastery-intro">Practice each recipe to earn up to four stars.</p><div class="cooking-list"></div><div class="cooking-progress" hidden><progress max="1" value="0"></progress><button class="cooking-cancel">Cancel cooking</button></div></section>';
+ modal.innerHTML='<section class="cooking-card" role="dialog" aria-modal="true" aria-label="Cookbook"><header><div><small>From Sunpetal’s kitchen</small><h2>The Cottage Cookbook</h2></div><button class="cooking-close" aria-label="Close cookbook">Close</button></header><p class="cooking-message" role="status" aria-live="polite">Choose a recipe.</p><label class="cooking-ready"><input type="checkbox"> Only recipes I can make</label><div class="storybook-cook-tabs" aria-label="Recipe categories"></div><p class="cooking-mastery-intro">Practice each recipe to earn up to four stars.</p><div class="cooking-list"></div><div class="cooking-progress" hidden><progress max="1" value="0"></progress><button class="cooking-cancel">Cancel cooking</button></div></section>';
  stage.append(modal);
  const find=s=>modal.querySelector(s),list=find('.cooking-list'),message=find('.cooking-message'),ready=find('input'),progress=find('.cooking-progress');
- let station=null,job=null,buttonStation=null,previousFocus=null;
+ let station=null,job=null,buttonStation=null,previousFocus=null,browse=false,category='All recipes';
+ const tabs=find('.storybook-cook-tabs'); for(const cat of ['All recipes',...CATEGORIES]){const tab=doc.createElement('button');tab.type='button';tab.textContent=cat;tab.setAttribute('aria-pressed',String(cat===category));tab.onclick=()=>{if(job)return;category=cat;for(const b of tabs.children)b.setAttribute('aria-pressed',String(b===tab));render()};tabs.append(tab)}
  const eligible=()=>{const p=position();if(!p||!isWalking()||!canInteract()||doc.body.dataset.hudMenu==='true'||doc.body.dataset.hudMap==='true')return null;return stations.filter(s=>s.enabled!==false&&(!s.space||s.space===space())&&Math.abs((p.y??s.y??0)-(s.y??0))<1.15&&Math.hypot(p.x-s.x,p.z-s.z)<1.60).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0]??null;};
  function line(tag,value,cls){const e=doc.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e}
  function render(){
@@ -127,7 +129,7 @@ export function mountCooking({stage,region,position,isWalking,canInteract=()=>tr
   const inventory=readCookingInventory(),mastery=readRecipeMastery();
   let shown=0;
   for(const recipe of RECIPES){
-   const plan=planRecipe(recipe,inventory);if(ready.checked&&!plan.ok)continue;shown++;
+   const plan=planRecipe(recipe,inventory);if(category!=='All recipes'&&recipe.cat!==category)continue;if(ready.checked&&!plan.ok)continue;shown++;
    const row=line('article','','cooking-recipe');row.dataset.recipeId=recipe.id;
    const m=recipeMastery(mastery[recipe.id]),rating=line('div','','cooking-mastery');
    const stars=line('span','★'.repeat(m.stars)+'☆'.repeat(4-m.stars),'cooking-stars');
@@ -138,21 +140,24 @@ export function mountCooking({stage,region,position,isWalking,canInteract=()=>tr
    meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax','100');meter.setAttribute('aria-valuenow',String(Math.round(m.progress*100)));
    meter.setAttribute('aria-valuetext',m.mastered?'Mastered, four stars':m.remainingXP+' XP to the next star');
    const fill=line('span','','cooking-mastery-fill');fill.style.width=(m.progress*100)+'%';meter.append(fill);rating.append(stars,text,meter);
-   row.append(line('h3',recipe.icon+' '+recipe.name),rating,line('p',recipe.desc),line('p',plan.requirements.map(r=>r.label+' '+Math.min(r.available,r.needed)+'/'+r.needed).join(' · '),'cooking-requirements'));
-   const cook=line('button',plan.ok?'Cook · '+recipe.secs+' sec':'Missing ingredients');cook.disabled=!plan.ok;cook.onclick=()=>start(recipe);row.append(cook);list.append(row);
+   const art=storyArt(doc,'dish-'+recipe.id,'storybook-dish-art');art.dataset.recipe=recipe.id;row.append(art,line('small',recipe.cat+' · '+recipe.secs+' sec','storybook-dish-category'),line('h3',recipe.name),rating,line('p',recipe.desc));
+   const ingredients=line('div','','cooking-requirements');for(const r of plan.requirements){const part=line('span','','storybook-ingredient');part.dataset.missing=String(!!r.missing);part.append(storyArt(doc,'item-'+ingredientArt(r.id)),line('span',r.label),line('strong',Math.min(r.available,r.needed)+'/'+r.needed));ingredients.append(part)}row.append(ingredients);
+   const cook=line('button',!plan.ok?'Missing ingredients':browse?'Visit a cooking station':'Cook · '+recipe.secs+' sec');cook.disabled=!plan.ok||browse;cook.onclick=()=>start(recipe);row.append(cook);list.append(row);
   }
   if(!shown)list.append(line('p','Collect ingredients or visit the village shops to unlock more recipes.'));
  }
- function open(){station=eligible();if(!station)return false;previousFocus=doc.activeElement;modal.hidden=false;button.hidden=true;doc.body.dataset.cookingOpen='true';find('h2').textContent=station.label+' cookbook';message.textContent='Use ingredients from your satchel and pantry.';render();find('.cooking-close').focus();return true;}
+ function open(){browse=false;station=eligible();if(!station)return false;previousFocus=doc.activeElement;modal.hidden=false;button.hidden=true;doc.body.dataset.cookingOpen='true';find('h2').textContent='The Cottage Cookbook';message.textContent='Use ingredients from your satchel and pantry.';render();find('.cooking-close').focus();return true;}
+ function openBrowse(){if(!modal.hidden)return;browse=true;station=null;previousFocus=doc.activeElement;modal.hidden=false;button.hidden=true;doc.body.dataset.cookingOpen='true';find('h2').textContent='The Cottage Cookbook';message.textContent='Browse your recipes anywhere. Visit a cooking station to prepare them.';render();find('.cooking-close').focus()}
+ doc.addEventListener('sunpetal-cookbook-browse',openBrowse);
  function stop(){if(!job)return;station?.animation?.stop();onCooking?.(false,job.recipe,station);job=null;progress.hidden=true;ready.disabled=false;list.hidden=false;}
- function close(){stop();modal.hidden=true;station=null;doc.body.dataset.cookingOpen='false';previousFocus?.focus?.();}
- function start(recipe){if(job||eligible()?.id!==station?.id)return;if(!planRecipe(recipe,readCookingInventory()).ok){message.textContent='You are missing ingredients.';render();return;}job={recipe,elapsed:0,profile:profileId(readTravelState().player)};list.hidden=true;progress.hidden=false;ready.disabled=true;find('progress').value=0;message.textContent='Preparing '+recipe.name+'…';station.animation?.start(recipe.method);onCooking?.(true,recipe,station);}
+ function close(){stop();modal.hidden=true;station=null;browse=false;doc.body.dataset.cookingOpen='false';previousFocus?.focus?.();}
+ function start(recipe){if(browse||job||eligible()?.id!==station?.id)return;if(!planRecipe(recipe,readCookingInventory()).ok){message.textContent='You are missing ingredients.';render();return;}job={recipe,elapsed:0,profile:profileId(readTravelState().player)};list.hidden=true;progress.hidden=false;ready.disabled=true;find('progress').value=0;message.textContent='Preparing '+recipe.name+'…';station.animation?.start(recipe.method);onCooking?.(true,recipe,station);}
  button.onclick=open;find('.cooking-close').onclick=close;find('.cooking-cancel').onclick=()=>{stop();message.textContent='Cooking cancelled. Your ingredients are safe.';render()};ready.onchange=render;
  modal.onclick=e=>{if(e.target===modal)close()};
  const key=e=>{if(e.key==='Escape'&&!modal.hidden){e.preventDefault();close()}};win.addEventListener('keydown',key);
  function update(dt=0){
   for(const s of stations)s.animation?.update(Math.max(0,dt));
-  const near=eligible();if(!modal.hidden&&(!near||near.id!==station?.id)){close();}
+  const near=eligible();if(!modal.hidden&&!browse&&(!near||near.id!==station?.id)){close();}
   if(modal.hidden){button.hidden=!near;if(near&&buttonStation!==near){buttonStation=near;button.textContent='Cook at '+near.label}return;}
   if(job){job.elapsed+=Math.max(0,Math.min(dt,.25));find('progress').value=Math.min(1,job.elapsed/job.recipe.secs);if(job.elapsed>=job.recipe.secs){
     const {recipe,profile}=job;stop();const result=completeRecipe(recipe.id,{profile});if(result.ok){try{onBagChanged?.(result.bag)}catch(e){console.warn('Cooking bag refresh unavailable',e)}win.dispatchEvent(new win.CustomEvent('sunpetal-economy-changed',{detail:{bag:result.bag}}));doc.dispatchEvent(new win.CustomEvent('sunpetal-gameplay',{detail:{action:'cook',item:recipe.id,count:1,region}}));
@@ -162,5 +167,5 @@ export function mountCooking({stage,region,position,isWalking,canInteract=()=>tr
     }else message.textContent=result.reason;render();
   }}
  }
- return {update,open,close,get visible(){return !modal.hidden},registerStation(s){const old=stations.findIndex(a=>a.id===s.id);if(old<0)stations.push(s);else Object.assign(stations[old],s)},dispose(){close();button.remove();modal.remove();link.remove();win.removeEventListener('keydown',key)}};
+ return {update,open,close,get visible(){return !modal.hidden},registerStation(s){const old=stations.findIndex(a=>a.id===s.id);if(old<0)stations.push(s);else Object.assign(stations[old],s)},dispose(){close();button.remove();modal.remove();link.remove();win.removeEventListener('keydown',key);doc.removeEventListener('sunpetal-cookbook-browse',openBrowse)}};
 }

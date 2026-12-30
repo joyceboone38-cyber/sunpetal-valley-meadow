@@ -1,0 +1,109 @@
+/* The Sunpetal storybook: decorative layer over existing controls. No world hit-testing changes. */
+:root{--story-paper:#fbedd2;--story-ivory:#fff8e8;--story-gold:#b78339;--story-ink:#344827;--story-muted:#765b39;--story-green:#526b39;--story-edge:#d9b36b;--story-border:1px solid #bc8b40;--story-paper-bg:radial-gradient(ellipse at 12% 0%,#f1d5a556,transparent 58%),radial-gradient(ellipse at 95% 95%,#e9ca8a52,transparent 62%),repeating-linear-gradient(113deg,#b48b3a03 0 1px,transparent 1px 5px),#fff5dc;--story-shadow:0 0 0 1px #f8e5b0 inset,0 0 0 3px #ceaa64 inset,0 10px 30px #3a2e194d}
+body.sunpetal-play{--hud-cream:#fff2dceF;--hud-ink:var(--story-ink);--hud-gold:#bd924b;--hud-sage:var(--story-green)}
+.storybook-art{display:block;width:100%;height:auto;aspect-ratio:4/3;overflow:visible;pointer-events:none;flex-shrink:0}
+.sunpetal-seal .storybook-art{width:35px;height:30px}.hud-symbol .storybook-art{width:30px;height:24px}
+body.sunpetal-play :is(.sunpetal-location,.sunpetal-hud-button,.sunpetal-zoom,.sunpetal-header-tools #wallet,.sunpetal-camera-tray,.sunpetal-guide-anchor .sunpetal-tutorial,.sunpetal-toast){background:var(--story-paper-bg);border:var(--story-border);box-shadow:0 0 0 2px #fff1c6 inset,0 3px 9px #513a2633;color:var(--story-ink)}
+body.sunpetal-play>main>aside.sunpetal-drawer,body.sunpetal-play>nav#zones,.cooking-modal .cooking-card,body.sunpetal-play :is(.waygate-card,.commerceCard,.journey-card,.waygate-journal,.mystic-gifts,.save-card){background:var(--story-paper-bg);border:2px solid #c38e38;border-radius:20px;box-shadow:var(--story-shadow);color:var(--story-ink)}
+body.sunpetal-play>main>aside.sunpetal-drawer{width:min(430px,calc(100vw - var(--hud-left) - var(--hud-right)));box-sizing:border-box;padding:16px}
+.sunpetal-drawer-head{padding:6px 6px 12px;border-bottom:1px solid #cfa664;position:relative;gap:7px;margin-bottom:12px}
+.sunpetal-drawer-head strong{font:700 clamp(23px,5vw,30px)/1.1 Georgia,serif;color:var(--story-ink)}
+.sunpetal-drawer-head small{color:#805d2d;font-family:Georgia;letter-spacing:.17em}
+.sunpetal-quick-menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0}
+body.sunpetal-play .sunpetal-quick-menu .sunpetal-hud-button{flex-direction:row;justify-content:flex-start;white-space:normal;gap:6px;text-align:left;min-height:64px;padding:7px 7px;border-radius:12px;background:var(--story-paper-bg);border:1px solid #c89847;box-shadow:0 0 0 2px #fcf0cf inset}
+.sunpetal-quick-menu .hud-symbol .storybook-art{width:49px;height:43px}
+.sunpetal-quick-menu .hud-label{font:700 clamp(13px,3.7vw,17px)/1.18 Georgia,serif;color:var(--story-ink)}
+.sunpetal-quick-menu .sunpetal-player-switch{background:#f3dfb5;border:var(--story-border);color:var(--story-ink);font-family:Georgia;font-size:15px;min-height:44px;box-sizing:border-box}
+body.sunpetal-play :is(.sunpetal-drawer,.waygate-card,.commerceCard,#zones,.sunpetal-camera-tray) :is(h2,h3,strong){font-family:Georgia,serif}
+body.sunpetal-play :is(.sunpetal-drawer,.waygate-card,.commerceCard,#zones,.sunpetal-camera-tray) :is(button,.waygate-map-region,.connected-bag-row,.journey-task,.waygate-task){border-color:#c99c50;color:var(--story-ink);background-color:#fff3d7}
+body.sunpetal-play :is(.sunpetal-drawer,.waygate-card,.commerceCard,#zones,.sunpetal-camera-tray) button:disabled{color:#846e52;background-color:#ecdec2}
+body.sunpetal-play :is(.sunpetal-drawer,#zones,.sunpetal-camera-tray) button:is([aria-pressed=true],[aria-expanded=true]){background-color:#d8e0b9;color:#303f26}
+body.sunpetal-play :is(.sunpetal-drawer,.waygate-card,.commerceCard,#zones,.sunpetal-camera-tray) button:focus-visible,.cooking-card button:focus-visible{outline:3px solid #8c5920;outline-offset:2px}
+body.sunpetal-play .sunpetal-drawer.field-only>:not(.sunpetal-drawer-head,.storybook-field){display:none!important}
+.storybook-field[hidden]{display:none!important}
+.storybook-field-head{text-align:center;display:grid;justify-items:center;gap:3px;padding:0 9px 10px}
+.storybook-field-head .storybook-art{width:92px;margin:-7px auto -8px}
+.storybook-field-head h2{font:700 30px/1.08 Georgia,serif;margin:0;color:var(--story-ink)}
+.storybook-field-head p{font:italic 14px/1.4 Georgia,serif;margin:0;color:var(--story-muted)}
+.storybook-tabs,.storybook-cook-tabs{display:flex;gap:6px;overflow:auto;padding:4px 2px 9px;overscroll-behavior-x:contain;scrollbar-width:thin;flex-shrink:0;touch-action:pan-x}
+.storybook-tabs button,.cooking-card .storybook-cook-tabs button{flex-shrink:0;min-height:44px;padding:7px 12px;border:var(--story-border);border-radius:10px;background:#f7e5bf;color:var(--story-ink);font:700 14px Georgia,serif}
+.storybook-tabs button[aria-pressed=true],.cooking-card .storybook-cook-tabs button[aria-pressed=true]{background:linear-gradient(#70814d,#415a35);color:#fff5d9;box-shadow:inset 0 0 0 2px #c9aa5d}
+.storybook-field-summary{display:grid;grid-template-columns:40px 1fr auto;gap:6px;align-items:center;border-block:1px solid #d4ae68;margin:0 0 8px;padding:5px 1px}
+.storybook-field-summary strong{font:700 15px Georgia,serif}.storybook-field-summary small{font-size:11px;color:var(--story-muted)}
+.storybook-collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding-bottom:8px}
+.storybook-specimen{min-width:0;min-height:120px;display:grid;justify-items:center;align-content:center;text-align:center;gap:3px;background:var(--story-paper-bg);border:var(--story-border);border-radius:13px;padding:9px 5px;box-shadow:0 0 0 2px #fdf0ce inset,0 0 0 3px #e0bc79 inset;overflow:hidden}
+.storybook-specimen .storybook-art{width:min(100%,145px);height:91px}
+.storybook-specimen h3{font:700 16px/1.15 Georgia,serif;margin:0;color:var(--story-ink)}
+.storybook-specimen small{font-size:11px;color:var(--story-muted)}
+.storybook-specimen[data-discovered=false]{background:#eadcb9b0}
+.storybook-specimen[data-discovered=false] .storybook-art{filter:sepia(1) saturate(.3) brightness(.65);opacity:.27}
+.cooking-modal .cooking-card{position:relative;width:min(800px,100%);padding:clamp(12px,3vw,21px);gap:6px}
+.cooking-modal .cooking-card header{padding:7px 5px 9px!important;border-bottom:1px solid #cfaa68!important}
+.cooking-card header h2{font:700 clamp(21px,5.5vw,34px)/1.07 Georgia,serif;color:var(--story-ink)}
+.cooking-card header small{font-family:Georgia,serif;color:#795b34}
+.cooking-card .cooking-message,.cooking-card .cooking-mastery-intro{color:#6e5738}
+.cooking-modal .cooking-card button{border:var(--story-border);border-radius:10px;font:700 15px Georgia,serif;background:#e2e9c6;color:#314a2d;min-height:44px;box-shadow:inset 0 0 0 2px #fff2c5}
+.cooking-card button:disabled{color:#77664e!important;background:#eee0bd!important}
+.cooking-card .cooking-list{gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));padding:4px 3px 6px;touch-action:pan-y}
+.cooking-card .cooking-recipe{display:grid;grid-template-columns:minmax(0,1fr);padding:10px;gap:6px;border:1px solid #bf944a;border-radius:13px;background:var(--story-paper-bg);box-shadow:0 0 0 2px #fff1ce inset,0 0 0 3px #e0bd78 inset;min-width:0}
+.storybook-dish-art{width:100%;height:clamp(96px,18vw,155px);display:block;pointer-events:none;overflow:hidden;border-radius:9px;object-fit:contain;filter:drop-shadow(0 3px 2px #895d2c20);background:radial-gradient(ellipse,#fff6d8,#f0dca73b);}
+.storybook-dish-category{font:700 10px Georgia,serif;text-transform:uppercase;letter-spacing:.07em;color:#8b6639}
+.cooking-card .cooking-recipe h3{font:700 clamp(18px,5vw,23px)/1.1 Georgia,serif;color:var(--story-ink);margin:0}
+.cooking-card .cooking-recipe p{font:italic 14px/1.35 Georgia,serif;color:#654c33}
+.cooking-card .cooking-requirements{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px}
+.storybook-ingredient{background:#fff5db;border:1px solid #d6b67d;border-radius:8px;display:grid;justify-items:center;text-align:center;align-content:start;gap:2px;padding:3px;font:11px/1.1 Georgia,serif;min-width:0;overflow-wrap:anywhere}
+.storybook-ingredient .storybook-art{width:42px;height:31px}
+.storybook-ingredient strong{font:700 12px system-ui;color:#46552c}.storybook-ingredient[data-missing=true] strong{color:#94482e}
+.cooking-card .cooking-recipe>button:not(:disabled){background:linear-gradient(#78915c,#4c663c);color:#fff8de;border:1px solid #9b7439;box-shadow:inset 0 0 0 2px #e1bb70;min-height:46px}
+.cooking-card .cooking-stars{color:#aa7724;text-shadow:0 1px #ffdf75}
+.cooking-modal .cooking-card .cooking-mastery-meter{background:#e5d1a6}
+.cooking-card .cooking-mastery-caption{white-space:normal}
+.cooking-card .cooking-ready{min-height:32px}
+@media(max-width:600px){.cooking-modal .cooking-card{padding:11px;gap:4px}.cooking-card .cooking-list{grid-template-columns:1fr}.storybook-dish-art{height:130px}}
+@media(max-height:460px){.cooking-card .cooking-list{grid-template-columns:repeat(2,minmax(0,1fr))}.cooking-card .storybook-dish-art{height:85px}.cooking-card .storybook-cook-tabs button{min-height:38px}.cooking-card .cooking-message{font-size:12px}}
+@media(max-width:360px){.sunpetal-quick-menu .hud-symbol .storybook-art{width:39px;height:34px}.sunpetal-quick-menu .hud-label{font-size:13px}.storybook-field-summary{grid-template-columns:30px 1fr}.storybook-field-summary small{grid-column:2}.storybook-specimen .storybook-art{height:72px}}
+.storybook-watercolor{object-fit:contain;image-rendering:auto;user-select:none}
+.storybook-dish-art.storybook-watercolor{background:radial-gradient(ellipse,#fff6d8,#f0dca73b)}
+body .connected-save>.card,body .bloom-celebration>div{background:var(--story-paper-bg);border:2px solid #c38e38;box-shadow:var(--story-shadow);color:var(--story-ink)}
+body .connected-save button{font-family:Georgia,serif;background:var(--story-paper-bg);border-color:var(--story-gold)}
+body .connected-save button.main{background:linear-gradient(#78915c,#4c663c);color:#fff8de}
+.storybook-watercolor[data-art-id="item-morpho"]{filter:hue-rotate(165deg)}
+.storybook-specimen[data-discovered=false] .storybook-watercolor[data-art-id="item-morpho"]{filter:sepia(1) saturate(.3) brightness(.65)}
+.storybook-back{min-height:44px;border:var(--story-border);background:var(--story-paper-bg);border-radius:10px;padding:3px 12px;font:700 14px Georgia,serif;color:var(--story-ink)}
+.storybook-field-head,.cooking-card header,.sunpetal-drawer-head{background-image:url('./storybook-art/specimen-cherry-blossom.webp'),url('./storybook-art/specimen-lavender.webp');background-repeat:no-repeat;background-size:72px 62px;background-position:left top,right top}
+.storybook-field-head{padding-inline:43px;min-height:110px}
+.sunpetal-drawer-head{background-position:left bottom,right bottom;background-size:42px 35px;padding-left:40px}
+.cooking-card header{background-position:left top,right top;background-size:46px 42px;padding-left:42px!important}
+.cooking-modal .cooking-card header{background-image:url('./storybook-art/specimen-cherry-blossom.webp'),url('./storybook-art/specimen-lavender.webp')!important;background-repeat:no-repeat!important;background-size:44px 40px!important;background-position:left top,right top!important;padding-left:44px!important}
+.cooking-card .cooking-list{align-items:start}
+.storybook-stock-art{width:44px;height:37px;flex-shrink:0;object-fit:contain;display:block;pointer-events:none}
+.connected-bag-row>span:first-of-type,.stockRow>span:not(.stockIcon){flex:1;min-width:0}
+body.sunpetal-play .sunpetal-connected-bag section{background:var(--story-paper-bg);border-color:#c79a52;box-shadow:inset 0 0 0 2px #fff1cc}
+body.sunpetal-play .sunpetal-connected-bag h3{color:var(--story-ink)}
+body.sunpetal-play .commerceCard .stockRow{border-bottom-color:#c9ac76}
+body.sunpetal-play .commerceCard .stockIcon{background:#f5e5be;border:1px solid #c7a46b}
+body.sunpetal-play .commerceCard .purchase:not(:disabled){color:#fff7d8;background:linear-gradient(#78915c,#4c663c);box-shadow:inset 0 0 0 1px #e1bb70;min-height:44px}
+/* Watercolor ornament tiles from the approved design. Decorations never capture input. */
+.storybook-field-head{background-image:url('./storybook-art/ornament-top-left.webp'),url('./storybook-art/ornament-top-right.webp');background-size:100px 96px;background-position:left top,right top;padding-inline:55px}
+.sunpetal-drawer-head{background-image:url('./storybook-art/ornament-top-left.webp'),url('./storybook-art/ornament-top-right.webp');background-repeat:no-repeat;background-position:left top,right top;background-size:60px 53px;padding-left:44px}
+.cooking-modal .cooking-card header{background-image:url('./storybook-art/ornament-top-left.webp'),url('./storybook-art/ornament-top-right.webp')!important;background-size:62px 54px!important;padding-left:48px!important;background-position:left top,right top!important}
+.storybook-field-summary{background-image:url('./storybook-art/ornament-divider.webp');background-repeat:no-repeat;background-position:center bottom;background-size:88px 17px;padding-bottom:12px}
+body.sunpetal-play .sunpetal-quick-menu{padding-bottom:14px;background-image:url('./storybook-art/ornament-divider.webp');background-repeat:no-repeat;background-position:center bottom;background-size:110px 18px}
+@media(max-width:360px){.storybook-field-head{padding-inline:40px;background-size:65px 68px}.sunpetal-drawer-head{background-size:42px 40px;padding-left:26px}.cooking-modal .cooking-card header{background-size:42px 39px!important;padding-left:31px!important}}
+@media(max-height:460px){.cooking-modal .cooking-card header{background-size:41px 36px!important;padding-left:34px!important}}
+/* Title art is intentionally preserved. Only the functional launch/settings and wardrobe menus share the book finish. */
+body :is(.launch-panel .card,#wardrobe-screen){color:var(--story-ink)}
+body .launch-panel .card{background:var(--story-paper-bg);border:2px solid #c38e38;box-shadow:var(--story-shadow);border-radius:20px}
+body .launch-panel .card h2,body #wardrobe-screen :is(h1,h2){font-family:Georgia,serif;color:var(--story-ink)}
+body :is(.launch-panel button,#wardrobe-screen button,.mobile-actions button){font-family:Georgia,serif;background-color:#fff0d0;border-color:var(--story-gold);color:var(--story-ink)}
+body :is(.launch-panel button,#wardrobe-screen button,.mobile-actions button):is(.primary,[aria-pressed=true],#play){color:#fff8df;background:linear-gradient(#78915c,#4c663c);box-shadow:inset 0 0 0 2px #dfbd73}
+body #wardrobe-screen{background:var(--story-paper-bg)}
+/* Gold and watercolor finish on larger sections, without decorative overlays on the play world. */
+body.sunpetal-play .sunpetal-drawer:not(.bag-only):not(.field-only) .sunpetal-drawer-head{min-height:64px;padding-top:6px}
+body.sunpetal-play .sunpetal-drawer:not(.bag-only):not(.field-only) .sunpetal-drawer-head strong{font-size:29px}
+body.sunpetal-play .sunpetal-drawer:not(.bag-only):not(.field-only) .sunpetal-drawer-head small{font-size:10px}
+.storybook-field-head .storybook-watercolor{width:110px;height:75px;aspect-ratio:auto}
+.storybook-menu-hero{position:relative;margin:0 0 12px;padding:3px;border:1px solid #b98537;border-radius:13px;background:var(--story-paper-bg);box-shadow:inset 0 0 0 2px #f9e2a8;overflow:hidden}
+.storybook-menu-hero[hidden]{display:none!important}
+.storybook-menu-hero img{display:block;width:100%;height:clamp(82px,26vw,126px);object-fit:cover;object-position:center 48%;border-radius:9px;pointer-events:none}
+@media(max-height:460px){.storybook-menu-hero{display:none}}

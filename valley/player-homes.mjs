@@ -1,5 +1,5 @@
 import {mountPlayerMagic} from './player-magic.mjs?v=friendship-wings-1';
-import {mountCooking} from './cooking-gameplay.mjs?v=friendship-wings-1';
+import {mountCooking} from './cooking-gameplay.mjs?v=storybook-1';
 import {recordJourney} from './adventure-journey.mjs?v=friendship-wings-1';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
 import {homeLotPlayer,homeLotName,homeBuildURL,readyHomesURL,villageHomeURL} from './home-navigation.mjs?v=unified-homes-1';

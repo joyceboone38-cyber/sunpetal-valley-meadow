@@ -3,7 +3,7 @@ import {mountPlayerMagic} from './player-magic.mjs?v=friendship-wings-1';
 import {mountRelics} from './waygate-world.mjs?v=friendship-wings-1';
 import {isRegionUnlocked} from './waygate-quests.mjs?v=friendship-wings-1';
 import {mountFarming} from './farming-gameplay.mjs?v=friendship-wings-1';
-import {mountCooking,regionalCookingStations,stationAnimation} from './cooking-gameplay.mjs?v=friendship-wings-1';
+import {mountCooking,regionalCookingStations,stationAnimation} from './cooking-gameplay.mjs?v=storybook-1';
 import {layerExemptions} from './build-layering.mjs?v=build-v4';
 import {createResourceCooldowns,uniqueFinds,canGather,fishingDeckTop,fishingSpot,nearestActivity} from './region-activities.mjs';
 import {mountNPCHomes,npcHomesBlocked,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-runtime.mjs?v=friendship-wings-1';
@@ -12,7 +12,7 @@ import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestur
 import {mountCoopScene} from './coop-scene.mjs?v=vehicles-3';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
-import {mountPlayHud} from './play-hud.mjs?v=build-v4';
+import {mountPlayHud} from './play-hud.mjs?v=storybook-1';
 import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=courtyard-fairy-1';
 import {makeStoryGuide} from './seedlight-story.mjs?v=seedlight-guide-1';

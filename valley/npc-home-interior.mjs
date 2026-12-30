@@ -1,5 +1,5 @@
 import {mountPlayerMagic} from './player-magic.mjs?v=friendship-wings-1';
-import {mountCooking} from './cooking-gameplay.mjs?v=friendship-wings-1';
+import {mountCooking} from './cooking-gameplay.mjs?v=storybook-1';
 import {recordJourney} from './adventure-journey.mjs?v=friendship-wings-1';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';

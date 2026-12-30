@@ -1,16 +1,18 @@
+import {installStorybookTheme,storyArt,navigationArt} from './storybook-ui.mjs?v=storybook-1';
+import {mountFieldJournal} from './storybook-discoveries.mjs?v=storybook-1';
 import {mountMysticGifts} from './player-magic.mjs?v=friendship-wings-1';
 import {readTravelState,REGIONS} from './world-travel.mjs?v=friendship-wings-1';
 import {readGateState,questView} from './waygate-quests.mjs?v=friendship-wings-1';
 import {mountWaygateJournal,mountSeedlightWelcome} from './waygate-ui.mjs?v=friendship-wings-1';
 import {mountJourney} from './adventure-journey.mjs?v=friendship-wings-1';
-import {mountConnectedBag,connectedInventory} from './connected-bag.mjs?v=friendship-wings-1';
+import {mountConnectedBag,connectedInventory} from './connected-bag.mjs?v=storybook-1';
 import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=build-v4';
 // One in-world interface across desktop and touch devices. Keep game systems and
 // their controls intact; the HUD only reorganizes them.
 export function mountPlayHud({getVisit=()=>({})}={}){
  const body=document.body,header=document.querySelector('body>header'),aside=document.querySelector('main>aside'),nav=document.querySelector('#zones'),stage=document.querySelector('#view,#stage'),toolstrip=stage?.querySelector('.controls,.overlay');
  if(!header||!aside||!stage)return;
- body.classList.add('sunpetal-play');
+ body.classList.add('sunpetal-play');installStorybookTheme(document);
  function fitVisibleWorld(){
   const vv=window.visualViewport,w=Math.max(window.innerWidth||1,(vv?.width||0)+(vv?.offsetLeft||0)),h=Math.max(window.innerHeight||1,(vv?.height||0)+(vv?.offsetTop||0));
   body.style.setProperty('--hud-stage-width',Math.ceil(w)+'px');body.style.setProperty('--hud-stage-height',Math.ceil(h)+'px');
@@ -20,7 +22,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  fitVisibleWorld();window.addEventListener('resize',fitVisibleWorld);window.visualViewport?.addEventListener('resize',fitVisibleWorld);window.visualViewport?.addEventListener('scroll',fitVisibleWorld);window.addEventListener('pagehide',()=>{window.removeEventListener('resize',fitVisibleWorld);window.visualViewport?.removeEventListener('resize',fitVisibleWorld);window.visualViewport?.removeEventListener('scroll',fitVisibleWorld)},{once:true});
  const title=header.querySelector('h1'),isVillage=stage.id==='view',region=isVillage?'Sunpetal Village':(aside.querySelector('#title')?.textContent||'Sunpetal Valley');
  const brand=header.firstElementChild;brand.className='sunpetal-location';
- const crest=document.createElement('span');crest.className='sunpetal-seal';crest.textContent='✿';crest.setAttribute('aria-hidden','true');brand.prepend(crest);
+ const crest=document.createElement('span');crest.className='sunpetal-seal';crest.append(storyArt(document,'icon-flower'));crest.setAttribute('aria-hidden','true');brand.prepend(crest);
  const name=document.createElement('div');name.className='sunpetal-location-name';name.innerHTML='<small>SUNPETAL VALLEY</small>';if(title){title.textContent=region;name.append(title)}brand.append(name);brand.querySelector('p')?.remove();
  const headTools=header.lastElementChild;headTools.className='sunpetal-header-tools';
  let wallet=header.querySelector('#wallet'),bag=header.querySelector('#bag');const switcher=header.querySelector('#player-switch'),regionalBag=!bag;
@@ -28,12 +30,16 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  if(wallet){const syncWallet=()=>wallet.dataset.short=wallet.textContent.replace(/ shells?$/,'');syncWallet();new MutationObserver(syncWallet).observe(wallet,{childList:true,characterData:true,subtree:true})}
  const oldLinks=[...headTools.querySelectorAll('a')].filter(a=>a!==switcher);for(const link of oldLinks)link.remove();for(const node of [...headTools.childNodes])if(node.nodeType===Node.TEXT_NODE)node.remove();
  const buttons=document.createElement('div');buttons.className='sunpetal-header-buttons';headTools.append(buttons);
- function button(label,icon,aria,parent=buttons){const b=document.createElement('button');b.type='button';b.className='sunpetal-hud-button';b.innerHTML='<span class="hud-symbol" aria-hidden="true">'+icon+'</span><span class="hud-label">'+label+'</span>';b.setAttribute('aria-label',aria||label);parent.append(b);return b}
- if(regionalBag){bag=button('Bag','▧','Open bag');}else if(bag){bag.classList.add('sunpetal-hud-button');bag.innerHTML='<span class="hud-symbol" aria-hidden="true">▧</span><span class="hud-label">Bag</span>';bag.setAttribute('aria-label','Open bag');buttons.append(bag)}
+ function button(label,icon,aria,parent=buttons){const b=document.createElement('button');b.type='button';b.className='sunpetal-hud-button';b.innerHTML='<span class="hud-symbol" aria-hidden="true">'+icon+'</span><span class="hud-label">'+label+'</span>';if(navigationArt[label]){const symbol=b.querySelector('.hud-symbol');symbol.replaceChildren(storyArt(document,'icon-'+navigationArt[label]))}b.setAttribute('aria-label',aria||label);parent.append(b);return b}
+ if(regionalBag){bag=button('Bag','▧','Open bag');}else if(bag){bag.classList.add('sunpetal-hud-button');bag.innerHTML='<span class="hud-symbol" aria-hidden="true">▧</span><span class="hud-label">Bag</span>';bag.setAttribute('aria-label','Open bag');bag.querySelector('.hud-symbol').replaceChildren(storyArt(document,'icon-bag'));buttons.append(bag)}
  const map=button('Map','✧','Open valley map');const menu=button('Menu','☰','Open game menu');
  const menuHead=document.createElement('div');menuHead.className='sunpetal-drawer-head';const h=document.createElement('div');h.innerHTML='<small>YOUR VALLEY</small><strong>Adventure journal</strong>';menuHead.append(h);
  const close=button('Close','×','Close game menu',menuHead);aside.prepend(menuHead);aside.classList.add('sunpetal-drawer');
- const quick=document.createElement('section');quick.className='sunpetal-quick-menu';quick.setAttribute('aria-label','Game options');menuHead.after(quick);
+ const hero=document.createElement('figure');hero.className='storybook-menu-hero';hero.setAttribute('aria-hidden','true');
+ const landscape=document.createElement('img');landscape.src=new URL('./storybook-art/menu-landscape.webp',import.meta.url).href;landscape.alt='';landscape.loading='lazy';landscape.decoding='async';landscape.draggable=false;landscape.onerror=()=>{hero.hidden=true};hero.append(landscape);menuHead.after(hero);
+ const quick=document.createElement('section');quick.className='sunpetal-quick-menu';quick.setAttribute('aria-label','Game options');hero.after(quick);
+ const collections=button('Collections','✿','Open illustrated field journal',quick);collections.onclick=()=>showOverlay('field');
+ const cookbook=button('Cookbook','♨','Browse the illustrated cookbook',quick);cookbook.onclick=()=>{showOverlay(null);document.dispatchEvent(new Event('sunpetal-cookbook-browse'))};
  const wardrobe=button('Wardrobe','✿','Open shared wardrobe',quick);wardrobe.onclick=()=>{const page=new URL(location.href),biome=page.searchParams.get('biome');location.assign('../index.html?return='+(biome?'biome&biome='+encodeURIComponent(biome):'village')+'&v=friendship-wings-1')};
  const quests=button('Quests','✦','Open adventure quests',quick);const magic=button('Magic','✧','Open mystic gifts',quick);const save=button('Save','✓','Save your progress',quick);save.id='sunpetal-save';
  const together=button('Together','♡','Play together with your friend',quick);together.id='sunpetal-together';const syncTogether=()=>{const connected=body.dataset.coopStatus==='connected';together.querySelector('.hud-label').textContent=connected?'Together ✓':'Together';together.setAttribute('aria-label',connected?'Connected with your friend':'Play together with your friend')};new MutationObserver(syncTogether).observe(body,{attributes:true,attributeFilter:['data-coop-status']});syncTogether();together.onclick=()=>{setMenu(false);if(typeof window.sunpetalCoop?.open==='function')window.sunpetalCoop.open();else notify('Together is not available in this scene. Return to the valley.');};
@@ -49,7 +55,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  const worldRegion=isVillage?'village':new URL(location.href).searchParams.get('biome')||'meadow';
  const gateJournal=mountWaygateJournal({aside,stage,notify,region:worldRegion,onOpen:()=>setMenu(true)});
  quests.onclick=()=>gateJournal.show();const gifts=mountMysticGifts({aside,profile:()=>readTravelState().player,notify});magic.onclick=()=>gifts.show();
- const connectedBag=regionalBag?mountConnectedBag(aside):null;
+ const connectedBag=regionalBag?mountConnectedBag(aside):null;const fieldJournal=mountFieldJournal(aside,{onBack:()=>showOverlay('menu')});
  let saveDialog;save.onclick=async()=>{try{const {mountSaveDialog}=await import('./save-system.mjs?v=coop-1');saveDialog??=mountSaveDialog({getVisit});saveDialog.show()}catch(e){console.warn('Save unavailable',e);notify('Saving is unavailable right now.')}};
  const fullscreen=()=>{full.querySelector('.hud-label').textContent=document.fullscreenElement?'Exit full screen':'Full screen';full.setAttribute('aria-pressed',String(!!document.fullscreenElement))};full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){notify('Full screen is not available in this browser.')}fullscreen()};
  document.addEventListener('fullscreenchange',fullscreen);
@@ -68,9 +74,9 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  function showOverlay(next){
   overlay=next;
   if(next){setCamera(false);setGuide(false)}
-  const onlyBag=next==='bag',journal=next==='menu'||onlyBag,valleyMap=next==='map';if(valleyMap)renderRegionMap();
-  aside.classList.toggle('bag-only',onlyBag);if(connectedBag){connectedBag.section.hidden=!onlyBag;if(onlyBag)connectedBag.render()}
-  h.querySelector('strong').textContent=onlyBag?'Your bag':'Adventure journal';
+  const onlyBag=next==='bag',field=next==='field',journal=next==='menu'||onlyBag||field,valleyMap=next==='map';if(valleyMap)renderRegionMap();
+  aside.classList.toggle('bag-only',onlyBag);aside.classList.toggle('field-only',field);fieldJournal.show(field);if(connectedBag){connectedBag.section.hidden=!onlyBag;if(onlyBag)connectedBag.render()}
+  h.querySelector('strong').textContent=onlyBag?'Your satchel':field?'Your collections':'Your adventure';
   body.dataset.hudMenu=String(journal);body.dataset.hudMap=String(valleyMap);
   menu.setAttribute('aria-expanded',String(journal));map.setAttribute('aria-expanded',String(valleyMap));
   aside.inert=!journal;aside.setAttribute('aria-hidden',String(!journal));
@@ -78,7 +84,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
   menuBackdrop.hidden=!next;menuBackdrop.inert=!next;
   if(journal)aside.scrollTop=0;
  }
- function setMenu(on){if(on)showOverlay('menu');else if(overlay==='menu'||overlay==='bag')showOverlay(null)}
+ function setMenu(on){if(on)showOverlay('menu');else if(overlay==='menu'||overlay==='bag'||overlay==='field')showOverlay(null)}
  function setMap(on){if(on)showOverlay('map');else if(overlay==='map')showOverlay(null)}
  if(regionalBag)bag.onclick=()=>showOverlay(overlay==='bag'?null:'bag');menu.onclick=()=>showOverlay(overlay==='menu'?null:'menu');map.onclick=()=>showOverlay(overlay==='map'?null:'map');close.onclick=()=>showOverlay(null);mapClose.onclick=()=>showOverlay(null);menuBackdrop.onclick=()=>showOverlay(null);
  const camera=button('Camera','◉','Show camera controls',toolstrip);camera.classList.add('sunpetal-camera-toggle');camera.setAttribute('aria-expanded','false');

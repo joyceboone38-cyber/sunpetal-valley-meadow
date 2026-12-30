@@ -12,12 +12,12 @@ import {homeLotPlayer,readyHomesURL,villageHomeURL} from './home-navigation.mjs?
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';
 import {readTravelState,saveTravelState} from './world-travel.mjs?v=friendship-wings-1';
 import {RECIPE_BY_ID} from '../reef-cook-data.js';
-import {mountCooking} from './cooking-gameplay.mjs?v=friendship-wings-1';
+import {mountCooking} from './cooking-gameplay.mjs?v=storybook-1';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 const $=id=>document.getElementById(id),status=t=>$('status').textContent=t;
 const params=new URLSearchParams(location.search),owner=homeLotPlayer(params.get('player')??undefined),id=params.get('home')||'H01';let mode=params.get('mode')||'preview',runtime,manifest,avatar,actor,walkAction,idleAction,walking=false,level=0,roof=true,cutaway=false,angle=.72,elev=.65,distance=22,target=new T.Vector3(),keys={},drag,disposed=false,busy=false,switching=false,selection=new Set(),highlights=[],moveTool=true,doors=null,furnishings=null,fridges=null,poseAction=null,cooking=null,cookingActive=false,kitchenStations=[],kitchenKey='',actionSignature='',actionTime=0,currentAction=null;
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),catalog=new BlueprintCatalog(undefined,'./blueprints/'),store=ACTIVATION_ENABLED&&mode==='activate'?new ProductionStore():new DraftStore(),scene=new T.Scene();scene.background=new T.Color('#c8e2cb');const camera=new T.PerspectiveCamera(42,1,.08,100),view=$('view');
-$('catalog').href=ACTIVATION_ENABLED?readyHomesURL(owner):'./blueprint-catalog-preview.html?player='+owner+'&v=bed-motion-2';$('village').href=villageHomeURL(owner);
+$('catalog').href=ACTIVATION_ENABLED?readyHomesURL(owner):'./blueprint-catalog-preview.html?player='+owner+'&v=storybook-1';$('village').href=villageHomeURL(owner);
 let renderer;try{renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;view.prepend(renderer.domElement)}catch(e){status('3D is unavailable on this device. Your saved home has not been changed.');throw e}
 scene.add(new T.HemisphereLight('#fff5dc','#718975',2.2));const sun=new T.DirectionalLight('#fff4df',2.5);sun.position.set(-12,21,14);scene.add(sun);const g=new T.Mesh(new T.PlaneGeometry(28,28),new T.MeshStandardMaterial({color:'#a7bd91'}));g.rotation.x=-Math.PI/2;g.position.y=-.01;scene.add(g);
 function aim(){camera.position.set(target.x+distance*Math.sin(angle)*Math.cos(elev),target.y+distance*Math.sin(elev),target.z+distance*Math.cos(angle)*Math.cos(elev));camera.lookAt(target)}

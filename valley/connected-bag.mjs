@@ -1,3 +1,4 @@
+import {storyArt} from './storybook-ui.mjs?v=storybook-1';
 import {readGateState,WAYGATE_QUESTS} from './waygate-quests.mjs?v=friendship-wings-1';
 // The region bag reads the same saved purchases and collected items as the
 // village shop bag; it is a read-only inventory view, not a second inventory.
@@ -24,6 +25,6 @@ export function connectedInventory(storage=globalThis.localStorage,travel=readTr
 export function mountConnectedBag(aside){
  const doc=aside.ownerDocument,section=doc.createElement('section');section.className='sunpetal-connected-bag';section.hidden=true;section.setAttribute('aria-label','Valley bag');aside.append(section);
  const el=(tag,text,cls)=>{const n=doc.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
- function render(){const {shells,groups}=connectedInventory();section.replaceChildren(el('h3','🐚 '+shells.toLocaleString()+' shells'));if(!groups.length)section.append(el('p','Your bag is empty. Gather a berry, plant something, or try fishing.'));for(const group of groups){const card=el('section','');card.append(el('h3',group.title));for(const r of group.rows){const row=el('div','','connected-bag-row');row.append(el('span',r.name),el('strong','×'+r.n));card.append(row)}section.append(card)}}
+ function render(){const {shells,groups}=connectedInventory();section.replaceChildren(el('h3','🐚 '+shells.toLocaleString()+' shells'));if(!groups.length)section.append(el('p','Your bag is empty. Gather a berry, plant something, or try fishing.'));for(const group of groups){const card=el('section','');card.append(el('h3',group.title));for(const r of group.rows){const row=el('div','','connected-bag-row');const id=r.id?.split(':')[0],art=storyArt(doc,RECIPE_BY_ID[id]?'dish-'+id:ING[id]?'item-'+id:'icon-bag','storybook-stock-art');row.append(art,el('span',r.name),el('strong','×'+r.n));card.append(row)}section.append(card)}}
  return {render,section};
 }
