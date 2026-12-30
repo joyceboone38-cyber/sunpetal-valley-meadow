@@ -98,7 +98,7 @@ export async function mountNPCs({T,scene,loader,stage,region='village',canMove=(
   allowed=allowed&&actor.visible!==false&&document.body.dataset.hudMenu!=='true'&&document.body.dataset.hudMap!=='true'&&document.body.dataset.seedlightIntro!=='true';
   if(talking&&(!allowed||Math.hypot(talking.root.position.x-actor.position.x,talking.root.position.z-actor.position.z)>3.2))close();syncKesi();near=null;let best=2.8;questPoll-=dt;if(questPoll<=0){questPoll=.65;questFlags=new Map(cast.map(n=>[n.id,npcNeedsQuest(n.id,region,playerKey())]));}
   for(const n of cast){const p=n.root.position,dist=Math.hypot(p.x-actor.position.x,p.z-actor.position.z);
-   n.root.visible=dist<40;if(n.questMark)n.questMark.visible=!!questFlags.get(n.id)&&dist<30;if(dist>4.5)n.greeting=false;if(!n.root.visible)continue;
+   n.root.visible=dist<40;if(n.questMark)n.questMark.visible=document.body.dataset.worldLabels==='true'&&!!questFlags.get(n.id)&&dist<30;if(dist>4.5)n.greeting=false;if(!n.root.visible)continue;
    if(allowed&&dist<best){best=dist;near=n}
    const turn=yaw=>{const d=Math.atan2(Math.sin(yaw-n.root.rotation.y),Math.cos(yaw-n.root.rotation.y));n.root.rotation.y+=d*Math.min(1,dt*6)};
    if(n===talking){turn(Math.atan2(actor.position.x-p.x,actor.position.z-p.z))}

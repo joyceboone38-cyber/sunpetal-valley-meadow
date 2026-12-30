@@ -164,10 +164,11 @@ function pathMesh(T,path,material){
 }
 // Existing approved GLBs, one load and one instanced draw per primitive/material.
 // Every transform uses the real source bounds, not guessed coordinates.
-function instanceAsset(T,source,rows){
+function instanceAsset(T,source,rows,treeBreeze){
  source.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(source),size=bounds.getSize(new T.Vector3()),mid=bounds.getCenter(new T.Vector3()),inv=new T.Matrix4().copy(source.matrixWorld).invert(),group=new T.Group(),meshes=[];
  source.traverse(o=>{if(o.isMesh&&o.geometry)meshes.push(o)});
- for(const mesh of meshes){const i=new T.InstancedMesh(mesh.geometry,mesh.material,rows.length),local=new T.Matrix4().multiplyMatrices(inv,mesh.matrixWorld);i.name='Garden '+rows[0].kind;const shadow=rows.some(r=>r.shadow);i.castShadow=shadow;i.receiveShadow=true;
+ const windSource=treeBreeze&&/^(blossomPink|blossomCream|oak)$/.test(rows[0].kind)?treeBreeze.describe(source):null;
+ for(const mesh of meshes){const i=new T.InstancedMesh(mesh.geometry,mesh.material,rows.length),local=new T.Matrix4().multiplyMatrices(inv,mesh.matrixWorld);i.name='Garden '+rows[0].kind;const shadow=rows.some(r=>r.shadow);if(windSource)treeBreeze.applyPart(i,treeBreeze.preparePart(mesh.geometry,mesh.material,windSource.bounds,windSource.relative(mesh),{shadows:shadow}));i.castShadow=shadow;i.receiveShadow=true;
   if(!shadow)i.userData.noCastShadow=true; // keep receiving terrain/tree shadows, but skip extra shadow passes
   for(let j=0;j<rows.length;j++){
    const r=rows[j],scale=r.stretch?new T.Vector3(r.w/Math.max(.001,size.x),r.h/Math.max(.001,size.y),r.d/Math.max(.001,size.z)):new T.Vector3().setScalar(Math.min(r.w/Math.max(.001,size.x),r.h/Math.max(.001,size.y),r.d/Math.max(.001,size.z)));
@@ -177,7 +178,7 @@ function instanceAsset(T,source,rows){
   i.instanceMatrix.needsUpdate=true;i.computeBoundingSphere();group.add(i);
  }return group;
 }
-export async function mountHomeNeighborhood({T,root,loader,extraObstacles=[],lampGlows=[],playerHomes=null}){
+export async function mountHomeNeighborhood({T,root,loader,extraObstacles=[],lampGlows=[],playerHomes=null,treeBreeze=null}){
  const garden=new T.Group();garden.name='Sunpetal shared home neighborhood gardens';root.add(garden);
  const mat=new T.MeshStandardMaterial({map:createHomeCobbleTexture(T),roughness:.94,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  for(const p of HOME_GARDEN_PATHS)garden.add(pathMesh(T,p,mat));
@@ -191,7 +192,7 @@ export async function mountHomeNeighborhood({T,root,loader,extraObstacles=[],lam
  }
  const byKind=new Map();for(const a of HOME_GARDEN_LAYOUT){if(!byKind.has(a.kind))byKind.set(a.kind,[]);byKind.get(a.kind).push(a)}
  const loaded=[],failed=[];await Promise.all([...byKind].map(async([kind,rows])=>{
-  try{const gltf=await loader.loadAsync(HOME_GARDEN_ASSETS[kind]),g=instanceAsset(T,gltf.scene,rows);garden.add(g);loaded.push(...rows);
+  try{const gltf=await loader.loadAsync(HOME_GARDEN_ASSETS[kind]),g=instanceAsset(T,gltf.scene,rows,treeBreeze);garden.add(g);loaded.push(...rows);
    if(kind==='lantern')for(const r of rows)lampGlows.push({parent:garden,x:r.x,y:1.55,z:r.z,kind:'garden'});
   }catch(e){failed.push(kind);console.warn('Home garden asset unavailable:',kind,e)}
  }));

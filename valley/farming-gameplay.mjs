@@ -190,6 +190,16 @@ export function mountFarming({T,root,loader,stage,region,position,heading=()=>0,
   note.textContent=now<statusUntil?status:tip;const m=h??c.target;marker.visible=!!m&&!busy;if(m)marker.position.set(m.x,ground(m.x,m.z)+.028,m.z);
   document.body.dataset.farmHoles=String(holes.length);document.body.dataset.farmStage=g??'ground';
  }
+ function useTool(kind){if(busy)return {reason:'Finish the current garden action first.'};if(!alive())return {reason:'Walk to your garden or a clear planting spot.'};
+  const c=context(),h=c.near,g=h&&farmStage(h,Date.now());
+  if(kind==='dig'&&!c.target)return {reason:'Find clear soil for a planting hole.'};
+  if(kind==='water'&&g!=='thirsty')return {reason:'Walk close to a thirsty planted crop.'};
+  if(kind==='harvest'&&g!=='ripe')return {reason:'Walk close to a ripe garden crop.'};
+  if(!['garden','dig','water','harvest'].includes(kind))return {reason:'This garden tool is unavailable.'};
+  if(kind==='garden'&&!c.target&&!h)return {reason:'Walk to an available planting area.'};
+  opened=true;update(true);if(panel.hidden)return {reason:'Move to a clear gardening spot.'};
+  if(kind!=='garden')void act(kind);return true;
+ }
  syncWorld();update(true);
- return {update,get busy(){return busy},get visible(){return opened&&!panel.hidden},blocked:()=>false,decorateBlock:(x,z,r=.2)=>farmDecorBlock(store.list(),x,z,r),dispose(){closed=true;toggle.remove();panel.remove();style.remove();farmRoot.removeFromParent();marker.geometry.dispose();marker.material.dispose();soilGeometry.dispose();soilMaterial.dispose()}};
+ return {update,useTool,get busy(){return busy},get visible(){return opened&&!panel.hidden},blocked:()=>false,decorateBlock:(x,z,r=.2)=>farmDecorBlock(store.list(),x,z,r),dispose(){closed=true;toggle.remove();panel.remove();style.remove();farmRoot.removeFromParent();marker.geometry.dispose();marker.material.dispose();soilGeometry.dispose();soilMaterial.dispose()}};
 }

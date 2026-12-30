@@ -112,7 +112,7 @@ export function stationAnimation(T,object,clips,station){
  if(flame)flame.visible=false;if(embers)embers.visible=false;
  return {start(method){if(method==='oven'&&oven){oven.setLoop(T.LoopOnce,1);oven.clampWhenFinished=true;oven.reset().play()}else if(method!=='board'){if(flame)flame.visible=true;burner?.reset().play()}if(embers){embers.visible=true;hearth?.reset().play()}},stop(){mixer.stopAllAction();if(flame)flame.visible=false;if(embers)embers.visible=false},update(dt){mixer.update(dt)}};
 }
-export function mountCooking({stage,region,position,isWalking,canInteract=()=>true,space=()=> 'outdoor',stations=[],onBagChanged,onCooking,onPilot}){
+export function mountCooking({stage,region,position,isWalking,canInteract=()=>true,space=()=> 'outdoor',stations=[],onBagChanged,onCooking,onPilot,browseEvents=true}){
  const doc=stage.ownerDocument??document,win=doc.defaultView??window;installStorybookTheme(doc);
  const link=doc.createElement('link');link.rel='stylesheet';link.href='./cooking-gameplay.css?v=friendship-wings-1';doc.head.append(link);
  const button=doc.createElement('button');button.className='cooking-near';button.textContent='Cook';button.hidden=true;stage.append(button);
@@ -148,9 +148,9 @@ export function mountCooking({stage,region,position,isWalking,canInteract=()=>tr
  }
  function open(){browse=false;station=eligible();if(!station)return false;previousFocus=doc.activeElement;modal.hidden=false;button.hidden=true;doc.body.dataset.cookingOpen='true';find('h2').textContent='The Cottage Cookbook';message.textContent='Use ingredients from your satchel and pantry.';render();find('.cooking-close').focus();return true;}
  function openBrowse(){if(!modal.hidden)return;browse=true;station=null;previousFocus=doc.activeElement;modal.hidden=false;button.hidden=true;doc.body.dataset.cookingOpen='true';find('h2').textContent='The Cottage Cookbook';message.textContent='Browse your recipes anywhere. Visit a cooking station to prepare them.';render();find('.cooking-close').focus()}
- doc.addEventListener('sunpetal-cookbook-browse',openBrowse);
+ if(browseEvents)doc.addEventListener('sunpetal-cookbook-browse',openBrowse);
  function stop(){if(!job)return;station?.animation?.stop();onCooking?.(false,job.recipe,station);job=null;progress.hidden=true;ready.disabled=false;list.hidden=false;}
- function close(){stop();modal.hidden=true;station=null;browse=false;doc.body.dataset.cookingOpen='false';previousFocus?.focus?.();}
+ function close(){const wasOpen=!modal.hidden;stop();modal.hidden=true;station=null;browse=false;if(wasOpen){doc.body.dataset.cookingOpen='false';previousFocus?.focus?.();}}
  function start(recipe){if(browse||job||eligible()?.id!==station?.id)return;if(!planRecipe(recipe,readCookingInventory()).ok){message.textContent='You are missing ingredients.';render();return;}if(onPilot&&['tomatoSoup','berryPancakes','coralTart'].includes(recipe.id)){close();onPilot(recipe);return;}job={recipe,elapsed:0,profile:profileId(readTravelState().player)};list.hidden=true;progress.hidden=false;ready.disabled=true;find('progress').value=0;message.textContent='Preparing '+recipe.name+'…';station.animation?.start(recipe.method);onCooking?.(true,recipe,station);}
  button.onclick=open;find('.cooking-close').onclick=close;find('.cooking-cancel').onclick=()=>{stop();message.textContent='Cooking cancelled. Your ingredients are safe.';render()};ready.onchange=render;
  modal.onclick=e=>{if(e.target===modal)close()};

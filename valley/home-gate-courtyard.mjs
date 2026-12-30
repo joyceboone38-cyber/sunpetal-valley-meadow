@@ -36,17 +36,18 @@ export function courtyardBedGeometry(b){const pts=bedOutline(b),n=pts.length,pos
  return {grass:{positions,uv,indices},curb};
 }
 function mesh(T,d,mat,name){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(d.positions,3));if(d.uv)g.setAttribute('uv',new T.Float32BufferAttribute(d.uv,2));if(d.colors)g.setAttribute('color',new T.Float32BufferAttribute(d.colors,3));g.setIndex(d.indices);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.name=name;m.receiveShadow=true;m.castShadow=false;m.userData.noCastShadow=true;return m}
-function instance(T,source,rows){
+function instance(T,source,rows,treeBreeze){
  source.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(source),size=bounds.getSize(new T.Vector3()),mid=bounds.getCenter(new T.Vector3()),inv=new T.Matrix4().copy(source.matrixWorld).invert(),g=new T.Group();
+ const windSource=treeBreeze&&/^(blossomPink|blossomCream|oak)$/.test(rows[0].kind)?treeBreeze.describe(source):null;
  source.traverse(m=>{if(!m.isMesh||!m.geometry)return;const mesh=new T.InstancedMesh(m.geometry,m.material,rows.length),L=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld),shadow=rows.some(r=>r.shadow);
- mesh.name='Entrance garden '+rows[0].kind;mesh.castShadow=shadow;mesh.receiveShadow=true;if(!shadow)mesh.userData.noCastShadow=true;
+ mesh.name='Entrance garden '+rows[0].kind;if(windSource)treeBreeze.applyPart(mesh,treeBreeze.preparePart(m.geometry,m.material,windSource.bounds,windSource.relative(m),{shadows:shadow}));mesh.castShadow=shadow;mesh.receiveShadow=true;if(!shadow)mesh.userData.noCastShadow=true;
  for(let j=0;j<rows.length;j++){const r=rows[j],s=Math.min(r.w/Math.max(.001,size.x),r.h/Math.max(.001,size.y),r.d/Math.max(.001,size.z)),M=new T.Matrix4().compose(new T.Vector3(r.x,.142,r.z),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),r.yaw),new T.Vector3(s,s,s));M.multiply(new T.Matrix4().makeTranslation(-mid.x,-bounds.min.y,-mid.z)).multiply(L);mesh.setMatrixAt(j,M)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();g.add(mesh);
  });return g;
 }
-export async function mountHomeGateCourtyard({T,root,loader,grass,extraObstacles=[],lampGlows=[]}){const g=new T.Group();g.name='Residential entrance plaza courtyard';root.add(g);
+export async function mountHomeGateCourtyard({T,root,loader,grass,extraObstacles=[],lampGlows=[],treeBreeze=null}){const g=new T.Group();g.name='Residential entrance plaza courtyard';root.add(g);
  const stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide});const lawn=grass??new T.MeshLambertMaterial({color:'#a4bd72'});
  for(const b of COURTYARD_BEDS){const p=courtyardBedGeometry(b);g.add(mesh(T,p.grass,lawn,'Raised meadow lawn'),mesh(T,p.curb,stone,'Curved warm stone edging'))}
  const byKind=new Map();for(const r of COURTYARD_LAYOUT){if(!byKind.has(r.kind))byKind.set(r.kind,[]);byKind.get(r.kind).push(r)}
- const failed=[];await Promise.all([...byKind].map(async([kind,rows])=>{try{const a=await loader.loadAsync(COURTYARD_ASSETS[kind]);g.add(instance(T,a.scene,rows));if(kind==='lantern')for(const r of rows)lampGlows.push({parent:g,x:r.x,y:1.72,z:r.z,kind:'courtyard'})}catch(e){failed.push(kind);console.warn('Entrance garden asset missing',kind,e)}}));
+ const failed=[];await Promise.all([...byKind].map(async([kind,rows])=>{try{const a=await loader.loadAsync(COURTYARD_ASSETS[kind]);g.add(instance(T,a.scene,rows,treeBreeze));if(kind==='lantern')for(const r of rows)lampGlows.push({parent:g,x:r.x,y:1.72,z:r.z,kind:'courtyard'})}catch(e){failed.push(kind);console.warn('Entrance garden asset missing',kind,e)}}));
  const obstacles=courtyardObstacles();extraObstacles.push(...obstacles);g.updateMatrixWorld(true);return {root:g,failed,obstacles,decorateBlock:(x,z,r)=>courtyardBlocked(x,z,r)?'Keep the entrance garden clear.':null};
 }

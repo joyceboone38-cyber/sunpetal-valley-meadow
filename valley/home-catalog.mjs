@@ -1,5 +1,5 @@
-import {homeLotPlayer,homeLotName,homeBuildURL,villageHomeURL} from './home-navigation.mjs?v=actual-edit-1';
-import {ensureReadyBlueprint,activateReadyBlueprint,readyInteriorURL,READY_BLUEPRINTS,isWorkshopLot} from './ready-blueprints.mjs?v=actual-edit-1';
+import {homeLotPlayer,homeLotName,homeBuildURL,villageHomeURL} from './home-navigation.mjs?v=life-1';
+import {ensureReadyBlueprint,activateReadyBlueprint,readyInteriorURL,READY_BLUEPRINTS,isWorkshopLot} from './ready-blueprints.mjs?v=life-1';
 const $=id=>document.getElementById(id),ownerSelect=$('owner'),status=$('status');
 let owner=homeLotPlayer(new URLSearchParams(location.search).get('player')??undefined),index=[],pending=null;
 ownerSelect.value=owner;

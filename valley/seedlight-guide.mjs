@@ -125,7 +125,7 @@ export async function createSeedlight({T,scene,loader,stage=null,goalProvider=nu
  const coreHalo=halo('Seedlight • golden aura',.96,.27),sproutHalo=halo('Seedlight • sprout gleam',.31,.17);
  const glow=new T.PointLight('#ffd487',1.0*sizeFactor,2.2*sizeFactor,2);glow.position.y=.36*sizeFactor;anchor.add(glow);
  const wings=redesigned?[]:petalWings(T,anchor),trail=guideTrail(T,scene,texture);
- let bubble=null;if(stage){bubble=stage.ownerDocument.createElement('div');bubble.setAttribute('aria-hidden','true');bubble.style.cssText='position:absolute;left:0;top:0;transform:translate(-50%,-100%);z-index:5;pointer-events:none;max-width:175px;text-align:center;padding:5px 9px;border:1px solid #dbbc82;border-radius:13px;background:#fff9e9ed;box-shadow:0 2px 8px #684a2e30;color:#634d29;font:600 12px/1.25 system-ui,sans-serif;white-space:normal;';bubble.hidden=true;stage.append(bubble)}
+ let bubble=null;if(stage){bubble=stage.ownerDocument.createElement('div');bubble.className='seedlight-world-label';bubble.setAttribute('aria-hidden','true');bubble.style.cssText='position:absolute;left:0;top:0;transform:translate(-50%,-100%);z-index:5;pointer-events:none;max-width:175px;text-align:center;padding:5px 9px;border:1px solid #dbbc82;border-radius:13px;background:#fff9e9ed;box-shadow:0 2px 8px #684a2e30;color:#634d29;font:600 12px/1.25 system-ui,sans-serif;white-space:normal;';bubble.hidden=true;stage.append(bubble)}
  const sparks=sparkField(T,anchor,sizeFactor),target=new T.Vector3(),old=new T.Vector3(),velocity=new T.Vector3(),view=new T.Vector3(),invYaw=new T.Quaternion();
  let previous=false,time=0,lastPoll=-100,lastActor=null,lastGoal=null,reportedGuideError=false,status={mode:'companion',route:[]};
  const projected=new T.Vector3();

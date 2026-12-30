@@ -1,6 +1,7 @@
 import {outdoorBlueprintPlacement} from './authored-lot-decor.mjs?v=actual-edit-1';
 // Exact approved blueprint modules, not a scaled procedural house substitute.
-import {BlueprintCatalog,BlueprintScene} from './blueprints/blueprint-runtime.mjs?v=actual-edit-1';
+import {BlueprintCatalog,BlueprintScene} from './blueprints/blueprint-runtime.mjs?v=life-1';
+import {repairDoorLandings} from './blueprints/functional-doors.mjs?v=life-1';
 import {ProductionStore} from './blueprints/production-state.mjs?v=actual-edit-1';
 const HOME_ENTRY=Object.freeze({H01:[1,5.2,0,1],H02:[0,5.2,0,1],H03:[2,4.8,0,1],H04:[-7.7,-1,-1,0],H05:[-2,5.4,0,1],H06:[-1,3.8,0,1],H07:[-3,6.3,0,1],H08:[-1,8,0,1]});
 const layer=p=>(p.layer||'').toLowerCase(),room=p=>(p.room||'').toLowerCase();
@@ -32,5 +33,5 @@ export async function mountBlueprintLot({T,root,loader,registry,lot,choice,catal
  const full=await catalog.select(choice.home);if(choice.version&&choice.version!==full.version)throw Error('Saved blueprint version unavailable');
  const h=blueprintResidenceLayout(lot,full),placements=full.placements.filter(blueprintExteriorRoot),m={...full,placements};
  const runtime=new BlueprintScene({T,loader,scene:root,catalog,manifest:m,owner:lot.player,store:new ProductionStore(storage),maxWorkers:2,mode:'full'});
- try{await runtime.start();runtime.group.position.set(h.x,.025,h.z);runtime.group.name=lot.name+' • '+full.name;runtime.group.userData.fixedHome=true;runtime.group.updateMatrixWorld(true);h.node=runtime.group;h.runtime=runtime;if(registry)for(const r of runtime.rootMap.values())editableBlueprintRoot(T,runtime,h,r,registry);return h}catch(e){runtime.dispose();throw e}
+ try{await runtime.start();repairDoorLandings(runtime);runtime.group.position.set(h.x,.025,h.z);runtime.group.name=lot.name+' • '+full.name;runtime.group.userData.fixedHome=true;runtime.group.updateMatrixWorld(true);h.node=runtime.group;h.runtime=runtime;if(registry)for(const r of runtime.rootMap.values())editableBlueprintRoot(T,runtime,h,r,registry);return h}catch(e){runtime.dispose();throw e}
 }

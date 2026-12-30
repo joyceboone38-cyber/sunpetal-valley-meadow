@@ -39,7 +39,7 @@ export function local(b,x,z){const dx=x-b.x,dz=z-b.z,c=Math.cos(b.yaw),s=Math.si
 export function world(b,x,z){const c=Math.cos(b.yaw),s=Math.sin(b.yaw);return [b.x+x*c+z*s,b.z-x*s+z*c]}
 export function doorPoint(b,out=0){return world(b,0,b.d/2+out)}
 // A real opening in the front wall. Decorative shells have closed collision footprints.
-export function walkable(x,z){if(x<-48+.24||x>48-.24||z>48-.24||z<rearBoundary+.24)return false;if(Math.hypot(x,z)<4.8)return false;if(playerHomeObstacle(x,z,AVATAR_R)||residentObstacle(x,z,AVATAR_R)||rearNeighborhoodBlocked(x,z,AVATAR_R))return false;
+export function walkable(x,z,{skipPlayerHome=false}={}){if(x<-48+.24||x>48-.24||z>48-.24||z<rearBoundary+.24)return false;if(Math.hypot(x,z)<4.8)return false;if(!skipPlayerHome&&playerHomeObstacle(x,z,AVATAR_R)||residentObstacle(x,z,AVATAR_R)||rearNeighborhoodBlocked(x,z,AVATAR_R))return false;
  for(const o of extraObstacles)if(Math.hypot(x-o.x,z-o.z)<o.r+AVATAR_R)return false;
  for(const b of buildings){if(residentShellReplaced(b.id))continue;const [a,c]=local(b,x,z),hw=b.w/2,hd=b.d/2,r=AVATAR_R;if(annexIds.has(b.id)&&Math.abs(a-(b.x<0?-1:1))<1.65+r&&Math.abs(c+hd+1.35)<1.45+r)return false;
   if(Math.abs(a)>hw+r+.15||Math.abs(c)>hd+r+.15)continue;

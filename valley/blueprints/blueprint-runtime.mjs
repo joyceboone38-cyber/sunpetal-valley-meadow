@@ -1,4 +1,4 @@
-import {applyFunctionalDefaults} from './functional-defaults.mjs?v=bed-motion-2';
+import {applyFunctionalDefaults} from './functional-defaults.mjs?v=life-1';
 import {ProductionStore} from "./production-state.mjs?v=actual-edit-1";
 export {ProductionStore};
 const ownerKey=v=>v==="taylor"||v==="tay"?"tay":"joy";

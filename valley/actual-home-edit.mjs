@@ -1,5 +1,5 @@
-import {ensureReadyBlueprint,readyInteriorURL,isWorkshopLot} from './ready-blueprints.mjs?v=actual-edit-1';
-import {homeLotPlayer,homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=actual-edit-1';
+import {ensureReadyBlueprint,readyInteriorURL,isWorkshopLot} from './ready-blueprints.mjs?v=life-1';
+import {homeLotPlayer,homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=life-1';
 // Resolve the active residence without resetting the lot, inventory or world.
 export function actualHomeEditURL(owner,storage=globalThis.localStorage){
  const who=homeLotPlayer(owner),active=ensureReadyBlueprint(who,storage);

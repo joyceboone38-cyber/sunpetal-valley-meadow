@@ -1,0 +1,54 @@
+/* Reduce visual clutter without disabling genuine nearby interactions, guide panel,
+   physical signage, map, quest text or normal menu labels. */
+body:not([data-world-labels=true]) #labels,
+body:not([data-world-labels=true]) .find-marker,
+body:not([data-world-labels=true]) .seedlight-world-label,
+body:not([data-world-labels=true]) .cafe-station-tag{display:none!important}
+.sunpetal-quick-tools{position:absolute;z-index:8;left:var(--hud-left,12px);top:calc(var(--hud-secondary,66px) + 53px);display:flex;gap:4px;max-width:calc(100% - 24px);flex-wrap:wrap;pointer-events:none}
+.sunpetal-quick-tools[hidden]{display:none!important}
+.sunpetal-quick-tools button{pointer-events:auto;touch-action:manipulation;box-sizing:border-box;display:grid;justify-items:center;align-content:center;gap:1px;min-height:48px;min-width:52px;padding:4px 7px;border:1px solid #bc9557;border-radius:12px;color:#436040;background:var(--story-paper-bg,#fff4dc);box-shadow:0 0 0 1px #fff0cc inset,0 3px 9px #2c3c2833;font:700 10px system-ui;white-space:nowrap}
+.sunpetal-quick-tools svg{width:24px;height:24px;color:#496d43}
+.sunpetal-quick-tools button:focus-visible{outline:3px solid #9f702c;outline-offset:2px}
+body:is([data-hud-menu=true],[data-hud-map=true],[data-build-mode=true],[data-cafe-rush=true],[data-cooking-open=true],[data-farming-open=true],[data-hud-tools=true],[data-hud-guide=true],[data-seedlight-intro=true],[data-bloom-celebration=true],[data-coop-panel=true]) .sunpetal-quick-tools{display:none!important}
+body.sunpetal-play:has(#commerce:not([hidden])) .sunpetal-quick-tools{display:none!important}
+@media(max-width:400px){.sunpetal-quick-tools{gap:3px}.sunpetal-quick-tools button{min-width:46px;min-height:46px;padding:3px 4px;font-size:9px}.sunpetal-quick-tools svg{width:23px;height:23px}}
+@media(max-height:490px) and (orientation:landscape){.sunpetal-quick-tools{top:calc(var(--hud-secondary,55px) + 49px)}.sunpetal-quick-tools button{min-height:44px}}
+/* A single, centered book. Preserve old panel IDs and handlers to keep saves and gameplay intact. */
+body.sunpetal-play>main>aside.sunpetal-drawer{top:calc(var(--hud-top) + 56px);bottom:var(--hud-bottom);left:50%;right:auto;width:min(590px,calc(100vw - var(--hud-left) - var(--hud-right)));max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom) - 56px);transform:translate(-50%,18px);visibility:hidden;opacity:0;box-sizing:border-box;transition:opacity .15s ease,transform .15s ease,visibility .15s ease}
+body.sunpetal-play[data-hud-menu=true]>main>aside.sunpetal-drawer{transform:translate(-50%,0);visibility:visible;opacity:1}
+body.sunpetal-play .sunpetal-drawer .sunpetal-drawer-head{position:sticky;top:-16px;z-index:3;background-color:#fff0d8;margin:-4px -2px 10px;padding:8px 5px 8px 38px}
+.sunpetal-drawer-head .menu-hub-back{min-height:44px;min-width:44px;flex:none;margin-left:auto}
+.menu-hub-back[hidden]{display:none!important}
+.sunpetal-menu-hub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 13px}
+.sunpetal-menu-hub[hidden]{display:none!important}
+body.sunpetal-play .sunpetal-menu-hub .sunpetal-hud-button{display:flex;flex-direction:row;justify-content:flex-start;gap:8px;min-height:65px;min-width:0;white-space:normal;text-align:left;border:1px solid #bc914e;background:var(--story-paper-bg,#fff3d7);color:#344827;box-shadow:inset 0 0 0 2px #fae8be;border-radius:13px}
+.sunpetal-menu-hub .hud-label{font:700 clamp(14px,3.9vw,17px)/1.18 Georgia,serif}
+.sunpetal-menu-hub .hud-symbol .storybook-art{width:43px;height:39px}
+.sunpetal-drawer[data-menu-section=hub]>:not(.sunpetal-drawer-head,.storybook-menu-hero,.sunpetal-menu-hub){display:none!important}
+.sunpetal-drawer[data-menu-section]:not([data-menu-section=hub]):not([data-menu-section=adventures]):not([data-menu-section=field]):not([data-menu-section=awards]):not([data-menu-section=bag])>:not(.sunpetal-drawer-head,.sunpetal-quick-menu,.menu-section-description){display:none!important}
+.sunpetal-drawer[data-menu-section=adventures]>.sunpetal-menu-hub,.sunpetal-drawer[data-menu-section=adventures]>.storybook-menu-hero{display:none!important}
+.sunpetal-drawer[data-menu-section=field] .menu-section-description,.sunpetal-drawer[data-menu-section=awards] .menu-section-description,.sunpetal-drawer[data-menu-section=bag] .menu-section-description{display:none!important}
+.sunpetal-drawer .sunpetal-quick-menu>[data-menu-group]{display:none}
+.sunpetal-drawer[data-menu-section=home] .sunpetal-quick-menu>[data-menu-group=home],
+.sunpetal-drawer[data-menu-section=tools] .sunpetal-quick-menu>[data-menu-group=tools],
+.sunpetal-drawer[data-menu-section=collections] .sunpetal-quick-menu>[data-menu-group=collections],
+.sunpetal-drawer[data-menu-section=cookbook] .sunpetal-quick-menu>[data-menu-group=cookbook],
+.sunpetal-drawer[data-menu-section=adventures] .sunpetal-quick-menu>[data-menu-group=adventures],
+.sunpetal-drawer[data-menu-section=wardrobe] .sunpetal-quick-menu>[data-menu-group=wardrobe],
+.sunpetal-drawer[data-menu-section=together] .sunpetal-quick-menu>[data-menu-group=together],
+.sunpetal-drawer[data-menu-section=settings] .sunpetal-quick-menu>[data-menu-group=settings]{display:flex}
+.sunpetal-drawer .menu-section-description{margin:0 0 10px;color:#725b38;font:italic 14px/1.35 Georgia,serif}
+.sunpetal-drawer .menu-section-description[hidden]{display:none!important}
+.sunpetal-drawer[data-menu-section=hub] .sunpetal-drawer-head strong{font-size:clamp(23px,6vw,30px)}
+.sunpetal-drawer[data-menu-section=hub] .storybook-menu-hero img{height:clamp(76px,24vw,115px)}
+.sunpetal-drawer[data-menu-section=adventures] :is(.storybook-field,.sunpetal-cafe-awards,.sunpetal-connected-bag)[hidden]{display:none!important}
+body.sunpetal-play>nav#zones{top:calc(var(--hud-top) + 57px);left:50%;transform:translateX(-50%);width:min(475px,calc(100vw - var(--hud-left) - var(--hud-right)));box-sizing:border-box;max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom) - 57px)}
+@media(max-width:370px){body.sunpetal-play .sunpetal-drawer .sunpetal-drawer-head{padding-left:22px}.sunpetal-menu-hub{gap:6px}.sunpetal-menu-hub .hud-symbol .storybook-art{width:32px;height:30px}.sunpetal-menu-hub .hud-label{font-size:13px}}
+@media(max-height:490px){body.sunpetal-play>main>aside.sunpetal-drawer{top:calc(var(--hud-top) + 51px);max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom) - 51px)}.sunpetal-drawer[data-menu-section=hub] .storybook-menu-hero{display:none!important}}
+@media(prefers-reduced-motion:reduce){body.sunpetal-play>main>aside.sunpetal-drawer{transition:none}}
+/* Keep centering even when the base storybook stylesheet is appended after this one. */
+body.sunpetal-play[data-hud-ready]>main>aside.sunpetal-drawer{width:min(590px,calc(100vw - var(--hud-left) - var(--hud-right)));top:50%;bottom:auto;margin-top:calc((var(--hud-top) - var(--hud-bottom) + 56px)/2);transform:translate(-50%,-48%);max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom) - 56px)}
+body.sunpetal-play[data-hud-ready][data-hud-menu=true]>main>aside.sunpetal-drawer{transform:translate(-50%,-50%)}
+body.sunpetal-play[data-hud-ready] .sunpetal-drawer .sunpetal-drawer-head strong{font-size:clamp(20px,5.2vw,28px)}
+body.sunpetal-play .sunpetal-drawer[data-menu-section] .sunpetal-quick-menu>[hidden]{display:none!important}
+@media(max-width:600px){body.sunpetal-play[data-hud-ready]>main>aside.sunpetal-drawer{width:calc(100vw - var(--hud-left) - var(--hud-right));}}

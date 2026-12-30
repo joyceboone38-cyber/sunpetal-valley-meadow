@@ -1,5 +1,5 @@
 import {activeBlueprint,setActiveBlueprint,BP_KEY} from './blueprints/production-state.mjs?v=actual-edit-1';
-import {homeLotPlayer,readLotSource,setLotSource} from './home-navigation.mjs?v=actual-edit-1';
+import {homeLotPlayer,readLotSource,setLotSource} from './home-navigation.mjs?v=life-1';
 import {currentHome} from './home-selection.mjs?v=unified-homes-1';
 // Exact approved manifest choices; retained legacy home selections and draft keys are not overwritten.
 export const READY_BLUEPRINTS=Object.freeze([{"home":"H01","version":"7c67f210bbcdf334","name":"Rustic Green-Gable Two-Bed Cottage"},{"home":"H02","version":"fc6226bb1fb17302","name":"Gabled Courtyard Two-Bed Home"},{"home":"H03","version":"e2c1b99825ad4a2e","name":"03 — Rose Gable Cottage"},{"home":"H04","version":"4a19a1b547136975","name":"04 — Timber Wraparound Lodge"},{"home":"H05","version":"0cfb6efb443d46bc","name":"Pinecrest Two-Storey"},{"home":"H06","version":"e11d8c7604af1c68","name":"Twin-Gable Family Cabin"},{"home":"H07","version":"dbf988ea6e45e0c5","name":"07 Lilac Lacework Cottage"},{"home":"H08","version":"8c5f85f39d281c6e","name":"08 Teal Gable Manor"}].map(Object.freeze));
@@ -32,5 +32,5 @@ export function ensureReadyBlueprint(owner,storage=globalThis.localStorage){
 }
 export function readyInteriorURL(owner,choice,mode='edit',live=true){
  const whose=homeLotPlayer(owner);if(!choice||!indexed.has(choice.home??choice.id))return null;
- return './blueprint-home.html?player='+whose+'&home='+encodeURIComponent(choice.home??choice.id)+'&mode='+encodeURIComponent(mode)+(live?'&scope=live':'')+'&v=actual-edit-1';
+ return './blueprint-home.html?player='+whose+'&home='+encodeURIComponent(choice.home??choice.id)+'&mode='+encodeURIComponent(mode)+(live?'&scope=live':'')+'&v=life-1';
 }

@@ -11,8 +11,8 @@ export function repairDoorLandings(runtime){
  if(runtime.manifest.id!=='H07'||runtime.rootMap.has('H07-north-patio-landing'))return;
  const T=runtime.T;
  const clone=(source,id,x,z)=>{
-  const M=new T.Matrix4().makeTranslation(x,0,z).multiply(new T.Matrix4().makeRotationY(Math.PI)).multiply(new T.Matrix4().makeScale(...new T.Vector3().setFromMatrixScale(source.M).toArray()));
-  const p={...source.p,id,position:[x,0,z],matrixGameRowMajor:runtime.rows(M),layer:'Porch Deck',role:'floor',room:'North patio landing'};
+  const o=runtime.origin??{x:0,y:0,z:0};x+=o.x;z+=o.z;const M=new T.Matrix4().makeTranslation(x,o.y,z).multiply(new T.Matrix4().makeRotationY(Math.PI)).multiply(new T.Matrix4().makeScale(...new T.Vector3().setFromMatrixScale(source.M).toArray()));
+  const p={...source.p,id,position:[x,o.y,z],matrixGameRowMajor:runtime.rows(M),layer:'Porch Deck',role:'floor',room:'North patio landing'};
   const root={...source,id,p,M,L:source.L.clone(),parts:[],collisionMeshes:[],box:new T.Box3(),layer:'normal',level:0,deleted:false};
   for(const sourcePart of source.parts){
    const item={root,local:sourcePart.local.clone(),geometry:sourcePart.geometry,material:sourcePart.material,wm:M.clone().multiply(sourcePart.local)};
