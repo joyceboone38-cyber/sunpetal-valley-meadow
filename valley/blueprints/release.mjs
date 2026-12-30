@@ -1,2 +1,2 @@
-// Gate remains closed until real phone/browser receives and validates H01.
-export const ACTIVATION_ENABLED=false;
+// All eight authored homes now support active-lot placement, walking and saved interior edits.
+export const ACTIVATION_ENABLED=true;

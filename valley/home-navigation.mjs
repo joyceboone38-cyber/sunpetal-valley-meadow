@@ -8,7 +8,7 @@ export function homeLotPlayer(value=readTravelState().player){
 }
 export const homeLotName=value=>homeLotPlayer(value)==='tay'?'Taylor':'Joy';
 export const homeBuildURL=value=>'./home-build.html?player='+homeLotPlayer(value)+'&v=build-v4';
-export const readyHomesURL=value=>'./home-catalog.html?player='+homeLotPlayer(value)+'&v=build-v4';
+export const readyHomesURL=value=>'./home-catalog.html?player='+homeLotPlayer(value)+'&v=actual-edit-1';
 
 // Keep each workshop draft independently saved; only the selected source is shown in the village.
 const LOT_SOURCE_KEY='sunpetal-player-lot-source-v1';

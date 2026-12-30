@@ -46,7 +46,7 @@ function groundHeight(child,t,entries){
  return offset;
 }
 export const heightStep=snap=>snap?.25:.05;
-const isPlayerPiece=e=>!!(e?.isNew||e?.customRecord||/^custom\||^pending\|/.test(String(e?.id||'')));
+const isPlayerPiece=e=>!!(e?.isNew||e?.customRecord||e?.authoredLot||/^custom\||^pending\|/.test(String(e?.id||'')));
 function editableHeightAsset(e){
  const p=rules(e),n=text(e);
  return isPlayerPiece(e)&&!p.blocked&&!p.flat&&!e?.protected&&!e?.authoredLocked&&Number.isFinite(e?.height)&&e.height>0&&!/gate|bus stop|bridge|pier|stairs|road|pathway|fence|wall panel|foundation|roof|building shell|tree trunk|large tree/.test(n);

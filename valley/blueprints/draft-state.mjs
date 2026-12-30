@@ -1,4 +1,4 @@
-import {ProductionStore,BP_KEY,readBlueprintState} from './production-state.mjs';
+import {ProductionStore,BP_KEY,readBlueprintState} from './production-state.mjs?v=actual-edit-1';
 export const DRAFT_KEY='sunpetal-blueprint-workshop-drafts-v1';
 const READY_KEY=DRAFT_KEY+'-ready';
 const owner=x=>x==='tay'||x==='taylor'?'tay':'joy';
@@ -14,7 +14,8 @@ export class DraftStore extends ProductionStore{
  select(){throw Error('Workshop drafts cannot activate a home')}
  // Prior previews stay intact. Seed their furniture edits into the draft only once.
  seed(who,m){if(!this.raw)return;const k=key(who,m),marks=read(this.raw,DRAFT_KEY+'-seeded');if(marks[k])return;
-  const old=readBlueprintState(this.raw).edits?.[owner(who)]?.[m.id]?.[m.version]??{};
+  const state=readBlueprintState(this.raw),active=state.selected?.[owner(who)];
+  const old=active?.home===m.id&&active?.version===m.version?{}:state.edits?.[owner(who)]?.[m.id]?.[m.version]??{};
   const here=this.state.edits?.[owner(who)]?.[m.id]?.[m.version]??{};
   const changes=m.placements.filter(p=>p.role==='furniture'&&old[p.id]&&!here[p.id]).map(p=>({id:p.id,next:old[p.id]}));
   try{if(changes.length)super.transact(who,m,changes,false);marks[k]=true;this.raw.setItem(DRAFT_KEY+'-seeded',JSON.stringify(marks))}catch{}

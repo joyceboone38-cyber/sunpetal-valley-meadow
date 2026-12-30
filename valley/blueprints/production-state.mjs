@@ -1,5 +1,11 @@
+import {readBlueprintExteriorEdit} from '../authored-lot-decor.mjs?v=actual-edit-1';
 export const BP_KEY='sunpetal-blueprint-homes-v1';
 const clone=x=>JSON.parse(JSON.stringify(x)), owner=x=>x==='tay'||x==='taylor'?'tay':'joy';
+// Interior roots are always selected by their authored stable IDs, never by
+// render-batch IDs. A handful of exterior porch furnishings are adjusted in
+// the village Build & Buy overlay instead; keep that editor the sole owner.
+export const interiorFurnishing=p=>!!p&&((p.role==='furniture'&&!/^\d+_/.test(p.assetName??''))||/Blossom_Lighting_Floor_Lamp\.glb$/i.test(p.assetName??''))&&!/porch|courtyard|terrace|patio|balcony|outdoor|outside|exterior/i.test(p.room??'');
+export const blueprintFurnishing=p=>!!p&&(p.role==='furniture'||/Blossom_Lighting_Floor_Lamp\.glb$/i.test(p.assetName??''));
 const finite=m=>Array.isArray(m)&&m.length===4&&m.every(r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite))&&m[3].every((v,i)=>Math.abs(v-(i===3?1:0))<1e-8);
 export function readBlueprintState(storage=globalThis.localStorage){try{const q=JSON.parse(storage.getItem(BP_KEY)||'{}');return {selected:q.selected||{},edits:q.edits||{}}}catch{return {selected:{},edits:{}}}}
 export function activeBlueprint(ownerName,storage=globalThis.localStorage){return readBlueprintState(storage).selected[owner(ownerName)]||null}
@@ -13,15 +19,35 @@ export class ProductionStore{
  get(who,m,p){const r=this.record(who,m,p);return finite(r?.matrix)?clone(r.matrix):clone(p.matrixGameRowMajor)}
  isDeleted(who,m,p){return this.record(who,m,p)?.deleted===true}
  transact(who,m,changes,history=true){
+  if(changes.some(c=>!blueprintFurnishing(m.placements.find(p=>p.id===c.id))))throw Error('Architecture is protected');
   const q=this.state,slot=(((q.edits[owner(who)]??={})[m.id]??={})[m.version]??={});
   const ids=new Set(),records=[];
   for(const c of changes){if(ids.has(c.id)||!m.placements.some(p=>p.id===c.id)||c.next&&(!finite(c.next.matrix)||typeof c.next.deleted!=='boolean'))throw Error('Invalid independent edit');ids.add(c.id);records.push({id:c.id,old:slot[c.id]?clone(slot[c.id]):null,next:c.next?clone(c.next):null});}
   for(const c of records){if(c.next)slot[c.id]=c.next;else delete slot[c.id]}
-  try{this.storage.setItem(BP_KEY,JSON.stringify(q))}catch{throw Error('Save unavailable; no changes applied')}
+  try{this.storage.setItem(BP_KEY,JSON.stringify(q));if(JSON.stringify(readBlueprintState(this.storage))!==JSON.stringify(q))throw Error('Save verification failed')}catch{throw Error('Save unavailable; no changes applied')}
   if(history){this.undoStack.push({who,m,records});this.redoStack.length=0}return records;
  }
  restoreHistory(src,dst,back){const q=src.at(-1);if(!q)return null;this.transact(q.who,q.m,q.records.map(r=>({id:r.id,next:back?r.old:r.next})),false);src.pop();dst.push(q);return q.records.map(r=>r.id)}
  undo(){return this.restoreHistory(this.undoStack,this.redoStack,true)}
  redo(){return this.restoreHistory(this.redoStack,this.undoStack,false)}
  move(who,m,p,matrix){return this.transact(who,m,[{id:p.id,next:{matrix,deleted:false}}])}
+}
+
+// A live view never activates or switches houses. Exact owner/home/version
+// is checked on each transaction, so an older open tab cannot edit a house
+// that is no longer on that lot. Workshop storage remains entirely separate.
+export function isActiveBlueprint(who,m,storage=globalThis.localStorage){
+ const sel=activeBlueprint(who,storage);
+ if(!sel||sel.home!==m?.id||sel.version!==m?.version)return false;
+ try{const source=JSON.parse(storage.getItem('sunpetal-player-lot-source-v1')||'{}')[owner(who)];return source!=='workshop'}catch{return false}
+}
+export class ActiveHomeStore extends ProductionStore{
+ constructor(who,storage=globalThis.localStorage){super(storage);this.live=true;this.who=owner(who)}
+ assertActive(who,m){if(owner(who)!==this.who||!isActiveBlueprint(who,m,this.storage))throw Error('This home is no longer active on this lot. Return to the village.')}
+ select(){throw Error('Choose an active home from the premade catalog')}
+ editable(p){return interiorFurnishing(p)}
+ record(who,m,p){return interiorFurnishing(p)?super.record(who,m,p):readBlueprintExteriorEdit(this.storage,who,m,p)}
+ transact(who,m,changes,history=true){this.assertActive(who,m);if(changes.some(c=>!interiorFurnishing(m.placements.find(p=>p.id===c.id))))throw Error('Walls, stairs and outdoor decorations are edited separately');return super.transact(who,m,changes,history)}
+ reset(who,m,ids){return this.transact(who,m,ids.map(id=>({id,next:null})))}
+ changes(who,m){const slot=this.state.edits?.[owner(who)]?.[m.id]?.[m.version]??{};return m.placements.filter(p=>interiorFurnishing(p)&&slot[p.id]).map(p=>({id:p.id,matrix:this.get(who,m,p),deleted:this.isDeleted(who,m,p)}))}
 }

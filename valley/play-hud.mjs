@@ -7,7 +7,7 @@ import {readGateState,questView} from './waygate-quests.mjs?v=friendship-wings-1
 import {mountWaygateJournal,mountSeedlightWelcome} from './waygate-ui.mjs?v=friendship-wings-1';
 import {mountJourney} from './adventure-journey.mjs?v=friendship-wings-1';
 import {mountConnectedBag,connectedInventory} from './connected-bag.mjs?v=storybook-1';
-import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=build-v4';
+import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=actual-edit-1';
 // One in-world interface across desktop and touch devices. Keep game systems and
 // their controls intact; the HUD only reorganizes them.
 export function mountPlayHud({getVisit=()=>({})}={}){
@@ -46,6 +46,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  const quests=button('Quests','✦','Open adventure quests',quick);const magic=button('Magic','✧','Open mystic gifts',quick);const save=button('Save','✓','Save your progress',quick);save.id='sunpetal-save';
  const together=button('Together','♡','Play together with your friend',quick);together.id='sunpetal-together';const syncTogether=()=>{const connected=body.dataset.coopStatus==='connected';together.querySelector('.hud-label').textContent=connected?'Together ✓':'Together';together.setAttribute('aria-label',connected?'Connected with your friend':'Play together with your friend')};new MutationObserver(syncTogether).observe(body,{attributes:true,attributeFilter:['data-coop-status']});syncTogether();together.onclick=()=>{setMenu(false);if(typeof window.sunpetalCoop?.open==='function')window.sunpetalCoop.open();else notify('Together is not available in this scene. Return to the valley.');};
  const home=button('Premade homes','⌂','Choose a ready-made player home',quick);home.id='sunpetal-ready-homes';home.onclick=()=>{setMenu(false);location.assign(readyHomesURL())};
+ const editInterior=button('Edit my interior','⌂','Decorate the interior of your currently selected home',quick);editInterior.querySelector('.hud-symbol').replaceChildren(storyArt(document,'icon-home'));editInterior.onclick=()=>{setMenu(false);location.assign('./actual-home-edit.html?player='+encodeURIComponent(readTravelState().player)+'&v=actual-edit-1')};
  const buildHome=button('Custom workshop','▧','Build a custom home on '+homeLotName()+'’s personal lot',quick);buildHome.id='sunpetal-build-home';buildHome.onclick=()=>{setMenu(false);location.assign(homeBuildURL())};
  const full=button('Full screen','⛶','Toggle browser full screen',quick);if(!document.documentElement.requestFullscreen)full.hidden=true;
  if(switcher){switcher.className='sunpetal-player-switch';quick.append(switcher)}

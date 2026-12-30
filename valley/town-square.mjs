@@ -11,9 +11,10 @@ import {mountCooking} from './cooking-gameplay.mjs?v=kitchen-1';
 import {mountKitchenSession} from './kitchen-session.mjs?v=awards-1';
 import {cafeStations,canStartCafe,mountCafeScenery} from './cafe-rush-scene.mjs?v=kitchen-1';
 import {mountBloomQuest,readJourney} from './adventure-journey.mjs?v=friendship-wings-1';
-import {layerExemptions} from './build-layering.mjs?v=build-v4';
+import {layerExemptions} from './build-layering.mjs?v=actual-edit-1';
 import {mountNPCHomes,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-runtime.mjs?v=friendship-wings-1';
-import {mountPlayerHomeLots} from './player-home-lots.mjs?v=build-v4';
+import {validateAuthoredLotDecoration} from './authored-lot-decor.mjs?v=actual-edit-1';
+import {mountPlayerHomeLots} from './player-home-lots.mjs?v=actual-edit-1';
 import {activeWorkshopTerrains,villageLandGeometry,mountActiveLotTerrain,villageTerrainGround,villageTerrainBlocked,villageTerrainDecorBlock} from './terrain-lot-world.mjs?v=terrain-1';
 import {mountBiomeMusic} from './biome-music.mjs?v=private-soundtrack-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
@@ -22,13 +23,13 @@ import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
 import {createPlazaGrass,plazaGrassPatch} from './plaza-grass.mjs?v=lot-layering-1';
 import {mountNPCs} from './npc-runtime.mjs?v=friendship-wings-1';
-import {mountPlayHud} from './play-hud.mjs?v=awards-1';
+import {mountPlayHud} from './play-hud.mjs?v=actual-edit-1';
 import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=courtyard-fairy-1';
 import {makeStoryGuide} from './seedlight-story.mjs?v=seedlight-guide-1';
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=friendship-wings-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=build-v4';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=build-v4';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=actual-edit-1';
 import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=vehicles-3';
 import {createCommerce} from './town-commerce.mjs?v=storybook-1';
@@ -194,6 +195,7 @@ async function addCenterAndGates(){
 }
 function validateDecor(e,t,items){
  const r=e.r,layers=layerExemptions(e,t,items);
+ if(e.authoredLot)return validateAuthoredLotDecoration(e,t,items,layers);
  if(e.scope!=='outdoors'){
   const b=e.room,[a,c]=local(b,t.x,t.z),yaw=t.yaw-b.yaw,co=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw)),hx=(e.w*co+e.d*si)/2,hz=(e.w*si+e.d*co)/2;
   if(Math.abs(a)+hx>b.w/2-.30||Math.abs(c)+hz>b.d/2-.30)return 'Keep the furniture inside this room.';
@@ -206,7 +208,7 @@ function validateDecor(e,t,items){
  if(residentialGateBlocked(t.x,t.z,r+.08))return 'Keep the residential garden arch clear.';
  if(rearNeighborhoodBlocked(t.x,t.z,r+.08))return 'Keep the neighborhood cottages clear.';
  if(Math.abs(t.x)<3.3+r&&(t.z>34||t.z<-35))return 'Keep the two gate approaches clear.';
- const entryBlock=entryCourtyard?.decorateBlock(t.x,t.z,r);if(entryBlock)return entryBlock;const commonGardenBlock=homeGarden?.decorateBlock(t.x,t.z,r);if(commonGardenBlock)return commonGardenBlock;const rearBlock=rearNeighborhood?.decorateBlock(t.x,t.z,r);if(rearBlock)return rearBlock;const relicBlock=relics?.decorateBlock(t.x,t.z,r);if(relicBlock)return relicBlock;const homeBlock=playerHomes?.decorateBlock(t.x,t.z,r);if(homeBlock)return homeBlock;const terrainBlock=villageTerrainDecorBlock(personalTerrainLots,t.x,t.z,r);if(terrainBlock)return terrainBlock;const gardenBlock=farming?.decorateBlock(t.x,t.z,r);if(gardenBlock)return gardenBlock;
+ const entryBlock=entryCourtyard?.decorateBlock(t.x,t.z,r);if(entryBlock)return entryBlock;const commonGardenBlock=homeGarden?.decorateBlock(t.x,t.z,r);if(commonGardenBlock)return commonGardenBlock;const rearBlock=rearNeighborhood?.decorateBlock(t.x,t.z,r);if(rearBlock)return rearBlock;const relicBlock=relics?.decorateBlock(t.x,t.z,r);if(relicBlock)return relicBlock;const homeBlock=playerHomes?.decorateBlock(t.x,t.z,r)||playerHomes?.entryDecorBlock(t.x,t.z,r);if(homeBlock)return homeBlock;const terrainBlock=villageTerrainDecorBlock(personalTerrainLots,t.x,t.z,r);if(terrainBlock)return terrainBlock;const gardenBlock=farming?.decorateBlock(t.x,t.z,r);if(gardenBlock)return gardenBlock;
  if(Math.hypot(t.x,t.z)<4.8+r)return 'The Everlasting Bloom story garden is protected.';
  if(Math.hypot(t.x-10,t.z-39.5)<3.8+r)return 'Keep the bus stop approach clear.';
  const npcBlock=npcHomesDecorBlock('village',t.x,t.z,r);if(npcBlock)return npcBlock;
@@ -285,7 +287,7 @@ try{const all=[...files,...raw,...EXTRA_KIT,...INTERIOR_KIT,'Sunpetal_Glass_Past
  for(const b of buildings){if(residentShellReplaced(b.id))continue;buildHouse(b);if(b.shop)button(b.name,()=>visit(b));}for(const b of buildings.filter(b=>b.shop)){for(const o of b.groups.insideG.children){const tag=o.userData.decor;if(!tag)continue;const entry=decorRegistry.addObject(o,tag.name,{scope:b.id,force:true,floor:.165,block:tag.block,onMove:(t)=>{const [x,z]=local(b,t.x,t.z),yaw=t.yaw-b.yaw,c=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw));tag.block.splice(0,4,x,z,(tag.w*c+tag.d*si)/2,(tag.w*si+tag.d*c)/2);}});entry.room=b;entry.w=tag.w;entry.d=tag.d;}}
  await addCenterAndGates();
  setPlayerHomeObstacle((x,z,r)=>villageTerrainBlocked(personalTerrainLots,x,z,r));
- try{playerHomes=await mountPlayerHomeLots({T,root,loader,terrainLots:personalTerrainLots,stage:view,position:()=>actor.position,isWalking:()=>walking,isMenuOpen:()=>cafeBusy()||!!rides?.active||!!(farming?.visible||cooking?.visible||decorator?.active||commerce?.visible||npcs?.visible||travel?.active||coop?.visible||document.body.dataset.hudMenu==='true'||document.body.dataset.hudMap==='true'),batch,onLeave:()=>{saveCurrentGame({region:'village',position:{x:actor.position.x,y:actor.position.y,z:actor.position.z,yaw:actor.rotation.y},profile:readTravelState().player})}});setPlayerHomeObstacle((x,z,r)=>playerHomes.blocked(x,z,r)||villageTerrainBlocked(personalTerrainLots,x,z,r));document.body.dataset.playerHomeCount=String(playerHomes.residences.length)}catch(e){console.warn('Home lots unavailable',e)}
+ try{playerHomes=await mountPlayerHomeLots({T,root,loader,registry:decorRegistry,terrainLots:personalTerrainLots,stage:view,position:()=>actor.position,isWalking:()=>walking,isMenuOpen:()=>cafeBusy()||!!rides?.active||!!(farming?.visible||cooking?.visible||decorator?.active||commerce?.visible||npcs?.visible||travel?.active||coop?.visible||document.body.dataset.hudMenu==='true'||document.body.dataset.hudMap==='true'),batch,onLeave:()=>{saveCurrentGame({region:'village',position:{x:actor.position.x,y:actor.position.y,z:actor.position.z,yaw:actor.rotation.y},profile:readTravelState().player})}});setPlayerHomeObstacle((x,z,r)=>playerHomes.blocked(x,z,r)||villageTerrainBlocked(personalTerrainLots,x,z,r));document.body.dataset.playerHomeCount=String(playerHomes.residences.length)}catch(e){console.warn('Home lots unavailable',e)}
  const gardenKeys={'./layout-assets/petal-pink-v2.glb':'blossom','./layout-assets/cream-blossom-v2.glb':'rear-cream-blossom','./layout-assets/Oak_Far.glb':'rear-oak','./layout-assets/Rock_Medium_1.glb':'rear-rock','../environment/props/picket-fence-brown.glb':'rear-fence','./layout-assets/tp-street_lantern.glb':'rear-lantern'};
   const sharedGardenLoader={loadAsync:async url=>({scene:await loadAsset(gardenKeys[url]??url.split('/').at(-1).replace(/\.glb$/,''),url)})};
  try{homeGarden=await mountHomeNeighborhood({T,root,loader:sharedGardenLoader,extraObstacles,lampGlows,playerHomes});

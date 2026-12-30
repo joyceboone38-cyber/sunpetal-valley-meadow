@@ -1,29 +1,28 @@
-import {HOME_OPTIONS,currentHome,selectReadyHome} from './home-selection.mjs?v=unified-homes-1';
-import {homeLotPlayer,homeLotName,homeBuildURL,villageHomeURL} from './home-navigation.mjs?v=build-v4';
-const $=id=>document.getElementById(id);
-let owner=homeLotPlayer(new URLSearchParams(location.search).get('player')??undefined),pending=null;
-$('owner').value=owner;
-function cancel(){$('confirm').hidden=true;pending=null;}
+import {homeLotPlayer,homeLotName,homeBuildURL,villageHomeURL} from './home-navigation.mjs?v=actual-edit-1';
+import {ensureReadyBlueprint,activateReadyBlueprint,readyInteriorURL,READY_BLUEPRINTS,isWorkshopLot} from './ready-blueprints.mjs?v=actual-edit-1';
+const $=id=>document.getElementById(id),ownerSelect=$('owner'),status=$('status');
+let owner=homeLotPlayer(new URLSearchParams(location.search).get('player')??undefined),index=[],pending=null;
+ownerSelect.value=owner;
+const link=(text,url,primary=false)=>{const a=document.createElement('a');a.className='nav'+(primary?' interior-edit':'');a.textContent=text;a.href=url;return a};
+function cancel(){$('confirm').hidden=true;pending=null}
 function render(){
- cancel();const active=currentHome(owner);
- $('current').textContent=homeLotName(owner)+'’s active home: '+(active?.name||'Empty lot');
- $('return').href=villageHomeURL(owner);$('custom').href=homeBuildURL(owner);
- $('cards').replaceChildren();
- for(const h of HOME_OPTIONS){
-  const card=document.createElement('article');card.className='card'+(active?.id===h.id?' current':'');card.dataset.home=h.id;
-  if(h.thumb){const img=document.createElement('img');img.className='picture';img.src=h.thumb;img.alt=h.name+' exterior';img.loading='lazy';card.append(img)}
-  else{const art=document.createElement('div');art.className='swatches';art.setAttribute('aria-label','House palette preview');for(const k of ['body','trim','roof'])art.style.setProperty('--'+k,h[k]);art.innerHTML='<div class="house"><div class="windows"><i></i><i></i></div></div>';card.append(art)}
-  const title=document.createElement('h2');title.textContent=h.name;const desc=document.createElement('p');desc.textContent=h.description;
-  const details=document.createElement('small');details.textContent=h.floors+' floor'+(h.floors===1?'':'s')+' · '+h.width+' × '+h.depth+' m';
-  const actions=document.createElement('div');actions.className='actions';
-  const use=document.createElement('button');use.className='primary';use.type='button';use.textContent=active?.id===h.id?'Current house':'Use this house';use.disabled=active?.id===h.id;
-  use.onclick=()=>{pending=h;$('confirm-text').textContent='Use '+h.name+' on '+homeLotName(owner)+'’s lot? This replaces the active house, not the other player’s home or the saved custom design.';$('confirm').hidden=false;$('confirm').scrollIntoView({behavior:'smooth',block:'nearest'});$('confirm-use').focus()};
-  if(h.kind==='classic'){const preview=document.createElement('a');preview.className='nav';preview.textContent='3D preview';preview.href='./player-homes.html?player='+owner+'&home='+encodeURIComponent(h.id)+'&mode=preview&v=unified-homes-1';actions.append(preview)}
-  actions.append(use);card.append(title,desc,details,actions);$('cards').append(card)
+ cancel();const active=ensureReadyBlueprint(owner),workshop=isWorkshopLot(owner);
+ $('current').textContent=homeLotName(owner)+'’s active home: '+(active?.name||(workshop?'Custom workshop layout':'Choose a house'));
+ $('return').href=villageHomeURL(owner);$('custom').href=homeBuildURL(owner);$('cards').replaceChildren();
+ const editLink=$('edit-current');editLink.hidden=!active&&!workshop;if(active)editLink.href=readyInteriorURL(owner,active,'edit',true);else if(workshop)editLink.href=homeBuildURL(owner);
+ for(const h of index){
+  const isActive=active?.home===h.id,card=document.createElement('article');card.className='card'+(isActive?' current':'');card.dataset.home=h.id;
+  const im=document.createElement('img');im.className='picture';im.src='./blueprints/thumbs/'+h.id+'.webp';im.alt=h.name;im.loading='lazy';
+  const title=document.createElement('h2');title.textContent=h.name;const desc=document.createElement('p');desc.textContent='Fully furnished · editable interior and working kitchen.';
+  const details=document.createElement('small');details.textContent=(Array.isArray(h.authoredFloorElevations)?h.authoredFloorElevations.length:1)+' floor(s) · '+h.sizeGame[0].toFixed(1)+' × '+h.sizeGame[2].toFixed(1)+' m';
+  const controls=document.createElement('div');controls.className='actions';
+  if(isActive){controls.append(link('Edit interior',readyInteriorURL(owner,h,'edit',true),true),link('Enter home',readyInteriorURL(owner,h,'walk',true)));const label=document.createElement('span');label.textContent='✓ Current house';label.className='active-home-label';controls.append(label)}
+  else{controls.append(link('3D preview',readyInteriorURL(owner,h,'preview',false)),link('Walk through',readyInteriorURL(owner,h,'walk',false)));const use=document.createElement('button');use.type='button';use.className='primary';use.textContent='Use this house';use.onclick=()=>{pending=h;$('confirm-text').textContent='Put '+h.name+' on '+homeLotName(owner)+'’s lot? Their previous ready selection, furniture edits and custom workshop are kept. You can switch houses again anytime.';$('confirm').hidden=false;$('confirm').scrollIntoView({block:'nearest'});$('confirm-use').focus()};controls.append(use)}
+  card.append(im,title,desc,details,controls);$('cards').append(card)
  }
- document.body.dataset.homeCatalogCount=String(HOME_OPTIONS.length)
+ document.body.dataset.homeCatalogCount=String(index.length)
 }
-$('owner').onchange=()=>{owner=homeLotPlayer($('owner').value);$('status').textContent='';render()};
+ownerSelect.onchange=()=>{owner=homeLotPlayer(ownerSelect.value);status.textContent='';render()};
 $('cancel').onclick=cancel;
-$('confirm-use').onclick=()=>{if(!pending)return;const h=pending;if(!selectReadyHome(owner,h.id)){$('status').textContent='Could not save the house choice. Please try again.';return}render();$('status').textContent=h.name+' is now saved for '+homeLotName(owner)+'. Return to the village to see it.';};
-render();
+$('confirm-use').onclick=()=>{if(!pending)return;const h=pending,chosen=activateReadyBlueprint(owner,h);if(!chosen){status.textContent='Could not save the house choice. Your previous selection is unchanged.';return}render();status.textContent=h.name+' is now on '+homeLotName(owner)+'’s lot. Enter or edit it from the current card.';document.querySelector('.card.current')?.scrollIntoView({block:'nearest'})};
+try{const response=await fetch('./blueprints/catalog/index.json?v=actual-edit-1');if(!response.ok)throw Error('Catalog unavailable');const actual=await response.json();index=actual.filter(h=>READY_BLUEPRINTS.some(s=>s.home===h.id&&s.version===h.version));if(index.length!==8)throw Error('Some approved homes could not be loaded.');render()}catch(e){status.textContent='Premade catalog could not load: '+e.message;render()}
