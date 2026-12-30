@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id),ownerSel=$('owner'),status=$('status');
 let owner=homeLotPlayer(new URLSearchParams(location.search).get('player')??undefined),index=[],pending;
 ownerSel.value=owner;
 const link=(text,url)=>{const a=document.createElement('a');a.className='nav';a.textContent=text;a.href=url;return a};
-const url=(h,mode)=>'./blueprint-home.html?player='+owner+'&home='+h.id+'&mode='+mode+'&v=functional-homes-1';
+const url=(h,mode)=>'./blueprint-home.html?player='+owner+'&home='+h.id+'&mode='+mode+'&v=bed-motion-2';
 function cancel(){$('confirm').hidden=true;pending=null}
 function render(){
  cancel();const bp=activeBlueprint(owner),legacy=currentHome(owner),active=bp?{id:bp.home,name:bp.name}:legacy;
