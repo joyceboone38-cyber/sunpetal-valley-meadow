@@ -1,0 +1,12 @@
+.cozy-dining {position:absolute;z-index:34;bottom:max(70px,calc(env(safe-area-inset-bottom,0px) + 56px));right:12px;width:min(350px,calc(100% - 26px));color:#3d5747;display:grid;gap:5px;pointer-events:none}
+.cozy-dining[hidden],.cozy-dining [hidden]{display:none!important}
+.cozy-dining button,.cozy-dining-panel button{pointer-events:auto;border:1px solid #bba77b;border-radius:13px;background:#fff9eb;color:#3d5747;padding:10px 13px;font:600 14px system-ui;min-height:43px;cursor:pointer;box-shadow:0 2px 8px #29452b12}
+.cozy-dining button.primary,.cozy-dining-panel button.primary{background:#4d7658;color:#fffdf3;border-color:#496b51}
+.cozy-dining .dining-caption{font:600 12px Georgia,serif;padding:6px 10px;background:#fffbf0ec;border-radius:12px;text-align:center;border:1px solid #d2c39e;pointer-events:auto}
+.cozy-dining-panel{position:fixed;inset:0;z-index:1150;background:#3144378b;display:grid;place-items:center;padding:12px;box-sizing:border-box}
+.cozy-dining-panel[hidden]{display:none!important}
+.cozy-dining-card{background:#fff9ed;color:#3d5747;border:2px solid #d0b98c;border-radius:22px;box-shadow:0 14px 48px #233a375e;width:min(520px,100%);max-height:88dvh;overflow:auto;padding:18px;box-sizing:border-box;font:15px system-ui}
+.cozy-dining-card h2{font:700 24px Georgia,serif;margin:0 0 6px}.cozy-dining-card p{font:13px system-ui;margin:6px 0 12px}.cozy-dining-card .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:7px;background:#f5efdd;border:1px solid #e6d9b9;border-radius:12px}
+.cozy-dining-card .row span{flex:1;font:600 14px system-ui}.cozy-dining-card .row img{height:44px;width:44px;object-fit:contain}
+.cozy-dining-card .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+@media(max-width:600px){.cozy-dining{width:min(215px,calc(100% - 136px));bottom:max(70px,calc(env(safe-area-inset-bottom,0px) + 52px));right:8px}.cozy-dining button{padding:7px 9px;font-size:12px;min-height:39px}.cozy-dining .dining-caption{font-size:11px}}

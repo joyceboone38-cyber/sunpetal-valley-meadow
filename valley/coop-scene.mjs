@@ -6,7 +6,7 @@ const prettyRegion={village:'Village square',meadow:'Sunpetal Meadow',forest:'Fo
 function shell(){try{return parent!==window&&parent.sunpetalCoopShell?.transport?parent.sunpetalCoopShell:null}catch{return null}}
 function wrap(){
  const here=new URL(location.href),url=new URL('./coop-session.html',here);
- url.searchParams.set('scene',here.pathname.split('/').pop());url.searchParams.set('open','1');url.searchParams.set('v','awards-1');
+ url.searchParams.set('scene',here.pathname.split('/').pop());url.searchParams.set('open','1');url.searchParams.set('v','dining-1');
  const query=new URLSearchParams();for(const [k,v] of here.searchParams)if(['biome','mine','v'].includes(k))query.set(k,v);url.searchParams.set('query',query.toString());
  location.replace(url.href)
 }
@@ -57,9 +57,9 @@ export function mountCoopScene({T,scene,loader,prepareAvatar,region,onError=cons
      avatar=actual;root=new T.Group();root.name='Co-op '+transport.state.partner.name;root.add(actual.pivot);root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;root.visible=false;scene.add(root);remoteRide=mountRideVehicles({T,scene,loader,region,stage:document.body,actor:()=>root,getAvatar:()=>avatar,ground:()=>root.position.y-.025,land:()=>true,water:()=>root.position.y-.025,enabled:()=>false,remote:true});loadedLook=p.look;document.body.dataset.coopPeerLook=p.look;document.body.dataset.coopAvatarLoaded='true'
    }).catch(e=>{onError('Could not display friend’s actual outfit',e);document.body.dataset.coopAvatarLoaded='false'}).finally(()=>{if(g===generation)loading=false});
  }
- function update(dt,{actor,active,space='outdoor',moving=false,pose=null,ride=null}={}){
+ function update(dt,{actor,active,space='outdoor',moving=false,pose=null,ride=null,dining=null}={}){
    if(disposed)return;panel.tick();const p=actor?.position;
-   if(p)transport.updatePose({region,space,visible:!!active&&!panel.visible,x:p.x,y:p.y,z:p.z,yaw:actor.rotation.y,pose:pose||(ride?'Chair_Sit_Idle_F':moving?'Walk':'Idle'),ride});
+   if(p)transport.updatePose({region,space,visible:!!active&&!panel.visible,x:p.x,y:p.y,z:p.z,yaw:actor.rotation.y,dining,pose:pose||(ride?'Chair_Sit_Idle_F':moving?'Walk':'Idle'),ride});
    if(document.body.dataset.coopStatus!==transport.state.status)document.body.dataset.coopStatus=transport.state.status;
    const partner=transport.state.partner,remote=partner?.pose;
    const show=transport.state.status==='connected'&&remote?.visible&&active&&p&&Date.now()-partner.seen<6000&&remote.region===region&&remote.space===space&&Math.hypot(remote.x-p.x,remote.z-p.z)<55;
@@ -72,7 +72,7 @@ export function mountCoopScene({T,scene,loader,prepareAvatar,region,onError=cons
    const turn=Math.atan2(Math.sin(remote.yaw-root.rotation.y),Math.cos(remote.yaw-root.rotation.y));root.rotation.y+=turn*k;
    if(remoteRide?.syncRemote(remote.ride,dt,Math.hypot(root.position.x-beforeX,root.position.z-beforeZ))){anim=null;return;}
    const next=avatar.clips.has(remote.pose)?remote.pose:'Idle';
-   if(next!==anim){if(anim)avatar.mixer.clipAction(avatar.clips.get(anim)).fadeOut(.12);avatar.mixer.clipAction(avatar.clips.get(next)).reset().fadeIn(.12).play();anim=next}
+   if(next!==anim){if(anim)avatar.mixer.clipAction(avatar.clips.get(anim)).fadeOut(.12);const a=avatar.mixer.clipAction(avatar.clips.get(next)).reset().fadeIn(.12).play();if(remote.dining&&['Chair_Sit_Idle_F','Sit_Cross_Legged'].includes(next)){a.time=Math.min(.65,a.getClip().duration*.22);a.paused=true;}else if(remote.dining&&next.startsWith('Dining_')){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;}anim=next}
    avatar.mixer.update(dt);
  }
  const api={open:panel.show,update,get visible(){return panel.visible},dispose(){if(disposed)return;disposed=true;transport.hide();panel.dispose();discard()}};

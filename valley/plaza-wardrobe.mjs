@@ -1,3 +1,4 @@
+import {prepareDiningMotion} from './dining-motion.mjs?v=dining-1';
 import {SHARED_LOOKS} from './player-look-data.mjs';
 import * as T from './vendor/three.module.min.js';
 import {makeCookingClip,makeFishingClips,makeHuntClips} from './character-gait.js';
@@ -160,7 +161,8 @@ export async function preparePlazaAvatar(load,id){
  const hipTrack=standingIdle.tracks.find(t=>t.name==='Hips.position');mixer.stopAllAction();mixer.uncacheAction(standingIdle);
  if(hipTrack&&Number.isFinite(idleFloor)&&Math.abs(idleFloor)<.08)for(let i=1;i<hipTrack.values.length;i+=3)hipTrack.values[i]-=idleFloor/pivot.scale.y;
  pivot.updateMatrixWorld(true);
- return {fabric:null,soleSamples,pivot,clips,height:boundsScale,mixer,expression:{update(){}},
+ const result={fabric:null,soleSamples,pivot,clips,height:boundsScale,mixer,expression:{update(){}},
   authoredRig:true,hasOwnRun:true,grounded:false,review:['JumpStart','JumpAir','JumpLand','Dig','Plant','Water','Harvest'].every(n=>clips.has(n)),
   clipCount:clips.size,wrist:bones.get('LeftHand'),rodHand:bones.get('RightHand'),forward:'+Z',outfitSit:def.sit};
+ try{prepareDiningMotion(T,result)}catch(e){console.warn('Optional dining animation unavailable',e)}return result;
 }

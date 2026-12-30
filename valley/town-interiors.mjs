@@ -88,11 +88,14 @@ export function furnish(ctx,parent,b){
   const c=counter(-1.35,-2.49,2.30);on(c,'kettle',-.70,0,.40,.38,.40);on(c,'mug',-.20,0,.24,.27,.24);on(c,'mug',.20,0,.24,.27,.24);on(c,'plate_a',.65,.04,.36,.07,.36);pastryCase(1.30,-2.49);
   shelf(-3.29,-1.83,Math.PI/2,1.85);
   shelf(3.29,-1.83,-Math.PI/2,1.85);
-  for(const x of [-2.58,2.58]){
+  b.diningTables=[];
+  for(const [i,x] of [-2.58,2.58].entries()){
    const t=place('gc-bistro-table',x,.54,1.25,.84,1.25,.12);
-   place('gc-cafe-chair-bentwood',x,1.31,.66,.95,.72,.12,Math.PI);
-   place('gc-cafe-chair-bentwood',x,-.23,.66,.95,.72,.12,0);
-   on(t,'mug',-.22,.06,.19,.22,.19);const plate=on(t,'plate_a',.19,-.04,.27,.05,.27);if(plate)supported(plate,'tg-cookie',0,0,.115,.042,.115,0,null,true);
+   const a=place('gc-cafe-chair-bentwood',x,1.31,.66,.95,.72,.12,Math.PI);
+   const c=place('gc-cafe-chair-bentwood',x,-.23,.66,.95,.72,.12,0);
+   // Real dishes are placed dynamically when seated; retain a flower in the center.
+   on(t,'pothos_plant_small_potted',.32,0,.13,.18,.13);
+   b.diningTables.push({id:'cafe-'+i,table:t.obj,chairs:[a.obj,c.obj]});
   }edgePlant(-3.17,2.81);edgePlant(3.17,2.81,false);
  }
  if(b.id==='flower'){
