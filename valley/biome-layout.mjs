@@ -9,10 +9,10 @@ import {createResourceCooldowns,uniqueFinds,canGather,fishingDeckTop,fishingSpot
 import {mountNPCHomes,npcHomesBlocked,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-runtime.mjs?v=friendship-wings-1';
 import {mountBiomeMusic} from './biome-music.mjs?v=private-soundtrack-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
-import {mountCoopScene} from './coop-scene.mjs?v=vehicles-3';
+import {mountCoopScene} from './coop-scene.mjs?v=awards-1';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
-import {mountPlayHud} from './play-hud.mjs?v=storybook-1';
+import {mountPlayHud} from './play-hud.mjs?v=awards-1';
 import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=courtyard-fairy-1';
 import {makeStoryGuide} from './seedlight-story.mjs?v=seedlight-guide-1';

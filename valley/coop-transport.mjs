@@ -1,6 +1,6 @@
 // Sunpetal private two-player direct WebRTC link. Invite and response codes are
 // exchanged manually; no lobby, matchmaking, signaling server or inventory sync.
-import {validateKitchenMessage} from './kitchen-coop.mjs?v=kitchen-1';
+import {validateKitchenMessage} from './kitchen-coop.mjs?v=awards-1';
 import {SHARED_LOOKS} from './player-look-data.mjs';
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]; // existing STUN; no TURN relay
 const REGIONS=new Set(['village','meadow','forest','marsh','hills','desert','mountain','festival','beach']);

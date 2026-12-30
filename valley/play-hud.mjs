@@ -1,3 +1,4 @@
+import {mountCafeAwardBook,awardArt} from './cafe-awards.mjs?v=awards-1';
 import {installStorybookTheme,storyArt,navigationArt} from './storybook-ui.mjs?v=storybook-1';
 import {mountFieldJournal} from './storybook-discoveries.mjs?v=storybook-1';
 import {mountMysticGifts} from './player-magic.mjs?v=friendship-wings-1';
@@ -39,6 +40,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  const landscape=document.createElement('img');landscape.src=new URL('./storybook-art/menu-landscape.webp',import.meta.url).href;landscape.alt='';landscape.loading='lazy';landscape.decoding='async';landscape.draggable=false;landscape.onerror=()=>{hero.hidden=true};hero.append(landscape);menuHead.after(hero);
  const quick=document.createElement('section');quick.className='sunpetal-quick-menu';quick.setAttribute('aria-label','Game options');hero.after(quick);
  const collections=button('Collections','✿','Open illustrated field journal',quick);collections.onclick=()=>showOverlay('field');
+ const awards=button('Café awards','✦','Open your café award collection',quick);awards.querySelector('.hud-symbol').replaceChildren(awardArt(document,'golden-sunflower','storybook-art'));awards.onclick=()=>showOverlay('awards');
  const cookbook=button('Cookbook','♨','Browse the illustrated cookbook',quick);cookbook.onclick=()=>{showOverlay(null);document.dispatchEvent(new Event('sunpetal-cookbook-browse'))};
  const wardrobe=button('Wardrobe','✿','Open shared wardrobe',quick);wardrobe.onclick=()=>{const page=new URL(location.href),biome=page.searchParams.get('biome');location.assign('../index.html?return='+(biome?'biome&biome='+encodeURIComponent(biome):'village')+'&v=friendship-wings-1')};
  const quests=button('Quests','✦','Open adventure quests',quick);const magic=button('Magic','✧','Open mystic gifts',quick);const save=button('Save','✓','Save your progress',quick);save.id='sunpetal-save';
@@ -55,7 +57,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  const worldRegion=isVillage?'village':new URL(location.href).searchParams.get('biome')||'meadow';
  const gateJournal=mountWaygateJournal({aside,stage,notify,region:worldRegion,onOpen:()=>setMenu(true)});
  quests.onclick=()=>gateJournal.show();const gifts=mountMysticGifts({aside,profile:()=>readTravelState().player,notify});magic.onclick=()=>gifts.show();
- const connectedBag=regionalBag?mountConnectedBag(aside):null;const fieldJournal=mountFieldJournal(aside,{onBack:()=>showOverlay('menu')});
+ const connectedBag=regionalBag?mountConnectedBag(aside):null;const fieldJournal=mountFieldJournal(aside,{onBack:()=>showOverlay('menu')});const awardBook=mountCafeAwardBook(aside,{profile:()=>readTravelState().player,onBack:()=>showOverlay('menu')});document.addEventListener('sunpetal-open-cafe-awards',()=>showOverlay('awards'));
  let saveDialog;save.onclick=async()=>{try{const {mountSaveDialog}=await import('./save-system.mjs?v=coop-1');saveDialog??=mountSaveDialog({getVisit});saveDialog.show()}catch(e){console.warn('Save unavailable',e);notify('Saving is unavailable right now.')}};
  const fullscreen=()=>{full.querySelector('.hud-label').textContent=document.fullscreenElement?'Exit full screen':'Full screen';full.setAttribute('aria-pressed',String(!!document.fullscreenElement))};full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){notify('Full screen is not available in this browser.')}fullscreen()};
  document.addEventListener('fullscreenchange',fullscreen);
@@ -74,9 +76,9 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  function showOverlay(next){
   overlay=next;
   if(next){setCamera(false);setGuide(false)}
-  const onlyBag=next==='bag',field=next==='field',journal=next==='menu'||onlyBag||field,valleyMap=next==='map';if(valleyMap)renderRegionMap();
-  aside.classList.toggle('bag-only',onlyBag);aside.classList.toggle('field-only',field);fieldJournal.show(field);if(connectedBag){connectedBag.section.hidden=!onlyBag;if(onlyBag)connectedBag.render()}
-  h.querySelector('strong').textContent=onlyBag?'Your satchel':field?'Your collections':'Your adventure';
+  const onlyBag=next==='bag',field=next==='field',awardsMode=next==='awards',journal=next==='menu'||onlyBag||field||awardsMode,valleyMap=next==='map';if(valleyMap)renderRegionMap();
+  aside.classList.toggle('bag-only',onlyBag);aside.classList.toggle('field-only',field);aside.classList.toggle('awards-only',awardsMode);fieldJournal.show(field);awardBook.show(awardsMode);if(connectedBag){connectedBag.section.hidden=!onlyBag;if(onlyBag)connectedBag.render()}
+  h.querySelector('strong').textContent=onlyBag?'Your satchel':field?'Your collections':awardsMode?'Your café awards':'Your adventure';
   body.dataset.hudMenu=String(journal);body.dataset.hudMap=String(valleyMap);
   menu.setAttribute('aria-expanded',String(journal));map.setAttribute('aria-expanded',String(valleyMap));
   aside.inert=!journal;aside.setAttribute('aria-hidden',String(!journal));
@@ -84,7 +86,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
   menuBackdrop.hidden=!next;menuBackdrop.inert=!next;
   if(journal)aside.scrollTop=0;
  }
- function setMenu(on){if(on)showOverlay('menu');else if(overlay==='menu'||overlay==='bag'||overlay==='field')showOverlay(null)}
+ function setMenu(on){if(on)showOverlay('menu');else if(overlay==='menu'||overlay==='bag'||overlay==='field'||overlay==='awards')showOverlay(null)}
  function setMap(on){if(on)showOverlay('map');else if(overlay==='map')showOverlay(null)}
  if(regionalBag)bag.onclick=()=>showOverlay(overlay==='bag'?null:'bag');menu.onclick=()=>showOverlay(overlay==='menu'?null:'menu');map.onclick=()=>showOverlay(overlay==='map'?null:'map');close.onclick=()=>showOverlay(null);mapClose.onclick=()=>showOverlay(null);menuBackdrop.onclick=()=>showOverlay(null);
  const camera=button('Camera','◉','Show camera controls',toolstrip);camera.classList.add('sunpetal-camera-toggle');camera.setAttribute('aria-expanded','false');

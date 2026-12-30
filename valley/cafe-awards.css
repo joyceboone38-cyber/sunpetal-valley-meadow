@@ -1,0 +1,21 @@
+body.sunpetal-play .sunpetal-drawer.awards-only>:not(.sunpetal-drawer-head,.cafe-award-book){display:none!important}
+.cafe-award-book[hidden]{display:none!important}
+.cafe-award-book{color:#3f5030;font-family:Georgia,serif;padding:4px 3px 12px}
+.cafe-award-hero{display:flex;align-items:center;gap:8px;padding:10px 5px;border-bottom:1px solid #caa56b;background:radial-gradient(ellipse at 10% 35%,#f0cf8a60,transparent 65%)}
+.cafe-award-crest{width:88px;height:86px;flex:none;filter:drop-shadow(0 2px 3px #91642b45)}
+.cafe-award-intro{flex:1;min-width:0}.cafe-award-intro small{display:block;font-size:9px;font-weight:bold;letter-spacing:.12em;color:#886331}.cafe-award-intro h2{font-size:25px;margin:4px 0 3px;font-weight:700}.cafe-award-intro p{margin:3px 0;font:600 12px system-ui;color:#635e40}
+.cafe-award-back{display:block;background:#f7e9c5!important;border:1px solid #cca668!important;color:#5a6c38!important;border-radius:8px!important;padding:6px 8px!important;font:600 12px system-ui!important;margin-bottom:10px;min-height:36px!important}
+.cafe-award-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}.cafe-award-stats div{text-align:center;border:1px solid #ceb17c;background:#fff6df;padding:8px 3px;border-radius:9px}.cafe-award-stats strong{display:block;font-size:22px;color:#6d783e}.cafe-award-stats small{font:600 10px system-ui;color:#775b31;display:block}
+.cafe-award-note{font:12px/1.4 system-ui;color:#6e603f;margin:10px 1px}
+.cafe-award-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.cafe-award-card{position:relative;display:flex;align-items:center;flex-direction:column;min-width:0;border:1px solid #c8a065;border-radius:12px;padding:7px;background:radial-gradient(ellipse at 50% 22%,#fff9e5,#f6e4b6);box-shadow:0 0 0 2px #fff4d6 inset;overflow:hidden}
+.cafe-award-card[data-earned=false]{background:#f0e4c9;border-color:#cbbca0;box-shadow:0 0 0 2px #f8eed8 inset}.cafe-award-card[data-earned=false] .cafe-award-art{filter:grayscale(1) opacity(.40)}
+.cafe-award-art{width:calc(100% - 6px);max-width:132px;height:92px;filter:drop-shadow(0 2px 2px #8d67304d);display:block}
+.cafe-award-state{position:absolute;top:6px;right:7px;font:700 9px system-ui;background:#d9e1b8;color:#4c6339;padding:3px 6px;border-radius:8px}
+.cafe-award-card[data-earned=false] .cafe-award-state{background:#dfd3b9;color:#88795b}
+.cafe-award-details{width:100%;display:grid;gap:3px}.cafe-award-details h3{font:700 16px/1.12 Georgia,serif;margin:0;min-height:34px}.cafe-award-type{color:#89632d;font:700 10px Georgia;letter-spacing:.12em;text-transform:uppercase}
+.cafe-award-details p{font:12px/1.25 system-ui;margin:0;min-height:39px;color:#665c42}
+.cafe-award-progress{width:100%;height:7px;accent-color:#718d49}.cafe-award-count,.cafe-award-date{font:600 10px system-ui;color:#82734f}
+.kitchen-awards-button{display:block;min-height:43px!important;margin:8px 0 2px;width:100%;font-weight:bold!important;border-color:#c39853!important;background:#f5e5bd!important}
+.kitchen-result .kitchen-award-unlock{display:block;margin-top:5px;color:#735222;font:700 13px Georgia}
+@media(max-width:380px){.cafe-award-crest{width:67px;height:72px}.cafe-award-intro h2{font-size:21px}.cafe-award-card{padding:5px}.cafe-award-details h3{font-size:15px}.cafe-award-details p{font-size:11px}}

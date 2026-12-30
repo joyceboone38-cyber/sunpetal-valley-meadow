@@ -3,7 +3,8 @@
 import {RECIPE_BY_ID} from '../reef-cook-data.js';
 import {installStorybookTheme,storyArt,ingredientArt} from './storybook-ui.mjs?v=storybook-1';
 import {completeRecipe,planRecipe,readCookingInventory} from './cooking-gameplay.mjs?v=kitchen-1';
-import {kitchenTransport,validateKitchenMessage} from './kitchen-coop.mjs?v=kitchen-1';
+import {kitchenTransport,validateKitchenMessage} from './kitchen-coop.mjs?v=awards-1';
+import {awardCafeRound} from './cafe-awards.mjs?v=awards-1';
 import {readTravelState} from './world-travel.mjs?v=friendship-wings-1';
 export const PILOT_RECIPES=Object.freeze(['tomatoSoup','berryPancakes','coralTart']);
 const S=(kind,label,verb,duration)=>Object.freeze({kind,label,verb,duration});
@@ -60,6 +61,7 @@ export function mountKitchenSession({stage,mode='home',recipes=PILOT_RECIPES,sta
  hud.append(top,crumb,instruction,meter,action,tools);
  const result=element('section','kitchen-result');result.hidden=true;result.setAttribute('role','status');stage.append(result);
  let transport=mode==='cafe'?kitchenTransport():null,role=null,roundId=null,peerJoined=false,remoteWorker=false,invite=null,awaiting=null,lastSync=0,guestLast=0;
+ let myCompleted=0,peerCompleted=0;
  let run=null,workingStation=null,workingStep=null,workingRecipe=null,chosenProfile=null,previousFocus=null,lastRender='',lastTick=null,lastRecipe='',disposed=false,homeResult=null,resultUntil=0;
  const all=()=>{try{return (typeof stations==='function'?stations():stations).filter(s=>s&&s.enabled!==false&&Number.isFinite(s.x)&&Number.isFinite(s.z))}catch{return []}};
  const inSpace=s=>s.space==null||space()==null||s.space===space();
@@ -79,15 +81,17 @@ export function mountKitchenSession({stage,mode='home',recipes=PILOT_RECIPES,sta
  function setRecipeArt(id){if(lastRecipe===id)return;lastRecipe=id;artBox.replaceChildren(storyArt(doc,'dish-'+id,'kitchen-dish-art'))}
  function stopAction(){const s=workingStation,step=workingStep,r=workingRecipe,remote=remoteWorker;if(!s){remoteWorker=false;return}workingStation=null;workingStep=null;workingRecipe=null;remoteWorker=false;try{s.animation?.stop?.()}catch{}if(!remote)try{onAction?.(false,step,s,r)}catch(e){console.warn('Kitchen action cleanup',e)}}
  function activateVisual(s,step,r,remote=false){workingStation=s;workingStep=step;workingRecipe=r;remoteWorker=remote;try{if(step.kind==='stove')s.animation?.start?.(r.method);if(!remote)onAction?.(true,step,s,r);return true}catch(e){console.warn('Kitchen visual action',e);stopAction();return false}}
- function end(kind,fromPeer=false){const old=run;if(!old){closePicker();return}if(role==='leader'&&peerJoined)wire({kind:'end',run:roundId,score:old.score,served:old.served,reason:kind==='cancel'?'cancel':kind});else if(role==='guest'&&!fromPeer)wire({kind:'leave',run:roundId});stopAction();if(kind==='cancel')old.cancel();run=null;hud.hidden=true;lastTick=null;lastRender='';homeResult=null;
-  if(mode==='cafe'){record(old.score);announce(kind==='cancel'?'Café rush ended · '+old.served+' served, '+old.score+' points.':(kind==='timeout'?'Time is up! ':'Great work! ')+old.served+'/'+old.orders.length+' orders · '+old.score+' points · Best '+best());}
+ function end(kind,fromPeer=false,peerShared=false){const old=run;if(!old){closePicker();return}const shared=role==='guest'?peerShared:peerJoined&&myCompleted>0&&peerCompleted>0;if(role==='leader'&&peerJoined)wire({kind:'end',run:roundId,score:old.score,served:old.served,reason:kind==='cancel'?'cancel':kind,shared});else if(role==='guest'&&!fromPeer)wire({kind:'leave',run:roundId});stopAction();if(kind==='cancel')old.cancel();run=null;hud.hidden=true;lastTick=null;lastRender='';homeResult=null;
+  if(mode==='cafe'){record(old.score);announce(kind==='cancel'?'Café rush ended · '+old.served+' served, '+old.score+' points.':(kind==='timeout'?'Time is up! ':'Great work! ')+old.served+'/'+old.orders.length+' orders · '+old.score+' points · Best '+best());
+   if(kind!=='cancel'&&(role!=='guest'||peerShared)){const awards=awardCafeRound(chosenProfile,{id:roundId,reason:kind,served:old.served,score:old.score,together:shared},{storage});if(awards.ok&&awards.unlocked.length){result.append(element('span','kitchen-award-unlock','Award collected: '+awards.unlocked.map(x=>x.name).join(' · ')));resultUntil=clock()+8500;doc.dispatchEvent(new win.CustomEvent('sunpetal-cafe-awards-earned',{detail:{profile:chosenProfile,ids:awards.unlocked.map(x=>x.id)}}))}else if(!awards.ok)result.append(element('span','kitchen-award-unlock','Could not save this award progress on this device.'));}
+  }
   else if(kind==='cancel')announce('Cooking cancelled. Your ingredients are safe.');
-  chosenProfile=null;role=null;roundId=null;peerJoined=false;remoteWorker=false;invite=null;awaiting=null;
+  chosenProfile=null;role=null;roundId=null;peerJoined=false;remoteWorker=false;invite=null;awaiting=null;myCompleted=peerCompleted=0;
  }
  function begin(id){
   if(!startable()||!ids.includes(id)){announce('Walk near a complete kitchen with pantry, prep, stove and plating stations.');return false;}
   if(mode==='home'&&!planRecipe(RECIPE_BY_ID[id],readCookingInventory()).ok){announce('You are missing ingredients. Check your cookbook.');return false}
-  chosenProfile=profile();const queue=mode==='cafe'?[id,...ids.filter(i=>i!==id)]:[id];run=new KitchenRun(mode,queue);if(mode==='cafe'&&peerHere()){role='leader';roundId=Date.now().toString(36)+Math.random().toString(36).slice(2,13);peerJoined=false;wire({kind:'invite',run:roundId,first:id})}closePicker();hud.hidden=false;result.hidden=true;lastRecipe='';lastTick=clock();lastRender='';start.hidden=true;render(true);return true;
+  chosenProfile=profile();const queue=mode==='cafe'?[id,...ids.filter(i=>i!==id)]:[id];run=new KitchenRun(mode,queue);if(mode==='cafe')roundId=Date.now().toString(36)+Math.random().toString(36).slice(2,13);myCompleted=peerCompleted=0;if(mode==='cafe'&&peerHere()){role='leader';peerJoined=false;wire({kind:'invite',run:roundId,first:id})}closePicker();hud.hidden=false;result.hidden=true;lastRecipe='';lastTick=clock();lastRender='';start.hidden=true;render(true);return true;
  }
  function picker(){
   if(!startable())return false;previousFocus=doc.activeElement;card.replaceChildren();
@@ -98,7 +102,7 @@ export function mountKitchenSession({stage,mode='home',recipes=PILOT_RECIPES,sta
    if(mode==='home'){const plan=planRecipe(r,readCookingInventory()),desc=element('span','kitchen-needs',plan.ok?'Ingredients ready':plan.requirements.filter(x=>x.missing).map(x=>x.label+' '+x.missing+' needed').join(' · '));b.append(desc);b.disabled=!plan.ok;}
    else b.append(element('span','kitchen-needs','Start with this order'));
    b.onclick=()=>begin(id);list.append(b);
-  }card.append(list);menu.hidden=false;start.hidden=true;x.focus();return true;
+  }card.append(list);if(mode==='cafe'){const awards=element('button','kitchen-awards-button','View the Chef’s Cabinet');awards.onclick=()=>{closePicker();doc.dispatchEvent(new win.CustomEvent('sunpetal-open-cafe-awards'))};card.append(awards)}menu.hidden=false;start.hidden=true;x.focus();return true;
  }
  function render(force=false){if(!run)return;const step=run.step,r=RECIPE_BY_ID[run.id],s=near(step?.kind),possible=all().filter(t=>t.kind===step?.kind&&inSpace(t)),nearest=position()?possible.sort((a,b)=>range(a,position())-range(b,position()))[0]:null;
   const direction=nearest&&position()?Math.round(range(nearest,position())*10)/10:null;
@@ -126,7 +130,7 @@ export function mountKitchenSession({stage,mode='home',recipes=PILOT_RECIPES,sta
     if(m.working&&!same){const station=all().find(s=>s.id===m.station&&s.kind===run.step.kind);if(station&&!activateVisual(station,run.step,RECIPE_BY_ID[run.id],m.worker!=='guest')&&m.worker==='guest'){end('cancel');return}}
     render(true);return
   }
-  if(m.kind==='end'&&role==='guest'&&run&&m.run===roundId){run.score=m.score;run.served=m.served;end(m.reason,true);return}
+  if(m.kind==='end'&&role==='guest'&&run&&m.run===roundId){run.score=m.score;run.served=m.served;end(m.reason,true,m.shared===true);return}
   if(m.kind==='request'&&role==='leader'&&peerJoined&&run&&m.run===roundId&&m.index===run.index&&m.step===run.stepIndex&&!run.working){
     const p=transport.state.partner.pose,step=run.step,s=all().find(s=>s.id===m.station&&s.kind===step.kind&&inSpace(s)&&Math.abs((p.y??0)-(s.y??0))<.7&&range(s,p)<=Math.min(1.45,Number.isFinite(s.reach)?s.reach+.22:1.45));
     if(s&&run.startAction(s.kind)){if(!activateVisual(s,step,RECIPE_BY_ID[run.id],true))run.cancelAction();sync(true);render(true)}
@@ -150,7 +154,8 @@ export function mountKitchenSession({stage,mode='home',recipes=PILOT_RECIPES,sta
   if(s)try{s.animation?.update?.(Math.min(.15,num(dt)))}catch{}
   const event=run.tick(workDt,ok);
   if(event?.timeout){end('timeout');return}
-  if(event){stopAction();if(event.interrupted){announce('Action interrupted. You can try again.');render(true);return}
+  if(event){const wasRemote=remoteWorker;stopAction();if(event.interrupted){announce('Action interrupted. You can try again.');render(true);return}
+    if(mode==='cafe'&&event.finished){if(wasRemote)peerCompleted++;else myCompleted++}
     if(event.completedOrder&&mode==='home'){const id=event.id;run=null;hud.hidden=true;lastTick=null;lastRender='';finishHome(id);chosenProfile=null;return}
     if(event.served&&mode==='cafe'){try{onFinish?.(RECIPE_BY_ID[event.id],{ok:true,practice:true,score:run.score})}catch{}}
     if(event.done){end('complete');return}

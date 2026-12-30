@@ -6,7 +6,7 @@ const prettyRegion={village:'Village square',meadow:'Sunpetal Meadow',forest:'Fo
 function shell(){try{return parent!==window&&parent.sunpetalCoopShell?.transport?parent.sunpetalCoopShell:null}catch{return null}}
 function wrap(){
  const here=new URL(location.href),url=new URL('./coop-session.html',here);
- url.searchParams.set('scene',here.pathname.split('/').pop());url.searchParams.set('open','1');url.searchParams.set('v','kitchen-1');
+ url.searchParams.set('scene',here.pathname.split('/').pop());url.searchParams.set('open','1');url.searchParams.set('v','awards-1');
  const query=new URLSearchParams();for(const [k,v] of here.searchParams)if(['biome','mine','v'].includes(k))query.set(k,v);url.searchParams.set('query',query.toString());
  location.replace(url.href)
 }
