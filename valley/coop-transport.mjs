@@ -1,9 +1,10 @@
 // Sunpetal private two-player direct WebRTC link. Invite and response codes are
 // exchanged manually; no lobby, matchmaking, signaling server or inventory sync.
+import {validateKitchenMessage} from './kitchen-coop.mjs?v=kitchen-1';
 import {SHARED_LOOKS} from './player-look-data.mjs';
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]; // existing STUN; no TURN relay
 const REGIONS=new Set(['village','meadow','forest','marsh','hills','desert','mountain','festival','beach']);
-const POSES=new Set(['Idle','Walk','Run','Big_Wave_Hello','Wave_One_Hand','Sit_Cross_Legged','Chair_Sit_Idle_F','Cooking','Outdoor Cooking','Dig','Plant','Water','Harvest','Channel Swim','Water Idle','JumpStart','JumpAir','JumpLand']);
+const POSES=new Set(['Idle','Walk','Run','Big_Wave_Hello','Wave_One_Hand','Sit_Cross_Legged','Chair_Sit_Idle_F','Cooking','Outdoor Cooking','Collect_Object','Chop','Wash_Hands','Dig','Plant','Water','Harvest','Channel Swim','Water Idle','JumpStart','JumpAir','JumpLand']);
 const validProfile=p=>p==='joy'||p==='taylor',profileName=p=>p==='joy'?'Joy':'Taylor';
 const validLook=l=>typeof l==='string'&&Object.hasOwn(SHARED_LOOKS,l);
 const safeNumber=(n,max)=>Number.isFinite(n)&&Math.abs(n)<=max;
@@ -46,6 +47,7 @@ export function createCoopTransport({identity,PeerConnection=globalThis.RTCPeerC
  if(!validProfile(identity?.player)||!validLook(identity?.look))throw Error('Choose Joy or Taylor before pairing.');
  let who={...identity},pc=null,dc=null,generation=0,id=null,remoteProfile=null,lastSend=0,latest=null,timer=null,disconnectTimer=null;
  const state={status:'off',error:'',partner:null,code:'',codeType:''};
+ const kitchenListeners=new Set();
  const listeners=new Set(),changed=()=>{for(const fn of listeners)try{fn({...state,partner:state.partner&&{...state.partner}})}catch{}};
  const send=p=>{try{if(dc?.readyState==='open'&&dc.bufferedAmount<32768){dc.send(JSON.stringify(p));return true}}catch{}return false};
  function clearTimers(){clearTimeout(timer);clearTimeout(disconnectTimer);timer=disconnectTimer=null}
@@ -68,7 +70,7 @@ export function createCoopTransport({identity,PeerConnection=globalThis.RTCPeerC
        if(latest)send(latest);
      }else if(state.status==='connected'&&m?.t==='pose'){
        const p=validatePose(m);if(!p||!state.partner)return;state.partner.pose=p;state.partner.seen=now();
-     }else if(m?.t==='bye'){close('Your friend disconnected.','disconnected')}
+     }else if(state.status==='connected'&&m?.t==='kitchen'&&state.partner){const payload=validateKitchenMessage(m.payload);if(payload)for(const fn of kitchenListeners)try{fn(payload)}catch{}}else if(m?.t==='bye'){close('Your friend disconnected.','disconnected')}
    };
  }
  function newPeer(g){
@@ -108,5 +110,5 @@ export function createCoopTransport({identity,PeerConnection=globalThis.RTCPeerC
    if(value.player!==who.player){close('Player changed. Pair again if you want to play together.');latest=null}
    who={player:value.player,look:value.look};if(latest){latest={...latest,look:who.look};send(latest)}changed();return true
  }
- return {state,get identity(){return {...who}},setIdentity,host,join,acceptAnswer,updatePose,hide,disconnect(){send({t:'bye'});close()},subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}}
+ return {state,sendKitchen(m){const payload=validateKitchenMessage(m);return !!payload&&state.status==='connected'&&send({t:'kitchen',payload});},subscribeKitchen(fn){kitchenListeners.add(fn);return()=>kitchenListeners.delete(fn)},get identity(){return {...who}},setIdentity,host,join,acceptAnswer,updatePose,hide,disconnect(){send({t:'bye'});close()},subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}}
 }

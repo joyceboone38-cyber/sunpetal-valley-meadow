@@ -1,0 +1,13 @@
+/* Café practice has a local scene HUD; keep movement, joystick and cancellation accessible. */
+body.sunpetal-play .kitchen-start[data-kitchen-mode=cafe]{top:calc(var(--hud-top,12px) + 109px);right:var(--hud-right,10px);z-index:18;border-radius:15px;border-color:#b28336;background:var(--story-paper-bg,#fff0cf);font:700 15px Georgia,serif;box-shadow:0 0 0 2px #efd3a0 inset,0 4px 13px #40291b55}
+body[data-cafe-rush=true]>header,body[data-cafe-rush=true]>.sunpetal-guide-anchor,body[data-cafe-rush=true]>.sunpetal-camera-tray,body[data-cafe-rush=true] #view>.controls{visibility:hidden;pointer-events:none}
+body[data-cafe-rush=true] .kitchen-hud[data-kitchen-mode=cafe]{top:var(--hud-top,9px);max-width:min(390px,calc(100vw - 22px));}
+body[data-cafe-rush=true] .kitchen-hud[data-kitchen-mode=cafe] .kitchen-exit{min-height:41px}
+body[data-cafe-rush=true] .kitchen-hud[data-kitchen-mode=cafe] .kitchen-stages span{font-size:10px}
+.cafe-station-tag{position:absolute;z-index:7;transform:translate(-50%,-50%);pointer-events:none;background:#fff3d9e8;border:1px solid #c39850;color:#40543a;box-shadow:0 2px 6px #423c2833;border-radius:10px;padding:3px 7px;white-space:nowrap;font:700 11px Georgia,serif}
+.cafe-station-tag[hidden]{display:none!important}
+@media(max-width:390px){body.sunpetal-play .kitchen-start[data-kitchen-mode=cafe]{top:calc(var(--hud-top,12px) + 108px);font-size:13px}body[data-cafe-rush=true] .kitchen-hud[data-kitchen-mode=cafe]{max-width:calc(100% - 16px)}.cafe-station-tag{font-size:10px;padding:2px 6px}}
+@media(max-height:480px) and (orientation:landscape){body[data-cafe-rush=true] .kitchen-hud[data-kitchen-mode=cafe]{right:var(--hud-right,9px);max-width:min(300px,44vw);top:var(--hud-top,9px);left:auto;transform:none}body.sunpetal-play .kitchen-start[data-kitchen-mode=cafe]{top:calc(var(--hud-top,12px) + 105px)}}
+/* Start at the bakery service counter, away from camera/header widgets and the shop button. */
+body.sunpetal-play #view>.kitchen-start[data-kitchen-mode=cafe]{top:auto;bottom:calc(var(--hud-bottom,12px) + 112px);max-width:calc(100% - 147px);right:var(--hud-right,10px)}
+body.sunpetal-play #view>.kitchen-result{top:calc(var(--hud-top,12px) + 64px)}
