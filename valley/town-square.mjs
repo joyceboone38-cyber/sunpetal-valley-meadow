@@ -1,3 +1,4 @@
+import {buildArrivalMasonry} from './arrival-masonry.mjs?v=arrival-stone-1';
 import {createTreeBreeze} from './tree-breeze.mjs?v=life-1';
 import {createBuildCameraRig} from './build-camera-rig.mjs?v=life-1';
 import {mountRideVehicles} from './ride-vehicles.mjs?v=transport-1';
@@ -80,7 +81,7 @@ function ground(){const land=plazaGrassPatch(T,villageLandGeometry(T,personalTer
  legacyHomePaths=new T.Group();legacyHomePaths.name='Original residential path fallback';root.add(legacyHomePaths);const walkway=new T.Mesh(new T.PlaneGeometry(6,26),stoneMat);walkway.rotation.x=-Math.PI/2;walkway.position.set(0,.018,-52);legacyHomePaths.add(walkway);const homeCross=new T.Mesh(new T.PlaneGeometry(40,4.2),stoneMat);homeCross.rotation.x=-Math.PI/2;homeCross.position.set(0,.020,-53);legacyHomePaths.add(homeCross);
  const entry=new T.Mesh(new T.PlaneGeometry(7,10),stoneMat);entry.rotation.x=-Math.PI/2;entry.position.set(0,.018,51);root.add(entry);
  // Thin green perimeter and low stone boundary; two actual gate gaps remain open.
- for(const sx of [-1,1]){box(root,.28,.58,65,sx*48,.29,0,stone);box(root,30,.58,.28,sx*19,.29,-48,stone);box(root,27,.58,.28,sx*23.1,.29,48,stone)}
+ for(const sx of [-1,1]){box(root,.28,.58,65,sx*48,.29,0,stone);box(root,30,.58,.28,sx*19,.29,-48,stone)}
  for(const lot of homeLots){if(personalTerrainLots.has(lot.player))mountActiveLotTerrain({T,root,active:personalTerrainLots,lot,grassMap:grass.map});else{const m=plazaGrassPatch(T,new T.PlaneGeometry(lot.w,lot.d),grass,lot.x,lot.z,.022);root.add(m);}const sx=lot.x-4;box(root,.12,1.35,.12,sx,.67,lot.z+8.33,wood);sign(root,lot.name,sx,1.05,lot.z+8.4,3.2);}
 }
 function sign(parent,name,x,y,z,w=3.2){const c=document.createElement('canvas');c.width=384;c.height=128;const q=c.getContext('2d');q.fillStyle='#563e31';q.fillRect(3,3,378,122);q.strokeStyle='#d9be88';q.lineWidth=5;q.strokeRect(9,9,366,110);q.fillStyle='#fff4d6';q.font='bold 30px Georgia';q.textAlign='center';q.textBaseline='middle';q.fillText(name,192,67,350);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,.82),new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide}));m.position.set(x,y,z);parent.add(m)}
@@ -160,7 +161,7 @@ async function addCenterAndGates(){
  assets.set('originalVillageArch',entry);assets.set('northGate',north);
  // Use the original stone-and-rose village arch (option A), not the home gate.
  const gateObject=fitted(root,'originalVillageArch',gates.arrival[0],.015,gates.arrival[1],7.8,6.6,3.7,gates.arrival[2]);
- gateObject.updateWorldMatrix(true,true);const gateBounds=new T.Box3().setFromObject(gateObject);const gateHalf=(gateBounds.max.x-gateBounds.min.x)/2;
+ gateObject.updateWorldMatrix(true,true);
  // Decorative gate is its own approved native-size asset. Preserve legacy gate as fallback.
  try{const fresh=(await loader.loadAsync('./layout-assets/Floral_Home_Gate_V3.glb?v=enchanted-homes-1')).scene;
   fresh.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(fresh),size=bounds.getSize(new T.Vector3());if(!Number.isFinite(size.x)||size.x<6.9||size.x>7.4||size.y<3.7||size.y>4.3)throw Error('Residential gate dimensions do not match approved fit');
@@ -171,24 +172,11 @@ async function addCenterAndGates(){
   // Native coordinate-matched extension: no fitting or centering of the model.
   try{const fence=(await loader.loadAsync('./layout-assets/Floral_Home_Fence_Extension.glb?v=courtyard-fairy-1')).scene;fence.updateMatrixWorld(true);const fsize=new T.Box3().setFromObject(fence).getSize(new T.Vector3());if(fsize.x<38||fsize.x>38.6||fsize.y>1.3)throw Error('Unexpected extension dimensions');fence.name='Rose and lilac matching residential fence';fence.position.set(0,.015,gates.homes[1]);root.add(fence);setResidentialFenceEnabled(true);document.body.dataset.homeFence='connected';}catch(e){console.warn('Matching home fence unavailable',e);setResidentialFenceEnabled(false);}
  }catch(e){console.warn('New residential gate unavailable; keeping previous arch',e);setResidentialGateFootprints(null);fitted(root,'northGate',0,.015,gates.homes[1],7,6,3,gates.homes[2]);document.body.dataset.homesGate='original-home';}
- // Connect the arrival gate's side pillars to the existing village perimeter using stepped masonry and garden wings.
- const gateStone=[material('#c9bca6'),material('#c2b49c'),material('#dbceb8')],coping=material('#e0d2bc');
- function wallWing(ax,az,bx,bz){const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),yaw=Math.atan2(-dz,dx),n=Math.ceil(L/.68);
-  for(let row=0;row<2;row++)for(let j=0;j<n;j++){const t=(j+.5)/n,xx=ax+dx*t,zz=az+dz*t;const q=box(root,L/n-.024,.32,.45,xx,.17+row*.31,zz,gateStone[(j+row)%3]);q.rotation.y=yaw;}
-  const cap=box(root,L+.06,.09,.59,(ax+bx)/2,.696,(az+bz)/2,coping);cap.rotation.y=yaw;
-  for(let i=0;i<=n;i++){const t=i/n;extraObstacles.push({x:ax+dx*t,z:az+dz*t,r:.30});}
- }
- for(const side of [-1,1]){
-  wallWing(side*(gateHalf-.15),44.1,side*5.75,44.1);wallWing(side*5.75,44.1,side*9.65,48);
-  for(const [x,z]of [[side*5.75,44.1],[side*9.65,48]]){
-   box(root,.69,.75,.69,x,.38,z,stone);box(root,.86,.14,.86,x,.82,z,coping);
-   const lantern=fitted(root,'Wall_Prop_Lamp',x,.89,z+.07,.40,.61,.38,-Math.PI/2);lampGlows.push({parent:root,x,y:1.27,z:z+.05,kind:'wall'});
-  }
-  // On the approach side, low leafy beds taper away from the open passage.
-  const planter=box(root,1.35,.18,1.03,side*4.65,.10,45.28,coping);
-  fitted(root,'Forest_Blooming_Shrub',side*4.65,.19,45.28,1.15,.58,.88,side*.5);
- }
-
+ // Exact original stone palette, physically connected to the lower arch pillars.
+ const wall=buildArrivalMasonry({T,gate:gateObject,root,extraObstacles,addLantern:(x,y,z)=>{fitted(root,'Wall_Prop_Lamp',x,y,z,.36,.56,.34,-Math.PI/2);lampGlows.push({parent:root,x,y:y+.37,z:z+.03,kind:'wall'});}});
+ batch(wall.group);document.body.dataset.arrivalWalls=wall.materials.matched?'matched-sandstone':'stone-fallback';
+ // Keep the flower beds at the approach, outside the open central lane.
+ for(const side of [-1,1]){box(root,1.35,.18,1.03,side*4.65,.10,45.28,wall.materials.trim);fitted(root,'Forest_Blooming_Shrub',side*4.65,.19,45.28,1.15,.58,.88,side*.5);}
 
  // Small flowering planters and market dressing at corners; the center remains open.
  for(const [i,[x,z]] of [[-10,-10],[10,-10],[-10,10],[10,10],[-19,27],[19,27],[-18,-20],[18,-20]].entries()){await loadAsset('blossom','./layout-assets/petal-pink-v2.glb').then(a=>assets.set('blossom',a));placeGroundModel('blossom',x,z,3.4,3.7,3.4,(i%3)*1.6);}
