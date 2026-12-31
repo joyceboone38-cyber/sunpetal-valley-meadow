@@ -1,6 +1,6 @@
 // One scene, renderer, character and movement controller. Selected house interiors
 // are warmed ahead of approach; no navigation, iframe, spawn or teleport at a doorway.
-import {BlueprintScene} from './blueprints/blueprint-runtime.mjs?v=life-1';
+import {BlueprintScene} from './blueprints/blueprint-runtime.mjs?v=quilt-1';
 import {ActiveHomeStore} from './blueprints/production-state.mjs?v=actual-edit-1';
 import {DoorController} from './blueprints/functional-doors.mjs?v=life-1';
 const Y=.025,FRAME=.075;
