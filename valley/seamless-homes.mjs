@@ -1,5 +1,5 @@
 // Runtime interaction adapter; the village keeps its one scene and actor.
-import {HomeInteractions,createHomeFoodInventory} from './blueprints/home-interactions.mjs?v=life-1';
+import {HomeInteractions,createHomeFoodInventory} from './blueprints/home-interactions.mjs?v=seating-1';
 import {HomeFridge} from './blueprints/home-fridge.mjs?v=bed-motion-2';
 import {HomeKitchen,HOME_KITCHEN_RECIPES} from './blueprints/home-kitchen.mjs?v=kitchen-1';
 import {prepareBedClips} from './blueprints/bed-motion.mjs?v=bed-motion-1';

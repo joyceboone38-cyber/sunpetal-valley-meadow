@@ -72,7 +72,7 @@ export function mountCoopScene({T,scene,loader,prepareAvatar,region,onError=cons
    const turn=Math.atan2(Math.sin(remote.yaw-root.rotation.y),Math.cos(remote.yaw-root.rotation.y));root.rotation.y+=turn*k;
    if(remoteRide?.syncRemote(remote.ride,dt,Math.hypot(root.position.x-beforeX,root.position.z-beforeZ))){anim=null;return;}
    const next=avatar.clips.has(remote.pose)?remote.pose:'Idle';
-   if(next!==anim){if(anim)avatar.mixer.clipAction(avatar.clips.get(anim)).fadeOut(.12);const a=avatar.mixer.clipAction(avatar.clips.get(next)).reset().fadeIn(.12).play();if(remote.dining&&['Chair_Sit_Idle_F','Sit_Cross_Legged'].includes(next)){a.time=Math.min(.65,a.getClip().duration*.22);a.paused=true;}else if(remote.dining&&next.startsWith('Dining_')){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;}anim=next}
+   if(next!==anim){if(anim)avatar.mixer.clipAction(avatar.clips.get(anim)).fadeOut(.12);const a=avatar.mixer.clipAction(avatar.clips.get(next)).reset().fadeIn(.12).play();if(!remote.ride&&['Chair_Sit_Idle_F','Sit_Cross_Legged'].includes(next)){a.time=Math.min(.65,a.getClip().duration*.22);a.paused=true;}else if(remote.dining&&next.startsWith('Dining_')){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;}anim=next}
    avatar.mixer.update(dt);
  }
  const api={open:panel.show,update,get visible(){return panel.visible},dispose(){if(disposed)return;disposed=true;transport.hide();panel.dispose();discard()}};

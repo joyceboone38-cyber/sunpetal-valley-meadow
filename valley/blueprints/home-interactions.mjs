@@ -1,3 +1,4 @@
+import {isSeat,measureSeats} from '../world-seating.mjs?v=seating-1';
 import {RockingMotion,isRockingChair,applyBlueprintRockingMatrix} from './rocking-motion.mjs?v=life-1';
 import {DRINK_IDS} from '../cozy-dining-core.mjs?v=dining-1';
 import {BedMotion} from './bed-motion.mjs?v=bed-motion-1';
@@ -19,7 +20,8 @@ const specs=[
  [/Floral_Stove/i,'stove','Cook',0,.12],
  [/Kitchen_Dining_Table|Coffee_Table|Side_Table/i,'table','Place food',0,0],
 ];
-const nameFor=r=>specs.find(s=>s[0].test(r.p.assetName));
+const genericSeat=[null,'seat','Sit',0,0];
+const nameFor=r=>specs.find(s=>s[0].test(r.p.assetName))??(isSeat({raw:r.p.assetName,name:r.p.assetName})?genericSeat:null);
 const foodModels={perchGrill:['../environment/cooking/seafood/Lemon_Grilled_Perch.glb',true],fishChips:['../environment/cooking/seafood/Fish_and_Chips.glb',true],garlicBread:['../environment/treats/baguette.glb',false],blueberryMuffins:['../environment/treats/muffin.glb',false],strawberryShortcake:['../environment/treats/cake_strawberry_slice.glb',false]};
 export class HomeInteractions {
  constructor({T,runtime,actor,avatar,scene,notify=()=>{},food=null,storage=globalThis.localStorage}){Object.assign(this,{T,runtime,actor,avatar,scene,notify,food,storage});this.group=new T.Group();this.group.name='Home gameplay';scene.add(this.group);this.active=null;this.elapsed=0;this.effects=new Map();this.lamps=new Map();this.meals=new Map();this.memo=new Map();this.cookEffects=new Map();this.builtRooms=[];this.lastLevel=0;this.orphans={};this.foodKey='sunpetal-home-table-meals-v1:'+runtime.owner+':'+runtime.manifest.id+':'+runtime.manifest.version;this.restoreMeals();this.installRoomLights();this.bed=avatar?new BedMotion(this):null}
@@ -43,12 +45,18 @@ export class HomeInteractions {
  poseClear(r,b){const T=this.T,targets=this.runtime.collisionRoots.filter(q=>q!==r&&!q.deleted&&q.level===r.level&&q.p.role!=='furniture'&&q.box.intersectsBox(b));if(!targets.length)return true;
   const min=b.min,max=b.max,ray=new T.Raycaster();for(let i=0;i<5;i++)for(let j=0;j<5;j++){const x=min.x+(max.x-min.x)*(i+.5)/5,z=min.z+(max.z-min.z)*(j+.5)/5;ray.set(this.v(x,max.y+.015,z),this.v(0,-1,0));ray.far=max.y-min.y;for(const q of targets){if(x<q.box.min.x-.002||x>q.box.max.x+.002||z<q.box.min.z-.002||z>q.box.max.z+.002)continue;if(ray.intersectObjects(q.collisionMeshes.map(c=>c.obj),false).length)return false}}return true}
 
+ // Generic blueprint furniture uses the same mesh-driven contact calculation
+ // as catalog furniture, while retaining existing curated anchors for the
+ // original armchairs, loveseat and rocking chairs.
+ genericContact(r){const T=this.T,q=new T.Quaternion(),p=this.v(),scale=this.v();r.M.decompose(p,q,scale);const yaw=new T.Euler().setFromQuaternion(q,'YXZ').y;const temp=new T.Group(),container=new T.Group();container.add(temp);temp.position.copy(p);temp.rotation.y=yaw;temp.updateMatrixWorld(true);const inverse=temp.matrixWorld.clone().invert();
+ for(const i of r.parts){const mesh=new T.Mesh(i.geometry,i.material);mesh.matrixAutoUpdate=false;mesh.matrix.copy(inverse.clone().multiply(i.wm));temp.add(mesh)}
+ const seats=measureSeats(T,temp,{id:r.id,raw:r.p.assetName,name:r.p.assetName,current:{yaw}});return seats.sort((a,b)=>a.contact.distanceTo(this.actor.position)-b.contact.distanceTo(this.actor.position))[0]??null}
  // Align actual posed pelvis to the cushion, rather than moving a proxy or
  // assuming the donor animation's root height (SmartRig and retrofitted meshes differ).
- sit(r,kind){if(!this.avatar){this.notify('Your character did not load. Sitting is unavailable.');return false}const spec=nameFor(r),seat=this.surface(r,spec[3],spec[4]);if(!seat)return false;const returnPos=this.actor.position.clone(),returnRot=this.actor.quaternion.clone(),stand=this.activationPoint(r);if(!stand){this.notify('There is no clear place beside this seat. Move it in the workshop.');return false}
-  const dress=this.avatar.outfitSit==='dress',clip=dress&&kind!=='toilet'?'Sit_Cross_Legged':'Chair_Sit_Idle_F';this.actor.rotation.set(0,this.heading(r),0);this.actor.position.set(0,0,0);if(!this.setClip(clip)){this.actor.position.copy(returnPos);this.actor.quaternion.copy(returnRot);this.notify('This outfit has no compatible sitting animation.');return false}
+ sit(r,kind){if(!this.avatar){this.notify('Your character did not load. Sitting is unavailable.');return false}const spec=nameFor(r),generic=spec===genericSeat?this.genericContact(r):null,seat=spec===genericSeat?generic?.contact:this.surface(r,spec[3],spec[4]);if(!seat)return false;const returnPos=this.actor.position.clone(),returnRot=this.actor.quaternion.clone(),stand=this.activationPoint(r);if(!stand){this.notify('There is no clear place beside this seat. Move it in the workshop.');return false}
+  const dress=this.avatar.outfitSit==='dress',clip=dress&&kind!=='toilet'?'Sit_Cross_Legged':'Chair_Sit_Idle_F';this.actor.rotation.set(0,generic?.yaw??this.heading(r),0);this.actor.position.set(0,0,0);if(!this.setClip(clip)){this.actor.position.copy(returnPos);this.actor.quaternion.copy(returnRot);this.notify('This outfit has no compatible sitting animation.');return false}
   const hip=this.actor.getObjectByName('Hips')?.getWorldPosition(this.v());if(!hip){this.actor.position.copy(returnPos);this.actor.quaternion.copy(returnRot);this.setClip('Idle');return false}
-  const forward=this.quarter(r),rootSeat=seat.clone().addScaledVector(forward,.025);this.actor.position.copy(rootSeat).sub(hip);this.actor.position.y+=kind==='toilet'?.115:.108;this.actor.updateMatrixWorld(true);
+  const forward=generic?.forward??this.quarter(r),rootSeat=seat.clone().addScaledVector(forward,.025);this.actor.position.copy(rootSeat).sub(hip);this.actor.position.y+=kind==='toilet'?.115:.108;this.actor.updateMatrixWorld(true);
   const bounds=this.poseBounds(),floor=this.level(r);if(bounds.min.y<floor-.08||!this.poseClear(r,bounds)){this.actor.position.copy(returnPos);this.actor.quaternion.copy(returnRot);this.setClip('Idle');this.notify('This seat has insufficient clearance for the current outfit.');return false}
   this.active={id:r.id,kind,returnPos,returnRot,stand};if(kind==='seat'&&isRockingChair(r.p.assetName)){try{this.rocking=new RockingMotion({T:this.T,rootMatrix:r.M,parts:r.parts,actor:this.actor,apply:M=>applyBlueprintRockingMatrix(this.runtime,r,M),clear:()=>{const b=this.poseBounds();return b.min.y>=floor-.08&&this.poseClear(r,b)}})}catch(e){console.warn('Rocking chair motion unavailable',e)}}this.notify(kind==='toilet'?'Using toilet. Stand up when ready.':'Relaxing. Stand up when ready.');return true}
  lie(r){if(!this.bed?.sleep){this.notify('This outfit is missing the bed animation.');return false;}return this.bed.start(r);}

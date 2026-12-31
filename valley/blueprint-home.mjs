@@ -8,7 +8,7 @@ import {ActiveHomeStore,isActiveBlueprint} from './blueprints/production-state.m
 import {DoorController,findWalkSpawn,repairDoorLandings} from './blueprints/functional-doors.mjs?v=life-1';
 import {HomeFridge} from './blueprints/home-fridge.mjs?v=bed-motion-2';
 import {prepareBedClips} from './blueprints/bed-motion.mjs?v=bed-motion-1';
-import {HomeInteractions,createHomeFoodInventory} from './blueprints/home-interactions.mjs?v=life-1';
+import {HomeInteractions,createHomeFoodInventory} from './blueprints/home-interactions.mjs?v=seating-1';
 import {HomeKitchen,HOME_KITCHEN_RECIPES} from './blueprints/home-kitchen.mjs?v=kitchen-1';
 import {mountKitchenSession} from './kitchen-session.mjs?v=kitchen-1';
 import {DraftStore} from './blueprints/draft-state.mjs?v=actual-edit-1';
