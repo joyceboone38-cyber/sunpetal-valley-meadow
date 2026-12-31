@@ -5,3 +5,10 @@
 .bus-tools{background:#f6ecdc;border-color:#e1c8a7}.bus-stops{display:flex;gap:6px;flex-wrap:wrap}
 
 .waygate-destinations button[data-gate-locked=true]{opacity:.68;color:#796e55;background:#f0e9d9;text-align:left;cursor:default}.waygate-destinations button[data-gate-locked=true] small{white-space:normal}.waygate-destinations button{min-height:44px;white-space:normal}.waygate-destinations{max-height:min(58dvh,480px);overflow:auto;overscroll-behavior:contain}
+
+/* Both actual boarding affordances work outside the hidden journal. */
+.near-travel-actions{position:absolute;z-index:11;left:50%;bottom:calc(var(--hud-bottom,12px) + 74px);transform:translateX(-50%);display:flex;gap:6px;pointer-events:none;max-width:calc(100% - 24px)}
+body.sunpetal-play .near-travel-actions .waygate-near{position:static;transform:none;left:auto;right:auto;bottom:auto;max-width:none;min-height:44px;padding:9px 13px;pointer-events:auto;touch-action:manipulation;white-space:normal;border-radius:14px;font:750 13px system-ui}
+.near-travel-actions .bus-near{background:#77634a}
+body:is([data-hud-menu=true],[data-hud-map=true],[data-build-mode=true],[data-hud-guide=true],[data-hud-tools=true],[data-gate-menu=open]) .near-travel-actions{display:none!important}
+@media(max-width:780px),(pointer:coarse){.near-travel-actions{left:auto;right:var(--hud-right,12px);bottom:calc(var(--hud-bottom,12px) + 65px);transform:none;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 145px)}}

@@ -1,4 +1,4 @@
-import {mountRideVehicles} from './ride-vehicles.mjs?v=vehicles-3';
+import {mountRideVehicles} from './ride-vehicles.mjs?v=transport-1';
 // Scene adapter: the transport belongs to the same-origin persistent frame
 // shell; each region renders the friend's actual equipped player GLB.
 const label=p=>p==='joy'?'Joy':'Taylor';

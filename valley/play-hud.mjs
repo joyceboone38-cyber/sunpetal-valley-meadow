@@ -3,7 +3,7 @@ import {mountCafeAwardBook,awardArt} from './cafe-awards.mjs?v=awards-1';
 import {installStorybookTheme,storyArt,navigationArt} from './storybook-ui.mjs?v=storybook-1';
 import {mountFieldJournal} from './storybook-discoveries.mjs?v=hobbies-1';
 import {mountMysticGifts} from './player-magic.mjs?v=friendship-wings-1';
-import {readTravelState,REGIONS} from './world-travel.mjs?v=friendship-wings-1';
+import {readTravelState,REGIONS,BUS_STOPS} from './world-travel.mjs?v=transport-1';
 import {readGateState,questView} from './waygate-quests.mjs?v=friendship-wings-1';
 import {mountWaygateJournal,mountSeedlightWelcome} from './waygate-ui.mjs?v=friendship-wings-1';
 import {mountJourney} from './adventure-journey.mjs?v=friendship-wings-1';
@@ -91,8 +91,8 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  const guideAnchor=document.createElement('div');guideAnchor.className='sunpetal-guide-anchor';body.append(guideAnchor);
  const menuBackdrop=document.createElement('button');menuBackdrop.className='sunpetal-menu-backdrop';menuBackdrop.hidden=true;menuBackdrop.setAttribute('aria-label','Close menu or map');document.querySelector('main').append(menuBackdrop);
  let mapPanel=nav;if(!mapPanel){mapPanel=document.createElement('nav');mapPanel.id='zones';mapPanel.setAttribute('aria-label','Valley map');body.insertBefore(mapPanel,document.querySelector('main'))}mapPanel.replaceChildren();
- const label=document.createElement('div');label.className='sunpetal-map-note';label.innerHTML='<strong>Explore the Valley</strong><span>Awaken relics at the village waygate, or catch a bus to an open valley.</span>';mapPanel.append(label);
- const go=button('Waygate','✧','Approach the waygate',mapPanel),bus=button('Bus stop','↝','Approach the bus stop',mapPanel);go.onclick=()=>{setMap(false);document.querySelector('.waygate-approach')?.click()};bus.onclick=()=>{setMap(false);document.querySelector('.bus-stops button')?.click()};
+ const label=document.createElement('div');label.className='sunpetal-map-note';label.innerHTML='<strong>Explore the Valley</strong><span>Choose Waygate or Bus to move to its stop and select an unlocked destination.</span>';mapPanel.append(label);
+ const go=button('Waygate','✧','Choose a waygate destination',mapPanel);go.onclick=()=>{setMap(false);document.querySelector('.waygate-approach')?.click()};for(const [i,stop] of (BUS_STOPS[worldRegion]??[]).entries()){const bus=button(BUS_STOPS[worldRegion].length>1?stop.label:'Bus','↝','Choose a bus destination from '+stop.label,mapPanel);bus.onclick=()=>{setMap(false);document.querySelectorAll('.bus-stops button')[i]?.click()}}
  const regionList=document.createElement('div');regionList.className='waygate-map-regions';mapPanel.append(regionList);
  function renderRegionMap(){regionList.replaceChildren();const profile=readTravelState().player,s=readGateState(profile);for(const [id,reg] of Object.entries(REGIONS)){const row=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('span');row.className='waygate-map-region';name.textContent=reg.label;const isOpen=s.unlocked.includes(id);status.textContent=id===worldRegion?'You are here':isOpen?'✦ Open':'🔒 Sealed';row.append(name,status);if(!isOpen){const hint=document.createElement('small');hint.textContent=questView(id,profile)?.nextObjective||'Find its relic';row.append(hint)}regionList.append(row)}}renderRegionMap();document.addEventListener('sunpetal-waygate-changed',renderRegionMap);
  const mapBack=button('Back','‹','Back to main menu',mapPanel);mapBack.onclick=()=>showOverlay('menu');const mapClose=button('Close','×','Close valley map',mapPanel);mapClose.classList.add('sunpetal-map-close');
@@ -142,7 +142,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  stage.addEventListener('pointerdown',e=>{if(e.target?.tagName==='CANVAS'){setCamera(false);setGuide(false)}},{passive:true});
  // Let scrolling drawers receive taps without walking; close them when a travel
  // shortcut is used or a shop/menu action takes the player back into the world.
- aside.addEventListener('click',e=>{if(e.target.closest('.waygate-approach,.bus-stops button,#shops button,#poi button,#arrival,#enterVillage,#homes,.reset-finds'))setMenu(false)});
+ aside.addEventListener('click',e=>{if(e.target.closest('.waygate-approach,.waygate-open,.bus-open,.bus-stops button,#shops button,#poi button,#arrival,#enterVillage,#homes,.reset-finds'))setMenu(false)},{capture:true});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){setMenu(false);setMap(false);setCamera(false);setGuide(false)}});
  showOverlay(null);fullscreen();setCamera(false);setGuide(false);body.dataset.hudReady='true';window.addEventListener('sunpetal-economy-changed',()=>{if(overlay==='bag')connectedBag?.render();journey.render()});
  mountSeedlightWelcome({stage,region:worldRegion,notify});

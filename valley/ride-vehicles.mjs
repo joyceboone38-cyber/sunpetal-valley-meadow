@@ -24,7 +24,9 @@ export function moveRide({x,z,heading},vx,vz,dt,spec,test){
  const target=Math.atan2(vx,vz),next=heading+Math.max(-dt*8,Math.min(dt*8,wrapAngle(target-heading)));
  // Only rotate if the new vehicle footprint remains clear, and sweep in small increments.
  const yaw=footprintClear(test,x,z,next,spec)?next:heading;
- const amount=dt*spec.speed*Math.min(1,length),n=Math.max(1,Math.ceil(amount/.14)),dx=Math.sin(yaw)*amount/n,dz=Math.cos(yaw)*amount/n;
+ // Do not lurch forward in the wrong direction when the player reverses.
+ const alignment=Math.max(0,Math.cos(wrapAngle(target-yaw)));
+ const amount=Math.min(dt,.22)*spec.speed*Math.min(1,length)*alignment,n=Math.max(1,Math.ceil(amount/.14)),dx=Math.sin(yaw)*amount/n,dz=Math.cos(yaw)*amount/n;
  let X=x,Z=z;
  for(let i=0;i<n;i++){
   if(footprintClear(test,X+dx,Z+dz,yaw,spec,X,Z)){X+=dx;Z+=dz;continue;}
@@ -50,18 +52,21 @@ const css=`
 body[data-build-mode=true] .sunpetal-rides,body[data-hud-menu=true] .sunpetal-rides,body[data-hud-map=true] .sunpetal-rides{display:none!important}
 @media(max-height:480px){.sunpetal-rides{bottom:calc(var(--hud-bottom,10px) + 94px)}.sunpetal-rides button{min-height:40px;padding:6px 10px}}
 `;
-export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,ground,land,water=()=>null,enabled,notify=()=>{},onChange=()=>{},redraw=()=>{},remote=false}){
+export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,ground,standHeight=(x,z)=>ground(x,z)+.025,land,water=()=>null,enabled,notify=()=>{},onChange=()=>{},redraw=()=>{},onTransit=null,remote=false}){
  const slot=new T.Group();slot.name='Travel vehicles';scene.add(slot);
- let mode=null,expanded=false,pending=false,embark=null,poseAvatar=null,oldPivot=null,parked=null,disposed=false,lastHeading=0,spin=0,lean=0,steer=0;
+ let mode=null,expanded=false,pending=false,embark=null,lastLand=null,poseAvatar=null,oldPivot=null,parked=null,disposed=false,lastHeading=0,spin=0,lean=0,steer=0;
  const models={},loading={},partMap={},tmp=new T.Vector3(),aim=new T.Vector3(),q=new T.Quaternion(),rest=new T.Quaternion();
  const ax=new T.Vector3(1,0,0),ay=new T.Vector3(0,1,0),az=new T.Vector3(0,0,1);
  let style=document.querySelector('#sunpetal-rides-style');if(!remote&&!style){style=document.createElement('style');style.id='sunpetal-rides-style';style.textContent=css;document.head.append(style)}
  const controls=document.createElement('div');controls.className='sunpetal-rides';controls.hidden=true;controls.setAttribute('aria-label','Travel vehicles');
  const buttons={};for(const key of Object.keys(RIDE_SPECS)){const b=document.createElement('button');b.type='button';b.dataset.ride=key;b.textContent=RIDE_SPECS[key].label;controls.append(b);buttons[key]=b;b.onclick=()=>toggle(key);}
+ const transit=document.createElement('button');transit.type='button';transit.textContent='✧ Bus & waygates';transit.dataset.rideTransit='true';transit.hidden=true;transit.onclick=()=>{expanded=false;updateUI();onTransit?.()};controls.append(transit);
  const launcher=document.createElement('button');launcher.type='button';launcher.textContent='Travel';launcher.setAttribute('aria-expanded','false');launcher.onclick=()=>{expanded=!expanded;updateUI()};controls.append(launcher);if(!remote)document.body.append(controls);
  const boatRegion=['beach','marsh','hills'].includes(region);
  const pass=(key,x,z,px=x,pz=z)=>key==='boat'?water(x,z)!==null:land(x,z,px,pz);
  const clear=(key,x,z,yaw)=>footprintClear((...a)=>pass(key,...a),x,z,yaw,RIDE_SPECS[key]);
+ const dry=(x,z,px=x,pz=z)=>land(x,z,px,pz)&&water(x,z)===null;
+ const dryPath=(x,z,X,Z)=>{let px=x,pz=z;const n=Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/.15));for(let i=1;i<=n;i++){const a=x+(X-x)*i/n,b=z+(Z-z)*i/n;if(!dry(a,b,px,pz))return false;px=a;pz=b;}return true;};
  async function prepare(key){
   if(models[key])return true;
   loading[key]??=loader.loadAsync(key==='scooter'?'../environment/scooter/Sunpetal_Scooter_V2.glb':key==='buggy'?'./build-world-assets/models/sunpetal_blossom_buggy_v4_handcrafted_game.glb':'./build-world-assets/models/sunpetal_lily_boat_v4_handcrafted_game.glb').then(g=>{
@@ -80,7 +85,7 @@ export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,g
  }
  function updateUI(){
   if(remote)return;
-  const visible=!!actor()&&enabled();controls.hidden=!visible;if(!visible)expanded=false;launcher.hidden=!!mode;launcher.setAttribute('aria-expanded',String(expanded));const title=expanded?'Close travel':'✿ Travel';if(launcher.textContent!==title)launcher.textContent=title;
+  const visible=!!actor()&&enabled();controls.hidden=!visible;if(!visible)expanded=false;launcher.hidden=!!mode;transit.hidden=!onTransit||!expanded||!!mode;transit.disabled=pending;launcher.setAttribute('aria-expanded',String(expanded));const title=expanded?'Close travel':'✿ Travel';if(launcher.textContent!==title)launcher.textContent=title;
   for(const [key,b] of Object.entries(buttons)){
    b.hidden=key==='boat'&&!boatRegion||!!mode&&key!==mode||!mode&&!expanded;
    b.disabled=pending;b.dataset.active=String(mode===key);
@@ -182,27 +187,33 @@ export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,g
  }
  function park(force=false,leaveVisible=true){
   if(!mode)return true;const a=actor(),key=mode;
-  if(!a){mode=null;restorePose();return true;}
+  if(!a){mode=null;restorePose();document.body.dataset.rideMode='';return true;}
   const {x,z}=a.position,yaw=a.rotation.y;let target;
   if(key==='boat'){
-   target=nearestRidePoint(x,z,yaw,8.5,(X,Z)=>land(X,Z,X,Z)&&water(X,Z)===null,.45);
+   target=nearestRidePoint(x,z,yaw,6,(X,Z)=>dry(X,Z),.35);
    if(!target&&!force){notify('Sail closer to the shore before docking.');return false;}
-   target??=embark;
-  }else target=nearestRidePoint(x+Math.cos(yaw)*(key==='buggy'?1.05:.73),z-Math.sin(yaw)*(key==='buggy'?1.05:.73),yaw,1.8,(X,Z)=>land(X,Z,x,z),.35)??{x,z};
-  if(!target||!land(target.x,target.z,target.x,target.z))return false;
+   if(force&&!target&&embark&&dry(embark.x,embark.z))target=embark;
+   if(force&&!target&&embark)target=nearestRidePoint(embark.x,embark.z,yaw,4,(X,Z)=>dry(X,Z),.35);
+  }else{
+   const side=key==='buggy'?1.05:.73;
+   target=nearestRidePoint(x+Math.cos(yaw)*side,z-Math.sin(yaw)*side,yaw,1.8,(X,Z)=>dryPath(x,z,X,Z),.35)??(dry(x,z)?{x,z}:null);
+   if(force&&!target&&lastLand&&dry(lastLand.x,lastLand.z))target=lastLand;
+  }
+  if(!target||!dry(target.x,target.z)){notify('Find a clear, dry spot before getting off.');return false;}
   parked=leaveVisible?{key,x,z,yaw}:null;mode=null;restorePose();
-  a.position.set(target.x,ground(target.x,target.z)+.025,target.z);embark=null;document.body.dataset.rideMode='';expanded=false;
+  a.position.set(target.x,standHeight(target.x,target.z),target.z);embark=null;lastLand=null;document.body.dataset.rideMode='';expanded=false;
   onChange(null);sync();redraw();return true;
  }
  async function toggle(key){
   if(mode===key){park();return;}
   if(mode||pending||!enabled())return;
   const a=actor(),av=getAvatar();if(!a||!av)return;
-  let loc={x:a.position.x,z:a.position.z,heading:a.rotation.y};
+  const origin={x:a.position.x,z:a.position.z,heading:a.rotation.y};let loc={...origin};
   if(key!=='boat'){
-   let yaw=[loc.heading,loc.heading+Math.PI/2,loc.heading-Math.PI/2].find(v=>clear(key,loc.x,loc.z,v));
-   if(yaw===undefined){notify('Find a larger clear, dry spot to call your '+RIDE_SPECS[key].label.toLowerCase()+'.');return;}
-   loc.heading=yaw;
+   const headings=[origin.heading,origin.heading+Math.PI/2,origin.heading-Math.PI/2,origin.heading+Math.PI];
+   const candidates=headings.map(h=>nearestRidePoint(origin.x,origin.z,h,1.5,(X,Z,y)=>dryPath(origin.x,origin.z,X,Z)&&clear(key,X,Z,y),.25)).filter(Boolean).sort((a,b)=>Math.hypot(a.x-origin.x,a.z-origin.z)-Math.hypot(b.x-origin.x,b.z-origin.z));
+   if(!candidates.length){notify('Find a larger clear, dry spot to call your '+RIDE_SPECS[key].label.toLowerCase()+'.');return;}
+   loc=candidates[0];
   }else{
    if(!boatRegion)return;
    const candidate=nearestRidePoint(loc.x,loc.z,loc.heading,8,(X,Z,yaw)=>clear(key,X,Z,yaw),.4)||nearestRidePoint(loc.x,loc.z,loc.heading+Math.PI/2,8,(X,Z,yaw)=>clear(key,X,Z,yaw),.4);
@@ -211,8 +222,8 @@ export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,g
   }
   pending=true;updateUI();const ready=await prepare(key);pending=false;
   if(disposed||!ready||!enabled()||actor()!==a||getAvatar()!==av){if(!ready)notify('Vehicle could not load. Try again.');updateUI();return;}
-  if(Math.hypot(a.position.x-loc.x,a.position.z-loc.z)>(key==='boat'?8.2:.45)||!clear(key,loc.x,loc.z,loc.heading)){notify('Move to a clear spot and try again.');updateUI();return;}
-  embark={x:a.position.x,z:a.position.z};parked=null;mode=key;expanded=false;spin=lean=steer=0;lastHeading=loc.heading;
+  if(Math.hypot(a.position.x-origin.x,a.position.z-origin.z)>.45||!clear(key,loc.x,loc.z,loc.heading)||(key!=='boat'&&!dryPath(a.position.x,a.position.z,loc.x,loc.z))){notify('Move to a clear spot and try again.');updateUI();return;}
+  embark={x:a.position.x,z:a.position.z};lastLand=key==='boat'?null:{x:loc.x,z:loc.z};parked=null;mode=key;expanded=false;spin=lean=steer=0;lastHeading=loc.heading;
   a.rotation.y=loc.heading;a.position.set(loc.x,(key==='boat'?water(loc.x,loc.z):ground(loc.x,loc.z))+.025,loc.z);
   document.body.dataset.rideMode=key;onChange(key);sync();redraw();
  }
@@ -221,6 +232,7 @@ export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,g
   const result=moveRide({x:a.position.x,z:a.position.z,heading:a.rotation.y},vx,vz,dt,RIDE_SPECS[mode],(...args)=>pass(mode,...args));
   a.rotation.y=result.heading;a.position.x=result.x;a.position.z=result.z;
   a.position.y=(mode==='boat'?water(result.x,result.z):ground(result.x,result.z))+.025;
+  if(mode!=='boat'&&dry(result.x,result.z))lastLand={x:result.x,z:result.z};
   sync(dt,result.moved);return result.moved;
  }
  const shortcut=e=>{if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;if(e.key.toLowerCase()==='v'&&enabled()){e.preventDefault();toggle(mode||'scooter')}if(e.key.toLowerCase()==='b'&&boatRegion&&enabled()){e.preventDefault();toggle(mode||'boat')}if(e.key.toLowerCase()==='c'&&enabled()){e.preventDefault();toggle(mode||'buggy')}};
@@ -232,5 +244,5 @@ export function mountRideVehicles({T,scene,loader,region,stage,actor,getAvatar,g
   if(mode!==key){mode=key;spin=lean=steer=0;lastHeading=actor()?.rotation.y??0;}
   sync(dt,moved);return true;
  }
- return {syncRemote,get active(){return mode},get pending(){return pending},toggle,park,step,sync,updateUI,get safePosition(){return mode==='boat'?embark:null},dispose(){disposed=true;if(remote){mode=null;restorePose()}else park(true,false);controls.remove();slot.removeFromParent();if(!remote)window.removeEventListener('keydown',shortcut)}};
+ return {syncRemote,get active(){return mode},get pending(){return pending},toggle,park,step,sync,updateUI,get safePosition(){return mode==='boat'?embark:mode?lastLand:null},dispose(){disposed=true;if(remote){mode=null;restorePose()}else park(true,false);controls.remove();slot.removeFromParent();if(!remote)window.removeEventListener('keydown',shortcut)}};
 }
