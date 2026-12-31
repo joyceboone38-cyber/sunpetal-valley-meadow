@@ -215,19 +215,25 @@ export function createCatalogRuntime({T,treeBreeze=null,region,registry,scene,ro
   return replaceRoomGroup(old,[...built,...contents.filter(e=>!room.members.includes(e)).map(currentRecord)],model,'room resize');
  }
  // Multi-selection deletion is atomic; original scenery never enters this path.
- function removeAddedGroup(selection,model){
+ function prepareRemoval(selection,whole=selection){
   const chosen=[...new Set(selection)],group=chosen.map(e=>records.get(e?.customRecord?.id));
   if(!group.length)return 'Select at least one placed item.';
   if(group.some((x,i)=>!x||x.e!==chosen[i]||chosen[i].isNew))return 'Only player-placed catalog pieces can be deleted.';
-  const selected=new Set(chosen);
+  const selected=new Set(whole);
+  if(chosen.length===1&&selected.size===1){const reason=canRemove(chosen[0],registry.entries);if(reason)return reason;}
   for(const e of chosen)if(dependentEntries(registry,e).some(c=>!selected.has(c)))return 'Select the objects on top of that surface as well, or move them first.';
   if(/^home-lot-(joy|tay)$/.test(region)&&chosen.some(e=>['floor','stonefloor','porch','wall','window','door','glasswall','partition','arch','post'].includes(e.part))){
    const remaining=registry.entries.filter(e=>!selected.has(e));
    for(const q of remaining){if(validate(q,q.current,registry.entries))continue;const reason=validate(q,q.current,remaining);if(reason)return 'Select the supported pieces too. '+reason;}
   }
-  deactivate(group,false);if(!persist()){reactivate(group,false);return 'Could not save the deletion. Nothing was removed.'}
-  model.recordRemoval({...group[0].e,name:group.length+' selected items'},()=>reactivate(group),()=>deactivate(group));return true;
+  function remove(){deactivate(group,false);if(!persist()){reactivate(group,false);return false}return true}
+  function restore(){reactivate(group,false);if(!persist()){deactivate(group,false);return false}return true}
+  return {remove,restore};
  }
- return {roomAt,editRoom,removeAddedGroup,placePlan,replaceWall,prepare,commit,restore,size:()=>records.size,thumbnail:async choice=>{const m=await make(choice.id);return {...m, name:categoryLabel(choice),thumb:()=>m.node.clone(true)}},removeAdded(e,model){const x=records.get(e.customRecord?.id);if(!x)return false;if(dependentEntries(registry,e).length)return 'Move the items resting on this surface first.';const err=canRemove(e,registry.entries);if(err)return err;deactivate([x]);model.recordRemoval(e,()=>reactivate([x]),()=>deactivate([x]));return true;}};
+ function removeAddedGroup(selection,model){
+  const op=prepareRemoval(selection);if(typeof op==='string')return op;
+  if(!op.remove())return 'Could not save the deletion. Nothing was removed.';
+  model.recordRemoval({...selection[0],name:selection.length===1?selection[0].name:selection.length+' selected items'},op.restore,op.remove);return true;
+ }
+ return {roomAt,editRoom,prepareRemoval,removeAddedGroup,placePlan,replaceWall,prepare,commit,restore,size:()=>records.size,thumbnail:async choice=>{const m=await make(choice.id);return {...m, name:categoryLabel(choice),thumb:()=>m.node.clone(true)}},removeAdded(e,model){return removeAddedGroup([e],model);}};
 }
-

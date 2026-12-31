@@ -32,8 +32,8 @@ import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} fro
 import {createSeedlight} from './seedlight-guide.mjs?v=life-1';
 import {makeStoryGuide} from './seedlight-story.mjs?v=seedlight-guide-1';
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=friendship-wings-1';
-import {createCatalogRuntime} from './world-build-catalog.mjs?v=life-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=life-1';
+import {createCatalogRuntime} from './world-build-catalog.mjs?v=delete-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=delete-1';
 import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=transport-1';
 import {createCommerce} from './town-commerce.mjs?v=storybook-1';
@@ -143,7 +143,7 @@ function buildHouse(b){const g=new T.Group();g.name=b.name;g.position.set(b.x,.0
   batch(g);
  }else for(const gr of [main,front,upper,roofG,insideG])batch(gr);return g;
 }
-function placeGroundModel(name,x,z,w=2.2,h=1.5,d=2.2,yaw=0){const o=fitted(root,name,x,.03,z,w,h,d,yaw);treeBreeze.attachTree(o,name,{shadows:true});let obstacle=null;if(h>.18){o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),s=b.getSize(new T.Vector3());obstacle={x,z,r:Math.min(2,Math.max(.28,(name==='blossom'?.32:.45)*Math.max(s.x,s.z)))};extraObstacles.push(obstacle);}if(editableName(name)&&name!=='flowerShrub'){const e=decorRegistry.addObject(o,name,{onMove:(t)=>{if(obstacle){obstacle.x=t.x;obstacle.z=t.z;}}});if(e)e.obstacle=obstacle;}return o}
+function placeGroundModel(name,x,z,w=2.2,h=1.5,d=2.2,yaw=0){const o=fitted(root,name,x,.03,z,w,h,d,yaw);treeBreeze.attachTree(o,name,{shadows:true});let obstacle=null;if(h>.18){o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),s=b.getSize(new T.Vector3());obstacle={x,z,r:Math.min(2,Math.max(.28,(name==='blossom'?.32:.45)*Math.max(s.x,s.z)))};extraObstacles.push(obstacle);}if(editableName(name)&&name!=='flowerShrub'){const e=decorRegistry.addObject(o,name,{onMove:(t)=>{if(obstacle){obstacle.x=t.x;obstacle.z=t.z;}}});if(e){e.obstacle=obstacle;if(/^(blossom|parkbench|Prop_Crate_1|gc-cafe-sidewalk-table-set)$/.test(name)){e.deletableOriginal=true;e.authoredRoot=o;e.onDeleteVisibility=deleted=>{if(!obstacle)return;const i=extraObstacles.indexOf(obstacle);if(deleted&&i>=0)extraObstacles.splice(i,1);else if(!deleted&&i<0)extraObstacles.push(obstacle)}}}}return o}
 async function addCenterAndGates(){
  const grassCircle=plazaGrassPatch(T,new T.CircleGeometry(4.8,60),grass,0,0,.032);root.add(grassCircle);const rim=new T.Mesh(new T.TorusGeometry(4.75,.13,8,64),stone);rim.rotation.x=-Math.PI/2;rim.position.y=.15;root.add(rim);
  // Approved Drive tree pair shares exact bark geometry. Keep origin, trunk scale and root plane identical.
@@ -196,7 +196,7 @@ async function addCenterAndGates(){
  for(const [x,z]of [[-11,4],[11,-4],[-7,-15],[7,15]]){await loadAsset('parkbench','./layout-assets/Sunpetal_Picnic_Bench_SeatFit.glb').then(a=>assets.set('parkbench',a));placeGroundModel('parkbench',x,z,2.1,1.1,1.0,Math.PI/2)}
  for(const [x,z]of [[-39,-23],[39,-23],[-39,29],[39,29],[-19,23],[19,23]])placeGroundModel('Prop_Crate_1',x,z,1.0,1.0,1.0,0);
  placeGroundModel('gc-cafe-sidewalk-table-set',19,13,2.25,1.2,1.7,Math.PI/2);
- await loadAsset('flowerShrub','./layout-assets/Forest_Blooming_Shrub.glb').then(a=>assets.set('flowerShrub',a));for(const [i,[x,z]] of [[-6,-28],[6,-28],[-17,-34],[17,-34],[-5,33],[5,33],[-19,26],[19,26],[-31,-23],[31,-23],[-31,25],[31,26]].entries()){const m=box(root,2.4,.18,1.35,x,.11,z,stone);const o=placeGroundModel('flowerShrub',x,z,2.0,.75,1.1,i*.5);o.attach(m);const obstacle=extraObstacles.at(-1),entry=decorRegistry.addObject(o,'Flower planter',{force:true,onMove:t=>{obstacle.x=t.x;obstacle.z=t.z;}});entry.obstacle=obstacle;}
+ await loadAsset('flowerShrub','./layout-assets/Forest_Blooming_Shrub.glb').then(a=>assets.set('flowerShrub',a));for(const [i,[x,z]] of [[-6,-28],[6,-28],[-17,-34],[17,-34],[-5,33],[5,33],[-19,26],[19,26],[-31,-23],[31,-23],[-31,25],[31,26]].entries()){const m=box(root,2.4,.18,1.35,x,.11,z,stone);const o=placeGroundModel('flowerShrub',x,z,2.0,.75,1.1,i*.5);o.attach(m);const obstacle=extraObstacles.at(-1),entry=decorRegistry.addObject(o,'Flower planter',{force:true,onMove:t=>{obstacle.x=t.x;obstacle.z=t.z;}});entry.obstacle=obstacle;entry.deletableOriginal=true;entry.authoredRoot=o;entry.onDeleteVisibility=deleted=>{const i=extraObstacles.indexOf(obstacle);if(deleted&&i>=0)extraObstacles.splice(i,1);else if(!deleted&&i<0)extraObstacles.push(obstacle)};}
 }
 function validateDecor(e,t,items){
  const r=e.r,layers=layerExemptions(e,t,items);
