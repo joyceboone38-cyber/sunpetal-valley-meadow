@@ -8,7 +8,7 @@ import {readGateState,questView} from './waygate-quests.mjs?v=friendship-wings-1
 import {mountWaygateJournal,mountSeedlightWelcome} from './waygate-ui.mjs?v=friendship-wings-1';
 import {mountJourney} from './adventure-journey.mjs?v=friendship-wings-1';
 import {mountConnectedBag,connectedInventory} from './connected-bag.mjs?v=storybook-1';
-import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=life-1';
+import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=home-choice-1';
 // One in-world interface across desktop and touch devices. Keep game systems and
 // their controls intact; the HUD only reorganizes them.
 export function mountPlayHud({getVisit=()=>({})}={}){
@@ -46,9 +46,9 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  const wardrobe=button('Wardrobe','✿','Open shared wardrobe',quick);wardrobe.onclick=()=>{const page=new URL(location.href),biome=page.searchParams.get('biome');location.assign('../index.html?return='+(biome?'biome&biome='+encodeURIComponent(biome):'village')+'&v=friendship-wings-1')};
  const quests=button('Quests','✦','Open adventure quests',quick);const magic=button('Magic','✧','Open mystic gifts',quick);const save=button('Save','✓','Save your progress',quick);save.id='sunpetal-save';
  const together=button('Together','♡','Play together with your friend',quick);together.id='sunpetal-together';const syncTogether=()=>{const connected=body.dataset.coopStatus==='connected';together.querySelector('.hud-label').textContent=connected?'Together ✓':'Together';together.setAttribute('aria-label',connected?'Connected with your friend':'Play together with your friend')};new MutationObserver(syncTogether).observe(body,{attributes:true,attributeFilter:['data-coop-status']});syncTogether();together.onclick=()=>{setMenu(false);if(typeof window.sunpetalCoop?.open==='function')window.sunpetalCoop.open();else notify('Together is not available in this scene. Return to the valley.');};
- const home=button('Premade homes','⌂','Choose a ready-made player home',quick);home.id='sunpetal-ready-homes';home.onclick=()=>{setMenu(false);location.assign(readyHomesURL())};
- const editInterior=button('Edit my interior','⌂','Decorate the interior of your currently selected home',quick);editInterior.querySelector('.hud-symbol').replaceChildren(storyArt(document,'icon-home'));editInterior.onclick=()=>{setMenu(false);location.assign('./actual-home-edit.html?player='+encodeURIComponent(readTravelState().player)+'&v=actual-edit-1')};
- const buildHome=button('Custom workshop','▧','Build a custom home on '+homeLotName()+'’s personal lot',quick);buildHome.id='sunpetal-build-home';buildHome.onclick=()=>{setMenu(false);location.assign(homeBuildURL())};
+ const home=button('Change house','⌂','Browse premade houses and manage your home',quick);home.id='sunpetal-ready-homes';home.onclick=()=>{setMenu(false);location.assign(readyHomesURL())};
+ const editInterior=button('Edit my home','⌂','Edit the currently installed home or active custom layout',quick);editInterior.querySelector('.hud-symbol').replaceChildren(storyArt(document,'icon-home'));editInterior.onclick=()=>{setMenu(false);location.assign(homeBuildURL())};
+ const buildHome=button('Build from scratch','▧','Choose an empty custom lot or continue a custom draft',quick);buildHome.id='sunpetal-build-home';buildHome.onclick=()=>{setMenu(false);location.assign(readyHomesURL()+'#start-fresh')};
  const full=button('Full screen','⛶','Toggle browser full screen',quick);if(!document.documentElement.requestFullscreen)full.hidden=true;
  if(switcher){switcher.className='sunpetal-player-switch';quick.append(switcher)}
  const returnLink=document.createElement('a');returnLink.className='sunpetal-player-switch';returnLink.textContent='Title screen';returnLink.href='../index.html?v=friendship-wings-1';quick.append(returnLink);
@@ -56,7 +56,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
  // them under the appropriate category rather than splitting the header.
  bag.dataset.menuGroup='collections';quick.prepend(bag);map.dataset.menuGroup='adventures';quick.append(map);
  if(!regionalBag)bag.addEventListener('click',()=>showOverlay(null),{capture:true});
- const groups={home:[home,editInterior,buildHome],tools:[],collections:[collections,awards,bag],cookbook:[cookbook],adventures:[quests,magic,map],wardrobe:[wardrobe,switcher],together:[together],settings:[save,full,returnLink]};
+ const groups={home:[editInterior,home,buildHome],tools:[],collections:[collections,awards,bag],cookbook:[cookbook],adventures:[quests,magic,map],wardrobe:[wardrobe,switcher],together:[together],settings:[save,full,returnLink]};
  const specs=[
   ['home','Home & Building','home','Choose a home, edit your interior or build a custom home.'],
   ['tools','Tools & Hobbies','bag','Use your garden, shovel, watering can, nearby finds and fishing rod wherever supported.'],

@@ -19,8 +19,8 @@ import {mountBloomQuest,readJourney,recordJourney} from './adventure-journey.mjs
 import {layerExemptions} from './build-layering.mjs?v=actual-edit-1';
 import {mountNPCHomes,npcHomesDecorBlock,getNPCHomeReturn} from './npc-homes-runtime.mjs?v=friendship-wings-1';
 import {validateAuthoredLotDecoration} from './authored-lot-decor.mjs?v=actual-edit-1';
-import {mountPlayerHomeLots} from './player-home-lots.mjs?v=life-1';
-import {mountSeamlessHomes,advanceWorldActor} from './seamless-homes.mjs?v=quilt-1';
+import {mountPlayerHomeLots} from './player-home-lots.mjs?v=home-choice-1';
+import {mountSeamlessHomes,advanceWorldActor} from './seamless-homes.mjs?v=entry-smooth-1';
 import {activeWorkshopTerrains,villageLandGeometry,mountActiveLotTerrain,villageTerrainGround,villageTerrainBlocked,villageTerrainDecorBlock} from './terrain-lot-world.mjs?v=terrain-1';
 import {mountBiomeMusic} from './biome-music.mjs?v=private-soundtrack-1';
 import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestures.mjs?v=1';
@@ -29,13 +29,13 @@ import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
 import {createPlazaGrass,plazaGrassPatch} from './plaza-grass.mjs?v=lot-layering-1';
 import {mountNPCs} from './npc-runtime.mjs?v=life-1';
-import {mountPlayHud} from './play-hud.mjs?v=transport-1';
+import {mountPlayHud} from './play-hud.mjs?v=home-choice-1';
 import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=life-1';
 import {makeStoryGuide} from './seedlight-story.mjs?v=seedlight-guide-1';
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=friendship-wings-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=delete-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=delete-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=home-choice-1';
 import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,approach,hasArrival,hasBusArrival,busPoint,readTravelState,saveTravelState} from './world-travel.mjs?v=transport-1';
 import {createCommerce} from './town-commerce.mjs?v=storybook-1';
@@ -235,9 +235,14 @@ function goToGate(name){if(worldSeating?.active&&!worldSeating.stand())return;if
 function inspect(b){if(worldSeating?.active&&!worldSeating.stand())return;if(seamless?.locked)return;if(cozyDining?.active&&!cozyDining.stand())return;if(cafeBusy())return;rides?.park(true,false);cameraGestures.reset();decorator?.close();commerce?.close();interiorReview=false;actor.visible=true;$('#interiors').setAttribute('aria-pressed','false');walking=false;exterior=true;autoTarget=null;setInside(null);$('#keys').hidden=true;$('#walk').setAttribute('aria-pressed','false');$('#overview').setAttribute('aria-pressed','false');$('#exteriors').setAttribute('aria-pressed','true');focus.set(b.x,b.stories>1?3.6:2.65,b.z);theta=b.yaw+.24;phi=.28;radius=b.stories>1?23:20;draw();}
 function inspectInside(b){if(worldSeating?.active&&!worldSeating.stand())return;if(seamless?.locked)return;if(cozyDining?.active&&!cozyDining.stand())return;if(cafeBusy())return;rides?.park(true,false);cameraGestures.reset();decorator?.close();commerce?.close();walking=false;exterior=false;interiorReview=true;autoTarget=null;actor.visible=true;const [px,pz]=world(b,0,1.94);actor.position.set(px,.165,pz);actor.rotation.y=b.yaw+Math.PI;setInside(b);$('#keys').hidden=true;$('#walk').setAttribute('aria-pressed','false');$('#overview').setAttribute('aria-pressed','false');$('#exteriors').setAttribute('aria-pressed','false');$('#interiors').setAttribute('aria-pressed','true');$('#inside').textContent=b.name+' · furnished interior · choose another shop to compare';focus.set(b.x,.7,b.z);theta=b.yaw+.14;phi=.78;radius=14.5;draw();}
 function visit(b){if(worldSeating?.active&&!worldSeating.stand())return;if(seamless?.locked)return;if(cozyDining?.active&&!cozyDining.stand())return;if(cafeBusy())return;if(interiorReview){inspectInside(b);return;}if(exterior){inspect(b);return;}setWalking(true);const [x,z]=doorPoint(b,1.7),[tx,tz]=world(b,0,-1.05);actor.position.set(x,.13,z);focus.copy(actor.position);autoTarget=new T.Vector2(tx,tz);setInside(null);draw();}
+let homePitchBlend=0,lastHomePitchDraw=0;
 function cameraUpdate(){
  const follow=walking&&!interiorReview&&!decorator?.active,anchor=focus.clone();if(follow)anchor.y+=.72;
- const pitch=follow&&(inside||seamless?.inside)&&!skyView?Math.max(phi,.74):phi,r=Math.cos(pitch)*radius;
+ const now=performance.now(),dt=lastHomePitchDraw?Math.min(.08,Math.max(0,(now-lastHomePitchDraw)/1000)):.016;lastHomePitchDraw=now;
+ const wantHomePitch=follow&&!!seamless?.inside&&!skyView?1:0;
+ homePitchBlend=follow&&!skyView?homePitchBlend+(wantHomePitch-homePitchBlend)*(1-Math.exp(-dt*9)):0;
+ if(Math.abs(wantHomePitch-homePitchBlend)<.002)homePitchBlend=wantHomePitch;
+ const pitch=follow&&inside&&!skyView?Math.max(phi,.74):phi+(Math.max(phi,.74)-phi)*homePitchBlend,r=Math.cos(pitch)*radius;
  camera.position.set(anchor.x+Math.sin(theta)*r,anchor.y+Math.sin(pitch)*radius,anchor.z+Math.cos(theta)*r);
  const aim=anchor.clone();if(skyView&&follow&&!inside&&!seamless?.inside)aim.y+=radius*.48;camera.lookAt(aim);camera.updateMatrixWorld(true);
  document.body.dataset.cameraDistance=radius.toFixed(2);

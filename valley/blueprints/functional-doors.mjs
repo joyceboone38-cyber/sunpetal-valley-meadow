@@ -1,3 +1,4 @@
+import {createHomeCollisionGrid} from './home-collision-grid.mjs?v=entry-smooth-1';
 // Door leaves are original approved GLTF geometry. Keep fixed frame and wall geometry;
 // transform only the leaf parts around their physical hinges. No persistence writes.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -39,12 +40,13 @@ export class DoorController{
    c.obj.material=Array.isArray(mat)?mat.map(collisionMat):collisionMat(mat);
   }
   this.collisionMaterials=double;
+  let broadPhase=null,headFloors=null;
   const dirs=[[1,0],[-1,0],[0,1],[0,-1],[Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,Math.SQRT1_2],[Math.SQRT1_2,-Math.SQRT1_2],[-Math.SQRT1_2,-Math.SQRT1_2]];
   runtime.walkStep=(x,z,y,r=.20)=>{
    const f=runtime.supportAt(x,z,y);if(f===null)return null;
    // Vertical ray alone can sail under a tall wall's top face. Sweep a capsule cross
    // section horizontally at shin, torso and shoulder heights using real wall meshes.
-   const near=architecture.filter(q=>!q.deleted&&x+r>=q.box.min.x&&x-r<=q.box.max.x&&z+r>=q.box.min.z&&z-r<=q.box.max.z&&f+1.55>=q.box.min.y&&f+.15<=q.box.max.y);
+   const near=(broadPhase?.candidates(architecture,x,z,r)??architecture).filter(q=>!q.deleted&&x+r>=q.box.min.x&&x-r<=q.box.max.x&&z+r>=q.box.min.z&&z-r<=q.box.max.z&&f+1.55>=q.box.min.y&&f+.15<=q.box.max.y);
    for(const q of near)for(const h of [.15,.83,1.50])for(const [dx,dz] of dirs){
     if(f+h<q.box.min.y||f+h>q.box.max.y)continue;
     runtime.raycaster.set(new runtime.T.Vector3(x,f+h,z),new runtime.T.Vector3(dx,0,dz));runtime.raycaster.near=0;runtime.raycaster.far=r;
@@ -52,7 +54,7 @@ export class DoorController{
    }
    for(const [dx,dz]of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.707,r*.707],[-r*.707,-r*.707],[r*.707,-r*.707],[-r*.707,r*.707]]){
     const xx=x+dx,zz=z+dz;if(runtime.query(runtime.collisionRoots,xx,zz,f+1.68,1.60))return null;
-    const head=runtime.supportAt(xx,zz,f+1.68,0,1.60,runtime.floorRoots.filter(q=>!/25_Interior_Stair|21_Exterior_Steps/.test(q.p.assetName)));
+    const head=runtime.supportAt(xx,zz,f+1.68,0,1.60,headFloors??runtime.floorRoots.filter(q=>!/25_Interior_Stair|21_Exterior_Steps/.test(q.p.assetName)));
     if(head!==null&&head>f+.16)return null;
    }return f;
   };
@@ -88,6 +90,15 @@ export class DoorController{
    const center=new T.Vector3().setFromMatrixPosition(root.M),door={id:root.id,root,kind,center,leaves:[...leaves.values()],fraction:0,target:0,dir:1};
    door.label=String(root.p.room||'Door');if(/^exterior$/i.test(door.label))door.label=(root.p.layer.match(/North|South|East|West/i)?.[0]??'Garden')+' door';this.doors.set(door.id,door);this.apply(door,0);
   }
+  // DoorController has now added all floor/threshold/landing roots. Retain
+  // actual geometry raycasts but narrow hot queries using their x/z bounds.
+  headFloors=runtime.floorRoots.filter(q=>!/25_Interior_Stair|21_Exterior_Steps/.test(q.p.assetName));
+  broadPhase=createHomeCollisionGrid([architecture,runtime.collisionRoots,runtime.floorRoots,headFloors]);
+  const oldSupport=runtime.supportAt.bind(runtime),oldQuery=runtime.query.bind(runtime),oldBounds=runtime.updateBounds.bind(runtime);
+  runtime.supportAt=(x,z,y,rise=.31,drop=.40,roots=runtime.floorRoots)=>oldSupport(x,z,y,rise,drop,broadPhase.candidates(roots,x,z));
+  runtime.query=(roots,x,z,y,distance,dir=new runtime.T.Vector3(0,-1,0))=>oldQuery(dir.x===0&&dir.y===-1&&dir.z===0?broadPhase.candidates(roots,x,z):roots,x,z,y,distance,dir);
+  runtime.updateBounds=r=>{const result=oldBounds(r);broadPhase.refresh(r);return result;};
+  this.clearBroadPhase=()=>{runtime.supportAt=oldSupport;runtime.query=oldQuery;runtime.updateBounds=oldBounds;broadPhase.dispose();broadPhase=null;};
  }
  leafTransform(door,leaf,fraction=door.fraction,dir=door.dir){
   const T=this.T,p=leaf.pivot,ang=-Math.PI*.5*fraction*leaf.hand*dir;
@@ -143,7 +154,7 @@ export class DoorController{
    this.apply(d,next);
   }}
  findSpawn(){return findWalkSpawn(this.runtime)}
- dispose(){this.doors.clear();for(const mat of this.collisionMaterials.values())mat.dispose();this.collisionMaterials.clear()}
+ dispose(){this.clearBroadPhase?.();this.doors.clear();for(const mat of this.collisionMaterials.values())mat.dispose();this.collisionMaterials.clear()}
 }
 // Prefer authored foyer start. Other houses have differing manifest schemas; choose a
 // valid reachable ground-floor point next to a real ground-floor door, then floor-center fallback.
@@ -159,3 +170,4 @@ export function findWalkSpawn(runtime){
  for(const [x,z] of candidates){const y=runtime.walkStep(x,z,F);if(y!==null&&Math.abs(y-F)<.15&&[[.05,0],[-.05,0],[0,.05],[0,-.05]].some(([dx,dz])=>runtime.walkStep(x+dx,z+dz,y)!==null))return new T.Vector3(x,y,z)}
  return null;
 }
+

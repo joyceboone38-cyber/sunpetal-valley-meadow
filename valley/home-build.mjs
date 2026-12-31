@@ -1,9 +1,11 @@
 import {createBuildCameraRig} from './build-camera-rig.mjs?v=life-1';
-import {homeLotPlayer,homeLotName,homeBuildURL,readyHomesURL,setLotSource,readLotSource,villageHomeURL} from './home-navigation.mjs?v=life-1';
+import {homeLotPlayer,homeLotName,homeBuildURL,customWorkshopURL,readyHomesURL,setLotSource,villageHomeURL} from './home-navigation.mjs?v=home-choice-1';
+import {ensureReadyBlueprint,isWorkshopLot} from './ready-blueprints.mjs?v=home-choice-1';
+import {activateWorkshop,resetWorkshop,hasWorkshopArchive} from './workshop-choice.mjs?v=home-choice-1';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/three-addons/loaders/GLTFLoader.js';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=delete-1';
-import {createRegistry,mountDecorator} from './world-decorate.mjs?v=delete-1';
+import {createRegistry,mountDecorator} from './world-decorate.mjs?v=home-choice-1';
 import {pieceElevation} from './home-parts-catalog.mjs?v=room-tools-1';
 import {mountRoomTools} from './home-room-tools.mjs?v=build-v4';
 import {validateHomeLot,canRemoveHomePiece,prefabFootprints} from './home-lot-rules.mjs?v=room-tools-1';
@@ -12,9 +14,46 @@ import {createTerrainView} from './terrain-view.mjs?v=terrain-1';
 import {mountTerrainTools} from './terrain-tools.mjs?v=terrain-1';
 import {savedVillageProtection} from './terrain-lot-world.mjs?v=terrain-1';
 const params=new URLSearchParams(location.search),who=homeLotPlayer(params.get('player')??undefined),region='home-lot-'+who;
-document.querySelector('header h1').textContent=homeLotName(who)+'’s Custom Workshop';
-const back=document.querySelector('#back-lot');back.href=villageHomeURL(who);const existingSource=readLotSource(who);if(existingSource==='ready')document.querySelector('#lot-status').textContent='Your premade house and yard remain active until you choose Use custom layout.';
-const finish=document.querySelector('#finish-lot');finish.href=villageHomeURL(who);finish.addEventListener('click',e=>{e.preventDefault();if(!setLotSource(who,'workshop')){document.querySelector('#lot-status').textContent='Could not save this choice. Your existing design was not changed.';return}location.assign(villageHomeURL(who))});
+const workshopActive=isWorkshopLot(who);
+const intent=params.get('intent');
+const status=document.querySelector('#lot-status');
+const currentEdit=document.querySelector('#edit-active');
+currentEdit.href=homeBuildURL(who);
+const readyLink=document.querySelector('#ready-home-link');
+readyLink.href=readyHomesURL(who);
+if(!workshopActive&&intent!=='custom'&&intent!=='clear'){
+ location.replace(homeBuildURL(who));
+}else{
+ // Explicitly pin a premade home before saving any custom draft. Otherwise a
+ // legacy omitted lot-source flag could make a saved draft become active.
+ if(!workshopActive&&(!ensureReadyBlueprint(who)||!setLotSource(who,'ready'))){
+  status.textContent='Unable to protect your installed house. Return to My Home and try again.';
+ }else{
+  if(intent==='clear'){
+   const text=workshopActive?'Clear the buildings, furniture and terrain on your active custom lot? The current custom layout will be archived and can be restored. Premade home edits are not affected.':'Clear the separate custom draft and start with flat, empty land? Your installed home will stay on your lot until you explicitly use the custom layout. The previous draft will be archived.';
+   if(!confirm(text)){location.replace(workshopActive?customWorkshopURL(who):readyHomesURL(who));}
+   else if(!resetWorkshop(who)){status.textContent='Could not safely archive the previous draft. Nothing was cleared.';}
+   else{location.replace(customWorkshopURL(who));}
+  }else await editWorkshop();
+ }
+}
+
+async function editWorkshop(){
+document.querySelector('#lot-options').hidden=false;
+document.querySelector('header h1').textContent=homeLotName(who)+(workshopActive?' · Current custom lot':' · Custom home draft');
+const back=document.querySelector('#back-lot');back.href=villageHomeURL(who);back.textContent=workshopActive?'Done · Return home':'Return without replacing';
+status.textContent=workshopActive?'You are editing your active custom lot. Changes save on this device.':'Your installed home is unchanged. This is a separate draft.';
+const finish=document.querySelector('#finish-lot');finish.href=villageHomeURL(who);
+finish.textContent=workshopActive?'Save & return':'Replace with custom layout';
+finish.addEventListener('click',e=>{e.preventDefault();
+ if(!workshopActive&&!confirm('Replace the installed house with this custom layout? Your premade selection and interior changes will stay saved. You may restore the house from My Home.'))return;
+ if(!activateWorkshop(who)){status.textContent='Could not save this choice. Your existing design was not changed.';return;}
+ location.assign(villageHomeURL(who));
+});
+const clear=document.querySelector('#clear-workshop');
+clear.onclick=()=>location.assign(customWorkshopURL(who,true));
+const restore=document.querySelector('#restore-workshop');restore.hidden=!hasWorkshopArchive(who);
+restore.onclick=()=>{if(!confirm('Restore the archived custom layout? Your present custom layout will be archived in its place.'))return;if(resetWorkshop(who,localStorage,true))location.replace(customWorkshopURL(who));else status.textContent='Could not restore the archived layout. Nothing was changed.'};
 
 const stage=document.querySelector('#stage'),scene=new T.Scene();scene.background=new T.Color('#c9e1d6');const root=new T.Group();scene.add(root);
 const camera=new T.PerspectiveCamera(44,1,.1,130),renderer=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;stage.prepend(renderer.domElement);
@@ -34,9 +73,9 @@ function draw(){for(const node of root.children){const e=registry.rootMap.get(no
 const buildRig=createBuildCameraRig({read:()=>({target:center,angle,elev,distance:dist}),write:q=>{center.set(q.target.x,q.target.y,q.target.z);angle=q.angle;elev=q.elev;dist=q.distance},draw,viewport:()=>({width:stage.clientWidth,height:stage.clientHeight}),fov:camera.fov,limits:()=>({x:[-14,14],z:[-14,14],distance:[3.8,60]})});
 const decorator=mountDecorator({T,region,registry,scene,camera,canvas:renderer.domElement,stage,renderer,validate:check,groundPick:(ray,entry,target)=>{if((target?.offset??0)>.25||target?.supportId)return null;return terrainView.raycast(ray,{includeWater:false})?.point??null},redraw:draw,scope:()=> 'home-lot',catalogRuntime:runtime,cameraOps:{...buildRig,center:()=>center,frame:()=>buildRig.fit([[-12,level*3,-12],[12,level*3+2.6,12]],{y:level*3+.5})},focusItem:e=>{buildRig.focus({x:e.current.x,y:e.floorAt(e.current.x,e.current.z)+(e.offset??level*3)+.55,z:e.current.z})},onMode:on=>{if(!on)draw()}});
 const tools=document.createElement('details');tools.className='home-tools';tools.innerHTML='<summary>⌂ Lot settings · '+homeLotName(who)+'</summary><div class="home-tools-row"><label>Player <select aria-label="Choose home lot" id="lot-player"><option value="joy">Joy</option><option value="tay">Taylor</option></select></label><label>Floor <select aria-label="Building floor" id="lot-level"><option value="0">Ground floor</option><option value="1">Upper floor</option></select></label></div><div class="home-tools-row"><button id="roof-toggle" aria-pressed="false" title="Hide roof pieces to view rooms">Hide roof</button><a id="lot-ready-homes">Premade homes</a><a id="lot-finish">Use custom layout &amp; return</a></div>';
- stage.querySelector('.decor-catalog-head').after(tools);tools.querySelector('#lot-ready-homes').href=readyHomesURL(who);tools.querySelector('#lot-finish').href=villageHomeURL(who);tools.querySelector('#lot-finish').onclick=e=>{e.preventDefault();finish.click()};
+ stage.querySelector('.decor-catalog-head').after(tools);tools.querySelector('#lot-ready-homes').href=readyHomesURL(who);tools.querySelector('#lot-finish').href=villageHomeURL(who);tools.querySelector('#lot-finish').textContent=finish.textContent;tools.querySelector('#lot-finish').onclick=e=>{e.preventDefault();finish.click()};
  document.querySelector('#ready-home-link')?.setAttribute('href',readyHomesURL(who));
-const player=document.querySelector('#lot-player');player.value=who;player.onchange=()=>location.assign(homeBuildURL(player.value));
+const player=document.querySelector('#lot-player');player.value=who;player.onchange=()=>location.assign(customWorkshopURL(player.value));
 const floor=document.querySelector('#lot-level');let roomTools,terrainTools;const setLevel=n=>{floor.value=String(n);level=n;buildRig.floor(level*3+.45);grid.position.y=level*3+.016;grid.visible=level!==0;terrainView.showGrid(level===0);decorator.refreshScope();roomTools?.syncFloor();terrainTools?.syncFloor();draw()};floor.onchange=()=>setLevel(Number(floor.value));
 function toggleRoof(){hideRoof=!hideRoof;const b=document.querySelector('#roof-toggle');b.textContent=hideRoof?'Show roof':'Hide roof';b.setAttribute('aria-pressed',hideRoof);draw();return hideRoof}
 function toggleWalls(){hideWalls=!hideWalls;draw();return hideWalls}
@@ -47,3 +86,5 @@ terrainTools=mountTerrainTools({T,stage,canvas:renderer.domElement,scene,camera,
 // provides the explicit save-and-return action, even when no catalog is open.
 new ResizeObserver(draw).observe(stage);document.querySelector('#buildMode').click();draw();
 
+
+}

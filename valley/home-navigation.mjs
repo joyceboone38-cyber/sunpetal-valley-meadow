@@ -7,8 +7,11 @@ export function homeLotPlayer(value=readTravelState().player){
  const active=readTravelState().player;return active==='taylor'?'tay':'joy';
 }
 export const homeLotName=value=>homeLotPlayer(value)==='tay'?'Taylor':'Joy';
-export const homeBuildURL=value=>'./home-build.html?player='+homeLotPlayer(value)+'&v=life-1';
-export const readyHomesURL=value=>'./home-catalog.html?player='+homeLotPlayer(value)+'&v=life-1';
+// Generic edit buttons always resolve the installed home. An empty/custom
+// workspace is opened only with an explicit intent.
+export const homeBuildURL=value=>'./actual-home-edit.html?player='+homeLotPlayer(value)+'&v=home-choice-1';
+export const customWorkshopURL=(value,clear=false)=>'./home-build.html?player='+homeLotPlayer(value)+'&intent='+(clear?'clear':'custom')+'&v=home-choice-1';
+export const readyHomesURL=value=>'./home-catalog.html?player='+homeLotPlayer(value)+'&v=home-choice-1';
 
 // Keep each workshop draft independently saved; only the selected source is shown in the village.
 const LOT_SOURCE_KEY='sunpetal-player-lot-source-v1';

@@ -2,7 +2,7 @@
 // are warmed ahead of approach; no navigation, iframe, spawn or teleport at a doorway.
 import {BlueprintScene} from './blueprints/blueprint-runtime.mjs?v=quilt-1';
 import {ActiveHomeStore} from './blueprints/production-state.mjs?v=actual-edit-1';
-import {DoorController} from './blueprints/functional-doors.mjs?v=life-1';
+import {DoorController} from './blueprints/functional-doors.mjs?v=entry-smooth-1';
 const Y=.025,FRAME=.075;
 const point=(v,o)=>[v[0]+o.x,v[1]+o.y,v[2]+o.z];
 const shiftBounds=(b,o)=>b&&b.length===4?[b[0]+o.x,b[1]-o.z,b[2]+o.x,b[3]-o.z]:b;
