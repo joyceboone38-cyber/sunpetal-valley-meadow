@@ -1,4 +1,4 @@
-import {mountQuickTools,initWorldLabels,setWorldLabels} from './gameplay-tools.mjs?v=hobbies-1';
+import {mountQuickTools,initWorldLabels,setWorldLabels} from './gameplay-tools.mjs?v=mobile-tools-1';
 import {mountCafeAwardBook,awardArt} from './cafe-awards.mjs?v=awards-1';
 import {installStorybookTheme,storyArt,navigationArt} from './storybook-ui.mjs?v=storybook-1';
 import {mountFieldJournal} from './storybook-discoveries.mjs?v=hobbies-1';
@@ -8,13 +8,13 @@ import {readGateState,questView} from './waygate-quests.mjs?v=friendship-wings-1
 import {mountWaygateJournal,mountSeedlightWelcome} from './waygate-ui.mjs?v=friendship-wings-1';
 import {mountJourney} from './adventure-journey.mjs?v=friendship-wings-1';
 import {mountConnectedBag,connectedInventory} from './connected-bag.mjs?v=storybook-1';
-import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=home-choice-1';
+import {homeBuildURL,readyHomesURL,homeLotName} from './home-navigation.mjs?v=interior-buy-1';
 // One in-world interface across desktop and touch devices. Keep game systems and
 // their controls intact; the HUD only reorganizes them.
 export function mountPlayHud({getVisit=()=>({})}={}){
  const body=document.body,header=document.querySelector('body>header'),aside=document.querySelector('main>aside'),nav=document.querySelector('#zones'),stage=document.querySelector('#view,#stage'),toolstrip=stage?.querySelector('.controls,.overlay');
  if(!header||!aside||!stage)return;
- body.classList.add('sunpetal-play');installStorybookTheme(document);initWorldLabels(document);const toolbelt=mountQuickTools({stage,notify:t=>notify(t)});
+ body.classList.add('sunpetal-play');installStorybookTheme(document);initWorldLabels(document);const toolbelt=mountQuickTools({stage,notify:t=>notify(t),onOpen:()=>showOverlay('section-tools')});
  function fitVisibleWorld(){
   const vv=window.visualViewport,w=Math.max(window.innerWidth||1,(vv?.width||0)+(vv?.offsetLeft||0)),h=Math.max(window.innerHeight||1,(vv?.height||0)+(vv?.offsetTop||0));
   body.style.setProperty('--hud-stage-width',Math.ceil(w)+'px');body.style.setProperty('--hud-stage-height',Math.ceil(h)+'px');
@@ -105,7 +105,7 @@ export function mountPlayHud({getVisit=()=>({})}={}){
   if(next){setCamera(false);setGuide(false)}
   const onlyBag=next==='bag',field=next==='field',awardsMode=next==='awards',section=typeof next==='string'&&next.startsWith('section-')?next.slice(8):null,journal=next==='menu'||onlyBag||field||awardsMode||!!section,valleyMap=next==='map';if(valleyMap)renderRegionMap();
   const sectionData=specs.find(v=>v[0]===section);aside.dataset.menuSection=onlyBag?'bag':field?'field':awardsMode?'awards':section||'hub';hub.hidden=next!=='menu';back.hidden=!(onlyBag||field||awardsMode||section);sectionDescription.hidden=!sectionData;sectionDescription.textContent=sectionData?.[3]||'';
-  if(section==='tools'){for(const [id,el] of toolLinks)el.hidden=!toolbelt.available(id)}
+  if(section==='tools'){for(const [id,el] of toolLinks){el.hidden=!toolbelt.available(id);const label=toolbelt.label(id);if(label)el.querySelector('.hud-label').textContent=label}}
   aside.classList.toggle('bag-only',onlyBag);aside.classList.toggle('field-only',field);aside.classList.toggle('awards-only',awardsMode);fieldJournal.show(field);awardBook.show(awardsMode);if(connectedBag){connectedBag.section.hidden=!onlyBag;if(onlyBag)connectedBag.render()}
   h.querySelector('strong').textContent=onlyBag?'Your satchel':field?'Your collections':awardsMode?'Your café awards':sectionData?.[1]||'Sunpetal Valley';
   body.dataset.hudMenu=String(journal);body.dataset.hudMap=String(valleyMap);

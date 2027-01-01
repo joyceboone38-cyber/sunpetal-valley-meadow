@@ -1,4 +1,4 @@
-import {homeBuildURL,homeLotName,homeLotPlayer,readyHomesURL} from './home-navigation.mjs?v=home-choice-1';
+import {homeBuildURL,homeLotName,homeLotPlayer,readyHomesURL} from './home-navigation.mjs?v=interior-buy-1';
 import {snapHomePosition} from './home-parts-catalog.mjs?v=room-tools-1';
 import {tutorialAction} from './tutorial.mjs?v=gameplay-2';
 import {catalogAssets,catalogCollections,catalogCategories,blockedReason} from './world-build-catalog.mjs?v=delete-1';

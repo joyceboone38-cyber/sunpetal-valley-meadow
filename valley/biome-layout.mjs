@@ -19,7 +19,7 @@ import {avatarZoomMin,createSmoothZoom,bindCameraGestures} from './camera-gestur
 import {mountCoopScene} from './coop-scene.mjs?v=seating-1';
 import {mountMobileJoystick} from './mobile-joystick.mjs?v=1';
 import {createValleyAtmosphere} from './valley-atmosphere.mjs';
-import {mountPlayHud} from './play-hud.mjs?v=home-choice-1';
+import {mountPlayHud} from './play-hud.mjs?v=mobile-tools-1';
 import {restoreTravelSession,getResumeVisit,installAutosave,saveCurrentGame} from './save-system.mjs?v=coop-1';
 import {createSeedlight} from './seedlight-guide.mjs?v=life-1';
 import {makeStoryGuide} from './seedlight-story.mjs?v=seedlight-guide-1';
@@ -27,7 +27,7 @@ import {mountNPCs} from './npc-runtime.mjs?v=life-1';
 let seedlight=null,npcs=null,coop=null;
 import {mountTutorial,tutorialAction} from './tutorial.mjs?v=friendship-wings-1';
 import {createCatalogRuntime} from './world-build-catalog.mjs?v=delete-1';
-import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=home-choice-1';
+import {createRegistry,mountDecorator,editableName} from './world-decorate.mjs?v=interior-buy-1';
 import {createGateMagic} from './gate-magic.mjs';
 import {mountTravel,REGIONS,approach,gateLocal,hasArrival,hasBusArrival,busPoint,BUS_STOPS,readTravelState,saveTravelState} from './world-travel.mjs?v=transport-1';
 import {preparePlazaAvatar} from './plaza-wardrobe.mjs?v=relaxed-idles-1';

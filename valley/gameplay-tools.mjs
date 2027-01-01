@@ -15,13 +15,14 @@ export function readWorldLabels(storage=globalThis.localStorage){try{return stor
 export function setWorldLabels(on,doc=document,storage=globalThis.localStorage){doc.body.dataset.worldLabels=String(!!on);try{storage?.setItem(WORLD_LABEL_KEY,String(!!on))}catch{}doc.dispatchEvent(new Event('sunpetal-world-labels'));return !!on}
 export function initWorldLabels(doc=document){doc.body.dataset.worldLabels=String(readWorldLabels());return doc.body.dataset.worldLabels==='true'}
 const art=(doc,id)=>{const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');const p=doc.createElementNS(ns,'path');p.setAttribute('d',info[id][2]);p.setAttribute('fill','none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.7');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');svg.append(p);return svg};
-export function mountQuickTools({stage,notify=()=>{}}){
+export function mountQuickTools({stage,notify=()=>{},onOpen=()=>{}}){
  const doc=stage.ownerDocument,bar=doc.createElement('div');bar.className='sunpetal-quick-tools';bar.hidden=true;bar.setAttribute('role','group');bar.setAttribute('aria-label','Gameplay tools');stage.append(bar);
- let provider=null,signature='',last=0;
+ let provider=null,last=0;
  function use(id){const fn=provider?.actions?.[id];if(typeof fn!=='function'){notify('This tool is not available in this area.');return false}if(provider?.canShow?.()===false){notify('Finish the current activity first.');return false}try{const result=fn();if(result&&typeof result.then==='function')result.then(show).catch(()=>notify('Could not use that tool. Try again.'));else show(result);return result!==false}catch(e){console.warn('Tool shortcut',e);notify('Could not use that tool. Try again.');return false}}
  function show(result){if(typeof result==='string')notify(result);else if(result?.reason)notify(result.reason)}
- function build(){bar.replaceChildren();for(const id of ids){if(typeof provider?.actions?.[id]!=='function')continue;const b=doc.createElement('button');b.type='button';b.dataset.tool=id;b.setAttribute('aria-label',info[id][1]);b.append(art(doc,id));const label=doc.createElement('span');label.textContent=info[id][0];b.append(label);b.onclick=()=>use(id);bar.append(b)}}
- function update(force=false){const now=Date.now();if(!force&&now-last<180)return;last=now;const state=!!provider&&provider.canShow?.()!==false;bar.hidden=!state;const fish=bar.querySelector('[data-tool="fish"] span');const wording=provider?.fishLabel?.()||'Fish';if(fish&&wording!==signature){fish.textContent=wording;signature=wording}}
+ function build(){bar.replaceChildren();const b=doc.createElement('button');b.type='button';b.className='sunpetal-tools-launcher';b.setAttribute('aria-label','Open Tools & Hobbies menu');b.setAttribute('aria-haspopup','true');b.append(art(doc,'dig'));const label=doc.createElement('span');label.textContent='Tools';b.append(label);b.onclick=()=>onOpen();bar.append(b)}
+ function update(force=false){const now=Date.now();if(!force&&now-last<180)return;last=now;const state=!!provider&&provider.canShow?.()!==false&&ids.some(id=>typeof provider?.actions?.[id]==='function');bar.hidden=!state}
  function configure(config){provider=config;build();update(true)}
- return {configure,use,update,available:id=>typeof provider?.actions?.[id]==='function',info,dispose(){bar.remove()}};
+ return {configure,use,update,available:id=>typeof provider?.actions?.[id]==='function',label:id=>id==='fish'?(provider?.fishLabel?.()||info[id]?.[0]):info[id]?.[0],info,dispose(){bar.remove()}};
 }
+

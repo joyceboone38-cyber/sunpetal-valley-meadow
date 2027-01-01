@@ -8,8 +8,8 @@ import {mountKitchenSession} from './kitchen-session.mjs?v=kitchen-1';
 import {RECIPE_BY_ID} from '../reef-cook-data.js';
 import {readTravelState,saveTravelState} from './world-travel.mjs?v=friendship-wings-1';
 
-import {prepareSeamlessRuntime,distanceToHome,insideHomeFootprint,homeStep} from './seamless-home-runtime.mjs?v=entry-smooth-1';
-export {advanceWorldActor} from './seamless-home-runtime.mjs?v=entry-smooth-1';
+import {prepareSeamlessRuntime,distanceToHome,insideHomeFootprint,homeStep} from './seamless-home-runtime.mjs?v=interior-buy-1';
+export {advanceWorldActor} from './seamless-home-runtime.mjs?v=interior-buy-1';
 const storageSpace=(h,level)=>'home:'+h.lot.player+':'+h.q.id+':'+level;
 export function mountSeamlessHomes({T,root,scene,loader,catalog,homes,stage,actor,getAvatar,ground,ordinaryWalk,otherWalk,enabled=()=>true,notify=()=>{},redraw=()=>{},stopMotion=()=>{},playPose=()=>{},stopPose=()=>{},onInside=()=>{},onEdit=()=>{},storage=globalThis.localStorage,prepare=prepareSeamlessRuntime}){
  const selected=homes.filter(h=>h.blueprint);let current=null,pending=null,disposed=false,suspended=false,errorHome=null,lastWarm=0,inside=null,level=0,sig='',lastActions=0,inter=null,fridge=null,homeKitchen=null,kitchen=null,cooking=null,kitchenStations=[],kitchenKey='',cookingActive=false,lastExterior=actor.position.clone();

@@ -1,5 +1,5 @@
-import {homeLotPlayer,homeLotName,homeBuildURL,customWorkshopURL,villageHomeURL} from './home-navigation.mjs?v=home-choice-1';
-import {ensureReadyBlueprint,activateReadyBlueprint,readyInteriorURL,READY_BLUEPRINTS,isWorkshopLot} from './ready-blueprints.mjs?v=home-choice-1';
+import {homeLotPlayer,homeLotName,homeBuildURL,customWorkshopURL,villageHomeURL} from './home-navigation.mjs?v=interior-buy-1';
+import {ensureReadyBlueprint,activateReadyBlueprint,readyInteriorURL,READY_BLUEPRINTS,isWorkshopLot} from './ready-blueprints.mjs?v=interior-buy-1';
 import {workshopDraftExists,hasWorkshopArchive} from './workshop-choice.mjs?v=home-choice-1';
 const $=id=>document.getElementById(id),ownerSelect=$('owner'),status=$('status');
 let owner=homeLotPlayer(new URLSearchParams(location.search).get('player')??undefined),index=[],pending=null;

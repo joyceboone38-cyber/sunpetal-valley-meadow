@@ -1,7 +1,7 @@
 // One scene, renderer, character and movement controller. Selected house interiors
 // are warmed ahead of approach; no navigation, iframe, spawn or teleport at a doorway.
-import {BlueprintScene} from './blueprints/blueprint-runtime.mjs?v=quilt-1';
-import {ActiveHomeStore} from './blueprints/production-state.mjs?v=actual-edit-1';
+import {BlueprintScene} from './blueprints/blueprint-runtime.mjs?v=interior-buy-1';
+import {ActiveHomeStore} from './blueprints/production-state.mjs?v=interior-buy-1';
 import {DoorController} from './blueprints/functional-doors.mjs?v=entry-smooth-1';
 const Y=.025,FRAME=.075;
 const point=(v,o)=>[v[0]+o.x,v[1]+o.y,v[2]+o.z];
@@ -23,7 +23,7 @@ function sharedLoader(T,h,catalog,loader){
  return {shared,loader:{async loadAsync(url){const value=urls.get(url);if(!value)return loader.loadAsync(url);const scene=new T.Group();for(const p of value.parts){const m=new T.Mesh(p.geometry,p.material);m.name=p.name;m.matrixAutoUpdate=false;m.matrix.copy(p.matrix);scene.add(m)}shared.add(value.id);return {scene}}}};
 }
 export async function prepareSeamlessRuntime({T,root,loader,catalog,h,storage=globalThis.localStorage,ground,allowGround}){
- const manifest=worldHomeManifest(h),origin={x:h.x,y:Y,z:h.z},active=new ActiveHomeStore(h.lot.player,storage);active.assertActive(h.lot.player,manifest);
+ const active=new ActiveHomeStore(h.lot.player,storage);active.assertActive(h.lot.player,h.manifest);const local={...h.manifest,placements:active.placements(h.lot.player,h.manifest)},manifest=worldHomeManifest({...h,manifest:local}),origin={x:h.x,y:Y,z:h.z};
  // Keep writes entirely in the original local-space owner/home/version store.
  // Only the read view is translated into the village's coordinates.
  const store={get:(who,m,p)=>translateRows(active.get(who,m,p),origin),isDeleted:(who,m,p)=>active.isDeleted(who,m,p)};
