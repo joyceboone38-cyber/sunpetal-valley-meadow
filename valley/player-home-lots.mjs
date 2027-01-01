@@ -1,5 +1,5 @@
 import {ensureReadyBlueprint} from './ready-blueprints.mjs?v=interior-buy-1';
-import {BlueprintCatalog} from './blueprints/blueprint-runtime.mjs?v=interior-buy-1';
+import {BlueprintCatalog} from './blueprints/blueprint-runtime.mjs?v=tuck-walk-1';
 import {mountBlueprintLot} from './blueprint-lot-exteriors.mjs?v=life-1';
 import {splitLotDressing} from './authored-lot-decor.mjs?v=actual-edit-1';
 // Player-owned home placement in the village. Existing NPC and shop buildings remain fixed.

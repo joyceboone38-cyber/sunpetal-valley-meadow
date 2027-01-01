@@ -1,7 +1,7 @@
 import {isSeat,measureSeats} from '../world-seating.mjs?v=seating-1';
 import {RockingMotion,isRockingChair,applyBlueprintRockingMatrix} from './rocking-motion.mjs?v=life-1';
 import {DRINK_IDS} from '../cozy-dining-core.mjs?v=dining-1';
-import {BedMotion} from './bed-motion.mjs?v=quilt-1';
+import {BedMotion} from './bed-motion.mjs?v=tuck-1';
 import {makePilotDish} from './home-kitchen.mjs?v=kitchen-1';
 // Gameplay interactions for the authored blueprint assets. All coordinates are
 // recomputed from the current, edited root matrix. No furniture layout is saved here.
